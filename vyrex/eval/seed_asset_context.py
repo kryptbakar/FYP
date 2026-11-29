@@ -69,6 +69,50 @@ ASSETS = {
             "deliberate low end of the scale so 'critical CVE on an unimportant host' is a "
             "case the corpus actually contains."),
     ),
+    # The hosts the Nuclei results name (each is now filed against the host its URL names,
+    # services/enrichment/scanners.py nuclei_asset). Added 2026-11-29 with the corpus rebuild.
+    "app-gw-02": dict(
+        owner_team="Platform Engineering", environment="prod",
+        business_service="Public application gateway (Java services)", data_sensitivity="confidential",
+        internet_exposed=True, criticality=0.80,
+        criticality_rationale=(
+            "Production gateway in front of customer-facing Java services and reachable from "
+            "the internet: a foothold here sits one hop from customer data."),
+    ),
+    "web-prod-03": dict(
+        owner_team="Web Team", environment="prod",
+        business_service="Marketing website", data_sensitivity="public",
+        internet_exposed=None, criticality=0.45,
+        criticality_rationale=(
+            "Production, but serves public content only. Exposure is deliberately UNKNOWN: "
+            "it moved behind a CDN and nobody has confirmed whether the origin is still "
+            "reachable directly, which is a real and common inventory gap (rubric §7)."),
+    ),
+    "mail-gw-01": dict(
+        owner_team="Infrastructure", environment="prod",
+        business_service="Mail gateway and managed file transfer (MOVEit)", data_sensitivity="confidential",
+        internet_exposed=True, criticality=0.75,
+        criticality_rationale=(
+            "Internet-facing by design, and it moves partners' files: exactly the profile the "
+            "2023 MOVEit campaign hit. High value, fully reachable."),
+    ),
+    "vpn-edge-01": dict(
+        owner_team="Network Engineering", environment="prod",
+        business_service="Remote-access VPN concentrator", data_sensitivity="restricted",
+        internet_exposed=True, criticality=0.90,
+        criticality_rationale=(
+            "The front door for remote staff. Control of it is control of who reaches the "
+            "internal network, so it is rated with the SOC's own sensor at the top of the scale."),
+    ),
+    "api": dict(
+        owner_team="Security Operations", environment="prod",
+        business_service="VYREX platform API", data_sensitivity="restricted",
+        internet_exposed=False, criticality=0.85,
+        criticality_rationale=(
+            "The SOC platform's own API: it approves containment and holds every finding. "
+            "Not internet-facing (internal network only), so the path is longer but the value "
+            "is near the top."),
+    ),
 }
 
 UPDATE = """

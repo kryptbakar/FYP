@@ -32,6 +32,8 @@ from collections import Counter, defaultdict
 import psycopg
 from psycopg.rows import dict_row
 
+import case_keys
+
 DISPOSITIONS = ["ESCALATE", "MONITOR", "DISMISS", "INSUFFICIENT_EVIDENCE"]
 SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"]   # ordinal, low -> high
 
@@ -286,6 +288,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--labels", type=pathlib.Path, help="primary blind-label CSV")
     ap.add_argument("--adjudicator", type=pathlib.Path, help="advisor subsample CSV")
+    ap.add_argument("--cases", type=pathlib.Path,
+                    help="the frozen corpus the labels belong to (default: from the stamp in --labels)")
     args = ap.parse_args()
 
     labels = {}
@@ -294,6 +298,12 @@ def main() -> int:
             print(f"labels file not found: {args.labels}", file=sys.stderr)
             return 1
         labels = load_labels(args.labels)
+        try:
+            case_keys.same_corpus(args.labels, args.adjudicator)
+            corpus = case_keys.load_corpus(args.cases or case_keys.corpus_for(args.labels))
+        except (ValueError, FileNotFoundError) as e:
+            print(f"refusing: {e}", file=sys.stderr)
+            return 1
 
     with psycopg.connect(dsn(), row_factory=dict_row) as conn:
         verdicts = load_system_verdicts(conn)
@@ -304,7 +314,14 @@ def main() -> int:
         print(f"system verdicts on record: {len(verdicts)}")
         print(f"labelled cases supplied:   {len(labels)}")
 
-        scored = decision_section(labels, verdicts)
+        # Verdicts are stored per finding id; labels per corpus case. Join only cases that
+        # provably are the same finding (case_keys.py): ids get reused after a reseed.
+        by_case = {}
+        if labels:
+            mapping, unresolved = case_keys.resolve(corpus, case_keys.current_findings(conn))
+            case_keys.report(unresolved, len(corpus))
+            by_case = case_keys.remap(verdicts, mapping)
+        scored = decision_section(labels, by_case)
         grounding_section(verdicts, conn)
         operational_section(verdicts)
         adjudication_section(labels, args.adjudicator)

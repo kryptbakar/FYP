@@ -29,17 +29,24 @@ import csv
 import datetime as dt
 import os
 import pathlib
+import re
 import sys
 
 import psycopg
 from psycopg.rows import dict_row
 
-RUBRIC_VERSION = "rubric-v1"
+# Read from the rubric itself, so an export can never carry a stale version.
+RUBRIC_VERSION = re.search(r"Rubric version: `(rubric-v\d+)`",
+                           (pathlib.Path(__file__).resolve().parents[1] / "docs" / "LABELLING-RUBRIC.md")
+                           .read_text(encoding="utf-8")).group(1)
 
 # Ordered exactly as the labeller should read them: what it is, then how bad it
 # claims to be, then the context that decides reachability and impact.
 CASE_COLUMNS = [
     "case_id",
+    # Stable identity across reseeds (findings.fingerprint): ids are reused by different
+    # findings after a reseed, so scoring joins on this, never on the id (case_keys.py).
+    "case_key",
     "title",
     "description",
     "domain",
@@ -90,6 +97,7 @@ LABEL_COLUMNS = [
 # severity metric into "does the labeller agree with themselves".
 QUERY = """
 SELECT f.id::text                              AS case_id,
+       f.fingerprint                           AS case_key,
        f.title,
        f.description,
        f.domain,

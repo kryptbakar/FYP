@@ -243,10 +243,16 @@ Concretely, this is what may and may not be said:
 The new IOCs are tagged `lab:synthetic` in `services/intel-enricher/fixtures/ioc.json` so
 they can be excluded from any analysis where their provenance matters.
 
-The original `185.220.101.45:4444` cluster is the one exception worth naming: it was
-corroborated **before** the corpus was expanded, and its three-tool agreement emerged from
-fixing the clustering key rather than from adding matching intel. It is the honest example
-to demo.
+**Since the 2026-11-29 rebuild, all of it is engineered, by a file anyone can read.** The
+corpus was re-frozen (`cases-20261129T142532Z`, `eval/labels/PRE-LABELLING-DECISIONS.md`) from
+a deterministic scenario, `tools/fake-producer/scenarios/eval-corpus.json`: every flow, and
+why it exists, is written down. That includes the three-tool cluster on `lab-vm-01`
+(agent + Sigma + MISP on `203.0.113.45:4444`). It corroborates because the scenario makes that
+indicator the host's only port-4444 peer. The pre-rebuild "honest exception" (a cluster whose
+agreement emerged from fixing the clustering key) does not exist in this corpus. Every
+address is an RFC 5737 documentation address: indicators in `203.0.113.0/24`, other traffic
+in `198.51.100.0/24`. The old fixtures used real public hosts (live Tor relays), labelled
+as C2.
 
 ---
 
@@ -266,7 +272,7 @@ The evaluation is complete when:
 
 | Item | State |
 |---|---|
-| Rubric | ✅ **Frozen `rubric-v1`** — [LABELLING-RUBRIC.md](LABELLING-RUBRIC.md), committed before any case was labelled |
+| Rubric | ✅ **Frozen `rubric-v2`** (2026-11-29; v1 2026-08-28): [LABELLING-RUBRIC.md](LABELLING-RUBRIC.md), committed before any human label; change log in its §13 |
 | Advisor adjudication | **Not secured** — blocks the κ statistic. Ask now; it cannot be retrofitted |
 | Corpus | 54 findings (29 HIGH, 13 MEDIUM, 6 CRITICAL, 6 LOW); needs 60–80 stratified |
 | Labels collected | 0 — `eval/labels/` is empty and its schema is fixed |

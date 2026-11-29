@@ -10,6 +10,12 @@ and [docs/LABELLING-RUBRIC.md](../docs/LABELLING-RUBRIC.md) executable rather th
 | `seed_missing_evidence.py` | Seeds the 6 constructed cases where abstaining is the *correct* answer. |
 | `score_labels.py` | Scores system verdicts against blind labels — the §3 metrics, and only those. |
 | `injection_probe.py` | Prompt-injection probe with a control (docs/THREAT-MODEL.md §3.1). |
+| `make_labelling_tool.py` | Builds `labelling/labelling-tool-<stamp>.html`, an offline, blind labelling page for the human labellers (primary + advisor subsample); exports the exact label-file format. |
+| `case_keys.py` | Joins labels to system verdicts only for cases that provably are the same finding (`case_key` = fingerprint; ids get reused after a reseed). Used by `score_labels.py` and `compare_systems.py`. |
+
+**Before labelling, read [labels/PRE-LABELLING-DECISIONS.md](labels/PRE-LABELLING-DECISIONS.md):**
+the 2026-08-29 corpus no longer resolves to the database (0 of 63 cases), so it has to be
+re-frozen before anyone labels.
 
 ## Scoring the results
 
@@ -48,43 +54,64 @@ docker run --rm --network vyrex_default -v "$PWD/eval:/e" -w /e \
   python:3.11-slim sh -c "pip install -q 'psycopg[binary]' && python corpus_audit.py"
 ```
 
-## Corpus status — 2026-08-29
+## Corpus status — 2026-11-29 (re-frozen)
 
-**63 findings; all 14 stratification targets met.** Labelling may begin.
+**`cases-20261129T142532Z.csv`: 67 findings; every §10 stratification target met.**
+Labelling may begin (decisions settled: [labels/PRE-LABELLING-DECISIONS.md](labels/PRE-LABELLING-DECISIONS.md)).
+Every case carries `case_key` (the finding's fingerprint), so labels stay joinable to system
+verdicts after a reseed. The 2026-08-29 corpus no longer resolves (0 of 63) and is superseded.
 
 | | |
 |---|---|
-| severity | 7 CRITICAL / 35 HIGH / 15 MEDIUM / 6 LOW |
-| tools | agent, trivy, nuclei, sigma, misp |
-| KEV | 8 (vs 55 non-KEV) |
-| corroborated (`n_tools ≥ 2`) | 9 — **but read the caveat below** |
+| severity (tool) | 8 CRITICAL / 41 HIGH / 13 MEDIUM / 5 LOW |
+| tools | agent 20, trivy 18, sigma 14, nuclei 9, misp 6 |
+| KEV | 12 vs 55 non-KEV (real CISA catalogue 2026.11.27) |
+| corroborated (`n_tools ≥ 2`) | 9 — **all engineered, read below** |
 | IOC matches | 5 |
 | deliberate missing-evidence | 6 |
+| assets | 10, each with business context (`seed_asset_context.py`), one with exposure deliberately unknown |
 
-### Two things not to misread
+How it was built, so it can be rebuilt identically:
 
-**Corroboration here is engineered.** The `n_tools ≥ 2` target was reached by adding MISP
-IOCs for IP addresses the Sigma rule had already flagged. The tools agree because the
-fixtures were chosen to make them agree. That is fine as evaluation *input* — the labeller
-and the agent see the same evidence — but it is not evidence that independent tools converge
-in the wild, and **no base rate may be computed from it**. Those IOCs are tagged
-`lab:synthetic`. EVALUATION-PROTOCOL.md §5 has the full statement of what may and may not be
-claimed. The one honest exception is the `185.220.101.45:4444` cluster, which corroborated
-*before* the expansion, from fixing the clustering key.
+1. KEV mirrored from the real catalogue (`feed-sync --feeds kev`, which now replaces the table).
+2. `enrichment --scan`: Trivy and Nuclei fixtures. Each Nuclei result is filed against the host
+   its URL names (`app-gw-02`, `web-prod-03`, `mail-gw-01`, `vpn-edge-01`, `api`).
+3. `fake-producer --scenario scenarios/eval-corpus.json` through the real mTLS ingest-edge:
+   - **Real package lists** (complete inventory snapshots) for three hosts: Ubuntu 22.04
+     release day, Debian 12.0 release day, and Debian 12 fully updated on 2026-11-29.
+   - **Scenario flows** to RFC 5737 addresses.
+4. `intel-enricher` (MISP, Sigma, ATT&CK), then `enrichment --once`.
+5. `seed_asset_context.py`, `seed_missing_evidence.py`, then `risk-engine score` (fusion + risk).
+6. `corpus_audit.py`, then `export_cases.py`.
+
+### Things not to misread
+
+**Corroboration is engineered, every case of it.** The scenario file states each flow and why
+it exists. Tools agree because the scenario makes them. That is fine as evaluation *input*:
+the labeller and the system see the same evidence. But it is not evidence that independent
+tools converge in the wild, and **no base rate may be computed from it**.
+EVALUATION-PROTOCOL.md §5 states what may and may not be claimed.
 
 **The missing-evidence cases carry `risk_score = NULL` on purpose.** They must not be scored
 as though the absent evidence were merely unimportant. `rule_id LIKE 'eval-missing-%'`
 identifies them.
 
+**No "not installed" finding without a complete package list.** System findings (auditd,
+firewall, automatic updates) exist only for the three hosts that sent a complete inventory.
+Before the rebuild, hosts that had sent no inventory at all got them too
+(`domains.assess_system`).
+
 ## Files
 
 `cases/` holds frozen exports and `labels/` the matching (initially empty) label files,
-both stamped with the export time. **Two exports exist**, and the later one supersedes:
+both stamped with the export time. The newest one supersedes the rest:
 
 - `*-20260828T113823Z` — 54 findings, taken when the rubric was frozen, **before** corpus
   expansion. Kept, not deleted: it is the git-visible evidence that the rubric predates the
   corpus. Do not label it.
-- `*-20260828T193136Z` — **63 findings, the corpus to label.**
+- `*-20260828T193136Z`, `*-20260829T102410Z` — 63 findings; superseded (their ids were reused
+  after a reseed, so they cannot be scored).
+- `*-20261129T142532Z` — **67 findings, the corpus to label** (with `case_key`).
 
 Labels are **append-only** (rubric §12). A mistaken label is superseded by a new row with a
 reason, never edited — the git history is what proves temporal blinding held, so rewriting

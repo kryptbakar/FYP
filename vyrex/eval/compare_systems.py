@@ -30,6 +30,8 @@ from collections import Counter
 import psycopg
 from psycopg.rows import dict_row
 
+import case_keys
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from score_labels import (  # noqa: E402
@@ -161,9 +163,18 @@ def scored_comparison(labels: dict, systems: dict[str, dict]) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--labels", type=pathlib.Path)
+    ap.add_argument("--cases", type=pathlib.Path,
+                    help="the frozen corpus the labels belong to (default: from the stamp in --labels)")
     args = ap.parse_args()
 
     labels = load_labels(args.labels) if args.labels and args.labels.exists() else {}
+    corpus = None
+    if labels:
+        try:
+            corpus = case_keys.load_corpus(args.cases or case_keys.corpus_for(args.labels))
+        except (ValueError, FileNotFoundError) as e:
+            print(f"refusing: {e}", file=sys.stderr)
+            return 1
 
     with psycopg.connect(dsn(), row_factory=dict_row) as conn:
         systems = {
@@ -178,6 +189,11 @@ def main() -> int:
         print(f"labelled cases supplied: {len(labels)}")
         coverage_table(systems)
         disposition_mix(systems)
+        if corpus is not None:
+            # Systems answer per finding id; labels per corpus case: join only provable matches.
+            mapping, unresolved = case_keys.resolve(corpus, case_keys.current_findings(conn))
+            case_keys.report(unresolved, len(corpus))
+            systems = {k: case_keys.remap(v, mapping) for k, v in systems.items()}
         scored = scored_comparison(labels, systems)
 
         models = {v.get("model") for v in systems["C  investigation graph"].values()}

@@ -70,13 +70,13 @@ SELECT source_tool, consensus->>'n_tools' AS n_tools, consensus->>'tools' AS too
   FROM findings WHERE observable_key IS NOT NULL AND asset_id = 'host-lab-01';
 ```
 
-The `185.220.101.45:4444` connection should show `agent + misp + sigma`, `n_tools=3`,
+The `203.0.113.45:4444` connection should show `agent + misp + sigma`, `n_tools=3`,
 `weight=1.0`.
 
 **Do not compute a corroboration base rate from this corpus.** Reaching the ≥6 target meant
 adding MISP IOCs for IPs the Sigma rule had already flagged, so the tools agree because the
 fixtures were built to make them agree; those entries carry a `lab:synthetic` tag. The
-`185.220.101.45` cluster is the honest example — it corroborated *before* the expansion,
+`203.0.113.45` cluster is the honest example — it corroborated *before* the expansion,
 purely from fixing the clustering key. Full statement in
 [EVALUATION-PROTOCOL.md](EVALUATION-PROTOCOL.md) §5.
 

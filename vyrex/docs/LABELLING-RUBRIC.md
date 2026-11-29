@@ -1,9 +1,10 @@
 # Labelling rubric — PRE-REGISTERED
 
-> **Status: FROZEN on 2026-08-28, before any case was labelled and before any
-> investigation was run on the evaluation corpus.**
+> **Status: FROZEN.** `rubric-v1` was frozen on 2026-08-28; `rubric-v2` (§13) on
+> 2026-11-29, before any human label was made under either and before any investigation was
+> run on the corpus it applies to.
 >
-> **Rubric version: `rubric-v1`.** Every label records the rubric version it was made
+> **Rubric version: `rubric-v2`.** Every label records the rubric version it was made
 > under. This document is the reason the evaluation means anything: it exists so that
 > labels cannot drift toward whatever VYREX happens to output.
 >
@@ -31,8 +32,17 @@ in the console *without* running an investigation:
 - the fusion cluster: which tools corroborate, `n_tools`, `weight`
 
 **Explicitly NOT visible at labelling time:** any investigation verdict, any LLM output,
-any `triage_reports` row. If a case has already been investigated, the labeller must not
-open it. In practice: label from a frozen CSV export, not from the live console.
+any `triage_reports` row, and any other rater's labels (AI-drafted ones included). If a case
+has already been investigated, the labeller must not open it. In practice: label from a
+frozen CSV export (or the offline tool built from it, `eval/make_labelling_tool.py`), not
+from the live console.
+
+**Public reference facts may be looked up** (v2): the CISA KEV catalogue, FIRST EPSS, and
+version-specific vendor or distro advisories (e.g. the Debian security tracker, Ubuntu
+USNs). A real analyst checks these, and without them a finding whose installed version
+already carries the fix cannot be labelled correctly. Cite what was used in `rationale`.
+Where a looked-up fact contradicts a case field (say, the KEV flag), label on the fact and
+say so in `rationale`.
 
 ---
 
@@ -49,7 +59,7 @@ Each case gets exactly one record with these fields:
 | `deciding_signals` | ordered list from §9 | Which signals actually drove it |
 | `evidence_gaps` | free text or empty | What the labeller wished they had |
 | `confidence` | `certain` \| `probable` \| `uncertain` | The labeller's own; used only for stratified analysis, never as a weight |
-| `rubric_version` | `rubric-v1` | |
+| `rubric_version` | `rubric-v2` | |
 | `labelled_at` | ISO-8601 UTC | |
 
 `rationale` is not decoration. At adjudication it is the only way to tell a genuine
@@ -80,11 +90,23 @@ reproducible; picking whichever rule feels right is how a rubric becomes a vibe.
 Label ESCALATE when **at least one** holds:
 
 - **Known exploited.** CVE is in CISA KEV, on an asset that is running and reachable.
+  This holds whatever the kind of impact: a KEV denial-of-service on a reachable staging
+  host is still ESCALATE. Record the limited impact in severity (§8), not by downgrading
+  the disposition (v2, settled deliberately).
 - **Confirmed malicious activity.** An IOC match, C2 indicator, or detection describing
   activity that is malicious by nature rather than merely unusual (e.g. reverse shell,
   credential dumping, ransomware canary).
 - **Multi-tool corroboration of a serious event.** `n_tools ≥ 2` independently describing
-  the same observable, where at least one is a detection rather than an inventory finding.
+  the same observable, where at least one is a detection rather than an inventory finding,
+  **and at least one source asserts malicious activity at better than low confidence** (v2).
+  An indicator whose own record says low confidence does not make the event serious: two
+  tools agreeing that a flow happened is evidence the finding is *true*, not that it is
+  malicious (§9 ranks corroboration fifth for that reason).
+- **Demonstrated access on an internet-exposed asset** (v2). A scanner *demonstrated* (not
+  inferred from a version string) unauthenticated access to secrets, source code or an
+  administrative interface, such as default credentials accepted or an exposed `.git`
+  directory, on an asset that is internet-exposed. This is a takeover path that exists now,
+  whatever the asset's criticality.
 - **Critical asset + credible remote exploitation path.** `criticality = critical`,
   internet-exposed, CVSS ≥ 7.0 with a network attack vector.
 
@@ -252,3 +274,21 @@ This rubric is frozen. If a genuine defect is found mid-labelling:
 
 The bar for a change is a defect that makes cases *impossible to label consistently*, not the
 discovery that VYREX disagrees with the rubric. That discovery is the result, not a bug.
+
+### Change log
+
+**`rubric-v2`, 2026-11-29.** Made before any human label existed under v1 (only AI-drafted
+labels, which are marked `rubric-v1` and are not ground truth), and together with a re-frozen
+corpus, so nothing is re-labelled. Drafting labels for the v1 corpus had exposed five cases
+where the literal v1 reading conflicted with normal SOC practice. Changes:
+
+1. §4 KEV: kept literal, and now says so explicitly (a KEV DoS on reachable staging is
+   ESCALATE; impact goes in severity).
+2. §4 corroboration: needs at least one source asserting malice at better than low
+   confidence. In v1, two tools agreeing that a lab flow happened, plus an indicator its
+   own record called low-confidence, escalated.
+3. §4: new bullet for demonstrated unauthenticated access (default credentials, exposed
+   `.git`, secrets, admin interfaces) on internet-exposed assets. Under v1 these were
+   MONITOR, which almost no SOC would accept.
+4. §1: public reference facts (KEV, EPSS, vendor and distro advisories) may be looked up
+   and cited; system output and other raters' labels still may not.
