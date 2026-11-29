@@ -14,18 +14,31 @@ import logging
 import psycopg
 
 from .config import settings
+from .auth_guard import proxy_trusted, role_from_groups
 
 log = logging.getLogger("api.access")
 
 _AUDITED_METHODS = {"POST", "PATCH", "PUT", "DELETE"}
 
 
-def _role(groups: str) -> str | None:
-    if "admin" in groups:
-        return "admin"
-    if "analyst" in groups:
-        return "analyst"
-    return "viewer" if groups else None
+def _who(request) -> tuple[str, str | None]:
+    """The identity to record, and its role. Review fix D1.4.
+
+    This used to read X-Auth-Request-User straight off the request, so any caller could
+    write any name into the access log — and map it to a role with the same substring test
+    that made "not-an-admin" an admin. Now: the principal the auth middleware PROVED wins;
+    proxy headers count only from the trusted proxy; anything else is recorded as an
+    unverified claim, never as a fact.
+    """
+    principal = getattr(getattr(request, "state", None), "principal", None)
+    if principal is not None:
+        return principal.user, principal.role
+    if proxy_trusted(request.headers):
+        user = request.headers.get("x-auth-request-user") or request.headers.get("x-forwarded-user")
+        if user:
+            return user, role_from_groups(request.headers.get("x-auth-request-groups", ""))
+    claimed = request.headers.get("x-analyst")
+    return (f"unverified:{claimed}" if claimed else "anonymous"), None
 
 
 def _write(actor, role, tenant, method, path, status) -> None:
@@ -44,11 +57,10 @@ async def access_audit_middleware(request, call_next):
     response = await call_next(request)
     path = request.url.path
     if request.method in _AUDITED_METHODS or path.endswith("/whoami"):
-        groups = request.headers.get("x-auth-request-groups", "")
-        actor = request.headers.get("x-auth-request-user") or request.headers.get("x-forwarded-user") or "anonymous"
+        actor, role = _who(request)
         tenant = request.headers.get("x-tenant", "default")
         try:
-            await asyncio.to_thread(_write, actor, _role(groups), tenant, request.method, path, response.status_code)
+            await asyncio.to_thread(_write, actor, role, tenant, request.method, path, response.status_code)
         except Exception as e:
             log.debug("access audit dispatch skipped: %s", e)
     return response

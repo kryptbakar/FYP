@@ -97,7 +97,7 @@ func buildCollectors(cfg Config, log *slog.Logger) []Collector {
 		cs = append(cs, &NetworkCollector{every: cfg.NetworkEvery, max: 100})
 	}
 	if cfg.EnableOsquery {
-		cs = append(cs, newOsqueryCollector(cfg.OsqueryEvery, log))
+		cs = append(cs, newOsqueryCollector(cfg.OsqueryEvery, cfg.InventoryEvery, log))
 	}
 	if cfg.EnableFIM {
 		cs = append(cs, &FIMCollector{every: cfg.FIMEvery, paths: cfg.FIMPaths, maxFiles: cfg.FIMMaxFiles})

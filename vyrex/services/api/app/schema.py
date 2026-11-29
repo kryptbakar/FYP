@@ -69,6 +69,31 @@ CREATE TABLE IF NOT EXISTS action_audit (
     hash       text NOT NULL,
     created_at timestamptz DEFAULT now()
 );
+-- Review fix D1.6: which hash construction a record uses (legacy rows stay 'sha256'), and
+-- the table is append-only IN THE DATABASE — editing a past record used to simply work.
+ALTER TABLE action_audit ADD COLUMN IF NOT EXISTS alg text DEFAULT 'sha256';
+-- A chain has exactly one successor per record: a second row with the same parent is a fork.
+-- Wrapped so a database that ALREADY holds a fork still boots (verify() reports the fork)
+-- instead of the whole schema batch failing on the index.
+DO $$ BEGIN
+    CREATE UNIQUE INDEX IF NOT EXISTS action_audit_one_child ON action_audit (prev_hash);
+EXCEPTION WHEN unique_violation THEN
+    RAISE WARNING 'action_audit already contains a fork: unique-parent index not created';
+END $$;
+CREATE OR REPLACE FUNCTION vyrex_audit_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'action_audit is append-only: % is not allowed', TG_OP;
+END $$;
+DROP TRIGGER IF EXISTS action_audit_append_only ON action_audit;
+CREATE TRIGGER action_audit_append_only BEFORE UPDATE OR DELETE ON action_audit
+    FOR EACH ROW EXECUTE FUNCTION vyrex_audit_append_only();
+DROP TRIGGER IF EXISTS action_audit_no_truncate ON action_audit;
+CREATE TRIGGER action_audit_no_truncate BEFORE TRUNCATE ON action_audit
+    FOR EACH STATEMENT EXECUTE FUNCTION vyrex_audit_append_only();
+
+-- The compliance evidence chain is owned by enrichment (services/enrichment/db.py), but the
+-- API's verify reads its alg column, so make sure it exists whichever service starts first.
+ALTER TABLE IF EXISTS compliance_evidence ADD COLUMN IF NOT EXISTS alg text DEFAULT 'sha256';
 
 -- Notifications / alerting: rule-driven alerts an analyst should see (critical detections,
 -- SLA breaches). Generated from the live findings/incidents on demand (no extra worker).
@@ -193,6 +218,10 @@ CREATE TABLE IF NOT EXISTS sessions (
     role       text,
     created_at timestamptz DEFAULT now()
 );
+-- Sessions expire (review fix D1.4); they used to live forever. Rows from before this
+-- column have NULL and are treated as expired by every lookup (`expires_at > now()`).
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS expires_at timestamptz;
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions (username);
 
 -- Alerting: notification channels (webhook/email/slack), routing rules, and a delivery log.
 -- Closes the "alerts exist in-app but never leave the building" gap. Webhook delivery is real
@@ -436,6 +465,17 @@ CREATE TABLE IF NOT EXISTS posture_snapshots (
 -- Live hunting (Velociraptor pattern): an analyst defines a read-only artifact to collect
 -- across the fleet; agents poll, collect, and return rows. Collection-only (never executes
 -- destructive actions), so it needs no two-person gate — but is still agent-token auth'd.
+-- Per-agent credentials for the command/hunt channel (app/agent_auth.py). Only a digest
+-- of the token is kept. A row with revoked_at set still counts as "enrolled", so revoking
+-- an agent does not hand it back to the shared fleet token.
+CREATE TABLE IF NOT EXISTS agent_credentials (
+    agent_id     text PRIMARY KEY,
+    token_sha256 text NOT NULL UNIQUE,
+    created_by   text,
+    created_at   timestamptz DEFAULT now(),
+    revoked_at   timestamptz
+);
+
 CREATE TABLE IF NOT EXISTS hunts (
     id          bigserial PRIMARY KEY,
     name        text NOT NULL,
@@ -480,13 +520,21 @@ ON CONFLICT (id) DO NOTHING;
 -- ============ Autonomous Defense (Sentinel · Decoy · Mend · Forge) ============
 -- Autonomy policy (singleton). advisory: propose only · reversible: auto reversible/low-blast
 -- · full: auto reversible up to med-blast. Destructive actions are NEVER auto-executed.
+-- Default is ADVISORY (review fix D1.7): nothing executes without a human until someone
+-- deliberately raises the level. It used to default to 'reversible', so a fresh install
+-- would auto-execute IP blocks with no human in the loop.
 CREATE TABLE IF NOT EXISTS defense_policy (
     id         int PRIMARY KEY DEFAULT 1,
-    level      text DEFAULT 'reversible',
+    level      text DEFAULT 'advisory',
     updated_by text,
     updated_at timestamptz DEFAULT now()
 );
-INSERT INTO defense_policy (id, level) VALUES (1, 'reversible') ON CONFLICT (id) DO NOTHING;
+ALTER TABLE defense_policy ALTER COLUMN level SET DEFAULT 'advisory';
+INSERT INTO defense_policy (id, level) VALUES (1, 'advisory') ON CONFLICT (id) DO NOTHING;
+-- Existing installs: move ONLY the untouched old default. A level a human chose
+-- (updated_by set) is respected, whatever it is.
+UPDATE defense_policy SET level = 'advisory'
+ WHERE id = 1 AND level = 'reversible' AND updated_by IS NULL;
 
 -- Every autonomous decision (the traceable 'why it acted').
 CREATE TABLE IF NOT EXISTS defense_decisions (

@@ -94,7 +94,8 @@ def decide(f: dict) -> dict:
 
 async def _get_policy() -> dict:
     row = await db.fetch_one("SELECT level, updated_by, updated_at FROM defense_policy WHERE id=1")
-    return row or {"level": "reversible", "updated_by": None, "updated_at": None}
+    # No row (table not created yet) must mean the SAFEST level, never an executing one.
+    return row or {"level": "advisory", "updated_by": None, "updated_at": None}
 
 
 async def _auto_execute(f: dict, d: dict) -> int:
@@ -283,16 +284,26 @@ class HealIn(BaseModel):
     action: str = "restore_baseline"   # restore_baseline | kill_persistence | rollback_config
 
 
-@router.post("/defense/heal", summary="Self-healing remediation")
+@router.post("/defense/heal", summary="Self-healing remediation (NOT IMPLEMENTED: records intent only)")
 async def heal(h: HealIn) -> dict:
+    """Records a remediation REQUEST. No executor exists: nothing on any host changes.
+
+    Review fix D1.7: this used to insert the row as 'completed' with the detail
+    "<action> applied to <target>", i.e. it reported a remediation that never happened.
+    A security product must not claim an action it did not take, so the row is now
+    'not_executed' and the response says so explicitly.
+    """
     row = await db.execute(
         """INSERT INTO remediations (target, asset_id, action, detail, status)
-           VALUES (%(t)s,%(a)s,%(act)s,%(d)s,'completed')
+           VALUES (%(t)s,%(a)s,%(act)s,%(d)s,'not_executed')
            RETURNING id, target, asset_id, action, status, created_at""",
         {"t": h.target, "a": h.asset_id, "act": h.action,
-         "d": f"{h.action} applied to {h.target} on {h.asset_id or 'host'}"})
-    audit.append(row["id"], "remediated", "vyrex-mend",
-                 {"target": h.target, "asset_id": h.asset_id, "action": h.action})
+         "d": f"{h.action} requested for {h.target} on {h.asset_id or 'host'} - "
+              "NOT executed: no remediation executor is implemented"})
+    audit.append(row["id"], "remediation_requested", "vyrex-mend",
+                 {"target": h.target, "asset_id": h.asset_id, "action": h.action, "executed": False})
+    row["executed"] = False
+    row["note"] = "recorded only: VYREX has no remediation executor yet, so nothing was changed on the host"
     return row
 
 
@@ -304,42 +315,72 @@ async def remediations(limit: int = 40) -> list[dict]:
 
 
 # --------------------------------------------------------------- FORGE ---------
-@router.post("/defense/emulate", summary="Breach-and-attack emulation vs. detection coverage")
+PLACEHOLDER_PREFIX = "Placeholder (no logic): "
+
+
+@router.post("/defense/emulate", summary="Detection-coverage lookup per kill-chain technique (no attack is run)")
 async def emulate() -> dict:
-    # A technique is 'blocked' if a detection rule covers it OR we already observe it in findings.
-    covered = set()
-    for r in await db.fetch("SELECT DISTINCT technique FROM detection_rules WHERE technique IS NOT NULL AND enabled"):
+    """A coverage LOOKUP, not an emulation: no technique is executed anywhere.
+
+    Review fix D1.7. A technique used to count as 'blocked' if (a) any enabled rule named
+    it, including the logic-free placeholder rules /defense/harden creates, or (b) it had
+    merely been OBSERVED in findings. Both are circular: harden made emulate report
+    success, and seeing an attack is not blocking it. Now:
+      * covered  - an enabled rule with real logic names the technique,
+      * observed - seen in findings, but no rule covers it (a gap, not a block),
+      * gap      - neither.
+    `blocked` counts only `covered`; `succeeded` counts the rest, so existing readers of
+    those two fields now get the honest numbers.
+    """
+    covered, observed = set(), set()
+    for r in await db.fetch(
+            "SELECT DISTINCT technique FROM detection_rules WHERE technique IS NOT NULL AND enabled "
+            "AND name NOT LIKE %(ph)s AND name NOT LIKE 'Auto-hardening:%%'",
+            {"ph": PLACEHOLDER_PREFIX + "%"}):
         if r.get("technique"):
             covered.add(str(r["technique"]).split(".")[0])
     for r in await db.fetch("SELECT DISTINCT attack FROM findings WHERE attack IS NOT NULL"):
         if r.get("attack"):
-            covered.add(str(r["attack"]).split(".")[0])
+            observed.add(str(r["attack"]).split(".")[0])
     results = []
     blocked = succeeded = 0
     for tactic, tech in KILLCHAIN:
-        ok = tech in covered
-        results.append({"tactic": tactic, "technique": tech, "result": "blocked" if ok else "would_succeed"})
-        blocked += ok
-        succeeded += (not ok)
+        state = "covered" if tech in covered else ("observed" if tech in observed else "gap")
+        # `result` keeps its old vocabulary for existing readers; `coverage` is the precise one.
+        results.append({"tactic": tactic, "technique": tech, "coverage": state,
+                        "result": "blocked" if state == "covered" else "would_succeed"})
+        blocked += state == "covered"
+        succeeded += state != "covered"
     row = await db.execute(
         "INSERT INTO emulations (techniques, blocked, succeeded) VALUES (%(t)s,%(b)s,%(s)s) RETURNING id",
         {"t": json.dumps(results), "b": blocked, "s": succeeded})
-    return {"id": row["id"] if row else None, "blocked": blocked, "succeeded": succeeded, "results": results}
+    return {"id": row["id"] if row else None, "blocked": blocked, "succeeded": succeeded,
+            "results": results, "simulated": True,
+            "method": "detection-rule coverage lookup; no technique is actually executed"}
 
 
-@router.post("/defense/harden", summary="Auto-create detection rules to close emulated gaps")
+@router.post("/defense/harden", summary="Create DISABLED placeholder rules for coverage gaps (no detection logic)")
 async def harden() -> dict:
+    """Creates a placeholder per uncovered technique - DISABLED, with no detection logic.
+
+    Review fix D1.7: these used to be inserted ENABLED, which (via emulate) reported the
+    gap as closed although the rule detects nothing. A placeholder is a to-do for an
+    analyst, so it is created disabled, named as a placeholder, and never counts as
+    coverage until someone writes real logic and enables it.
+    """
     created = 0
-    covered = set()
+    existing = set()
     for r in await db.fetch("SELECT DISTINCT technique FROM detection_rules WHERE technique IS NOT NULL"):
         if r.get("technique"):
-            covered.add(str(r["technique"]).split(".")[0])
+            existing.add(str(r["technique"]).split(".")[0])
     for tactic, tech in KILLCHAIN:
-        if tech not in covered:
+        if tech not in existing:
             await db.execute(
                 """INSERT INTO detection_rules (name, source, technique, severity, enabled, logic)
-                   VALUES (%(n)s,'sigma',%(tech)s,'high',true,%(l)s)""",
-                {"n": f"Auto-hardening: {tactic} ({tech})", "tech": tech,
-                 "l": f"auto-generated rule to cover {tech} after Forge emulation"})
+                   VALUES (%(n)s,'sigma',%(tech)s,'high',false,%(l)s)""",
+                {"n": f"{PLACEHOLDER_PREFIX}{tactic} ({tech})", "tech": tech,
+                 "l": f"PLACEHOLDER - no detection logic. Write a real rule for {tech}, then enable it."})
             created += 1
-    return {"hardened": created, "note": "detection coverage closed for emulated gaps"}
+    return {"hardened": 0, "placeholders_created": created,
+            "note": ("placeholder rules were created DISABLED: they contain no detection logic and do not "
+                     "count as coverage until an analyst writes the logic and enables them")}

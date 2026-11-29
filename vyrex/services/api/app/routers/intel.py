@@ -20,7 +20,7 @@ router = APIRouter(tags=["intel"])
 # malware/actor/campaign it is associated with. In a full deployment this is sourced from a
 # mirrored OpenCTI/MISP export; here it is a curated reference set.
 INDICATOR_KB: dict[str, dict] = {
-    "185.220.101.45": {"malware": "Cobalt Strike", "actor": "TA-Phoenix", "campaign": "Operation Duskfall"},
+    "203.0.113.45": {"malware": "Cobalt Strike", "actor": "TA-Phoenix", "campaign": "Operation Duskfall"},
 }
 MALWARE_KB: dict[str, dict] = {
     "Cobalt Strike": {"actor": "TA-Phoenix", "type": "C2 framework",

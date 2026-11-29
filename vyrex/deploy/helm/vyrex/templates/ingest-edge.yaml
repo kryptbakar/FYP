@@ -22,13 +22,25 @@ spec:
           envFrom:
             - configMapRef: { name: {{ include "soc.fullname" . }}-config }
             - secretRef: { name: soc-ingest }
+          env:
+            # Own broker user, limited to what this service does (deploy/nats/nats.conf);
+            # overrides the credential-less NATS_URL in the shared configmap.
+            - name: NATS_URL
+              valueFrom: { secretKeyRef: { name: soc-nats, key: NATS_URL_EDGE } }
+            - { name: NATS_INBOX_PREFIX, value: _INBOX_edge }
+            # Broker TLS is required (deploy/nats/nats.conf): verify its cert with the CA only.
+            - { name: NATS_CA_FILE, value: /nats-ca/ca.crt }
           volumeMounts:
             - { name: pki, mountPath: /certs, readOnly: true }
+            - { name: nats-ca, mountPath: /nats-ca, readOnly: true }
           resources: {{- toYaml .Values.ingestEdge.resources | nindent 12 }}
       volumes:
         # mTLS server cert/key + CA, issued by Vault PKI (see deploy/vault/).
         - name: pki
           secret: { secretName: soc-ingest-tls }
+        # The broker's CA certificate ONLY (not its key): projected from soc-nats-tls.
+        - name: nats-ca
+          secret: { secretName: soc-nats-tls, items: [{ key: ca.crt, path: ca.crt }] }
 ---
 apiVersion: v1
 kind: Service

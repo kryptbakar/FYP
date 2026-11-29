@@ -503,9 +503,16 @@ def build_graph(deps: dict[str, Any], checkpointer=None):
             known = {e.citation_id for e in evidence}
             kept, dropped = [], []
             for c in syn.get("rationale_claims", []):
-                valid = [cid for cid in c.get("citation_ids", []) if cid in known]
-                (kept if valid else dropped).append(
-                    {"text": c["text"], "citation_ids": valid} if valid else c)
+                cids = c.get("citation_ids", [])
+                # A claim survives only if EVERY id it cites resolves (review fix C5). It
+                # used to keep the claim and silently strip the bad ids — but the claim's
+                # text may rest entirely on the invented evidence, and stripping the id
+                # made it look grounded by the remaining real one. Partly fabricated is
+                # fabricated.
+                if cids and all(cid in known for cid in cids):
+                    kept.append({"text": c["text"], "citation_ids": cids})
+                else:
+                    dropped.append(c)
             unresolved = sorted({cid for c in syn.get("rationale_claims", [])
                                  for cid in c.get("citation_ids", []) if cid not in known})
             report = {
@@ -522,6 +529,24 @@ def build_graph(deps: dict[str, Any], checkpointer=None):
             if dropped:
                 log.warning("dropped %d claim(s) citing unknown evidence: %s",
                             len(dropped), unresolved)
+            # A committed verdict with no surviving claim is unsupported, whatever the
+            # model asserted (review fix C5). Withhold it rather than publish a CRITICAL /
+            # ESCALATE that rests on nothing the system can show — and say what was withheld.
+            if (not kept and report["recommended_disposition"]
+                    != Disposition.INSUFFICIENT_EVIDENCE.value):
+                withheld = (f"{report['recommended_disposition']}/"
+                            f"{report['recommended_severity']}")
+                report.update(
+                    recommended_disposition=Disposition.INSUFFICIENT_EVIDENCE.value,
+                    recommended_severity=Severity.INFO.value,
+                    summary=(f"Verdict withheld: the model proposed {withheld}, but none of "
+                             f"its claims survived citation checks. Model summary was: "
+                             f"{syn['summary']}"),
+                    completeness=Completeness.PARTIAL.value,
+                )
+                report["missing_evidence"] = list(report["missing_evidence"]) + [
+                    "a claim citing only evidence the system holds"]
+                log.warning("withheld unsupported verdict %s (0 claims survived)", withheld)
 
         abstained = report["recommended_disposition"] == Disposition.INSUFFICIENT_EVIDENCE.value
         report["confidence"] = derive_confidence(

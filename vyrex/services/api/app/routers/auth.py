@@ -2,38 +2,65 @@
 
 Complements the production SSO path (Keycloak/oauth2-proxy in K3s): a self-contained login
 so the running console actually requires credentials and carries a role. Passwords are
-pbkdf2-hashed; sessions are opaque bearer tokens. Seeded with admin/analyst/viewer.
+pbkdf2-hashed; sessions are opaque bearer tokens.
+
+Hardening (review fix D1.4):
+- **No demo users in production.** Development still seeds admin/analyst/viewer with the
+  documented demo password; production instead creates `admin` once with a RANDOM password
+  written to `initial_admin_password_file` (0600), and refuses the demo password at login.
+- **Sessions expire** (`session_ttl_s`); they used to live forever.
+- **Throttled sign-in**: `login_max_failures` per username AND per client IP per window.
+- **Constant-time** hash comparison, and an unknown username costs the same pbkdf2 work as a
+  known one, so response time no longer reveals which usernames exist.
+- **POST /auth/password** rotates a password (authenticated by the old one) and revokes the
+  user's other sessions — the way off a first-boot or demo password.
 """
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import os
-import uuid
+import secrets
 from typing import Annotated
 
 import psycopg
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel
 
-from .. import db
+from .. import db, ratelimit
 from ..config import settings
 
 log = logging.getLogger("api.auth")
 router = APIRouter(tags=["auth"])
 
-# Demo seed users (same password 'vyrex', different roles) — change in production.
+# Development-only demo users (same password, different roles). Never seeded in production.
 SEED_USERS = [("admin", "vyrex", "admin"), ("analyst", "vyrex", "analyst"), ("viewer", "vyrex", "viewer")]
+DEMO_PASSWORDS = frozenset(pw for _, pw, _ in SEED_USERS)
+MIN_PASSWORD_LEN = 12
+
+# Burned when the username does not exist, so a miss costs the same pbkdf2 work as a hit.
+_DUMMY_SALT = os.urandom(16).hex()
 
 
 def _hash(password: str, salt_hex: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), 120_000).hex()
 
 
+_DUMMY_HASH = _hash("unused", _DUMMY_SALT)
+
+
+def _production() -> bool:
+    return settings.soc_env.lower() == "production"
+
+
 def seed_users() -> None:
-    """Insert the seed users if absent. Called once at API startup (idempotent)."""
+    """Called once at API startup (idempotent)."""
     try:
         with psycopg.connect(settings.postgres_dsn, autocommit=True) as conn:
+            if _production():
+                _bootstrap_admin(conn)
+                return
             for username, pw, role in SEED_USERS:
                 salt = os.urandom(16).hex()
                 conn.execute(
@@ -45,8 +72,54 @@ def seed_users() -> None:
         log.info("seed users deferred: %s", e)
 
 
+def _bootstrap_admin(conn) -> None:
+    """Production first boot: one admin with a random password, written to a 0600 file.
+
+    The password is never logged — only the file's path — because container logs are
+    typically shipped and retained far more widely than a file inside the container.
+    """
+    if conn.execute("SELECT 1 FROM users WHERE role='admin' LIMIT 1").fetchone():
+        return
+    pw = secrets.token_urlsafe(18)
+    salt = os.urandom(16).hex()
+    conn.execute(
+        "INSERT INTO users (username, password_hash, salt, role) VALUES ('admin',%s,%s,'admin') "
+        "ON CONFLICT (username) DO NOTHING", (_hash(pw, salt), salt))
+    path = settings.initial_admin_password_file
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(pw + "\n")
+    log.warning("production first boot: created user 'admin' with a random password in %s "
+                "- sign in, then rotate it with POST /auth/password", path)
+
+
 def _token(authorization: str | None) -> str:
     return (authorization or "").removeprefix("Bearer ").strip()
+
+
+def _client_ip(request: Request | None) -> str:
+    return request.client.host if request is not None and request.client else "unknown"
+
+
+def _throttle_keys(username: str, request: Request | None) -> tuple[str, str]:
+    return f"user:{username.strip().lower()}", f"ip:{_client_ip(request)}"
+
+
+def _check_throttle(keys: tuple[str, ...]) -> None:
+    for k in keys:
+        try:
+            ratelimit.check_failures(k, settings.login_max_failures, settings.login_failure_window_s)
+        except ratelimit.RateLimited as e:
+            raise HTTPException(429, e.detail, headers={"Retry-After": str(e.retry_after)}) from e
+
+
+async def _verify(username: str, password: str) -> dict | None:
+    """The user row if the password matches, else None — in constant work either way."""
+    u = await db.fetch_one(
+        "SELECT username, password_hash, salt, role FROM users WHERE username=%(u)s", {"u": username})
+    candidate = _hash(password, u["salt"] if u else _DUMMY_SALT)
+    ok = hmac.compare_digest(candidate, u["password_hash"] if u else _DUMMY_HASH)
+    return u if (u and ok) else None
 
 
 class LoginIn(BaseModel):
@@ -54,16 +127,56 @@ class LoginIn(BaseModel):
     password: str
 
 
+class PasswordIn(BaseModel):
+    username: str
+    old_password: str
+    new_password: str
+
+
 @router.post("/auth/login", summary="Log in (returns a session token + role)")
-async def login(c: LoginIn) -> dict:
-    u = await db.fetch_one(
-        "SELECT username, password_hash, salt, role FROM users WHERE username=%(u)s", {"u": c.username})
-    if not u or _hash(c.password, u["salt"]) != u["password_hash"]:
+async def login(c: LoginIn, request: Request = None) -> dict:  # type: ignore[assignment]
+    keys = _throttle_keys(c.username, request)
+    _check_throttle(keys)
+    u = await _verify(c.username, c.password)
+    if not u:
+        for k in keys:
+            ratelimit.record_failure(k)
         raise HTTPException(401, "invalid username or password")
-    token = uuid.uuid4().hex
-    await db.execute("INSERT INTO sessions (token, username, role) VALUES (%(t)s,%(u)s,%(r)s)",
-                     {"t": token, "u": u["username"], "r": u["role"]})
-    return {"token": token, "user": u["username"], "role": u["role"]}
+    if _production() and c.password in DEMO_PASSWORDS:
+        # Legacy rows seeded before this fix still carry the demo password.
+        raise HTTPException(403, "the demo password is refused in production: "
+                                 "set a new one with POST /auth/password")
+    ratelimit.clear_failures(keys[0])
+    token = secrets.token_urlsafe(32)
+    await db.execute(
+        "INSERT INTO sessions (token, username, role, expires_at) "
+        "VALUES (%(t)s,%(u)s,%(r)s, now() + make_interval(secs => %(ttl)s))",
+        {"t": token, "u": u["username"], "r": u["role"], "ttl": settings.session_ttl_s})
+    await db.execute("DELETE FROM sessions WHERE expires_at IS NULL OR expires_at < now()")
+    return {"token": token, "user": u["username"], "role": u["role"],
+            "expires_in": settings.session_ttl_s}
+
+
+@router.post("/auth/password", summary="Change a password (authenticated by the old one)")
+async def change_password(p: PasswordIn, request: Request = None) -> dict:  # type: ignore[assignment]
+    keys = _throttle_keys(p.username, request)
+    _check_throttle(keys)
+    u = await _verify(p.username, p.old_password)
+    if not u:
+        for k in keys:
+            ratelimit.record_failure(k)
+        raise HTTPException(401, "invalid username or password")
+    new = p.new_password
+    if len(new) < MIN_PASSWORD_LEN or new in DEMO_PASSWORDS or new == p.old_password:
+        raise HTTPException(400, f"new password must be at least {MIN_PASSWORD_LEN} characters, "
+                                 "differ from the old one, and not be a demo password")
+    salt = os.urandom(16).hex()
+    await db.execute("UPDATE users SET password_hash=%(h)s, salt=%(s)s WHERE username=%(u)s",
+                     {"h": _hash(new, salt), "s": salt, "u": u["username"]})
+    # A rotated password must end every session the old one opened.
+    await db.execute("DELETE FROM sessions WHERE username=%(u)s", {"u": u["username"]})
+    ratelimit.clear_failures(keys[0])
+    return {"ok": True, "sessions_revoked": True}
 
 
 @router.get("/auth/me", summary="Current session (from bearer token)")
@@ -71,7 +184,8 @@ async def me(authorization: Annotated[str | None, Header()] = None) -> dict:
     token = _token(authorization)
     if not token:
         return {"authenticated": False}
-    s = await db.fetch_one("SELECT username, role FROM sessions WHERE token=%(t)s", {"t": token})
+    s = await db.fetch_one(
+        "SELECT username, role FROM sessions WHERE token=%(t)s AND expires_at > now()", {"t": token})
     if not s:
         return {"authenticated": False}
     return {"authenticated": True, "user": s["username"], "role": s["role"]}

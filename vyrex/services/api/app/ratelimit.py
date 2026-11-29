@@ -70,6 +70,34 @@ def check_window(requester: str, limit: int, window_s: int, now: float | None = 
     seen.append(now)
 
 
+# ---- failed-login window (review fix D1.4) --------------------------------------------
+# Counts FAILURES only, and a successful login clears the key, so a user who mistypes once
+# is never locked out by their own successful history. Same in-process caveat as above:
+# each API replica keeps its own window (a determined attacker gets N x limit across N
+# replicas, still a large reduction from unlimited).
+_FAILS: dict[str, deque] = defaultdict(deque)
+
+
+def check_failures(key: str, limit: int, window_s: int, now: float | None = None) -> None:
+    if limit <= 0:
+        return
+    now = time.monotonic() if now is None else now
+    seen = _FAILS[key]
+    while seen and seen[0] <= now - window_s:
+        seen.popleft()
+    if len(seen) >= limit:
+        raise RateLimited("too many failed sign-in attempts; try again later",
+                          retry_after=max(1, int(seen[0] + window_s - now) + 1))
+
+
+def record_failure(key: str, now: float | None = None) -> None:
+    _FAILS[key].append(time.monotonic() if now is None else now)
+
+
+def clear_failures(key: str) -> None:
+    _FAILS.pop(key, None)
+
+
 def check_queue_depth(pending: int, max_depth: int) -> None:
     """Refuse work the queue cannot get to in a useful timeframe.
 
@@ -96,3 +124,4 @@ def check_queue_depth(pending: int, max_depth: int) -> None:
 def reset() -> None:
     """Tests only — module state would otherwise leak between cases."""
     _WINDOW.clear()
+    _FAILS.clear()

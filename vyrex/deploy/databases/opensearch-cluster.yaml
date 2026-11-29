@@ -42,4 +42,13 @@ spec:
 # config:
 #   jetstream: { enabled: true, fileStore: { pvc: { size: 10Gi } } }
 #   cluster:   { enabled: true, replicas: 3 }
+#   # Per-service users (review fix D1.5): merge the `authorization` block from
+#   # deploy/nats/nats.conf; its $NATS_*_PASSWORD variables come from secret soc-nats.
+#   merge: { authorization: <the authorization block of deploy/nats/nats.conf> }
+#   # Broker TLS is required (deploy/nats/nats.conf `tls`). Cert from Vault PKI, SAN
+#   # soc-nats + soc-nats.vyrex.svc, in secret soc-nats-tls (tls.crt, tls.key, ca.crt);
+#   # ingest-edge/workers mount ONLY its ca.crt and connect with tls:// URLs.
+#   nats: { tls: { enabled: true, secretName: soc-nats-tls } }
+# container:
+#   env: [ envFrom the soc-nats secret: NATS_USER, NATS_PASSWORD, NATS_*_PASSWORD ]
 # EOF

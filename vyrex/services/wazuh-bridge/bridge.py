@@ -21,6 +21,7 @@ import asyncio
 import json
 import logging
 import os
+import ssl
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,6 +45,19 @@ WAZUH_PASS = env("WAZUH_API_PASSWORD", "wazuh-wui")
 AGENT_ID = env("WAZUH_AGENT_ID", "wazuh-001")
 HOST_ID = env("WAZUH_HOST_ID", "wazuh-monitored-01")
 FIXTURES = Path(__file__).parent / "fixtures"
+
+def nats_tls() -> dict:
+    """TLS options for nats.connect (the broker requires TLS: deploy/nats/nats.conf).
+
+    The broker's certificate is verified against the platform CA in NATS_CA_FILE, chain and
+    hostname, TLS 1.2 or newer. Unset means no CA to verify with: the connection fails
+    against a TLS broker rather than trusting an unverified one."""
+    ca = os.getenv("NATS_CA_FILE")
+    if not ca:
+        return {}
+    ctx = ssl.create_default_context(cafile=ca)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    return {"tls": ctx}
 
 # Wazuh syscheck event type -> our fim_event change enum.
 _FIM_CHANGE = {"added": "created", "modified": "modified", "deleted": "deleted"}
@@ -121,7 +135,9 @@ async def main() -> None:
     log.info("wazuh: %d FIM item(s), %d SCA check(s) (%s)",
              len(syscheck), len(sca), "fixtures" if args.from_fixtures else "live")
 
-    nc = await nats.connect(NATS_URL, name="wazuh-bridge", max_reconnect_attempts=-1)
+    nc = await nats.connect(NATS_URL, name="wazuh-bridge", max_reconnect_attempts=-1,
+                             inbox_prefix=env("NATS_INBOX_PREFIX", "_INBOX").encode(),  # own inbox: deploy/nats/nats.conf
+                             **nats_tls())
     js = nc.jetstream()
     sent = 0
     try:

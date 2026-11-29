@@ -22,4 +22,5 @@ injector:
 # Engines to enable post-install (documented; applied via `vault secrets enable`):
 #   - kv-v2  at secret/        -> soc/db, soc/opensearch, soc/ingest, soc/command-signing, soc/minio
 #   - pki    at pki/           -> issues mTLS certs for ingest-edge + agents (soc-ingest-tls)
+#                                 and the NATS broker's TLS cert (soc-nats-tls, SAN soc-nats)
 #   - transit at transit/      -> wraps the Ed25519 command-signing key (never leaves Vault)

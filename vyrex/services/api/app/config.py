@@ -5,6 +5,7 @@ Nothing here is secret-bearing by default; real secrets are injected at runtime.
 """
 from __future__ import annotations
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -73,10 +74,80 @@ class Settings(BaseSettings):
     # 2026-08-28 - set it in .env and the role is created and enforced at API startup.
     orch_db_password: str = ""
 
+    # Identity hardening (review fix D1.4).
+    # oauth2-proxy identity headers are honoured ONLY when the request also carries
+    # `x-vyrex-proxy-auth: <this secret>`, which the trusted proxy injects. Empty = never
+    # trust identity headers. Before, any caller that could reach the API port could send
+    # X-Auth-Request-User/-Groups and be treated as that user — admin included.
+    proxy_shared_secret: str = ""
+    # Exact group names (comma-separated, case-insensitive) per role. Matching used to be
+    # a substring test, so a group called "not-an-admin" granted admin. Defaults match
+    # the Keycloak realm roles (deploy/identity/realm-soc-central.json).
+    admin_groups_raw: str = "soc-admin,admin,vyrex-admin"
+    analyst_groups_raw: str = "soc-analyst,analyst,vyrex-analyst"
+    viewer_groups_raw: str = "soc-viewer,viewer,vyrex-viewer"
+    session_ttl_s: int = 8 * 3600           # sessions used to live forever
+    login_max_failures: int = 5             # per username AND per client IP...
+    login_failure_window_s: int = 900       # ...within this window, then 429
+    # Production never gets the demo users; on first boot it creates `admin` with a random
+    # password written here (0600), to be changed via POST /auth/password.
+    initial_admin_password_file: str = "/tmp/vyrex-initial-admin-password"
+
+    # Key for the action-audit HMAC chain (review fix D1.6). Held OUTSIDE the database, so
+    # write access to the DB alone cannot rewrite history undetected. Required in production.
+    audit_hmac_key: str = ""
+    # Highest seq that may still be an unkeyed (sha256) legacy record, per chain. Without a
+    # pin, a forger with DB access could relabel EVERY record 'sha256', recompute plain hashes
+    # from genesis, and verify passed: the key protected nothing. The pin lives outside the
+    # database for the same reason the key does. Unset = no limit in development, 0 (every
+    # record must be keyed) in production.
+    audit_legacy_max_seq: int | None = None        # action_audit
+    evidence_legacy_max_seq: int | None = None     # compliance_evidence
+
+    @field_validator("audit_legacy_max_seq", "evidence_legacy_max_seq",
+                     "agent_shared_token_allowed", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, v):
+        # compose passes `${VAR:-}`, i.e. an empty string, when the pin is not configured
+        return None if isinstance(v, str) and not v.strip() else v
+
+    @property
+    def shared_agent_token_allowed(self) -> bool:
+        if self.agent_shared_token_allowed is not None:
+            return self.agent_shared_token_allowed
+        return self.soc_env.lower() != "production"
+
+    def legacy_limit(self, pinned: int | None) -> int | None:
+        if pinned is not None:
+            return pinned
+        return 0 if self.soc_env.lower() == "production" else None
+
     # Active response (Phase 6): shared agent token + Ed25519 command-signing key path.
     ingest_agent_token: str = ""
+    # May the shared fleet token still act on the agent command/hunt channel, for agents that
+    # have no per-agent credential? Unset: yes in development, NO in production.
+    agent_shared_token_allowed: bool | None = None
     command_signing_key: str = "/keys/command_signing.key"
     two_person_min: int = 2  # distinct approvers required for a destructive action
+
+    def insecure_secrets(self) -> list[str]:
+        """Names of secrets still on a placeholder, a known default, or too short (D1.5).
+
+        Production refuses to start while this is non-empty. The stack shipped with
+        `change_me_*` placeholders and a `soc` database password as defaults, and nothing
+        stopped a production deploy from running on them. Optional secrets are only checked
+        when set (an empty agent token now means the agent channel is CLOSED, not open).
+        """
+        weak = {"soc", "admin", "password", "secret", "vyrex", "changeme"}
+        checks = {"POSTGRES_PASSWORD": self.postgres_password,
+                  "AUDIT_HMAC_KEY": self.audit_hmac_key}          # required: unkeyed = rewritable
+        for name, val in (("INGEST_AGENT_TOKEN", self.ingest_agent_token),
+                          ("ORCH_DB_PASSWORD", self.orch_db_password),
+                          ("PROXY_SHARED_SECRET", self.proxy_shared_secret)):
+            if val:
+                checks[name] = val
+        return sorted(k for k, v in checks.items()
+                      if "change_me" in v.lower() or v.lower() in weak or len(v) < 12)
 
     @property
     def auth_required(self) -> bool:

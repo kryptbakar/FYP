@@ -53,7 +53,9 @@ services:
     profiles: ["sensors", "tools"]
     restart: unless-stopped
     environment:
-      NATS_URL: nats://nats:4222
+      NATS_URL: tls://sensor-bridge:${NATS_SENSOR_PASSWORD:-change_me_nats_sensor}@nats:4222   # own user (deploy/nats/nats.conf)
+      NATS_CA_FILE: /certs/ca.crt   # verify the broker's TLS cert
+      NATS_INBOX_PREFIX: _INBOX_sensor
       SURICATA_EVE: /var/log/suricata/eve.json
       ZEEK_LOG_DIR: /zeek-logs
       FALCO_LOG: /falco/events.json
@@ -61,6 +63,9 @@ services:
       - suricata_logs:/var/log/suricata:ro
       - zeek_logs:/zeek-logs:ro
       - falco_logs:/falco:ro
+      # Persisted read offsets (D2): a restart resumes instead of re-sending every log line.
+      - sensor_bridge_state:/var/lib/sensor-bridge
+      - ./certs/ca.crt:/certs/ca.crt:ro   # broker TLS: the CA certificate only
 
   # ------------------------ Phase D: active scanning ------------------------
   trivy:                          # Container/image/fs CVE scanner (REST server mode)
@@ -104,10 +109,14 @@ services:
     profiles: ["hostmon", "tools"]
     restart: "no"                 # poller; run on a schedule (make wazuh-pull) or as a cron
     environment:
-      NATS_URL: nats://nats:4222
+      NATS_URL: tls://wazuh-bridge:${NATS_WAZUH_PASSWORD:-change_me_nats_wazuh}@nats:4222   # own user (deploy/nats/nats.conf)
+      NATS_CA_FILE: /certs/ca.crt   # verify the broker's TLS cert
+      NATS_INBOX_PREFIX: _INBOX_wazuh
       WAZUH_API_URL: https://wazuh-manager:55000
       WAZUH_API_USER: ${WAZUH_API_USER:-wazuh-wui}
       WAZUH_API_PASSWORD: ${WAZUH_API_PASSWORD:-wazuh-wui}
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro   # broker TLS: the CA certificate only
 
   falco:                          # Runtime (syscall) detection — OPTIONAL (DECISIONS D-031)
     image: falcosecurity/falco:0.39.0
@@ -221,6 +230,7 @@ services:
     depends_on: ["opencti-redis", "opencti-elastic", "opencti-minio", "opencti-rabbitmq"]
 
 volumes:
+  sensor_bridge_state:
   suricata_logs:
   zeek_logs:
   falco_logs:

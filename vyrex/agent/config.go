@@ -19,6 +19,11 @@ type Config struct {
 	// Shipping to ingest-edge over mTLS.
 	IngestURL  string
 	AgentToken string
+	// APIToken authenticates the command and hunt channel (API). It is this agent's own
+	// credential (python -m app.agent_auth enroll <agent-id>); when unset the agent falls
+	// back to the fleet-wide AgentToken, which the API accepts only for unenrolled agents
+	// and never in production.
+	APIToken   string
 	CACert     string
 	ClientCert string
 	ClientKey  string
@@ -37,7 +42,9 @@ type Config struct {
 	SysinfoEvery time.Duration
 	NetworkEvery time.Duration
 	OsqueryEvery time.Duration
-	FIMEvery     time.Duration
+	// Package/OS inventory cadence (osquery). Hourly by default; see col_osquery.go.
+	InventoryEvery time.Duration
+	FIMEvery       time.Duration
 
 	// FIM watch paths.
 	FIMPaths    []string
@@ -58,6 +65,16 @@ type Config struct {
 	ServerPubKey    string // base64 raw Ed25519 public key the agent verifies against
 	ResponsePoll    time.Duration
 	QuarantineDir   string
+	// Replay protection (review fix D1.3). A signed command is only honoured while fresh
+	// (issued within CommandTTL, and no more than CommandSkew in the future), and its
+	// nonce is persisted under StateDir so it can never run twice — not even across a
+	// restart. A genuine signature alone proved who sent a command, not that it was new.
+	CommandTTL  time.Duration
+	CommandSkew time.Duration
+	StateDir    string
+	// Disk spool for telemetry the server could not take (review fix D2). The agent used to
+	// drop a batch after ~15 s of retries; now it parks it here (bounded) and resends later.
+	SpoolMaxMB int
 
 	// Live hunting (Velociraptor pattern): the read-only fleet-collection channel.
 	HuntEnabled bool
@@ -74,6 +91,7 @@ func loadConfig() Config {
 
 		IngestURL:  env("INGEST_URL", "https://ingest-edge:8443/v1/telemetry"),
 		AgentToken: env("INGEST_AGENT_TOKEN", ""),
+		APIToken:   env("AGENT_API_TOKEN", env("INGEST_AGENT_TOKEN", "")),
 		CACert:     env("CA_CERT", "/certs/ca.crt"),
 		ClientCert: env("CLIENT_CERT", "/certs/agent-001.crt"),
 		ClientKey:  env("CLIENT_KEY", "/certs/agent-001.key"),
@@ -87,10 +105,11 @@ func loadConfig() Config {
 		EnableEBPF:    envBool("ENABLE_EBPF", false),
 		EnableYARA:    envBool("ENABLE_YARA", false),
 
-		SysinfoEvery: envSec("SYSINFO_INTERVAL_SEC", 10),
-		NetworkEvery: envSec("NETWORK_INTERVAL_SEC", 15),
-		OsqueryEvery: envSec("OSQUERY_INTERVAL_SEC", 30),
-		FIMEvery:     envSec("FIM_INTERVAL_SEC", 20),
+		SysinfoEvery:   envSec("SYSINFO_INTERVAL_SEC", 10),
+		NetworkEvery:   envSec("NETWORK_INTERVAL_SEC", 15),
+		OsqueryEvery:   envSec("OSQUERY_INTERVAL_SEC", 30),
+		InventoryEvery: envSec("OSQUERY_INVENTORY_INTERVAL_SEC", 3600),
+		FIMEvery:       envSec("FIM_INTERVAL_SEC", 20),
 
 		FIMPaths:    splitCSV(env("FIM_PATHS", "/etc,/usr/bin")),
 		FIMMaxFiles: envInt("FIM_MAX_FILES", 2000),
@@ -107,6 +126,10 @@ func loadConfig() Config {
 		ServerPubKey:    env("SERVER_PUBKEY", "/certs/command_signing.pub.b64"),
 		ResponsePoll:    envSec("RESPONSE_POLL_SEC", 10),
 		QuarantineDir:   env("QUARANTINE_DIR", "/quarantine"),
+		CommandTTL:      envSec("COMMAND_TTL_SEC", 900),
+		CommandSkew:     envSec("COMMAND_SKEW_SEC", 120),
+		StateDir:        env("AGENT_STATE_DIR", "/var/lib/vyrex-agent"),
+		SpoolMaxMB:      envInt("AGENT_SPOOL_MAX_MB", 64),
 
 		HuntEnabled: envBool("HUNT_ENABLED", false),
 		HuntPoll:    envSec("HUNT_POLL_SEC", 15),

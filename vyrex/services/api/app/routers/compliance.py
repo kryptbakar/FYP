@@ -5,25 +5,14 @@ tampering — the auditor's "is this evidence trustworthy?" check.
 """
 from __future__ import annotations
 
-import hashlib
-import json
 from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from .. import db
+from .. import audit, db
+from ..config import settings
 
 router = APIRouter(prefix="/compliance", tags=["compliance"])
-
-GENESIS = "0" * 64
-
-
-def _canonical(record) -> str:
-    return json.dumps(record, sort_keys=True, separators=(",", ":"), default=str)
-
-
-def _record_hash(prev_hash: str, record) -> str:
-    return hashlib.sha256((prev_hash + _canonical(record)).encode("utf-8")).hexdigest()
 
 
 @router.get("/results", summary="Compliance results (filterable)")
@@ -74,17 +63,14 @@ async def summary() -> dict:
 
 @router.get("/evidence/verify", summary="Verify the hash-chained evidence log")
 async def verify() -> dict:
-    rows = await db.fetch("SELECT seq, record, prev_hash, hash FROM compliance_evidence ORDER BY seq")
-    expected_prev = GENESIS
-    for r in rows:
-        if r["prev_hash"] != expected_prev:
-            return {"ok": False, "length": len(rows), "broken_at": r["seq"],
-                    "reason": "prev_hash mismatch"}
-        if _record_hash(expected_prev, r["record"]) != r["hash"]:
-            return {"ok": False, "length": len(rows), "broken_at": r["seq"],
-                    "reason": "record tampered (hash mismatch)"}
-        expected_prev = r["hash"]
-    return {"ok": True, "length": len(rows), "head_hash": expected_prev}
+    # Same construction as the action-audit chain (sha256 legacy rows, hmac-sha256 keyed rows
+    # with AUDIT_HMAC_KEY), so it is checked by the same verifier. The previous copy here
+    # ignored the key entirely: it would have rejected every keyed record as tampered.
+    rows = await db.fetch("SELECT seq, record, prev_hash, hash, COALESCE(alg, 'sha256') AS alg "
+                          "FROM compliance_evidence ORDER BY seq")
+    return audit.verify_rows([(r["seq"], r["record"], r["prev_hash"], r["hash"], r["alg"])
+                              for r in rows],
+                             legacy_max_seq=settings.legacy_limit(settings.evidence_legacy_max_seq))
 
 
 @router.get("/evidence", summary="Recent evidence records (audit log tail)")

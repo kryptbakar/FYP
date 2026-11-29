@@ -112,6 +112,7 @@ vault:
     opensearch: secret/data/soc/opensearch
     agentToken: secret/data/soc/ingest
     signingKey: secret/data/soc/command-signing
+    proxy: secret/data/soc/proxy          # PROXY_SHARED_SECRET (D1.4)
 
 # ---- security context applied to every pod --------------------------------
 podSecurity:

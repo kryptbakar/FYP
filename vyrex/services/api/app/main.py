@@ -16,6 +16,7 @@ from . import access_audit, auth_guard, metrics, schema
 from .config import settings
 from .routers import (
     agent,
+    agent_credentials,
     alerts,
     analytics,
     auth,
@@ -45,6 +46,11 @@ from .routers import (
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    # Fail loudly rather than run production on placeholder secrets (review fix D1.5): a
+    # crash-looping container is noticed; a production SOC on `change_me` passwords is not.
+    if settings.soc_env.lower() == "production" and (bad := settings.insecure_secrets()):
+        raise RuntimeError("refusing to start in production with placeholder or weak secrets: "
+                           + ", ".join(bad) + " (set strong values of 12+ characters)")
     schema.ensure_schema()  # incident/response tables (idempotent)
     auth.seed_users()       # seed admin/analyst/viewer if absent
     yield
@@ -92,6 +98,7 @@ app.include_router(casework.router)
 app.include_router(playbooks.router)
 app.include_router(intel.router)
 app.include_router(hunts.router)
+app.include_router(agent_credentials.router)
 app.include_router(search.router)
 app.include_router(reports.router)
 app.include_router(analytics.router)

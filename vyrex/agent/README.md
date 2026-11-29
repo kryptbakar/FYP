@@ -51,7 +51,7 @@ docker compose exec agent sh -c 'echo x >> /watch/test.sh'   # next scan emits a
 Identity: `AGENT_ID`, `AGENT_HOST_ID`. Shipping: `INGEST_URL`, `INGEST_AGENT_TOKEN`,
 `CA_CERT`, `CLIENT_CERT`, `CLIENT_KEY`, `AGENT_BATCH_SIZE`, `AGENT_FLUSH_SEC`.
 Toggles: `ENABLE_SYSINFO|NETWORK|OSQUERY|FIM|EBPF|YARA`. Intervals:
-`*_INTERVAL_SEC`. FIM: `FIM_PATHS`, `FIM_MAX_FILES`. Caps: `AGENT_MAX_PROCS`,
+`*_INTERVAL_SEC`; package/OS inventory: `OSQUERY_INVENTORY_INTERVAL_SEC` (default 3600, whole package list with source package, sent as one numbered snapshot). FIM: `FIM_PATHS`, `FIM_MAX_FILES`. Caps: `AGENT_MAX_PROCS`,
 `AGENT_MEM_LIMIT_MB`.
 
 See [../docs/DECISIONS.md](../docs/DECISIONS.md) D-015…D-017 for rationale (polling FIM,

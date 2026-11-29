@@ -20,6 +20,7 @@ DB; the middleware only adds principal resolution (header or session lookup).
 """
 from __future__ import annotations
 
+import hmac
 import logging
 from dataclasses import dataclass
 from typing import Annotated
@@ -37,16 +38,23 @@ WRITE_METHODS = {"POST", "PATCH", "PUT", "DELETE"}
 # Always reachable without a principal: probes, service banner, metrics, the API docs,
 # and the login/logout/me endpoints themselves (you must be able to log in).
 PUBLIC_EXACT = {"/", "/health", "/health/ready", "/version", "/metrics",
-                "/openapi.json", "/auth/login", "/auth/me", "/auth/logout"}
+                "/openapi.json", "/auth/login", "/auth/me", "/auth/logout",
+                # Authenticated by the OLD password in the body (and throttled), so that a
+                # production admin on a first-boot or demo password can rotate it.
+                "/auth/password"}
+
+# Header the trusted proxy injects; identity headers are ignored without it (D1.4).
+PROXY_SECRET_HEADER = "x-vyrex-proxy-auth"
 PUBLIC_PREFIXES = ("/docs", "/redoc")
 
-# Endpoint-agent routes — authenticated by the shared agent token, not a human session.
+# Endpoint-agent routes — authenticated by a per-agent credential (or, where still
+# allowed, the legacy fleet token), not a human session. See agent_auth.py.
 AGENT_PREFIXES = ("/v1/",)
 
 # Routes that require the admin role: active response (approve/reject/execute),
 # autonomous defense, and triggering the AI analyst. Requesting a containment action
 # (POST /incidents/{id}/actions) is analyst-level; approving it is admin.
-ADMIN_PREFIXES = ("/actions", "/defense", "/agent/triage")
+ADMIN_PREFIXES = ("/actions", "/defense", "/agent/triage", "/agents")
 
 
 @dataclass
@@ -56,14 +64,42 @@ class Principal:
     source: str        # header | session
 
 
+def _group_set(raw: str) -> set[str]:
+    """oauth2-proxy sends groups comma-separated; Keycloak full-path groups lead with '/'."""
+    return {g.strip().lstrip("/").lower() for g in (raw or "").split(",") if g.strip()}
+
+
 def role_from_groups(groups: str) -> str | None:
-    """Map oauth2-proxy group membership to a role (most-privileged wins)."""
-    g = (groups or "").lower()
-    if "admin" in g:
+    """Map group membership to a role by EXACT name (most-privileged wins).
+
+    Review fix D1.4. This was `"admin" in groups` — a substring test over the raw header,
+    so "not-an-admin", "sysadmin-readonly" or "admin-requests" all granted admin, and ANY
+    non-empty group string granted viewer. Now only configured group names count, and
+    membership of unrelated groups grants nothing.
+    """
+    have = _group_set(groups)
+    if have & _group_set(settings.admin_groups_raw):
         return "admin"
-    if "analyst" in g:
+    if have & _group_set(settings.analyst_groups_raw):
         return "analyst"
-    return "viewer" if g else None
+    if have & _group_set(settings.viewer_groups_raw):
+        return "viewer"
+    return None
+
+
+def proxy_trusted(headers) -> bool:
+    """Did this request come through the trusted identity proxy?
+
+    Review fix D1.4. Identity headers used to be honoured from ANY caller, so anyone who
+    could reach the API port (published on all interfaces in compose) could send
+    `X-Auth-Request-User: x` + `X-Auth-Request-Groups: soc-admin` and be admin — even
+    with auth enforced. Now they count only alongside the shared secret the proxy injects
+    (constant-time compare). No secret configured means they never count.
+    """
+    secret = settings.proxy_shared_secret
+    if not secret:
+        return False
+    return hmac.compare_digest((headers.get(PROXY_SECRET_HEADER) or "").encode(), secret.encode())
 
 
 def is_public(path: str) -> bool:
@@ -95,20 +131,34 @@ def _bearer(request) -> str:
     return (request.headers.get("authorization") or "").removeprefix("Bearer ").strip()
 
 
-def _valid_agent_token(request) -> bool:
-    token = settings.ingest_agent_token
-    return bool(token) and _bearer(request) == token
+async def _valid_agent_credential(request) -> bool:
+    """A per-agent credential, or the fleet token where it is still allowed (agent_auth.py).
+    Which agent may do what is decided in the handlers, which know the agent and action."""
+    from . import agent_auth
+    try:
+        await agent_auth.authenticate(request.headers.get("authorization"))
+        return True
+    except Exception:  # noqa: BLE001  (HTTPException: not a valid agent caller)
+        return False
 
 
 async def resolve_principal(request) -> Principal | None:
-    """Header identity (oauth2-proxy / Keycloak) first, then a local session token."""
-    user = request.headers.get("x-auth-request-user") or request.headers.get("x-forwarded-user")
-    role = role_from_groups(request.headers.get("x-auth-request-groups", ""))
-    if user and role:
-        return Principal(user=user, role=role, source="header")
+    """Header identity (oauth2-proxy / Keycloak) first, then a local session token.
+
+    Header identity counts only from the trusted proxy (see `proxy_trusted`), and a
+    session only until it expires (sessions used to live forever; rows from before the
+    `expires_at` column have NULL and are treated as expired).
+    """
+    if proxy_trusted(request.headers):
+        user = request.headers.get("x-auth-request-user") or request.headers.get("x-forwarded-user")
+        role = role_from_groups(request.headers.get("x-auth-request-groups", ""))
+        if user and role:
+            return Principal(user=user, role=role, source="header")
     token = _bearer(request)
     if token:
-        s = await db.fetch_one("SELECT username, role FROM sessions WHERE token=%(t)s", {"t": token})
+        s = await db.fetch_one(
+            "SELECT username, role FROM sessions WHERE token=%(t)s AND expires_at > now()",
+            {"t": token})
         if s:
             return Principal(user=s["username"], role=s["role"], source="session")
     return None
@@ -126,9 +176,9 @@ async def auth_guard_middleware(request, call_next):
     if is_public(path):
         return await call_next(request)
     if is_agent_path(path):
-        if _valid_agent_token(request):
+        if await _valid_agent_credential(request):
             return await call_next(request)
-        return _deny(401, "valid agent token required")
+        return _deny(401, "valid agent credential required")
 
     principal = await resolve_principal(request)
     # Stash it so handlers can attribute writes to the AUTHENTICATED identity. Without

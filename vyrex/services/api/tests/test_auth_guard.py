@@ -41,11 +41,22 @@ def test_admin_paths():
 
 
 def test_role_from_groups():
+    """Exact group names, not substrings (review fix D1.4).
+
+    This test used to assert "soc analyst team" -> analyst and "readers" -> viewer, i.e.
+    it PINNED the substring match that made a group called "not-an-admin" an admin and
+    made membership of ANY group a viewer. Defaults are the Keycloak realm roles."""
     assert role_from_groups("vyrex-admin") == "admin"
-    assert role_from_groups("soc analyst team") == "analyst"
-    assert role_from_groups("readers") == "viewer"
+    assert role_from_groups("soc-admin") == "admin"
+    assert role_from_groups("soc-viewer,soc-analyst") == "analyst"   # most-privileged wins
+    assert role_from_groups("/soc-admin") == "admin"                 # Keycloak full path
+    assert role_from_groups("ADMIN") == "admin"                      # case-insensitive
     assert role_from_groups("") is None
-    assert role_from_groups("ADMIN") == "admin"  # case-insensitive
+    # the old substring false positives:
+    assert role_from_groups("not-an-admin") is None
+    assert role_from_groups("sysadmin-readonly") is None
+    assert role_from_groups("soc analyst team") is None
+    assert role_from_groups("readers") is None
 
 
 # ---------------------------------------------------------------- authorize()

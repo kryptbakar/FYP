@@ -1,11 +1,38 @@
 """Hash-chained, append-only audit of active-response actions (same construction
 as the compliance evidence log, D-021): each record commits to the previous hash,
 so any tampering with the action history is detectable. This is what makes
-destructive-action accountability defensible."""
+destructive-action accountability defensible.
+
+Hardening (review fix D1.6) — each item was reproduced first:
+
+* **No forks.** Appends read the head and insert in two steps; 40 concurrent writers
+  produced 9 records sharing a parent and `verify()` failed. Every append now takes a
+  transaction-scoped advisory lock, so appends are serialised across processes and
+  replicas, and the lock is released by the commit that makes the record visible.
+* **Atomic with the state change.** `append_tx()` writes inside the CALLER'S transaction,
+  so an action's state change and its audit record commit together or not at all —
+  previously a crash between the two left an approved/dispatched action with no record.
+* **Keyed.** With `AUDIT_HMAC_KEY` set, records are HMAC-SHA256 over the previous hash;
+  someone with database write access but not the key can no longer edit a record and
+  recompute the chain. Older records keep `alg='sha256'` and still verify, and because the
+  first keyed record commits to the last legacy hash, it protects everything before it.
+* **No algorithm downgrade.** Found later, while hardening the compliance chain: verify
+  accepted 'sha256' rows anywhere, so a forger without the key relabelled every record
+  'sha256' and recomputed plain hashes, and verify said ok. Now, with a key configured, an
+  unkeyed record must come before every keyed one AND at or below a pinned legacy boundary
+  (AUDIT_LEGACY_MAX_SEQ, outside the database; 0 in production by default).
+* **Append-only in the database.** A trigger (schema.py) rejects UPDATE, DELETE and
+  TRUNCATE on `action_audit`; previously editing a past record simply worked.
+* **Head published outside the database.** Each append logs the new head (seq + hash), so
+  the log pipeline holds an independent copy to compare against. Rewriting the table
+  then also requires rewriting already-shipped logs.
+"""
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
+import logging
 from datetime import datetime, timezone
 
 import psycopg
@@ -13,47 +40,128 @@ from psycopg.types.json import Jsonb
 
 from .config import settings
 
+log = logging.getLogger("api.audit")
+
 GENESIS = "0" * 64
+# One fixed advisory-lock id for the action-audit chain ("VXAU").
+AUDIT_LOCK_ID = 0x56584155
 
 
 def _canonical(record: dict) -> str:
     return json.dumps(record, sort_keys=True, separators=(",", ":"), default=str)
 
 
-def _hash(prev_hash: str, record: dict) -> str:
-    return hashlib.sha256((prev_hash + _canonical(record)).encode("utf-8")).hexdigest()
+def _hash(prev_hash: str, record: dict, alg: str = "sha256") -> str:
+    msg = (prev_hash + _canonical(record)).encode("utf-8")
+    if alg == "hmac-sha256":
+        key = settings.audit_hmac_key
+        if not key:
+            raise RuntimeError("keyed audit record but AUDIT_HMAC_KEY is not configured")
+        return hmac.new(key.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return hashlib.sha256(msg).hexdigest()
+
+
+def _current_alg() -> str:
+    return "hmac-sha256" if settings.audit_hmac_key else "sha256"
+
+
+def _record(action_id: int, event: str, actor: str | None, detail: dict | None) -> dict:
+    return {"action_id": action_id, "event": event, "actor": actor,
+            "detail": detail or {}, "ts": datetime.now(timezone.utc).isoformat()}
+
+
+_HEAD_SQL = "SELECT hash FROM action_audit ORDER BY seq DESC LIMIT 1"
+_INSERT_SQL = ("INSERT INTO action_audit (action_id, event, actor, record, prev_hash, hash, alg) "
+               "VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING seq")
 
 
 def append(action_id: int, event: str, actor: str | None, detail: dict | None = None) -> str:
-    """Append one immutable audit record; returns its hash."""
-    record = {
-        "action_id": action_id, "event": event, "actor": actor,
-        "detail": detail or {}, "ts": datetime.now(timezone.utc).isoformat(),
-    }
-    with psycopg.connect(settings.postgres_dsn, autocommit=True) as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT hash FROM action_audit ORDER BY seq DESC LIMIT 1")
-            row = cur.fetchone()
+    """Append one record in its own transaction (for callers that have none); returns its hash."""
+    record, alg = _record(action_id, event, actor, detail), _current_alg()
+    with psycopg.connect(settings.postgres_dsn) as conn:
+        with conn.transaction(), conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(%s)", (AUDIT_LOCK_ID,))
+            row = cur.execute(_HEAD_SQL).fetchone()
             prev = row[0] if row else GENESIS
-            h = _hash(prev, record)
-            cur.execute(
-                "INSERT INTO action_audit (action_id, event, actor, record, prev_hash, hash) "
-                "VALUES (%s,%s,%s,%s,%s,%s)",
-                (action_id, event, actor, Jsonb(record), prev, h),
-            )
+            h = _hash(prev, record, alg)
+            seq = cur.execute(_INSERT_SQL, (action_id, event, actor, Jsonb(record), prev, h, alg)).fetchone()[0]
+    log.info("audit head seq=%s hash=%s", seq, h)
+    return h
+
+
+async def append_tx(conn: psycopg.AsyncConnection, action_id: int, event: str,
+                    actor: str | None, detail: dict | None = None) -> str:
+    """Append inside the caller's open transaction: commits (or rolls back) with it.
+
+    The advisory lock is transaction-scoped, so it is held until the caller commits —
+    which is exactly what stops a second writer reading the same head in the meantime.
+    """
+    record, alg = _record(action_id, event, actor, detail), _current_alg()
+    async with conn.cursor() as cur:
+        await cur.execute("SELECT pg_advisory_xact_lock(%s)", (AUDIT_LOCK_ID,))
+        await cur.execute(_HEAD_SQL)
+        row = await cur.fetchone()
+        prev = (row["hash"] if isinstance(row, dict) else row[0]) if row else GENESIS
+        h = _hash(prev, record, alg)
+        await cur.execute(_INSERT_SQL, (action_id, event, actor, Jsonb(record), prev, h, alg))
+        got = await cur.fetchone()
+    log.info("audit head seq=%s hash=%s", got["seq"] if isinstance(got, dict) else got[0], h)
     return h
 
 
 def verify() -> dict:
     with psycopg.connect(settings.postgres_dsn, autocommit=True) as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT seq, record, prev_hash, hash FROM action_audit ORDER BY seq")
+            cur.execute("SELECT seq, record, prev_hash, hash, COALESCE(alg, 'sha256') "
+                        "FROM action_audit ORDER BY seq")
             rows = cur.fetchall()
+    return verify_rows(rows)
+
+
+_UNSET = object()
+
+
+def verify_rows(rows: list, legacy_max_seq=_UNSET) -> dict:
+    """Pure chain check over (seq, record, prev_hash, hash, alg) rows, oldest first.
+
+    Separate from the DB read so tampering can be tested on copies, without ever
+    corrupting a real chain.
+
+    Downgrade defence: with a key configured, an unkeyed record is accepted only (a) before
+    the first keyed record and (b) at or below the pinned legacy boundary. Without (b), a
+    forger relabels every record 'sha256' and recomputes from genesis; without (a), they
+    relabel just the tail.
+    """
+    if legacy_max_seq is _UNSET:
+        legacy_max_seq = settings.legacy_limit(settings.audit_legacy_max_seq)
+    key = settings.audit_hmac_key
     expected_prev = GENESIS
-    for seq, record, prev_hash, h in rows:
+    keyed = unkeyed = 0
+
+    def bad(seq, reason):
+        return {"ok": False, "length": len(rows), "broken_at": seq, "reason": reason}
+
+    for seq, record, prev_hash, h, alg in rows:
         if prev_hash != expected_prev:
-            return {"ok": False, "length": len(rows), "broken_at": seq, "reason": "prev_hash mismatch"}
-        if _hash(expected_prev, record) != h:
-            return {"ok": False, "length": len(rows), "broken_at": seq, "reason": "record tampered"}
+            return bad(seq, "prev_hash mismatch")
+        if alg == "hmac-sha256":
+            keyed += 1
+            if not key:
+                return bad(seq, "keyed records present but AUDIT_HMAC_KEY is not configured")
+        elif alg == "sha256":
+            unkeyed += 1
+            if key and keyed:
+                return bad(seq, "unkeyed record after keyed records (algorithm downgrade)")
+            if key and legacy_max_seq is not None and seq > legacy_max_seq:
+                return bad(seq, f"unkeyed record beyond the pinned legacy boundary (seq {legacy_max_seq})")
+        else:
+            return bad(seq, f"unknown hash algorithm {alg!r}")
+        if not hmac.compare_digest(_hash(expected_prev, record, alg), h):
+            return bad(seq, "record tampered")
         expected_prev = h
-    return {"ok": True, "length": len(rows), "head_hash": expected_prev}
+    out = {"ok": True, "length": len(rows), "head_hash": expected_prev,
+           "keyed_records": keyed, "unkeyed_records": unkeyed}
+    if key and unkeyed and legacy_max_seq is None:
+        out["warning"] = ("unkeyed legacy records are not pinned: set the legacy boundary, or a "
+                          "forger with database access can relabel and rewrite them")
+    return out

@@ -1,0 +1,236 @@
+"""Identity hardening (review fix D1.4).
+
+Each of these was reproduced against a production-mode API before the fix:
+  * forged X-Auth-Request-User/-Groups straight to the API port -> admin,
+  * a group called "not-an-admin" -> admin (see test_auth_guard.test_role_from_groups),
+  * admin / vyrex accepted in production,
+  * unlimited password guessing,
+plus: sessions that never expire, an access log that records any name a caller claims,
+and response timing that reveals which usernames exist.
+
+Pure tests run anywhere; DB-backed ones skip without Postgres and must run against a
+throwaway database (scripts/test-live.sh).
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import stat
+import uuid
+
+import psycopg
+import pytest
+from fastapi import HTTPException
+
+from app import access_audit, auth_guard, db, schema
+from app.auth_guard import Principal
+from app.config import settings
+from app.routers import auth
+
+
+class _Headers(dict):
+    def get(self, k, default=None):                      # case-insensitive, like Starlette
+        return super().get(k.lower(), default)
+
+
+class _Req:
+    def __init__(self, headers=None, principal=None, host="203.0.113.7"):
+        self.headers = _Headers({k.lower(): v for k, v in (headers or {}).items()})
+
+        class _S: pass
+        self.state = _S()
+        if principal is not None:
+            self.state.principal = principal
+
+        class _C: pass
+        self.client = _C()
+        self.client.host = host
+
+
+FORGED = {"X-Auth-Request-User": "mallory", "X-Auth-Request-Groups": "soc-admin"}
+
+
+# ---------------------------------------------------------------- proxy trust ---
+def test_forged_identity_headers_are_ignored_without_the_proxy_secret(monkeypatch):
+    monkeypatch.setattr(settings, "proxy_shared_secret", "")
+    assert asyncio.run(auth_guard.resolve_principal(_Req(FORGED))) is None
+
+
+def test_forged_identity_headers_with_a_wrong_secret_are_ignored(monkeypatch):
+    monkeypatch.setattr(settings, "proxy_shared_secret", "s3cret-from-vault")
+    req = _Req({**FORGED, auth_guard.PROXY_SECRET_HEADER: "guess"})
+    assert asyncio.run(auth_guard.resolve_principal(req)) is None
+
+
+def test_the_trusted_proxy_is_still_honoured(monkeypatch):
+    monkeypatch.setattr(settings, "proxy_shared_secret", "s3cret-from-vault")
+    req = _Req({**FORGED, auth_guard.PROXY_SECRET_HEADER: "s3cret-from-vault"})
+    p = asyncio.run(auth_guard.resolve_principal(req))
+    assert p == Principal("mallory", "admin", "header")
+
+
+def test_access_log_records_the_proven_identity_not_the_claimed_one(monkeypatch):
+    monkeypatch.setattr(settings, "proxy_shared_secret", "")
+    assert access_audit._who(_Req(FORGED)) == ("anonymous", None)
+    assert access_audit._who(_Req({"x-analyst": "bob"})) == ("unverified:bob", None)
+    assert access_audit._who(_Req(FORGED, principal=Principal("alice", "analyst", "session"))) \
+        == ("alice", "analyst")
+
+
+def test_unknown_username_costs_the_same_hashing_as_a_known_one(monkeypatch):
+    """Otherwise response time tells an attacker which usernames exist."""
+    calls = []
+    real = auth._hash
+    monkeypatch.setattr(auth, "_hash", lambda pw, salt: calls.append(salt) or real(pw, salt))
+
+    async def no_user(*a, **k):
+        return None
+    monkeypatch.setattr(auth.db, "fetch_one", no_user)
+    assert asyncio.run(auth._verify("nobody", "x")) is None
+    assert len(calls) == 1, "a missing user must still pay for one pbkdf2"
+
+
+# ------------------------------------------------------------------ DB-backed ---
+def _db_available() -> bool:
+    async def probe() -> bool:
+        async with await psycopg.AsyncConnection.connect(
+            f"{settings.postgres_dsn} connect_timeout=2"
+        ) as conn:
+            async with conn.cursor() as cur:
+                await cur.execute("SELECT 1")
+        return True
+    try:
+        return asyncio.run(probe())
+    except Exception:
+        return False
+
+
+needs_db = pytest.mark.skipif(not _db_available(), reason="no Postgres available")
+
+
+@pytest.fixture()
+def user():
+    """A fresh user with a known password; removed afterwards."""
+    schema.ensure_schema()
+    name, pw = f"u-{uuid.uuid4().hex[:8]}", "correct horse battery"
+    salt = os.urandom(16).hex()
+    asyncio.run(db.execute(
+        "INSERT INTO users (username, password_hash, salt, role) VALUES (%(u)s,%(h)s,%(s)s,'analyst')",
+        {"u": name, "h": auth._hash(pw, salt), "s": salt}))
+    yield name, pw
+    asyncio.run(db.execute("DELETE FROM sessions WHERE username=%(u)s", {"u": name}))
+    asyncio.run(db.execute("DELETE FROM users WHERE username=%(u)s", {"u": name}))
+
+
+def _login(name, pw, host="203.0.113.7"):
+    return asyncio.run(auth.login(auth.LoginIn(username=name, password=pw), _Req(host=host)))
+
+
+@needs_db
+def test_password_guessing_is_throttled_even_for_the_right_password(user):
+    name, pw = user
+    for i in range(settings.login_max_failures):
+        with pytest.raises(HTTPException) as e:
+            _login(name, f"wrong-{i}")
+        assert e.value.status_code == 401
+    with pytest.raises(HTTPException) as e:
+        _login(name, pw)                                  # correct, but now locked
+    assert e.value.status_code == 429 and "Retry-After" in e.value.headers
+
+
+@needs_db
+def test_throttle_also_applies_per_client_ip_across_usernames(user):
+    """Spraying one guess across many usernames from one address is also bounded."""
+    for i in range(settings.login_max_failures):
+        with pytest.raises(HTTPException):
+            _login(f"spray-{i}", "vyrex", host="198.51.100.9")
+    with pytest.raises(HTTPException) as e:
+        _login(user[0], user[1], host="198.51.100.9")
+    assert e.value.status_code == 429
+
+
+@needs_db
+def test_a_successful_login_clears_the_users_failures(user):
+    name, pw = user
+    for i in range(settings.login_max_failures - 1):
+        with pytest.raises(HTTPException):
+            _login(name, f"wrong-{i}")
+    assert _login(name, pw)["token"]
+    with pytest.raises(HTTPException) as e:               # counter restarted, not at the limit
+        _login(name, "wrong-again")
+    assert e.value.status_code == 401
+
+
+@needs_db
+def test_sessions_expire(user):
+    tok = _login(*user)["token"]
+    req = _Req({"authorization": f"Bearer {tok}"})
+    assert asyncio.run(auth_guard.resolve_principal(req)).user == user[0]
+    asyncio.run(db.execute("UPDATE sessions SET expires_at = now() - interval '1 second' "
+                           "WHERE token=%(t)s", {"t": tok}))
+    assert asyncio.run(auth_guard.resolve_principal(req)) is None
+    assert asyncio.run(auth.me(authorization=f"Bearer {tok}")) == {"authenticated": False}
+
+
+@needs_db
+def test_pre_fix_sessions_without_expiry_are_not_honoured(user):
+    tok = uuid.uuid4().hex
+    asyncio.run(db.execute("INSERT INTO sessions (token, username, role) VALUES (%(t)s,%(u)s,'admin')",
+                           {"t": tok, "u": user[0]}))
+    assert asyncio.run(auth_guard.resolve_principal(_Req({"authorization": f"Bearer {tok}"}))) is None
+
+
+@needs_db
+def test_password_change_revokes_sessions_and_enforces_strength(user):
+    name, pw = user
+    tok = _login(name, pw)["token"]
+    with pytest.raises(HTTPException) as e:
+        asyncio.run(auth.change_password(auth.PasswordIn(username=name, old_password=pw,
+                                                         new_password="short"), _Req()))
+    assert e.value.status_code == 400
+    asyncio.run(auth.change_password(auth.PasswordIn(username=name, old_password=pw,
+                                                     new_password="a much longer passphrase"), _Req()))
+    assert asyncio.run(auth.me(authorization=f"Bearer {tok}")) == {"authenticated": False}
+    assert _login(name, "a much longer passphrase")["token"]
+
+
+@needs_db
+def test_production_never_seeds_demo_users_and_bootstraps_a_random_admin(monkeypatch, tmp_path):
+    schema.ensure_schema()
+    monkeypatch.setattr(settings, "soc_env", "production")
+    pwfile = tmp_path / "initial-admin"
+    monkeypatch.setattr(settings, "initial_admin_password_file", str(pwfile))
+    saved = asyncio.run(db.fetch("SELECT * FROM users WHERE username IN ('admin','analyst','viewer')"))
+    asyncio.run(db.execute("DELETE FROM users WHERE role='admin' OR username IN ('analyst','viewer')"))
+    try:
+        auth.seed_users()
+        pw = pwfile.read_text().strip()
+        assert len(pw) >= 20 and pw not in auth.DEMO_PASSWORDS
+        assert stat.S_IMODE(pwfile.stat().st_mode) == 0o600
+        assert not asyncio.run(db.fetch("SELECT 1 FROM users WHERE username IN ('analyst','viewer')"))
+        assert _login("admin", pw)["role"] == "admin"
+        auth.seed_users()                                 # idempotent: no second admin, file untouched
+        assert pwfile.read_text().strip() == pw
+    finally:
+        asyncio.run(db.execute("DELETE FROM sessions WHERE username='admin'"))
+        asyncio.run(db.execute("DELETE FROM users WHERE username IN ('admin','analyst','viewer')"))
+        for r in saved:
+            asyncio.run(db.execute(
+                "INSERT INTO users (username, password_hash, salt, role) VALUES (%(username)s,"
+                "%(password_hash)s,%(salt)s,%(role)s) ON CONFLICT (username) DO NOTHING", r))
+
+
+@needs_db
+def test_production_refuses_a_legacy_demo_password(monkeypatch):
+    schema.ensure_schema()
+    name, salt = f"legacy-{uuid.uuid4().hex[:6]}", os.urandom(16).hex()
+    asyncio.run(db.execute(
+        "INSERT INTO users (username, password_hash, salt, role) VALUES (%(u)s,%(h)s,%(s)s,'admin')",
+        {"u": name, "h": auth._hash("vyrex", salt), "s": salt}))
+    monkeypatch.setattr(settings, "soc_env", "production")
+    try:
+        with pytest.raises(HTTPException) as e:
+            _login(name, "vyrex")
+        assert e.value.status_code == 403
+    finally:
+        asyncio.run(db.execute("DELETE FROM users WHERE username=%(u)s", {"u": name}))

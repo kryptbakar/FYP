@@ -21,6 +21,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strconv"
@@ -51,8 +52,9 @@ type config struct {
 	clientCA      string // if set, mutual TLS is required
 	agentToken    string // shared bearer token; "" disables the token check
 	natsURL       string
+	natsCA        string // CA that signed the broker's TLS cert (deploy/nats/nats.conf requires TLS)
 	stream        string
-	subjectPrefix string // e.g. "telemetry.v1"
+	subjectPrefix string  // e.g. "telemetry.v1"
 	ratePerSec    float64 // per-agent sustained request/sec (0 disables)
 	rateBurst     float64 // per-agent burst allowance
 }
@@ -67,6 +69,7 @@ func loadConfig() config {
 		clientCA:      env("INGEST_CLIENT_CA", "/certs/ca.crt"),
 		agentToken:    env("INGEST_AGENT_TOKEN", ""),
 		natsURL:       env("NATS_URL", "nats://nats:4222"),
+		natsCA:        env("NATS_CA_FILE", ""),
 		stream:        env("INGEST_STREAM", "TELEMETRY"),
 		subjectPrefix: env("INGEST_SUBJECT_PREFIX", "telemetry.v1"),
 		ratePerSec:    envFloat("INGEST_RATE_PER_SEC", 200), // per-agent; 0 disables
@@ -90,9 +93,20 @@ func env(k, def string) string {
 	return def
 }
 
+// publisher is the one JetStream call ingest-edge makes. A narrow interface so the
+// handler's failure semantics can be tested without a broker (nats.JetStreamContext
+// satisfies it).
+type publisher interface {
+	Publish(subj string, data []byte, opts ...nats.PubOpt) (*nats.PubAck, error)
+}
+
+// errRetryable marks a failure that is the SERVER'S, not the envelope's (review fix D2):
+// the broker was unavailable, so the agent must retry rather than discard the item.
+type errRetryable struct{ error }
+
 type server struct {
 	cfg    config
-	js     nats.JetStreamContext
+	js     publisher
 	nc     *nats.Conn
 	schema *jsonschema.Schema
 	log    *slog.Logger
@@ -102,6 +116,12 @@ type server struct {
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	cfg := loadConfig()
+	// Refuse to run production on a placeholder agent token (review fix D1.5): it is the
+	// credential every agent presents, and the compose default was "change_me_agent_token".
+	if bad := insecureProductionConfig(os.Getenv("SOC_ENV"), cfg); bad != "" {
+		log.Error("refusing to start", "reason", bad)
+		os.Exit(1)
+	}
 
 	schema, err := compileSchema()
 	if err != nil {
@@ -181,12 +201,24 @@ func compileSchema() (*jsonschema.Schema, error) {
 	return c.Compile("envelope.schema.json")
 }
 
-func connectJetStream(cfg config, log *slog.Logger) (*nats.Conn, nats.JetStreamContext, error) {
-	nc, err := nats.Connect(cfg.natsURL,
+func natsOptions(cfg config) []nats.Option {
+	opts := []nats.Option{
 		nats.Name("ingest-edge"),
+		// Own reply-inbox prefix: the broker only lets this user subscribe to its own
+		// inboxes (deploy/nats/nats.conf), so it cannot read other services' replies.
+		nats.CustomInboxPrefix(env("NATS_INBOX_PREFIX", "_INBOX")),
 		nats.MaxReconnects(-1),
 		nats.ReconnectWait(time.Second),
-	)
+	}
+	if cfg.natsCA != "" {
+		// TLS to the broker, its cert verified against the platform CA (chain + hostname).
+		opts = append(opts, nats.RootCAs(cfg.natsCA))
+	}
+	return opts
+}
+
+func connectJetStream(cfg config, log *slog.Logger) (*nats.Conn, nats.JetStreamContext, error) {
+	nc, err := nats.Connect(cfg.natsURL, natsOptions(cfg)...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -244,9 +276,10 @@ func (s *server) handleReady(w http.ResponseWriter, _ *http.Request) {
 
 // ingestResult is the per-request summary returned to the agent.
 type ingestResult struct {
-	Accepted int      `json:"accepted"`
-	Rejected int      `json:"rejected"`
-	Errors   []string `json:"errors,omitempty"`
+	Accepted  int      `json:"accepted"`
+	Rejected  int      `json:"rejected"`            // permanently bad: retrying will not help
+	Retryable int      `json:"retryable,omitempty"` // not stored for a server-side reason: retry
+	Errors    []string `json:"errors,omitempty"`
 }
 
 func (s *server) handleTelemetry(w http.ResponseWriter, r *http.Request) {
@@ -280,15 +313,30 @@ func (s *server) handleTelemetry(w http.ResponseWriter, r *http.Request) {
 	res := ingestResult{}
 	for i, raw := range envelopes {
 		if perr := s.processOne(raw, cn); perr != nil {
-			res.Rejected++
+			var rt errRetryable
+			if errors.As(perr, &rt) {
+				res.Retryable++
+			} else {
+				res.Rejected++
+			}
 			res.Errors = append(res.Errors, fmt.Sprintf("item %d: %s", i, perr.Error()))
 			continue
 		}
 		res.Accepted++
 	}
 
+	// Status must tell the agent the truth (review fix D2). A broker failure used to be
+	// counted as a "rejection": with any item accepted the reply was 200 (the agent then
+	// discarded the batch, losing the failed items), and with none accepted it was 400
+	// ("your data is bad"). Now any server-side failure is a 503 + Retry-After, and the
+	// agent resends the batch; items already published are dropped by JetStream's
+	// de-duplication on event_id, so the retry cannot duplicate them.
 	status := http.StatusOK
-	if res.Accepted == 0 && res.Rejected > 0 {
+	switch {
+	case res.Retryable > 0:
+		status = http.StatusServiceUnavailable
+		w.Header().Set("Retry-After", "2")
+	case res.Accepted == 0 && res.Rejected > 0:
 		status = http.StatusBadRequest
 	}
 	s.log.Info("telemetry", "cn", cn, "accepted", res.Accepted, "rejected", res.Rejected)
@@ -356,7 +404,7 @@ func (s *server) processOne(raw json.RawMessage, cn string) error {
 
 	subject := s.cfg.subjectPrefix + "." + kind
 	if _, err := s.js.Publish(subject, out, nats.MsgId(eventID)); err != nil {
-		return fmt.Errorf("publish: %w", err)
+		return errRetryable{fmt.Errorf("publish: %w", err)}
 	}
 	return nil
 }
@@ -382,4 +430,34 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+// insecureProductionConfig returns a reason when production would run on a placeholder
+// or weak agent token, else "". Development is unaffected.
+func insecureProductionConfig(socEnv string, cfg config) string {
+	if !strings.EqualFold(socEnv, "production") {
+		return ""
+	}
+	t := cfg.agentToken
+	switch {
+	case t == "":
+		return "INGEST_AGENT_TOKEN is empty in production"
+	case strings.Contains(strings.ToLower(t), "change_me"):
+		return "INGEST_AGENT_TOKEN is still a change_me placeholder"
+	case len(t) < 24:
+		return "INGEST_AGENT_TOKEN is shorter than 24 characters"
+	}
+	// The broker credential: a placeholder here means anyone who has read the compose file
+	// knows this service's NATS password (deploy/nats/nats.conf).
+	if u, err := url.Parse(cfg.natsURL); err == nil && u.User != nil {
+		if pw, _ := u.User.Password(); pw == "" || strings.Contains(strings.ToLower(pw), "change_me") {
+			return "NATS_URL uses an empty or change_me placeholder broker password"
+		}
+	}
+	// Without a CA the broker link is plaintext: the password above and every telemetry
+	// message would cross the network in clear.
+	if cfg.natsCA == "" {
+		return "NATS_CA_FILE is empty: the broker connection would not be TLS"
+	}
+	return ""
 }

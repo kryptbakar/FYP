@@ -4,7 +4,9 @@ An analyst defines a *read-only* artifact to collect (running processes, listeni
 file search, or an osquery query); agents poll for hunts addressed to them, collect rows, and
 return them. This is collection-only — it never runs a destructive action — so unlike the
 active-response channel it needs no two-person approval, but it is still agent-token
-authenticated. The whole server side (define -> dispatch -> collect -> view) runs without any
+authenticated. Being "collection-only" is ENFORCED, not assumed (review fix D1.4): an osquery
+hunt must pass app/osquery_policy.py (one SELECT over allow-listed read-only tables), here at
+creation and again on the agent before it runs. The whole server side (define -> dispatch -> collect -> view) runs without any
 endpoint; a real endpoint just fills in richer rows.
 """
 from __future__ import annotations
@@ -15,19 +17,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
-from .. import db
+from .. import agent_auth, db, osquery_policy
 from ..auth_guard import current_actor
-from ..config import settings
 
 router = APIRouter(tags=["hunt"])
 
 ARTIFACTS = {"processes", "listening_ports", "file_search", "osquery"}
-
-
-def _require_agent(authorization: str | None) -> None:
-    token = settings.ingest_agent_token
-    if token and authorization != f"Bearer {token}":
-        raise HTTPException(status_code=401, detail="invalid agent token")
 
 
 class HuntIn(BaseModel):
@@ -41,6 +36,11 @@ class HuntIn(BaseModel):
 async def create_hunt(h: HuntIn, who: Annotated[str, Depends(current_actor)] = "anonymous") -> dict:
     if h.artifact not in ARTIFACTS:
         raise HTTPException(400, f"unknown artifact; allowed: {sorted(ARTIFACTS)}")
+    if h.artifact == "osquery":
+        try:
+            osquery_policy.check(h.query or "")
+        except osquery_policy.Refused as e:
+            raise HTTPException(400, f"osquery hunt refused: {e}") from e
     return await db.execute(
         "INSERT INTO hunts (name, artifact, query, target, created_by) "
         "VALUES (%(n)s,%(a)s,%(q)s,%(t)s,%(by)s) "
@@ -74,7 +74,7 @@ async def get_hunt(hunt_id: int) -> dict:
 # --------------------------------------------------------- agent hunt channel ---
 @router.get("/v1/agents/{agent_id}/hunts", summary="Agent polls for queued hunts addressed to it")
 async def poll_hunts(agent_id: str, authorization: Annotated[str | None, Header()] = None) -> list[dict]:
-    _require_agent(authorization)
+    await agent_auth.require_agent_as(authorization, agent_id)
     hunts = await db.fetch(
         "SELECT id, artifact, query, target FROM hunts "
         "WHERE status IN ('queued','collecting') AND (target='all' OR target=%(a)s) ORDER BY id",
@@ -94,7 +94,19 @@ class ResultIn(BaseModel):
 @router.post("/v1/hunts/{hunt_id}/results", summary="Agent submits collected hunt rows")
 async def submit_results(hunt_id: int, r: ResultIn, agent_id: Annotated[str | None, Header()] = None,
                          authorization: Annotated[str | None, Header()] = None) -> dict:
-    _require_agent(authorization)
+    # Who submitted is the CREDENTIAL's agent; the agent-id header is only believed for the
+    # legacy fleet token, and then only for an agent that was never enrolled. Before, any
+    # holder of the fleet token could file rows under any agent and any asset.
+    ident = await agent_auth.authenticate(authorization)
+    if ident.source == agent_auth.CREDENTIAL:
+        agent_id = ident.agent_id
+    else:
+        if not agent_id:
+            raise HTTPException(status_code=400, detail="agent-id header required with the fleet token")
+        await agent_auth.require_agent_as(authorization, agent_id)
+    hunt = await db.fetch_one("SELECT target, status FROM hunts WHERE id=%(id)s", {"id": hunt_id})
+    if not hunt or hunt["status"] not in ("queued", "collecting") or hunt["target"] not in ("all", agent_id):
+        raise HTTPException(status_code=409, detail="no open hunt with that id addressed to this agent")
     row = await db.execute(
         "INSERT INTO hunt_results (hunt_id, agent_id, asset_id, rows, row_count) "
         "VALUES (%(h)s,%(ag)s,%(as)s,%(rows)s,%(n)s) RETURNING id",

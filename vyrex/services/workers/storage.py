@@ -5,7 +5,17 @@
 - OpenSearch holds the full envelope for free-text/log search, keyed by
   event_id so re-delivery is idempotent.
 
-Kept deliberately simple for Phase 1; batching/pooling tuning comes later.
+Reliability (review fix D2) — each reproduced live before the fix:
+- **Idempotent TimescaleDB writes.** There was no unique key, so a redelivered batch was
+  inserted again: one event delivered twice became 2 rows (OpenSearch, keyed by _id, kept 1),
+  and a poison batch retried 12 times turned 4 events into 48 rows. Now a unique index on
+  (event_id, ingested_at) + ON CONFLICT DO NOTHING; existing duplicates are removed once,
+  before the index is built.
+- **Per-item results.** A failure used to fail the whole batch. Writes now report which items
+  were rejected PERMANENTLY (bad data: dead-letter them) versus TRANSIENTLY (retry them),
+  so one bad document can no longer hold every good one hostage.
+- **Reconnect.** The single Postgres connection was opened once and never re-opened, so a
+  Timescale restart left the worker failing until someone restarted it.
 """
 from __future__ import annotations
 
@@ -36,13 +46,29 @@ CREATE TABLE IF NOT EXISTS telemetry_raw (
 SELECT create_hypertable('telemetry_raw', 'ingested_at', if_not_exists => TRUE);
 CREATE INDEX IF NOT EXISTS telemetry_raw_kind_time  ON telemetry_raw (kind, ingested_at DESC);
 CREATE INDEX IF NOT EXISTS telemetry_raw_agent_time ON telemetry_raw (agent_id, ingested_at DESC);
+-- Idempotency key (review fix D2). A hypertable's unique index must include its partition
+-- column, which is why it is (event_id, ingested_at); ingested_at is fixed at the edge (or,
+-- for direct broker publishers, taken from the broker timestamp), so a redelivery repeats it.
+-- One-time cleanup of pre-existing duplicates, only while the index does not exist yet.
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'telemetry_raw_event_uq') THEN
+        DELETE FROM telemetry_raw a USING telemetry_raw b
+         WHERE a.ctid < b.ctid AND a.event_id = b.event_id AND a.ingested_at = b.ingested_at;
+        CREATE UNIQUE INDEX telemetry_raw_event_uq ON telemetry_raw (event_id, ingested_at);
+    END IF;
+END $$;
 """
 
 _INSERT = """
 INSERT INTO telemetry_raw
     (ingested_at, collected_at, event_id, agent_id, host_id, hostname, kind, stream_seq, payload)
 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+ON CONFLICT DO NOTHING
 """
+
+
+class TransientStorageError(RuntimeError):
+    """A store is unreachable or overloaded: retry the whole batch later, do not dead-letter."""
 
 # --- OpenSearch index mapping ----------------------------------------------
 _OS_INDEX_BODY = {
@@ -77,12 +103,26 @@ class Storage:
         self._conn: psycopg.AsyncConnection | None = None
         self._http: httpx.AsyncClient | None = None
 
+    async def _pg(self) -> psycopg.AsyncConnection:
+        """A live connection, reconnecting if the previous one was closed or broken."""
+        if self._conn is None or self._conn.closed or self._conn.broken:
+            self._conn = await psycopg.AsyncConnection.connect(self._pg_dsn, autocommit=True)
+        return self._conn
+
+    async def _drop_pg(self) -> None:
+        if self._conn is not None:
+            try:
+                await self._conn.close()
+            except Exception:
+                pass
+        self._conn = None
+
     async def init(self) -> None:
-        # TimescaleDB: connect (autocommit) and ensure the hypertable.
-        self._conn = await psycopg.AsyncConnection.connect(self._pg_dsn, autocommit=True)
-        async with self._conn.cursor() as cur:
+        # TimescaleDB: connect (autocommit) and ensure the hypertable + idempotency key.
+        conn = await self._pg()
+        async with conn.cursor() as cur:
             await cur.execute(_DDL)
-        log.info("timescaledb ready (telemetry_raw hypertable)")
+        log.info("timescaledb ready (telemetry_raw hypertable, idempotent on event_id)")
 
         # OpenSearch: ensure the index exists.
         self._http = httpx.AsyncClient(timeout=10.0)
@@ -94,34 +134,81 @@ class Storage:
         else:
             resp.raise_for_status()
 
-    async def write_timescale(self, rows: list[tuple]) -> None:
-        if not rows or self._conn is None:
-            return
-        async with self._conn.cursor() as cur:
-            await cur.executemany(_INSERT, rows)
+    async def write_timescale(self, rows: list[tuple]) -> dict[int, str]:
+        """Insert rows idempotently. Returns {row index: reason} for rows rejected as bad data.
 
-    async def write_opensearch(self, docs: list[dict[str, Any]]) -> None:
+        Connection-level failures raise TransientStorageError (retry everything later). A
+        data error fails the whole executemany, so the batch is then retried row by row to
+        isolate exactly which rows are bad, instead of failing the good ones with them.
+        """
+        if not rows:
+            return {}
+        try:
+            conn = await self._pg()
+            async with conn.cursor() as cur:
+                await cur.executemany(_INSERT, rows)
+            return {}
+        except psycopg.OperationalError as e:
+            await self._drop_pg()                       # reconnect on the next attempt
+            raise TransientStorageError(f"timescaledb unavailable: {e}") from e
+        except psycopg.Error:
+            pass                                        # some row is bad: find which
+        bad: dict[int, str] = {}
+        try:
+            conn = await self._pg()
+            for i, row in enumerate(rows):
+                try:
+                    async with conn.cursor() as cur:
+                        await cur.execute(_INSERT, row)
+                except psycopg.OperationalError:
+                    raise
+                except psycopg.Error as e:
+                    bad[i] = f"timescaledb rejected the row: {str(e).splitlines()[0]}"
+        except psycopg.OperationalError as e:
+            await self._drop_pg()
+            raise TransientStorageError(f"timescaledb unavailable: {e}") from e
+        return bad
+
+    async def write_opensearch(self, docs: list[dict[str, Any]]) -> tuple[dict[int, str], set[int]]:
+        """Bulk-index docs (_id = event_id, so re-indexing is idempotent).
+
+        Returns ({index: reason} for documents rejected as bad data, {indices to retry}).
+        It used to raise on the first item error, which failed — and endlessly redelivered —
+        the whole batch, including every document OpenSearch had accepted.
+        """
         if not docs or self._http is None:
-            return
-        # Build a _bulk NDJSON body; _id = event_id for idempotent indexing.
+            return {}, set()
         lines: list[str] = []
         for d in docs:
             lines.append(json.dumps({"index": {"_index": self._os_index, "_id": d.get("event_id")}}))
             lines.append(json.dumps(d))
         body = "\n".join(lines) + "\n"
-        resp = await self._http.post(
-            f"{self._os_url}/_bulk",
-            content=body,
-            headers={"Content-Type": "application/x-ndjson"},
-        )
+        try:
+            resp = await self._http.post(
+                f"{self._os_url}/_bulk",
+                content=body,
+                headers={"Content-Type": "application/x-ndjson"},
+            )
+        except httpx.HTTPError as e:
+            raise TransientStorageError(f"opensearch unreachable: {e}") from e
+        if resp.status_code == 429 or resp.status_code >= 500:
+            raise TransientStorageError(f"opensearch returned HTTP {resp.status_code}")
         resp.raise_for_status()
         result = resp.json()
+        bad: dict[int, str] = {}
+        retry: set[int] = set()
         if result.get("errors"):
-            # Surface the first item error for visibility.
-            for item in result.get("items", []):
+            for i, item in enumerate(result.get("items", [])):
                 idx = item.get("index", {})
-                if idx.get("error"):
-                    raise RuntimeError(f"opensearch bulk error: {idx['error']}")
+                if not idx.get("error"):
+                    continue
+                status = int(idx.get("status") or 0)
+                if status == 429 or status >= 500:
+                    retry.add(i)                         # overloaded / shard trouble: transient
+                else:
+                    err = idx["error"]
+                    bad[i] = f"opensearch rejected the document: {err.get('type')}: {err.get('reason')}"
+        return bad, retry
 
     @staticmethod
     def to_row(env: dict[str, Any], stream_seq: int | None) -> tuple:

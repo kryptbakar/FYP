@@ -24,6 +24,10 @@ spec:
           # nginx proxies /api -> the API service; inject its address.
           env:
             - { name: API_UPSTREAM, value: "{{ include "soc.fullname" . }}-api:{{ .Values.api.port }}" }
+            # Trusted-proxy marker for the API (D1.4); safe here because Traefik forward-auth
+            # overwrites X-Auth-Request-* before requests reach this console.
+            - name: PROXY_SHARED_SECRET
+              valueFrom: { secretKeyRef: { name: soc-proxy, key: PROXY_SHARED_SECRET, optional: true } }
           readinessProbe:
             httpGet: { path: /, port: {{ .Values.console.port }} }
             initialDelaySeconds: 4

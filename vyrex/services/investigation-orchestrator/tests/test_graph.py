@@ -201,6 +201,10 @@ def test_fabricated_citation_is_dropped_and_the_report_downgraded():
     assert repo.unresolved == ["Z9"]
     assert repo.report["rationale_claims"] == []          # unsupported claim removed
     assert repo.report["completeness"] == "partial"       # and the report says so
+    # ...and the CRITICAL/ESCALATE it was propping up does not survive on its own (C5).
+    assert repo.report["recommended_disposition"] == "INSUFFICIENT_EVIDENCE"
+    assert repo.report["recommended_severity"] == "INFO"
+    assert "ESCALATE/CRITICAL" in repo.report["summary"]  # what was withheld is visible
 
 
 class PartlyGroundedLLM:
@@ -221,13 +225,72 @@ class PartlyGroundedLLM:
         })
 
 
-def test_partly_valid_claim_keeps_only_the_resolvable_citations():
+def test_partly_fabricated_claim_is_dropped_not_trimmed():
+    """Policy change (review fix C5). This test used to assert the claim was KEPT with
+    only ["F1"] — i.e. the invented "Z9" was stripped and the claim presented as grounded
+    by F1 alone. But the text may rest entirely on Z9; trimming the id hides that. A claim
+    that cites anything the system cannot show is dropped whole."""
     repo = FakeRepo(subject=FINDING, attack={"findings": 1, "assets": 1, "high_sev": 0})
     run_graph(repo, PartlyGroundedLLM())
 
-    assert repo.report["rationale_claims"][0]["citation_ids"] == ["F1"]
+    assert repo.report["rationale_claims"] == []
     assert repo.unresolved == ["Z9"]
     assert repo.report["completeness"] == "partial"
+    assert repo.report["recommended_disposition"] == "INSUFFICIENT_EVIDENCE"
+
+
+class MixedLLM:
+    """One fully grounded claim and one partly fabricated one."""
+
+    name = "mixed"
+    calls = 0
+
+    def complete(self, system, user):
+        self.calls += 1
+        return json.dumps({
+            "recommended_severity": "HIGH",
+            "recommended_disposition": "ESCALATE",
+            "summary": "Escalate.",
+            "rationale_claims": [
+                {"text": "Grounded in the finding.", "citation_ids": ["F1"]},
+                {"text": "Also confirmed by intel.", "citation_ids": ["F1", "Z9"]},
+            ],
+            "recommended_next_steps": [], "missing_evidence": [],
+        })
+
+
+def test_verdict_stands_when_at_least_one_fully_grounded_claim_survives():
+    """The withholding rule must not over-fire: one solid claim keeps the verdict."""
+    repo = FakeRepo(subject=FINDING, attack={"findings": 1, "assets": 1, "high_sev": 0})
+    run_graph(repo, MixedLLM())
+
+    assert [c["text"] for c in repo.report["rationale_claims"]] == ["Grounded in the finding."]
+    assert repo.report["recommended_disposition"] == "ESCALATE"
+    assert repo.report["completeness"] == "partial"        # a claim was still dropped
+
+
+class UncitedLLM:
+    """A claim with an EMPTY citation list — 'all citations resolve' is vacuously true."""
+
+    name = "uncited"
+    calls = 0
+
+    def complete(self, system, user):
+        self.calls += 1
+        return json.dumps({
+            "recommended_severity": "HIGH", "recommended_disposition": "ESCALATE",
+            "summary": "Trust me.",
+            "rationale_claims": [{"text": "It is bad.", "citation_ids": []}],
+            "recommended_next_steps": [], "missing_evidence": [],
+        })
+
+
+def test_claim_with_no_citations_is_not_grounded():
+    repo = FakeRepo(subject=FINDING, attack={"findings": 1, "assets": 1, "high_sev": 0})
+    run_graph(repo, UncitedLLM())
+
+    assert repo.report["rationale_claims"] == []
+    assert repo.report["recommended_disposition"] == "INSUFFICIENT_EVIDENCE"
 
 
 # --- confidence is derived, never asserted by the model ---------------------------------

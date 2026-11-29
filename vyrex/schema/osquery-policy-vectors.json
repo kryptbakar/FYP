@@ -1,0 +1,34 @@
+{
+  "_comment": "Shared by services/api/tests/test_osquery_policy.py AND agent/osquery_policy_test.go, so the API and agent copies of the osquery hunt policy (review fix D1.4) cannot drift apart unnoticed. Each refused case names a substring of the expected reason.",
+  "allowed": [
+    "SELECT pid, name FROM processes",
+    "select * from listening_ports where port = 4444;",
+    "SELECT p.name, l.port FROM processes p JOIN listening_ports l ON p.pid = l.pid",
+    "SELECT p.name FROM processes AS p LEFT JOIN process_open_sockets s ON p.pid = s.pid",
+    "SELECT name FROM processes WHERE cmdline LIKE '%from shadow join curl%'",
+    "SELECT u.username FROM users AS u, logged_in_users li WHERE u.username = li.user",
+    "SELECT name FROM processes WHERE pid IN (SELECT pid FROM listening_ports)",
+    "SELECT path, sha256 FROM hash WHERE path = '/usr/bin/ssh'",
+    "SELECT name FROM deb_packages WHERE name = 'it''s quoted' LIMIT 10"
+  ],
+  "refused": [
+    ["SELECT * FROM curl WHERE url = 'http://evil.example/x'", "allow-list: curl"],
+    ["SELECT * FROM shadow", "allow-list: shadow"],
+    ["SELECT * FROM augeas WHERE path = '/etc/ssh/sshd_config'", "allow-list: augeas"],
+    ["SELECT * FROM processes p, curl c", "allow-list: curl"],
+    ["SELECT * FROM processes JOIN carves", "allow-list: carves"],
+    ["SELECT name FROM processes WHERE pid IN (SELECT pid FROM yara)", "allow-list: yara"],
+    ["SELECT * FROM processes; SELECT * FROM shadow", "multiple statements"],
+    ["SELECT * FROM processes -- trailing", "comments"],
+    ["SELECT * FROM processes /* x */", "comments"],
+    ["SELECT * FROM (SELECT * FROM shadow)", "subqueries"],
+    ["SELECT * FROM \"shadow\"", "double-quoted"],
+    ["SELECT * FROM `shadow`", "quoted identifiers"],
+    ["PRAGMA table_info(processes)", "single SELECT"],
+    ["ATTACH DATABASE '/tmp/x' AS x", "single SELECT"],
+    ["WITH x AS (SELECT * FROM shadow) SELECT * FROM x", "single SELECT"],
+    ["SELECT * FROM processes WHERE name = 'unterminated", "unbalanced"],
+    ["SELECT 1", "no table"],
+    ["", "empty"]
+  ]
+}

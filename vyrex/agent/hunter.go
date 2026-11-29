@@ -61,7 +61,7 @@ func (hn *Hunter) Run(ctx context.Context) {
 func (hn *Hunter) poll(ctx context.Context) {
 	url := fmt.Sprintf("%s/v1/agents/%s/hunts", hn.cfg.APIURL, hn.cfg.AgentID)
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	req.Header.Set("Authorization", "Bearer "+hn.cfg.AgentToken)
+	req.Header.Set("Authorization", "Bearer "+hn.cfg.APIToken)
 	resp, err := hn.client.Do(req)
 	if err != nil {
 		return // server unreachable this tick
@@ -171,6 +171,12 @@ func collectOsquery(query string) []map[string]any {
 	if query == "" {
 		return nil
 	}
+	// Re-check on the agent before anything runs (review fix D1.4): the hunt channel is
+	// authenticated by a token every agent shares, so the API's check is not enough.
+	// The refusal is returned as a row so the analyst sees why nothing was collected.
+	if err := checkOsquery(query); err != nil {
+		return []map[string]any{{"refused": "agent osquery policy: " + err.Error()}}
+	}
 	var buf bytes.Buffer
 	cmd := exec.Command("osqueryi", "--json", query)
 	cmd.Stdout = &buf
@@ -187,7 +193,7 @@ func (hn *Hunter) submit(huntID int, rows []map[string]any) {
 	url := fmt.Sprintf("%s/v1/hunts/%d/results", hn.cfg.APIURL, huntID)
 	req, _ := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+hn.cfg.AgentToken)
+	req.Header.Set("Authorization", "Bearer "+hn.cfg.APIToken)
 	req.Header.Set("agent-id", hn.cfg.AgentID)
 	if resp, err := hn.client.Do(req); err == nil {
 		resp.Body.Close()

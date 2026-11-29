@@ -25,6 +25,7 @@ spec:
             - secretRef: { name: soc-db }
             - secretRef: { name: soc-opensearch }
             - secretRef: { name: soc-command-signing }
+            - secretRef: { name: soc-proxy, optional: true }   # PROXY_SHARED_SECRET (D1.4)
           livenessProbe:
             httpGet: { path: /health, port: {{ .Values.api.port }} }
             initialDelaySeconds: 10

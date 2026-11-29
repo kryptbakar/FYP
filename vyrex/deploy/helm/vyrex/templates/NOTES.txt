@@ -16,9 +16,14 @@ Prerequisites that must already be installed in the cluster (see deploy/README.m
   • CloudNativePG operator + the Cluster CR (deploy/databases/postgres-cnpg.yaml)
   • OpenSearch operator + OpenSearchCluster CR (deploy/databases/opensearch-cluster.yaml)
   • Vault + External Secrets Operator (deploy/vault/) — provides soc-db / soc-opensearch /
-    soc-ingest / soc-command-signing / soc-ingest-tls Secrets
+    soc-ingest / soc-command-signing / soc-audit / soc-proxy / soc-ingest-tls / soc-nats-tls Secrets
   • Keycloak + oauth2-proxy (deploy/identity/)  • Velero (deploy/backup/)  • ArgoCD (deploy/argocd/)
 
 Verify the air gap holds (egress denied, ingress allowed):
   kubectl run probe --rm -it --image=registry.soc.local/busybox --restart=Never -- \
     wget -T5 -qO- https://example.com || echo "EGRESS DENIED (expected)"
+
+Enrol every endpoint agent (production refuses the shared fleet token on the command and
+hunt channel). The token is printed once; give it to that agent as AGENT_API_TOKEN:
+  kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "soc.fullname" . }}-api -- \
+    python -m app.agent_auth enroll <agent-id>
