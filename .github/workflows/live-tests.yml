@@ -1,0 +1,71 @@
+name: live-tests
+
+# The database-backed test suites, run for real (review item D3).
+#
+# ci.yml runs the Python tests with no database, so every Postgres/TimescaleDB-backed test
+# SKIPS there: the two-person rule, dispatch races, the hash-chained audit and evidence
+# chains, per-agent credentials, distro-backport matching, the worker's idempotent writes,
+# and the NATS permission + TLS checks against a real broker. Green CI therefore said
+# nothing about any of them.
+#
+# This job runs exactly what developers run locally, `scripts/test-live.sh all`, against
+# a fresh Postgres + TimescaleDB from docker-compose.yml. The application services are not
+# started: each suite reads a service's configuration from `docker compose config` and
+# runs that service's tests in its own image, on throwaway databases (vyrex_test,
+# vyrex_ts_test, vyrex_ev_test, vyrex_feed_test) and a throwaway TLS broker (nats-probe).
+# Every suite runs even if one fails; the summary at the end names the failed ones.
+#
+# Secrets: none. `.env` is the committed example with its dev placeholders, and the PKI is
+# generated per run by scripts/gen-certs.sh and discarded with the runner.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live-suites:
+    name: live suites (Postgres + TimescaleDB + TLS broker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: vyrex
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dev configuration and a throwaway PKI
+        run: |
+          cp .env.example .env
+          bash scripts/gen-certs.sh
+
+      # The suites run each service's tests inside that service's own image (its exact
+      # dependencies); the source is mounted over it, so these builds only supply deps.
+      - name: Build the service images
+        run: |
+          docker compose --profile feeds --profile agentic build \
+            api workers enrichment feed-sync investigation-orchestrator
+          docker build -t vyrex-sensor-bridge:latest -f services/sensor-bridge/Dockerfile .
+
+      - name: Start Postgres and TimescaleDB (nothing else)
+        run: docker compose up -d --wait postgres timescaledb
+
+      - name: Run every live suite
+        run: bash scripts/test-live.sh all
+
+      # The blind labelling tool's core (validation, CSV export the scorer reads, per-labeller order).
+      - name: Labelling tool tests
+        run: node eval/tests/labelling_tool.test.js
+
+      - name: Database logs (on failure)
+        if: failure()
+        run: docker compose logs --tail 200 postgres timescaledb

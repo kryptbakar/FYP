@@ -2,6 +2,9 @@
 
 # Personal Claude Code / IDE tooling config — not a project deliverable.
 .claude/
+# Local state of other AI-assistant / IDE tools (agent memory, policy caches) - not deliverables.
+**/.claude-flow/
+.serena/
 
 # Secrets — never publish (belt-and-suspenders; also ignored in vyrex/).
 .env

@@ -4,7 +4,11 @@
 FROM nginx:1.27-alpine
 
 # unprivileged-friendly listen port 8080 (see nginx.conf)
-COPY web/console/nginx.conf /etc/nginx/conf.d/default.conf
+# Installed as a TEMPLATE: the stock nginx entrypoint renders /etc/nginx/templates/*.template
+# into conf.d at start, substituting only variables that are set (see nginx.conf /api/).
+COPY web/console/nginx.conf /etc/nginx/templates/default.conf.template
+ENV API_UPSTREAM=api:8000 \
+    PROXY_SHARED_SECRET=""
 RUN rm -f /etc/nginx/conf.d/default.conf.bak 2>/dev/null || true
 
 COPY web/console/index.html /usr/share/nginx/html/index.html

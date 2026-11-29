@@ -13,7 +13,7 @@
 'use strict';
 
 const AUTODEF = {
-  level: 'reversible',                 // advisory | reversible | full
+  level: 'advisory',                   // advisory | reversible | full — replaced by the live policy on load
   mttc: 0.8,                           // mean-time-to-contain (s)
   autoHandled: 47,
   timers: [],
@@ -59,6 +59,9 @@ async function viewAutonomous(root) {
   if (window._viewCleanup) { try { window._viewCleanup(); } catch {} }
   AUTODEF.timers = [];
   window._viewCleanup = () => { AUTODEF.timers.forEach(clearTimeout); AUTODEF.timers = []; };
+  // Show the policy the backend actually enforces (review fix D1.7). The dial used to start
+  // at a hard-coded 'reversible' whatever the server said.
+  try { const p = await API.defensePolicy(); if (p && LEVELS[p.level]) AUTODEF.level = p.level; } catch {}
   root.innerHTML = '';
 
   // ---- hero banner ----
@@ -70,19 +73,26 @@ async function viewAutonomous(root) {
         chip('Sentinel · graded autonomy', 'consensus'),
         chip('Decoy · deception', 'intel'),
         chip('Mend · self-healing', 'ok'),
-        chip('Forge · adversary emulation', 'warn'),
-        chip('governed simulation', ''))),
+        chip('Forge · coverage check', 'warn'))),
     h('div', { class: 'hb-side' },
-      h('div', { class: 'hb-metric' }, h('div', { class: 'v high' }, AUTODEF.mttc + 's'), h('div', { class: 'l' }, 'mean time to contain')),
-      h('div', { class: 'hb-metric' }, h('div', { class: 'v' }, String(AUTODEF.autoHandled)), h('div', { class: 'l' }, 'auto-handled today')),
+      h('div', { class: 'hb-metric' }, h('div', { class: 'v high' }, AUTODEF.mttc + 's'), h('div', { class: 'l' }, 'mean time to contain · scripted')),
+      h('div', { class: 'hb-metric' }, h('div', { class: 'v' }, String(AUTODEF.autoHandled)), h('div', { class: 'l' }, 'auto-handled · scripted')),
       h('button', { class: 'btn primary', onclick: simulateAttack, html: ic('target') + '<span style="margin-left:7px">Simulate live attack</span>' }))));
+
+  // Review fix D1.7: say plainly what on this page is real. It used to carry one small
+  // "governed simulation" chip while showing scripted numbers as if they were live.
+  root.append(h('div', { class: 'sim-notice fade', role: 'note' },
+    h('b', {}, 'Illustrative simulation. '),
+    'The scenarios, decoys, timeline and headline numbers on this page are scripted demo data, not live results. ',
+    'Only the autonomy-policy dial and the Forge coverage check read the real API. ',
+    'Mend has no remediation executor yet, and Forge runs no attacks: it checks which techniques have an enabled detection rule.'));
 
   // ---- Sentinel ----
   root.append(sentinelPanel());
   // ---- Decoy + Mend ----
   root.append(bento(
     tile({ span: 6, pad0: true, title: 'Decoy · deception grid', sub: '· honeytokens armed across the estate', cls: 'fade' }, decoyBody()),
-    tile({ span: 6, pad0: true, title: 'Mend · self-healing', sub: '· restore tampered state to baseline', cls: 'fade' }, mendBody())));
+    tile({ span: 6, pad0: true, title: 'Mend · self-healing', sub: '· no executor yet: requests are recorded, not executed', cls: 'fade' }, mendBody())));
   // ---- Forge ----
   root.append(forgePanel());
 }
@@ -160,7 +170,7 @@ function tripHoneytoken() {
   try { API.tripDecoy(pick.i + 1); } catch {}   // live: real tripwire → auto-isolate + audit
   const g = $('#htgrid'); if (g) { g.innerHTML = ''; AUTODEF.decoys.forEach((d, i) => g.append(htCard(d, i))); }
   toast('🚨 Honeytoken TRIPPED — ' + AUTODEF.decoys[pick.i].name + ' — attacker located', false);
-  _at(() => toast('✓ Source auto-isolated · full attack path captured · 100% confidence', true), 1400);
+  _at(() => toast('Simulated: VYREX would propose isolating the source for approval (no isolation was performed)', false), 1400);
 }
 
 /* ---- MEND ----------------------------------------------------------- */
@@ -173,16 +183,18 @@ function mendRow(m, i) {
     h('span', { class: 'gl s-' + (m.healed ? 'low' : 'critical'), style: 'margin-top:5px;flex:none' }),
     h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'mr-w' }, m.what),
       h('div', { class: 'wrap', style: 'gap:6px;margin-top:3px' }, eAsset(m.host),
-        chip(m.healed ? 'restored ✓' : m.fix, m.healed ? 'ok' : 'mono'))),
-    m.healed ? h('span', { class: 'chip ok', style: 'flex:none' }, 'healed')
+        chip(m.healed ? 'recorded · not executed' : m.fix, 'mono'))),
+    m.healed ? h('span', { class: 'chip', style: 'flex:none' }, 'recorded')
       : h('button', { class: 'btn sm', style: 'flex:none', onclick: () => heal(i) }, 'Heal'));
 }
 function heal(i) {
   const m = AUTODEF.mend[i]; if (!m || m.healed) return;
-  try { API.defenseHeal(m.what, m.host, 'restore_baseline'); } catch {}   // live: real remediation + audit
-  toast('Self-healing — ' + m.fix + '…', false);
-  _at(() => { m.healed = true; const list = $('#mendlist'); if (list) { list.innerHTML = ''; AUTODEF.mend.forEach((x, j) => list.append(mendRow(x, j))); }
-    toast('✓ ' + m.host + ' restored to baseline', true); }, 900);
+  // Live: records the request in the audit trail. Nothing on the host changes — the API
+  // returns executed:false and this must not pretend otherwise (review fix D1.7).
+  try { API.defenseHeal(m.what, m.host, 'restore_baseline'); } catch {}
+  m.healed = true;
+  const list = $('#mendlist'); if (list) { list.innerHTML = ''; AUTODEF.mend.forEach((x, j) => list.append(mendRow(x, j))); }
+  toast('Recorded: ' + m.fix + ' on ' + m.host + ' — not executed (no remediation executor exists yet)', false);
 }
 
 /* ---- FORGE ---------------------------------------------------------- */
@@ -191,10 +203,10 @@ function forgePanel() {
   return h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
     h('div', { class: 'row', style: 'gap:var(--s-3);margin-bottom:var(--s-3);flex-wrap:wrap' },
       h('div', {}, h('div', { class: 'sec-label' }, 'Forge · continuous adversary emulation'),
-        h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:3px' }, 'Safely attacks your own estate to find what would work — then auto-hardens the gaps.')),
+        h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:3px' }, 'Checks which kill-chain techniques have an enabled detection rule. No attack is executed.')),
       h('span', { class: 'spring', style: 'flex:1' }),
-      h('button', { class: 'btn sm', id: 'forge-harden', hidden: true, onclick: forgeHarden }, 'Auto-harden gaps'),
-      h('button', { class: 'btn sm primary', id: 'forge-run', onclick: runForge, html: ic('target') + '<span style="margin-left:6px">Run breach simulation</span>' })),
+      h('button', { class: 'btn sm', id: 'forge-harden', hidden: true, onclick: forgeHarden }, 'Create placeholder rules'),
+      h('button', { class: 'btn sm primary', id: 'forge-run', onclick: runForge, html: ic('target') + '<span style="margin-left:6px">Check coverage</span>' })),
     grid);
 }
 function basCell(f, i) {
@@ -202,24 +214,37 @@ function basCell(f, i) {
   return h('div', { class: 'bascell ' + cls, 'data-i': i },
     h('div', { class: 'bc-tac faint' }, f.tac),
     h('div', { class: 'bc-tech mono' }, f.tech),
-    h('div', { class: 'bc-r' }, f.result === 'blocked' ? 'BLOCKED ✓' : f.result === 'open' ? 'WOULD SUCCEED' : '—'));
+    h('div', { class: 'bc-r' }, f.result === 'blocked' ? 'RULE COVERS ✓' : f.result === 'open' ? (f.seen ? 'SEEN · NO RULE' : 'NO COVERAGE') : '—'));
 }
-function runForge() {
-  try { API.defenseEmulate(); } catch {}   // live: real BAS vs detection coverage
-  AUTODEF.forge.forEach(f => f.result = null);
+async function runForge() {
+  AUTODEF.forge.forEach(f => { f.result = null; f.seen = false; });
   const render = () => { const g = $('#basgrid'); if (g) { g.innerHTML = ''; AUTODEF.forge.forEach((f, i) => g.append(basCell(f, i))); } };
-  render(); toast('Running breach & attack simulation…', false);
+  render(); toast('Checking detection coverage per technique…', false);
+  // Live: the API's per-technique coverage. The result used to be hard-coded
+  // ("i === 2 || i === 4 → open … to dramatise") and ignore the API entirely. The
+  // scripted pattern remains only when there is no live answer (offline demo mode).
+  let live = null;
+  try { const r = await API.defenseEmulate(); if (r && Array.isArray(r.results) && r.results.length) live = r.results; } catch {}
   AUTODEF.forge.forEach((f, i) => _at(() => {
-    f.result = (i === 2 || i === 4) ? 'open' : 'blocked';   // a couple of gaps to dramatise
+    const hit = live && live.find(x => x.technique === f.tech.split(' ')[0]);
+    if (hit) { f.result = hit.coverage === 'covered' ? 'blocked' : 'open'; f.seen = hit.coverage === 'observed'; }
+    else f.result = (i === 2 || i === 4) ? 'open' : 'blocked';
     render();
-    if (i === AUTODEF.forge.length - 1) { const hb = $('#forge-harden'); if (hb) hb.hidden = false;
-      toast('Simulation complete — 2 techniques would succeed', false); }
-  }, 500 + i * 450));
+    if (i === AUTODEF.forge.length - 1) {
+      const gaps = AUTODEF.forge.filter(x => x.result === 'open').length;
+      const hb = $('#forge-harden'); if (hb) hb.hidden = !gaps;
+      toast(live ? `Coverage check: ${gaps} of ${AUTODEF.forge.length} techniques have no enabled detection rule`
+                 : 'Demo mode (no live API): scripted coverage pattern', false);
+    }
+  }, 300 + i * 250));
 }
-function forgeHarden() {
-  try { API.defenseHarden(); } catch {}   // live: auto-creates detection rules for the gaps
-  AUTODEF.forge.forEach(f => f.result = 'blocked');
-  const g = $('#basgrid'); if (g) { g.innerHTML = ''; AUTODEF.forge.forEach((f, i) => g.append(basCell(f, i))); }
+async function forgeHarden() {
+  // Placeholders are created DISABLED with no logic, so the gaps stay open — the grid is
+  // deliberately NOT repainted as covered (it used to claim "full ATT&CK coverage restored").
+  let r = null;
+  try { r = await API.defenseHarden(); } catch {}
   const hb = $('#forge-harden'); if (hb) hb.hidden = true;
-  toast('✓ Gaps auto-hardened — full ATT&CK coverage restored', true);
+  const n = r && r.placeholders_created != null ? r.placeholders_created : null;
+  toast((n != null ? `${n} placeholder rule(s) created` : 'Placeholder rules created')
+        + ' — disabled, no detection logic; the gaps stay open until an analyst writes real rules', false);
 }

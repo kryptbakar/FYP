@@ -6,7 +6,8 @@
    from across the room, and that a passer-by can understand without touching.
 
    Three things it has to do at once, which is what makes the layout what it is:
-     1. STATE — what is true right now (the KPI rail, the isometric map).
+     1. STATE — what is true right now (the KPI rail, the fusion field —
+        see fusionfield.js; the isometric map below is the previous design).
      2. FLOW  — what is happening (the live threat feed, the arrival timeline).
      3. DEPTH — why (ATT&CK, fusion, scoring disagreement, attribution).
    Panels are ordered so the eye lands on 1, drifts to 2, and only then to 3.
@@ -507,11 +508,15 @@ function feedPanel(d) {
    the board still shows everything the backend produces without a scrollbar.
    ===================================================================== */
 function deckBoard(d, deck) {
+  // The live 3D fusion field (fusionfield.js). deckMap(deck) — the isometric
+  // stack it replaced — is kept above and still works if this ever needs
+  // swapping back: change fusionField(d) to deckMap(deck).
   const map = h('div', { class: 'panel pad dk-card dk-w8', 'data-dk': 'map' },
     h('div', { class: 'dk-cap-row' },
-      h('div', { class: 'dk-title' }, 'Platform'),
-      h('span', { class: 'faint dk-sub' }, 'bottom to top — every figure is a live count')),
-    deckMap(deck));
+      h('div', { class: 'dk-title' }, 'Fusion field'),
+      h('span', { class: 'faint dk-sub' },
+        'live 3D — every node is a real host, tool or finding · drag to orbit')),
+    typeof fusionField === 'function' ? fusionField(d) : deckMap(deck));
 
   return h('div', { class: 'dk-board fade' },
     map,
@@ -990,6 +995,8 @@ function startDeckPolling(root) {
     const fresh = (rows || []).filter(f => !DECK.seen.has(f.id));
     if (!fresh.length) return;
     fresh.forEach(f => DECK.seen.add(f.id));
+    // Real new detections burst through the fusion field (and shock the particles).
+    if (typeof FF !== 'undefined' && FF.inst) FF.inst.pulse(fresh.slice());
     // Prepend newest-first and flash. Cap the DOM so an overnight run does not
     // grow an unbounded list.
     fresh.reverse().forEach(f => list.prepend(feedRow(f, true)));
@@ -1028,9 +1035,14 @@ function startDeckPolling(root) {
   }, 9000);
 
   DECK.timers = [clock, feed, vit, rot];
+  // Capture THIS view's field. Reading FF.inst at cleanup time would destroy
+  // the next view's freshly built field, because the next startDeckPolling
+  // runs the previous cleanup only after the new field already exists.
+  const field = typeof FF !== 'undefined' ? FF.inst : null;
   window._viewCleanup = () => {
     DECK.timers.forEach(clearInterval);
     DECK.timers = [];
     document.body.classList.remove('wallmode');
+    if (field) field.destroy();
   };
 }

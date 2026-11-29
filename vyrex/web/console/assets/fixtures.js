@@ -9,11 +9,11 @@ const FIX = (() => {
   const ranking = [
     { risk_rank: 1, id: 10, asset_id: 'web-prod-03', domain: 'application', title: 'CVE-2023-4911 (Looney Tunables) — local privilege escalation in glibc',
       severity: 'HIGH', cve_id: 'CVE-2023-4911', source_tool: 'agent', risk_score: '94.3', ml_risk_score: '94.3', kev: true, cvss_score: '7.8', epss: '0.71',
-      attack: 'T1190', threat_intel: { indicator: '185.220.101.45', type: 'ip-dst', confidence: 90 },
+      attack: 'T1190', threat_intel: { indicator: '203.0.113.45', type: 'ip-dst', confidence: 90 },
       consensus: { tools: ['agent', 'trivy', 'suricata'], n_tools: 3, weight: 1.0, members: [10, 11, 7734], primary: 10, dedup_key: 'ce940f3478795574998a' } },
     { risk_rank: 2, id: 21, asset_id: 'web-prod-03', domain: 'network', title: 'Suspicious C2 egress on tcp/4444 to a known Cobalt Strike node',
       severity: 'CRITICAL', cve_id: null, source_tool: 'suricata', risk_score: '88.0', ml_risk_score: '88.0', kev: false, cvss_score: null, epss: null,
-      attack: 'T1071.001', threat_intel: { indicator: '185.220.101.45', type: 'ip-dst', confidence: 90 },
+      attack: 'T1071.001', threat_intel: { indicator: '203.0.113.45', type: 'ip-dst', confidence: 90 },
       consensus: { tools: ['suricata', 'misp', 'agent'], n_tools: 3, weight: 1.0, members: [21, 22], primary: 21, dedup_key: 'a13be0c9' } },
     { risk_rank: 3, id: 33, asset_id: 'scan-target-01', domain: 'application', title: 'Apache Log4Shell (CVE-2021-44228) RCE exposed on an internet-facing service',
       severity: 'CRITICAL', cve_id: 'CVE-2021-44228', source_tool: 'nuclei', risk_score: '83.5', ml_risk_score: '83.5', kev: true, cvss_score: '10.0', epss: '0.94',
@@ -29,7 +29,7 @@ const FIX = (() => {
       attack: null, threat_intel: null, consensus: { tools: ['agent'], n_tools: 1, weight: 0.0, members: [60], primary: 60, dedup_key: 'c3d4e5' } },
     { risk_rank: 7, id: 70, asset_id: 'k8s-node-02', domain: 'application', title: 'CVE-2024-3094 — xz/liblzma backdoor enabling sshd remote code execution',
       severity: 'CRITICAL', cve_id: 'CVE-2024-3094', source_tool: 'trivy', risk_score: '96.5', ml_risk_score: '96.5', kev: true, cvss_score: '10.0', epss: '0.90',
-      attack: 'T1190', threat_intel: { indicator: '45.137.21.9', type: 'ip-dst', confidence: 95 },
+      attack: 'T1190', threat_intel: { indicator: '203.0.113.9', type: 'ip-dst', confidence: 95 },
       consensus: { tools: ['trivy', 'agent', 'misp'], n_tools: 3, weight: 1.0, members: [70, 71], primary: 70, dedup_key: 'd71aa0934c' } },
     { risk_rank: 8, id: 81, asset_id: 'mail-gw-01', domain: 'system', title: 'CVE-2021-4034 (PwnKit) — local privilege escalation via polkit pkexec',
       severity: 'CRITICAL', cve_id: 'CVE-2021-4034', source_tool: 'wazuh', risk_score: '84.0', ml_risk_score: '84.0', kev: true, cvss_score: '7.8', epss: '0.50',
@@ -189,13 +189,13 @@ const FIX = (() => {
     // Offline full-text log search — mirrors GET /logs/search (q + kind filter over telemetry).
     logSearch: (q, kind) => {
       const base = [
-        { id: 'ev-7734', kind: 'ids_alert', agent_id: 'suricata-01', hostname: 'web-prod-03', ingested_at: '2026-06-02T18:01:55Z', payload: { signature: 'ET MALWARE Cobalt Strike Beacon Observed', src_ip: '10.4.2.13', dest_ip: '185.220.101.45', dest_port: 4444, severity: 1, proto: 'TCP' } },
-        { id: 'ev-7720', kind: 'network_flow', agent_id: 'agent-web-prod-03', hostname: 'web-prod-03', ingested_at: '2026-06-02T18:01:40Z', payload: { direction: 'outbound', local_ip: '10.4.2.13', local_port: 51344, remote_ip: '185.220.101.45', remote_port: 4444 } },
+        { id: 'ev-7734', kind: 'ids_alert', agent_id: 'suricata-01', hostname: 'web-prod-03', ingested_at: '2026-06-02T18:01:55Z', payload: { signature: 'ET MALWARE Cobalt Strike Beacon Observed', src_ip: '10.4.2.13', dest_ip: '203.0.113.45', dest_port: 4444, severity: 1, proto: 'TCP' } },
+        { id: 'ev-7720', kind: 'network_flow', agent_id: 'agent-web-prod-03', hostname: 'web-prod-03', ingested_at: '2026-06-02T18:01:40Z', payload: { direction: 'outbound', local_ip: '10.4.2.13', local_port: 51344, remote_ip: '203.0.113.45', remote_port: 4444 } },
         { id: 'ev-6611', kind: 'fim_event', agent_id: 'agent-web-prod-03', hostname: 'web-prod-03', ingested_at: '2026-06-02T17:58:02Z', payload: { path: '/tmp/.x/beacon', change: 'created', sha256: '9c1e…7a', size: 284160 } },
-        { id: 'ev-5521', kind: 'runtime_alert', agent_id: 'falco-01', hostname: 'app-gw-02', ingested_at: '2026-06-02T07:54:31Z', payload: { rule: 'Shell spawned by Java process', proc: 'java→/bin/sh', fields: { 'fd.sip': '185.220.101.45' } } },
+        { id: 'ev-5521', kind: 'runtime_alert', agent_id: 'falco-01', hostname: 'app-gw-02', ingested_at: '2026-06-02T07:54:31Z', payload: { rule: 'Shell spawned by Java process', proc: 'java→/bin/sh', fields: { 'fd.sip': '203.0.113.45' } } },
         { id: 'ev-5510', kind: 'ids_alert', agent_id: 'suricata-01', hostname: 'app-gw-02', ingested_at: '2026-06-02T07:54:10Z', payload: { signature: 'ET EXPLOIT Apache log4j RCE Attempt (jndi:ldap)', src_ip: '203.0.113.9', dest_ip: '10.4.2.21', dest_port: 443, severity: 1, proto: 'TCP' } },
         { id: 'ev-4400', kind: 'osquery_result', agent_id: 'agent-db-core-01', hostname: 'db-core-01', ingested_at: '2026-06-02T19:19:50Z', payload: { query_name: 'logged_in_users', user: 'svc-web', tty: 'pts/3', host: '10.4.2.13' } },
-        { id: 'ev-4012', kind: 'traffic_metadata', agent_id: 'zeek-01', hostname: 'web-prod-03', ingested_at: '2026-06-02T18:00:12Z', payload: { 'id.resp_h': '185.220.101.45', service: 'ssl', 'ssl.server_name': 'updates.cdn-sync.net' } },
+        { id: 'ev-4012', kind: 'traffic_metadata', agent_id: 'zeek-01', hostname: 'web-prod-03', ingested_at: '2026-06-02T18:00:12Z', payload: { 'id.resp_h': '203.0.113.45', service: 'ssl', 'ssl.server_name': 'updates.cdn-sync.net' } },
         { id: 'ev-3301', kind: 'scan_finding', agent_id: 'wazuh-01', hostname: 'db-core-01', ingested_at: '2026-06-02T06:00:00Z', payload: { policy: 'CIS Debian 12', check: 'auditd installed', result: 'failed' } },
       ];
       const ql = (q || '').toLowerCase();
@@ -347,7 +347,7 @@ const FIX = (() => {
     ]),
     observables: (incId) => ([
       { id: 1, type: 'host', value: 'web-prod-03', is_ioc: false, tlp: 'amber' },
-      { id: 2, type: 'ip', value: '185.220.101.45', is_ioc: true, tlp: 'red' },
+      { id: 2, type: 'ip', value: '203.0.113.45', is_ioc: true, tlp: 'red' },
       { id: 3, type: 'cve', value: 'CVE-2023-4911', is_ioc: false, tlp: 'green' },
     ]),
 
@@ -372,11 +372,11 @@ const FIX = (() => {
 
     // Threat intel (OpenCTI knowledge graph + MISP sightings).
     intelGraph: (fid) => ({
-      attribution: { indicator: '185.220.101.45', malware: 'Cobalt Strike', actor: 'TA-Phoenix', campaign: 'Operation Duskfall', technique: 'T1071.001', confidence: 90 },
+      attribution: { indicator: '203.0.113.45', malware: 'Cobalt Strike', actor: 'TA-Phoenix', campaign: 'Operation Duskfall', technique: 'T1071.001', confidence: 90 },
       nodes: [
         { id: 'asset:web-prod-03', label: 'web-prod-03', type: 'asset' },
         { id: 'finding:' + fid, label: 'finding #' + fid, type: 'finding' },
-        { id: 'ioc:185.220.101.45', label: '185.220.101.45', type: 'indicator' },
+        { id: 'ioc:203.0.113.45', label: '203.0.113.45', type: 'indicator' },
         { id: 'ttp:T1071.001', label: 'T1071.001', type: 'technique' },
         { id: 'mal:Cobalt Strike', label: 'Cobalt Strike', type: 'malware' },
         { id: 'actor:TA-Phoenix', label: 'TA-Phoenix', type: 'actor' },
@@ -384,16 +384,16 @@ const FIX = (() => {
       ],
       edges: [
         { from: 'finding:' + fid, to: 'asset:web-prod-03', label: 'affects' },
-        { from: 'finding:' + fid, to: 'ioc:185.220.101.45', label: 'observed' },
+        { from: 'finding:' + fid, to: 'ioc:203.0.113.45', label: 'observed' },
         { from: 'finding:' + fid, to: 'ttp:T1071.001', label: 'maps to' },
-        { from: 'ioc:185.220.101.45', to: 'mal:Cobalt Strike', label: 'indicates' },
+        { from: 'ioc:203.0.113.45', to: 'mal:Cobalt Strike', label: 'indicates' },
         { from: 'mal:Cobalt Strike', to: 'actor:TA-Phoenix', label: 'used by' },
         { from: 'actor:TA-Phoenix', to: 'camp:Operation Duskfall', label: 'part of' },
       ],
     }),
     attribution: { actors: [{ name: 'TA-Phoenix', findings: 2 }], malware: [{ name: 'Cobalt Strike', findings: 2 }, { name: 'Log4Shell', findings: 1 }] },
     sightings: [
-      { id: 1, indicator: '185.220.101.45', type: 'ip-dst', finding_id: 21, asset_id: 'web-prod-03', source: 'misp', seen_at: new Date(Date.now() - 12 * 60000).toISOString() },
+      { id: 1, indicator: '203.0.113.45', type: 'ip-dst', finding_id: 21, asset_id: 'web-prod-03', source: 'misp', seen_at: new Date(Date.now() - 12 * 60000).toISOString() },
     ],
 
     // Analyst toolkit (ARIS-derived) — demo fallbacks for the two server-backed tools.
