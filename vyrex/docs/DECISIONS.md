@@ -625,6 +625,21 @@ correctly place glibc `2.36` in `[2.34, 2.39)` while keeping zlib `1.2.13` out o
 `(-inf, 1.2.12)`, which is the 80/20 for the MVP. **Trade-off:** possible
 false-positives/negatives on exotic versions; proper libapt version compare + full CPE
 match is future work. Findings record the matched range as evidence for review.
+**Amended 2026-11-29:** the trade-off turned out not to be "exotic versions": every
+backported distro fix was a false positive (Debian/Ubuntu fix stable releases without
+changing the upstream version, so a patched glibc `2.36-9+deb12u14` stayed in
+`[2.34, 2.39)`). Upstream matching stays as above for NVD ranges, but each match is now
+checked against the distro's own verdict (feed-sync `distro` feed: Debian Security Tracker +
+Canonical CVE OVAL) using exact dpkg ordering (`version.dpkg_compare`, verified against
+`dpkg --compare-versions`). A match is dropped only on a positive distro verdict (fixed at
+or below the installed version, or never affected); missing data never drops one. See
+`services/enrichment/matcher.py` and `plans/phase1-progress.md` round 6.
+**Amended again 2026-11-29 (distro-first):** distro packages are now matched primarily from
+the distro's own CVE list for the installed source package, as Trivy and Grype do. NVD is
+the source of CVE details, and of ranges for software the distros do not track. The
+hand-made alias table is no longer the only bridge between a Debian package name and NVD's
+product name. With the full NVD mirror (430k+ CVEs), the matcher loads on demand rather than
+holding the mirror in memory. Benchmarked against Trivy and Grype: `docs/BENCHMARK-MATCHER.md`.
 
 ## D-018 — Air-gapped feed mirror: feed-sync is the only outbound caller
 **Decision:** all external vuln data (NVD/EPSS/KEV) is mirrored into local Postgres by

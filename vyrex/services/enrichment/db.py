@@ -76,6 +76,9 @@ CREATE TABLE IF NOT EXISTS findings (
 CREATE INDEX IF NOT EXISTS findings_asset  ON findings (asset_id);
 CREATE INDEX IF NOT EXISTS findings_domain ON findings (domain);
 CREATE INDEX IF NOT EXISTS findings_kev    ON findings (kev) WHERE kev;
+-- The analyst's queue state (the API owns it; declared here too so enrichment can close what
+-- it no longer detects, see auto_resolve). Same definition as services/api/app/schema.py.
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS triage_status text DEFAULT 'open';
 
 -- Tool-integration expansion (Phase A): provenance + fusion dedup fields.
 -- Every finding carries which tool produced it, a pointer to the raw record, and a
@@ -94,7 +97,7 @@ ALTER TABLE findings ADD COLUMN IF NOT EXISTS cvss_predicted boolean DEFAULT fal
 -- The OBSERVABLE this finding is about, as opposed to the rule that fired.
 --
 -- dedup_key identifies "agent rule net.suspicious_egress on port 4444"; observable_key
--- identifies "this host talked to 185.220.101.45:4444". Different tools inspecting the
+-- identifies "this host talked to 203.0.113.45:4444". Different tools inspecting the
 -- same connection produce different rule identities but the SAME observable, which is
 -- what lets fusion cluster a MISP IOC hit, a Sigma detection and an agent rule into one
 -- corroborated issue. Without it they were three singleton clusters and consensus never
@@ -142,7 +145,37 @@ CREATE TABLE IF NOT EXISTS compliance_evidence (
     hash       text NOT NULL,
     created_at timestamptz DEFAULT now()
 );
+-- Review fix (same as the action-audit chain, D1.6). Before this, a past record could
+-- simply be UPDATEd, and two overlapping runs forked the chain.
+ALTER TABLE compliance_evidence ADD COLUMN IF NOT EXISTS alg text DEFAULT 'sha256';
+-- Exactly one successor per record; a second child of the same parent is a fork. Wrapped so
+-- a database that already holds a fork still starts (verify reports it) instead of failing.
+DO $$ BEGIN
+    CREATE UNIQUE INDEX IF NOT EXISTS compliance_evidence_one_child ON compliance_evidence (prev_hash);
+EXCEPTION WHEN unique_violation THEN
+    RAISE WARNING 'compliance_evidence already contains a fork: unique-parent index not created';
+END $$;
+CREATE OR REPLACE FUNCTION vyrex_evidence_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'compliance_evidence is append-only: % is not allowed', TG_OP;
+END $$;
+-- Created only when missing: this DDL runs every assessment cycle, and DROP TRIGGER would
+-- take an exclusive lock on the table each time.
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'compliance_evidence_append_only') THEN
+        CREATE TRIGGER compliance_evidence_append_only BEFORE UPDATE OR DELETE ON compliance_evidence
+            FOR EACH ROW EXECUTE FUNCTION vyrex_evidence_append_only();
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'compliance_evidence_no_truncate') THEN
+        CREATE TRIGGER compliance_evidence_no_truncate BEFORE TRUNCATE ON compliance_evidence
+            FOR EACH STATEMENT EXECUTE FUNCTION vyrex_evidence_append_only();
+    END IF;
+END $$;
 """
+
+# One fixed advisory-lock id for the compliance-evidence chain ("VXCE"); the action-audit
+# chain uses "VXAU", so the two never wait on each other.
+EVIDENCE_LOCK_ID = 0x56584345
 
 
 def connect(dsn: str) -> psycopg.Connection:
@@ -183,19 +216,46 @@ def os_for(ts: psycopg.Connection, host_id: str) -> dict | None:
 
 
 def packages_for(ts: psycopg.Connection, host_id: str, window: str = "2 days") -> list[dict]:
+    return inventory_for(ts, host_id, window)[0]
+
+
+def inventory_for(ts: psycopg.Connection, host_id: str, window: str = "2 days") -> tuple[list[dict], bool]:
+    """(the host's CURRENT package list, whether that list is COMPLETE).
+
+    Complete means a whole agent inventory snapshot arrived; only then may anything be
+    called absent (domains.assess_system, compliance). Legacy rows are not complete.
+
+    Before, this returned every (name, version) seen in the window, so a package upgraded
+    today was still assessed at its old version for two more days: the patched host kept
+    its findings. Agents now ship the inventory as numbered snapshots that state their own
+    size; the newest COMPLETE snapshot is the current list (a partially delivered one is
+    skipped rather than read as "packages removed"). Telemetry from older agents, without
+    snapshots, falls back to the newest version seen per package.
+    """
+    base = f"""FROM telemetry_raw WHERE host_id=%(h)s AND kind='osquery_result'
+               AND payload->>'query_name'='deb_packages'
+               AND ingested_at > now() - interval '{window}'"""
     with ts.cursor() as cur:
         cur.execute(
-            f"""
-            SELECT DISTINCT payload->'columns'->>'name' AS name,
-                            payload->'columns'->>'version' AS version
-            FROM telemetry_raw
-            WHERE host_id=%s AND kind='osquery_result'
-              AND payload->>'query_name'='deb_packages'
-              AND ingested_at > now() - interval '{window}'
-            """,
-            (host_id,),
-        )
-        return [{"name": n, "version": v} for (n, v) in cur.fetchall() if n]
+            f"""SELECT payload->>'snapshot' {base} AND payload ? 'snapshot'
+                GROUP BY 1
+                HAVING count(DISTINCT payload->'columns') >= max((payload->>'snapshot_rows')::int)
+                ORDER BY max(ingested_at) DESC LIMIT 1""", {"h": host_id})
+        snap = cur.fetchone()
+        complete = bool(snap)
+        if snap:
+            cur.execute(
+                f"""SELECT DISTINCT payload->'columns'->>'name', payload->'columns'->>'version',
+                           payload->'columns'->>'source'
+                    {base} AND payload->>'snapshot' = %(s)s""", {"h": host_id, "s": snap[0]})
+        else:
+            cur.execute(
+                f"""SELECT DISTINCT ON (payload->'columns'->>'name')
+                           payload->'columns'->>'name', payload->'columns'->>'version',
+                           payload->'columns'->>'source'
+                    {base}
+                    ORDER BY payload->'columns'->>'name', ingested_at DESC""", {"h": host_id})
+        return [{"name": n, "version": v, "source": src} for (n, v, src) in cur.fetchall() if n], complete
 
 
 def osquery_latest(ts: psycopg.Connection, host_id: str, query_name: str, window: str = "2 days") -> list[dict]:
@@ -269,6 +329,11 @@ def upsert_findings(pg: psycopg.Connection, findings: list[dict]) -> int:
                     observable_key = COALESCE(EXCLUDED.observable_key, findings.observable_key),
                     exploit_available = EXCLUDED.exploit_available, exploit_refs = EXCLUDED.exploit_refs,
                     cwe = EXCLUDED.cwe, cvss_predicted = EXCLUDED.cvss_predicted,
+                    -- detected again after auto_resolve closed it: a regression, so reopen it
+                    -- (only what enrichment itself closed; an analyst's status is never touched)
+                    triage_status = CASE WHEN findings.evidence ? 'auto_resolved'
+                                          AND findings.triage_status = 'resolved'
+                                         THEN 'open' ELSE findings.triage_status END,
                     evidence = EXCLUDED.evidence, last_seen = now()
                 """,
                 {**f, "evidence": Jsonb(f.get("evidence", {})),
@@ -283,6 +348,49 @@ def upsert_findings(pg: psycopg.Connection, findings: list[dict]) -> int:
     return len(findings)
 
 
+def auto_resolve(pg: psycopg.Connection, asset_id: str, seen: set[str], run_id: str) -> int:
+    """Close agent findings this assessment no longer produces: the package was upgraded or
+    removed, or a better match ruled it out. Before this nothing ever closed: a finding about
+    a package the host no longer had stayed open forever, and after the full-NVD/distro-first
+    upgrade hundreds of earlier matches would have, too.
+
+    Called ONLY for hosts whose package inventory is complete (absence means something only
+    then). Touches only findings still 'open' (never a status an analyst set), only the
+    agent's package and system findings, never the constructed eval-missing cases. A finding
+    that comes back is reopened by upsert_findings."""
+    with pg.cursor() as cur:
+        cur.execute(
+            """UPDATE findings SET triage_status = 'resolved',
+                   evidence = coalesce(evidence, '{}'::jsonb) || jsonb_build_object('auto_resolved',
+                       jsonb_build_object('run_id', %(run)s::text, 'at', now(),
+                                          'why', 'not detected in the latest complete-inventory assessment'))
+               WHERE asset_id = %(a)s AND source_tool = 'agent' AND domain IN ('application', 'system')
+                 AND coalesce(triage_status, 'open') = 'open'
+                 AND coalesce(rule_id, '') NOT LIKE 'eval-missing-%%'
+                 AND NOT (fingerprint = ANY(%(seen)s::text[]))""",
+            {"a": asset_id, "seen": list(seen), "run": run_id})
+        return cur.rowcount
+
+
+def mark_distro_fixed(pg: psycopg.Connection, suppressed: list[dict]) -> int:
+    """A finding raised before the distro verdict was known is not re-produced any more,
+    so it would sit open forever looking current. Record the verdict in its evidence
+    (where the console shows it); the status stays analyst-owned, as everywhere else."""
+    n = 0
+    with pg.cursor() as cur:
+        for x in suppressed:
+            cur.execute(
+                """UPDATE findings SET evidence = coalesce(evidence, '{}'::jsonb) || jsonb_build_object(
+                       'distro', %(v)s::jsonb, 'superseded_by_distro', true)
+                   WHERE fingerprint = %(fp)s
+                     AND NOT coalesce(evidence->>'superseded_by_distro', 'false')::boolean""",
+                {"fp": x["fingerprint"],
+                 "v": Jsonb({k: x.get(k) for k in ("verdict", "release", "source_package",
+                                                   "installed", "fixed_version", "why")})})
+            n += cur.rowcount
+    return n
+
+
 def summary(pg: psycopg.Connection) -> list[tuple]:
     with pg.cursor() as cur:
         cur.execute("SELECT domain, severity, count(*) FROM findings GROUP BY domain, severity ORDER BY 1,2")
@@ -290,23 +398,48 @@ def summary(pg: psycopg.Connection) -> list[tuple]:
 
 
 # ----------------------------------------------------- compliance (write) ----
+def _append_evidence_locked(cur, run_id: str, asset_id: str, rule_id: str, record: dict) -> str:
+    """Caller must hold an open transaction; the advisory lock is held until it commits."""
+    cur.execute("SELECT pg_advisory_xact_lock(%s)", (EVIDENCE_LOCK_ID,))
+    cur.execute("SELECT hash FROM compliance_evidence ORDER BY seq DESC LIMIT 1")
+    row = cur.fetchone()
+    prev = row[0] if row else evidence.GENESIS
+    alg = evidence.current_alg()
+    h = evidence.record_hash(prev, record, alg)
+    cur.execute(
+        """
+        INSERT INTO compliance_evidence (run_id, asset_id, rule_id, record, prev_hash, hash, alg)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """,
+        (run_id, asset_id, rule_id, Jsonb(record), prev, h, alg),
+    )
+    return h
+
+
 def append_evidence(pg: psycopg.Connection, run_id: str, asset_id: str, rule_id: str, record: dict) -> str:
     """Append one immutable, hash-chained evidence record; return its hash.
 
-    Sequential within the single-threaded run, so the chain stays consistent.
+    Before: read-the-head-then-insert on an autocommit connection, so two overlapping runs
+    (the service loop plus a manual ``docker compose run enrichment``) read the same head:
+    40 concurrent appends left 4 parents with two children each and verify failed. Now the
+    read and the insert happen in one transaction under an advisory lock, serialised across
+    processes and replicas.
     """
-    with pg.cursor() as cur:
-        cur.execute("SELECT hash FROM compliance_evidence ORDER BY seq DESC LIMIT 1")
-        row = cur.fetchone()
-        prev = row[0] if row else evidence.GENESIS
-        h = evidence.record_hash(prev, record)
-        cur.execute(
-            """
-            INSERT INTO compliance_evidence (run_id, asset_id, rule_id, record, prev_hash, hash)
-            VALUES (%s, %s, %s, %s, %s, %s)
-            """,
-            (run_id, asset_id, rule_id, Jsonb(record), prev, h),
-        )
+    with pg.transaction(), pg.cursor() as cur:
+        return _append_evidence_locked(cur, run_id, asset_id, rule_id, record)
+
+
+def record_compliance(pg: psycopg.Connection, run_id: str, asset_id: str, result: dict,
+                      record: dict) -> str:
+    """Evidence record AND the result it backs, committed together or not at all.
+
+    Before, they were two autocommit statements, so a crash between them left a
+    result whose ``evidence_hash`` pointed at nothing, or evidence with no result.
+    """
+    with pg.transaction():
+        with pg.cursor() as cur:
+            h = _append_evidence_locked(cur, run_id, asset_id, result["rule_id"], record)
+        upsert_compliance_result(pg, asset_id, run_id, result, h)
     return h
 
 
@@ -334,8 +467,10 @@ def upsert_compliance_result(pg: psycopg.Connection, asset_id: str, run_id: str,
 
 def evidence_rows(pg: psycopg.Connection) -> list[dict]:
     with pg.cursor() as cur:
-        cur.execute("SELECT seq, record, prev_hash, hash FROM compliance_evidence ORDER BY seq")
-        return [{"seq": s, "record": rec, "prev_hash": p, "hash": h} for (s, rec, p, h) in cur.fetchall()]
+        cur.execute("SELECT seq, record, prev_hash, hash, COALESCE(alg, 'sha256') "
+                    "FROM compliance_evidence ORDER BY seq")
+        return [{"seq": s, "record": rec, "prev_hash": p, "hash": h, "alg": a}
+                for (s, rec, p, h, a) in cur.fetchall()]
 
 
 def compliance_summary(pg: psycopg.Connection) -> list[tuple]:

@@ -1,0 +1,4 @@
+{"debian13-updated":       {"image": "vyrex-bench/debian-trixie-updated:20261130", "distro": "debian", "release": "trixie"},
+ "ubuntu2404-updated":     {"image": "vyrex-bench/ubuntu-24-04-updated:20261130",  "distro": "ubuntu", "release": "noble"},
+ "debian13.0-release-day": {"image": "debian:13.0",                                "distro": "debian", "release": "trixie"},
+ "ubuntu2404-release-day": {"image": "ubuntu:noble-20240423",                      "distro": "ubuntu", "release": "noble"}}

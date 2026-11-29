@@ -79,7 +79,7 @@ def test_missing_tool_defaults_to_agent():
 # reported "0 corroborated by >1 tool" on the exact scenario the docs used as their
 # worked example. observable_key identifies the THING OBSERVED and takes priority.
 
-OBS = "sha1-of-lab-vm-01|flow|185.220.101.45|4444"
+OBS = "sha1-of-lab-vm-01|flow|203.0.113.45|4444"
 
 
 def test_observable_key_takes_priority_over_dedup_key():
@@ -98,8 +98,8 @@ def test_three_tools_on_one_connection_reach_full_consensus():
     """THE regression. Different rule identities, one observable -> n_tools=3."""
     findings = [
         _f(1, tool="agent", key="agent-rule-4444", observable_key=OBS, severity="high"),
-        _f(2, tool="misp",  key="ioc-185.220.101.45", observable_key=OBS, severity="high",
-           threat_intel={"indicator": "185.220.101.45"}),
+        _f(2, tool="misp",  key="ioc-203.0.113.45", observable_key=OBS, severity="high",
+           threat_intel={"indicator": "203.0.113.45"}),
         _f(3, tool="sigma", key="sigma-rule-id", observable_key=OBS, severity="high",
            attack="T1571"),
     ]

@@ -24,7 +24,8 @@ import httpx
 log = logging.getLogger("feed-sync.fetch")
 
 NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
-EPSS_URL = "https://epss.cyentia.com/epss_scores-current.csv.gz"
+# FIRST EPSS moved from epss.cyentia.com (which now redirects) to empiricalsecurity.com.
+EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 # Exploit-DB ships a master CSV; its `codes` column carries the CVE id(s) an exploit covers.
 EXPLOITDB_URL = "https://gitlab.com/exploit-database/exploitdb/-/raw/main/files_exploits.csv"
@@ -83,7 +84,7 @@ def fetch_kev(client: httpx.Client) -> list[dict[str, Any]]:
 
 # --------------------------------------------------------------- EPSS --------
 def fetch_epss(client: httpx.Client, limit: int = 0) -> list[dict[str, Any]]:
-    r = client.get(EPSS_URL, timeout=120)
+    r = client.get(EPSS_URL, timeout=120, follow_redirects=True)   # the "current" URL redirects to a dated file
     r.raise_for_status()
     raw = gzip.decompress(r.content).decode("utf-8", errors="replace")
     score_date = None
@@ -141,6 +142,42 @@ def fetch_nvd(client: httpx.Client, days: int, api_key: str | None) -> list[dict
             break
         time.sleep(sleep)
     return out
+
+
+def iter_nvd_pages(client: httpx.Client, api_key: str | None, start_index: int = 0,
+                   page_size: int = 2000, max_retries: int = 8):
+    """The WHOLE NVD catalogue, one page at a time: yields (start_index, total, rows).
+
+    Streaming, because the full feed (430k+ CVEs in 2026) does not fit in memory as one
+    list. NVD answers rate-limited calls with 403/429 (and sometimes 5xx), so each page is
+    retried with backoff instead of failing a run that has been going for an hour. The
+    listing is by NVD's own order; CVEs published during the run may shift page edges, so a
+    full mirror is followed by the usual incremental (--nvd-days) sync."""
+    headers = {"apiKey": api_key} if api_key else {}
+    pause = 0.7 if api_key else 6.5
+    total = None
+    while total is None or start_index < total:
+        for attempt in range(max_retries):
+            try:
+                r = client.get(NVD_URL, params={"resultsPerPage": page_size, "startIndex": start_index},
+                               headers=headers, timeout=180)
+                if r.status_code in (403, 429) or r.status_code >= 500:
+                    raise httpx.HTTPStatusError(f"NVD {r.status_code}", request=r.request, response=r)
+                r.raise_for_status()
+                data = r.json()
+                break
+            except (httpx.HTTPError, ValueError) as e:
+                wait = min(120, pause * (2 ** attempt))
+                log.warning("NVD page %d: %s; retry %d in %.0fs", start_index, e, attempt + 1, wait)
+                time.sleep(wait)
+        else:
+            raise RuntimeError(f"NVD page {start_index} failed {max_retries} times")
+        total = data.get("totalResults", 0)
+        rows = [_parse_nvd_cve(v.get("cve", {})) for v in data.get("vulnerabilities", [])]
+        yield start_index, total, rows
+        start_index += page_size
+        if start_index < total:
+            time.sleep(pause)
 
 
 def _parse_nvd_cve(cve: dict[str, Any]) -> dict[str, Any]:
@@ -208,7 +245,10 @@ def _parse_configs(configs: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 elif m.get("versionEndExcluding"):
                     row["version_end"], row["version_end_excl"] = m["versionEndExcluding"], True
                 if exact not in ("*", "-") and not row["version_start"] and not row["version_end"]:
+                    # One named version: the range is [exact, exact], BOTH ends included.
+                    # This used to set end_excl=True, i.e. [exact, exact), which contains
+                    # nothing, so every CVE that NVD lists by exact version never matched.
                     row["version_start"] = row["version_end"] = exact
-                    row["version_start_incl"] = row["version_end_excl"] = True
+                    row["version_start_incl"], row["version_end_excl"] = True, False
                 affected.append(row)
     return affected

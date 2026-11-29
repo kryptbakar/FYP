@@ -1,107 +1,111 @@
 {
-  "title": "SOC Central seed KEV fixture (subset of real CISA KEV + one labelled lab demo entry)",
-  "catalogVersion": "lab-seed",
-  "vulnerabilities": [
-    {
-      "cveID": "CVE-2021-3156",
-      "vendorProject": "Sudo",
-      "product": "Sudo",
-      "vulnerabilityName": "Sudo Heap-Based Buffer Overflow (Baron Samedit)",
-      "dateAdded": "2022-03-25",
-      "dueDate": "2022-04-15",
-      "knownRansomwareCampaignUse": "Unknown",
-      "notes": "Real CISA KEV entry."
-    },
-    {
-      "cveID": "CVE-2014-6271",
-      "vendorProject": "GNU",
-      "product": "Bash",
-      "vulnerabilityName": "GNU Bash Arbitrary Code Execution (Shellshock)",
-      "dateAdded": "2021-11-03",
-      "dueDate": "2022-05-03",
-      "knownRansomwareCampaignUse": "Unknown",
-      "notes": "Real CISA KEV entry. Affects bash <= 4.3 (won't match modern bash)."
-    },
-    {
-      "cveID": "CVE-2021-44228",
-      "vendorProject": "Apache",
-      "product": "Log4j2",
-      "vulnerabilityName": "Apache Log4j2 Remote Code Execution (Log4Shell)",
-      "dateAdded": "2021-12-10",
-      "dueDate": "2021-12-24",
-      "knownRansomwareCampaignUse": "Known",
-      "notes": "Real CISA KEV entry."
-    },
-    {
-      "cveID": "CVE-2023-4911",
-      "vendorProject": "GNU",
-      "product": "glibc",
-      "vulnerabilityName": "GNU C Library ld.so GLIBC_TUNABLES Buffer Overflow (Looney Tunables)",
-      "dateAdded": "2024-01-01",
-      "dueDate": "2024-01-22",
-      "knownRansomwareCampaignUse": "Unknown",
-      "notes": "LAB DEMO ENTRY — NOT in the official CISA KEV. Included so a matching package finding exercises the KEV-enrichment join end-to-end."
-    },
-
-    {
-      "cveID": "CVE-2021-4034",
-      "vendorProject": "Red Hat",
-      "product": "polkit",
-      "vulnerabilityName": "polkit pkexec Local Privilege Escalation (PwnKit)",
-      "dateAdded": "2022-06-27",
-      "dueDate": "2022-07-18",
-      "knownRansomwareCampaignUse": "Unknown",
-      "notes": "Real CISA KEV entry. Matches policykit-1 in the trivy fixture."
-    },
-    {
-      "cveID": "CVE-2022-0847",
-      "vendorProject": "Linux",
-      "product": "Kernel",
-      "vulnerabilityName": "Linux Kernel Improper Privilege Management (Dirty Pipe)",
-      "dateAdded": "2022-04-25",
-      "dueDate": "2022-05-16",
-      "knownRansomwareCampaignUse": "Unknown",
-      "notes": "Real CISA KEV entry. Matches linux-image-amd64 in the trivy fixture."
-    },
-    {
-      "cveID": "CVE-2023-44487",
-      "vendorProject": "IETF",
-      "product": "HTTP/2",
-      "vulnerabilityName": "HTTP/2 Rapid Reset Denial of Service",
-      "dateAdded": "2023-10-10",
-      "dueDate": "2023-10-31",
-      "knownRansomwareCampaignUse": "Unknown",
-      "notes": "Real CISA KEV entry. Matches nghttp2 in the trivy fixture."
-    },
-    {
-      "cveID": "CVE-2024-1086",
-      "vendorProject": "Linux",
-      "product": "Kernel",
-      "vulnerabilityName": "Linux Kernel netfilter nf_tables Use-After-Free",
-      "dateAdded": "2024-05-30",
-      "dueDate": "2024-06-20",
-      "knownRansomwareCampaignUse": "Unknown",
-      "notes": "Real CISA KEV entry. Matches linux-image-amd64 in the trivy fixture."
-    },
-    {
-      "cveID": "CVE-2024-21626",
-      "vendorProject": "Open Container Initiative",
-      "product": "runc",
-      "vulnerabilityName": "runc Container Escape via Leaked File Descriptor (Leaky Vessels)",
-      "dateAdded": "2024-02-01",
-      "dueDate": "2024-02-22",
-      "knownRansomwareCampaignUse": "Unknown",
-      "notes": "LAB DEMO ENTRY — exploited in the wild, but this project has NOT verified an official CISA KEV listing. Included so the corpus has enough KEV cases to stratify on (docs/LABELLING-RUBRIC.md §10). Flagged rather than quietly asserted."
-    },
-    {
-      "cveID": "CVE-2024-3094",
-      "vendorProject": "Tukaani",
-      "product": "xz/liblzma",
-      "vulnerabilityName": "xz Utils Embedded Malicious Code (sshd backdoor)",
-      "dateAdded": "2024-04-02",
-      "dueDate": "2024-04-23",
-      "knownRansomwareCampaignUse": "Unknown",
-      "notes": "LAB DEMO ENTRY — the supply-chain backdoor was real and severe, but this project has NOT verified an official CISA KEV listing. Included as a CRITICAL+KEV case for stratification; flagged rather than quietly asserted."
-    }
-  ]
+ "title": "SOC Central seed KEV fixture (subset of real CISA KEV + one labelled lab demo entry)",
+ "catalogVersion": "lab-seed",
+ "vulnerabilities": [
+  {
+   "cveID": "CVE-2021-3156",
+   "vendorProject": "Sudo",
+   "product": "Sudo",
+   "vulnerabilityName": "Sudo Heap-Based Buffer Overflow (Baron Samedit)",
+   "dateAdded": "2022-03-25",
+   "dueDate": "2022-04-15",
+   "knownRansomwareCampaignUse": "Unknown",
+   "notes": "Real CISA KEV entry."
+  },
+  {
+   "cveID": "CVE-2014-6271",
+   "vendorProject": "GNU",
+   "product": "Bash",
+   "vulnerabilityName": "GNU Bash Arbitrary Code Execution (Shellshock)",
+   "dateAdded": "2021-11-03",
+   "dueDate": "2022-05-03",
+   "knownRansomwareCampaignUse": "Unknown",
+   "notes": "Real CISA KEV entry. Affects bash <= 4.3 (won't match modern bash)."
+  },
+  {
+   "cveID": "CVE-2021-44228",
+   "vendorProject": "Apache",
+   "product": "Log4j2",
+   "vulnerabilityName": "Apache Log4j2 Remote Code Execution (Log4Shell)",
+   "dateAdded": "2021-12-10",
+   "dueDate": "2021-12-24",
+   "knownRansomwareCampaignUse": "Known",
+   "notes": "Real CISA KEV entry."
+  },
+  {
+   "cveID": "CVE-2023-4911",
+   "vendorProject": "GNU",
+   "product": "glibc",
+   "vulnerabilityName": "GNU C Library ld.so GLIBC_TUNABLES Buffer Overflow (Looney Tunables)",
+   "dateAdded": "2024-01-01",
+   "dueDate": "2024-01-22",
+   "knownRansomwareCampaignUse": "Unknown",
+   "notes": "LAB DEMO ENTRY \u2014 NOT in the official CISA KEV. Included so a matching package finding exercises the KEV-enrichment join end-to-end."
+  },
+  {
+   "cveID": "CVE-2021-4034",
+   "vendorProject": "Red Hat",
+   "product": "polkit",
+   "vulnerabilityName": "polkit pkexec Local Privilege Escalation (PwnKit)",
+   "dateAdded": "2022-06-27",
+   "dueDate": "2022-07-18",
+   "knownRansomwareCampaignUse": "Unknown",
+   "notes": "Real CISA KEV entry. Matches policykit-1 in the trivy fixture."
+  },
+  {
+   "cveID": "CVE-2022-0847",
+   "vendorProject": "Linux",
+   "product": "Kernel",
+   "vulnerabilityName": "Linux Kernel Improper Privilege Management (Dirty Pipe)",
+   "dateAdded": "2022-04-25",
+   "dueDate": "2022-05-16",
+   "knownRansomwareCampaignUse": "Unknown",
+   "notes": "Real CISA KEV entry. Matches linux-image-amd64 in the trivy fixture."
+  },
+  {
+   "cveID": "CVE-2023-44487",
+   "vendorProject": "IETF",
+   "product": "HTTP/2",
+   "vulnerabilityName": "HTTP/2 Rapid Reset Denial of Service",
+   "dateAdded": "2023-10-10",
+   "dueDate": "2023-10-31",
+   "knownRansomwareCampaignUse": "Unknown",
+   "notes": "Real CISA KEV entry. Matches nghttp2 in the trivy fixture."
+  },
+  {
+   "cveID": "CVE-2024-1086",
+   "vendorProject": "Linux",
+   "product": "Kernel",
+   "vulnerabilityName": "Linux Kernel netfilter nf_tables Use-After-Free",
+   "dateAdded": "2024-05-30",
+   "dueDate": "2024-06-20",
+   "knownRansomwareCampaignUse": "Unknown",
+   "notes": "Real CISA KEV entry. Matches linux-image-amd64 in the trivy fixture."
+  },
+  {
+   "cveID": "CVE-2022-22965",
+   "vendorProject": "VMware",
+   "product": "Spring Framework",
+   "vulnerabilityName": "Spring Framework JDK 9+ Remote Code Execution Vulnerability",
+   "dateAdded": "2022-04-04",
+   "shortDescription": "Spring MVC or Spring WebFlux application running on JDK 9+ may be vulnerable to remote code execution (RCE) via data binding.",
+   "requiredAction": "Apply updates per vendor instructions.",
+   "dueDate": "2022-04-25",
+   "knownRansomwareCampaignUse": "Unknown",
+   "notes": "https://nvd.nist.gov/vuln/detail/CVE-2022-22965"
+  },
+  {
+   "cveID": "CVE-2023-34362",
+   "vendorProject": "Progress",
+   "product": "MOVEit Transfer",
+   "vulnerabilityName": "Progress MOVEit Transfer SQL Injection Vulnerability",
+   "dateAdded": "2023-06-02",
+   "shortDescription": "Progress MOVEit Transfer contains a SQL injection vulnerability that could allow an unauthenticated attacker to gain unauthorized access to MOVEit Transfer's database. Depending on the database engine being used (MySQL, Microsoft SQL Server, or Azure SQL), an attacker may be able to infer information about the structure and contents of the database in addition to executing SQL statements that alter or delete database elements.",
+   "requiredAction": "Apply updates per vendor instructions.",
+   "dueDate": "2023-06-23",
+   "knownRansomwareCampaignUse": "Known",
+   "notes": "This CVE has a CISA AA located here: https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-158a. Please see the AA for associated IOCs. Additional information is available at: https://community.progress.com/s/article/MOVEit-Transfer-Critical-Vulnerability-31May2023.;  https://nvd.nist.gov/vuln/detail/CVE-2023-34362"
+  }
+ ],
+ "_about": "Bundled KEV sample for --seed. Every entry is a real CISA KEV record, checked against catalogue 2026.11.27 on 2026-11-29 (CVE-2024-21626 runc and CVE-2024-3094 xz were listed here but are NOT in KEV, and were removed; CVE-2022-22965 and CVE-2023-34362 are, and were added)."
 }

@@ -11,6 +11,7 @@ SHAP explanations come in Phase 5).
 from __future__ import annotations
 
 import hashlib
+import os
 from collections import defaultdict
 from typing import Any
 
@@ -95,13 +96,56 @@ def _finding(asset_id: str, domain: str, rule_id: str, title: str, severity: str
 
 
 # ----------------------------------------------------------- application -----
-def assess_application(asset_id: str, packages: list[dict], matcher: Matcher) -> list[dict]:
+# CVEs the distro has NOT fixed yet. A Debian host lists hundreds of these, most rated by the
+# distro itself as unimportant (e.g. issues only in code that is not built); reporting every
+# one buries the few that matter, which is the alert fatigue VYREX exists to cut. So the rule
+# is explicit and configurable (ENRICH_UNFIXED):
+#   significant (default): KEV, or CVSS >= 7.0, or EPSS >= 0.1; never one the distro itself
+#                          rated unimportant / negligible / minor ("no DSA") / low, unless KEV;
+#   all: every unfixed CVE (what scanners print without --ignore-unfixed);   none: no unfixed CVE.
+UNFIXED_POLICY = (os.getenv("ENRICH_UNFIXED") or "significant").lower()
+_DISTRO_NO_IMPACT = ("unimportant", "negligible")
+# The distro's security team judged it minor ("no DSA": no advisory; fixed in a point
+# release) or low priority: real, but not urgent, so not "significant" unless it is KEV.
+_DISTRO_MINOR = ("no dsa", "priority low")
+
+
+def report_unfixed(m, policy: str | None = None) -> bool:
+    if (m.distro or {}).get("verdict") != "no_fix_yet":
+        return True
+    policy = policy or UNFIXED_POLICY
+    if policy == "all":
+        return True
+    if policy == "none":
+        return False
+    if m.kev:
+        return True
+    triage = ((m.distro or {}).get("distro_triage") or "").lower()
+    if any(w in triage for w in _DISTRO_NO_IMPACT + _DISTRO_MINOR):
+        return False
+    return (m.cvss_score or 0) >= 7.0 or (m.epss or 0) >= 0.1
+
+
+def assess_application(asset_id: str, packages: list[dict], matcher: Matcher,
+                       release: tuple[str, str] | None = None,
+                       suppressed: list[dict] | None = None) -> list[dict]:
+    """CVE findings for installed packages. Matches the distro itself says are fixed or
+    never affected on this release are left out, and appended to `suppressed` (if given)
+    so the run can report them; every kept finding records its distro verdict."""
     findings = []
     for pkg in packages:
         name, version = pkg.get("name"), pkg.get("version")
         if not name or not version:
             continue
-        for m in matcher.match_package(name, version):
+        for m in matcher.match_package(name, version, pkg.get("source"), release):
+            if m.suppressed:
+                if suppressed is not None:
+                    suppressed.append({"package": name, "version": version, "cve_id": m.cve_id,
+                                       "fingerprint": _fp(asset_id, "application", m.cve_id, name, None),
+                                       **m.distro})
+                continue
+            if not report_unfixed(m):
+                continue
             predicted = not (m.cvss_severity and m.cvss_severity != "UNKNOWN")
             severity = predict_severity(m.description) if predicted else m.cvss_severity
             findings.append(_finding(
@@ -117,15 +161,23 @@ def assess_application(asset_id: str, packages: list[dict], matcher: Matcher) ->
                 evidence={"matched": m.matched_range, "cvss_vector": m.cvss_vector,
                           "product": m.product, "cwe": m.cwe,
                           "cvss_predicted": predicted,
-                          "exploits": [r["ref"] for r in (m.exploit_refs or [])][:5]},
+                          "exploits": [r["ref"] for r in (m.exploit_refs or [])][:5],
+                          "distro": m.distro},
             ))
     return findings
 
 
 # ---------------------------------------------------------------- system -----
-def assess_system(asset_id: str, installed: set[str], os_info: dict | None) -> list[dict]:
+def assess_system(asset_id: str, installed: set[str], os_info: dict | None,
+                  inventory_complete: bool = False) -> list[dict]:
+    """Host-hardening gaps. A "not installed" claim needs a COMPLETE package list: before,
+    a host that had sent no inventory at all (only flows, IDS or FIM events) was reported as
+    missing auditd, a firewall and automatic updates. A package that IS present (an
+    insecure service) is reported from any data."""
     findings = []
     installed = {p.lower() for p in installed}
+    if not inventory_complete:
+        return _insecure(asset_id, installed)
 
     if "auditd" not in installed:
         findings.append(_finding(
@@ -154,6 +206,11 @@ def assess_system(asset_id: str, installed: set[str], os_info: dict | None) -> l
             evidence={"check": "unattended-upgrades installed", "result": "missing"},
         ))
 
+    return findings + _insecure(asset_id, installed)
+
+
+def _insecure(asset_id: str, installed: set[str]) -> list[dict]:
+    findings = []
     for pkg in sorted(installed & INSECURE_PKGS):
         findings.append(_finding(
             asset_id, "system", f"sys.insecure_service.{pkg}",

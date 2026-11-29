@@ -47,6 +47,38 @@ GET /compliance/evidence/verify    # recomputes the hash chain; flags tampering
 normalizer (`version.py`) — approximate for the MVP (D-019), enough to place
 glibc `2.36` inside `[2.34, 2.39)` while keeping zlib `1.2.13` out of `(-inf, 1.2.12)`.
 
+**Distro backports.** Each NVD match is then checked against the host's distro release
+(osquery `os_version.codename`) in the mirror's `distro_fixes` (feed-sync `--feeds distro`),
+by SOURCE package (osquery `deb_packages.source`) with exact dpkg version ordering. It is
+dropped only when the distro says fixed at or below the installed version, or never
+affected; otherwise it is kept and its evidence says why (`evidence.distro.verdict`:
+vulnerable + `fixed_version`, no_fix_yet + the distro's triage, no_verdict,
+release_not_mirrored, release_unknown). Packages are read from the agent's newest complete
+inventory snapshot, so an upgrade clears its findings on the next run.
+
+**Distro-first matching** (2026-11-29). For a host whose release the mirror covers, every CVE
+the distro lists for the installed **source** package is judged directly. This is how
+distro-aware scanners (Trivy, Grype) work. The old path reached a CVE only through NVD's
+product name, which for distro packages meant a 17-entry hand-made alias table. NVD now
+supplies the CVE's details (CVSS, CWE, description). Its version ranges still match software
+the distros do not track. Findings say which path found them (`evidence.distro.matched_by`).
+
+**Unfixed CVEs** (the distro has released no fix) are reported only when they matter
+(`ENRICH_UNFIXED`):
+- `significant` (default): KEV, or CVSS ≥ 7.0, or EPSS ≥ 0.1, and never one the distro itself
+  rates "unimportant" / "negligible" unless it is KEV;
+- `all`: every unfixed CVE, as scanners print without `--ignore-unfixed`;
+- `none`: no unfixed CVEs.
+
+**Loaded on demand.** The full mirror (430k+ CVEs) is never loaded whole. NVD ranges load per
+product, distro verdicts per source package, and CVE details in batches, each the first time
+an installed package needs them.
+
+**"Not installed" needs a complete package list.** System and compliance checks only claim a
+package is absent when the agent's inventory snapshot arrived whole. Otherwise the result is
+unknown (no finding, compliance `not_applicable`). A package that is present is reported from
+any data.
+
 ## Run
 
 ```bash

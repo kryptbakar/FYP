@@ -1,0 +1,4 @@
+{"debian12-updated":       {"image": "vyrex-bench/debian-bookworm-updated:20261129", "distro": "debian", "release": "bookworm"},
+ "ubuntu2204-updated":     {"image": "vyrex-bench/ubuntu-22-04-updated:20261129",   "distro": "ubuntu", "release": "jammy"},
+ "debian12.0-release-day": {"image": "debian:12.0",                                  "distro": "debian", "release": "bookworm"},
+ "ubuntu2204-release-day": {"image": "ubuntu:jammy-20220428",                        "distro": "ubuntu", "release": "jammy"}}

@@ -7,6 +7,12 @@ Used to exercise the whole ingestion backbone and to load-test back-pressure.
 Usage (inside the compose network):
     python produce.py --count 500 --batch 50 --rate 0     # as fast as possible
     python produce.py --count 1000 --rate 50              # 50 envelopes/sec
+    python produce.py --scenario scenarios/eval-corpus.json   # a fixed, reviewable scenario
+
+A scenario is a JSON list of flows, each sent exactly as written (count times):
+    {"host_id": "lab-vm-01", "hostname": "lab-vm-01", "remote_ip": "203.0.113.45",
+     "remote_port": 4444, "direction": "outbound", "proto": "tcp", "count": 3, "why": "..."}
+Random traffic cannot make an evaluation corpus reproducible; a scenario can.
 """
 from __future__ import annotations
 
@@ -43,7 +49,12 @@ def make_payload(kind: str) -> dict:
             "direction": random.choice(["inbound", "outbound"]),
             "local_ip": "10.0.0.5",
             "local_port": random.randint(1024, 65535),
-            "remote_ip": f"185.220.{random.randint(0,255)}.{random.randint(1,254)}",
+            # RFC 5737 TEST-NET-2: documentation addresses that belong to nobody. Random
+            # traffic used to be drawn from 185.220.0.0/16, which holds real public hosts
+            # (live Tor relays among them), so the demo labelled real operators' addresses
+            # as reverse-shell / C2 peers. IOC fixtures use TEST-NET-3 (203.0.113.0/24), so
+            # random traffic can never hit an indicator by coincidence.
+            "remote_ip": f"198.51.100.{random.randint(1, 254)}",
             "remote_port": random.choice([22, 53, 80, 443, 4444, 8080]),
             "bytes": random.randint(64, 1_000_000),
         }
@@ -81,6 +92,61 @@ def make_envelope(agent_id: str, host_id: str, hostname: str) -> dict:
     }
 
 
+def scenario_envelopes(path: str, agent_id: str) -> list[dict]:
+    """The flows a scenario file describes, in file order (deterministic content; only the
+    event ids and timestamps are fresh)."""
+    import json
+    out = []
+    for i, f in enumerate(json.loads(open(path, encoding="utf-8").read())):
+        if f.get("kind") == "inventory":
+            out += inventory_envelopes(f, os.path.dirname(path), agent_id)
+            continue
+        for k in ("host_id", "remote_ip", "remote_port"):
+            if k not in f:
+                raise SystemExit(f"{path}: flow {i} has no {k}")
+        for n in range(int(f.get("count", 1))):
+            out.append({
+                "schema_version": "1.0", "event_id": str(uuid.uuid4()), "agent_id": agent_id,
+                "host": {"host_id": f["host_id"], "hostname": f.get("hostname", f["host_id"]),
+                         "os": f.get("os", "ubuntu-22.04"), "ip": f.get("local_ip", "10.0.0.5")},
+                "collected_at": now_rfc3339(), "kind": "network_flow",
+                "labels": {"env": "lab", "site": "giki", "scenario": os.path.basename(path)},
+                "payload": {"proto": f.get("proto", "tcp"), "direction": f.get("direction", "outbound"),
+                            "local_port": int(f.get("local_port", 40000 + (i * 97 + n) % 20000)),
+                            "remote_ip": f["remote_ip"], "remote_port": int(f["remote_port"]),
+                            "bytes": int(f.get("bytes", 4096))},
+            })
+    return out
+
+
+def inventory_envelopes(f: dict, base: str, agent_id: str) -> list[dict]:
+    """A host's OS release + COMPLETE package list, shaped exactly like the agent's hourly
+    inventory (agent/col_osquery.go): osquery_result rows sharing one snapshot id and
+    stating the snapshot's size, so enrichment treats the list as complete.
+    The package file is `dpkg-query -W -f='${Package}\\t${Version}\\t${source:Package}\\t${source:Version}\\n'`
+    output, which is what osquery's deb_packages reports (source as "pkg (ver)" when the
+    binary version differs)."""
+    pkgs = []
+    for line in open(os.path.join(base, f["packages"]), encoding="utf-8"):
+        cols = line.rstrip("\n").split("\t")
+        if len(cols) < 2 or not cols[0]:
+            continue
+        name, ver = cols[0], cols[1]
+        src, sver = (cols[2] if len(cols) > 2 else ""), (cols[3] if len(cols) > 3 else "")
+        source = src if (not sver or sver == ver) else f"{src} ({sver})"
+        pkgs.append({"name": name, "version": ver, "source": source, "arch": f.get("arch", "amd64")})
+    snap = f"{f['host_id']}-{uuid.uuid4().hex[:12]}"
+    host = {"host_id": f["host_id"], "hostname": f.get("hostname", f["host_id"]),
+            "os": f["os"].get("name", "")[:64], "ip": f.get("local_ip", "10.0.0.5")}
+
+    def env(query: str, cols: dict, n: int) -> dict:
+        return {"schema_version": "1.0", "event_id": str(uuid.uuid4()), "agent_id": agent_id, "host": host,
+                "collected_at": now_rfc3339(), "kind": "osquery_result",
+                "labels": {"env": "lab", "site": "giki", "scenario": "inventory"},
+                "payload": {"query_name": query, "columns": cols, "snapshot": snap, "snapshot_rows": n}}
+    return [env("os_version", f["os"], 1)] + [env("deb_packages", p, len(pkgs)) for p in pkgs]
+
+
 def build_client(args) -> httpx.Client:
     # Build the mTLS context explicitly (robust across httpx SSL-handling changes):
     # verify the server against our CA, and present the agent client cert.
@@ -108,6 +174,7 @@ def main() -> None:
     ap.add_argument("--count", type=int, default=int(os.getenv("COUNT", "500")))
     ap.add_argument("--batch", type=int, default=int(os.getenv("BATCH", "50")))
     ap.add_argument("--rate", type=float, default=float(os.getenv("RATE", "0")), help="envelopes/sec; 0 = unlimited")
+    ap.add_argument("--scenario", help="send exactly the flows in this JSON file instead of random telemetry")
     args = ap.parse_args()
 
     headers = {"Content-Type": "application/json"}
@@ -132,8 +199,10 @@ def main() -> None:
             print("  sample error:", body["errors"][0])
         batch.clear()
 
-    for _ in range(args.count):
-        batch.append(make_envelope(args.agent_id, args.host_id, args.hostname))
+    source = (scenario_envelopes(args.scenario, args.agent_id) if args.scenario else
+              (make_envelope(args.agent_id, args.host_id, args.hostname) for _ in range(args.count)))
+    for env in source:
+        batch.append(env)
         sent += 1
         if len(batch) >= args.batch:
             flush()

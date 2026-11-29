@@ -24,7 +24,7 @@ log = logging.getLogger("ml.fusion")
 def cluster_key(f: dict) -> str:
     """The fusion grouping key, in priority order.
 
-    1. `observable_key` — the THING OBSERVED (this host talked to 185.220.101.45:4444).
+    1. `observable_key` — the THING OBSERVED (this host talked to 203.0.113.45:4444).
        Different tools inspecting the same connection derive the same observable, which
        is what makes cross-tool corroboration possible at all.
     2. `dedup_key` — the RULE THAT FIRED. Correct for vulnerability findings, where the

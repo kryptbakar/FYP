@@ -18,7 +18,7 @@ import db
 import domains
 import evidence
 import scanners
-from matcher import Matcher
+from matcher import Matcher, detect_release
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("enrichment")
@@ -40,6 +40,15 @@ def pg_dsn() -> str:
             f"password={env('POSTGRES_PASSWORD', 'soc')}")
 
 
+def insecure_config() -> list[str]:
+    """Production refuses to write evidence that someone with DB access could rewrite."""
+    if env("SOC_ENV", "development").lower() != "production":
+        return []
+    key = evidence.hmac_key()
+    weak = "change_me" in key.lower() or len(key) < 24
+    return ["AUDIT_HMAC_KEY"] if weak else []
+
+
 def run_once() -> None:
     ts = db.connect(ts_dsn())
     pg = db.connect(pg_dsn())
@@ -55,19 +64,34 @@ def run_once() -> None:
             host_id = a["host_id"]
             os_info = db.os_for(ts, host_id) or {}
             os_name = os_info.get("name")
-            packages = db.packages_for(ts, host_id)
+            packages, inventory_complete = db.inventory_for(ts, host_id)
             installed = {p["name"] for p in packages}
             flows = db.flows_for(ts, host_id)
 
             db.upsert_asset(pg, host_id, a.get("hostname"), os_name, None, a.get("last_seen"))
 
             # --- vulnerability assessment (Phase 3) ---
+            release = detect_release(os_info)
+            suppressed: list[dict] = []
             findings = []
-            findings += domains.assess_application(host_id, packages, matcher)
-            findings += domains.assess_system(host_id, installed, os_info)
+            findings += domains.assess_application(host_id, packages, matcher, release, suppressed)
+            findings += domains.assess_system(host_id, installed, os_info, inventory_complete)
             findings += domains.assess_network(host_id, flows)
             n = db.upsert_findings(pg, findings)
             total += n
+            if inventory_complete:
+                closed = db.auto_resolve(pg, host_id, {f["fingerprint"] for f in findings
+                                                       if f["domain"] in ("application", "system")}, run_id)
+                if closed:
+                    log.info("asset=%s: %d finding(s) no longer detected, resolved automatically", host_id, closed)
+            if suppressed:
+                log.info("asset=%s release=%s: %d NVD match(es) left out, the distro already fixed them "
+                         "or was never affected (e.g. %s)", host_id, ":".join(release or ()), len(suppressed),
+                         "; ".join(f"{x['cve_id']} {x['package']}: {x['why']}" for x in suppressed[:3]))
+                stale = db.mark_distro_fixed(pg, suppressed)
+                if stale:
+                    log.info("asset=%s: %d earlier finding(s) now carry the distro verdict in their "
+                             "evidence; status is left to the analyst", host_id, stale)
 
             # --- compliance assessment (Phase 4): pass/fail/partial + hash-chained evidence ---
             kernel = db.osquery_latest(ts, host_id, "kernel_info")
@@ -77,6 +101,7 @@ def run_once() -> None:
                 kernel=(kernel[0] if kernel else None),
                 listening=db.osquery_latest(ts, host_id, "listening_ports"),
                 users=db.osquery_latest(ts, host_id, "logged_in_users"),
+                inventory_complete=inventory_complete,
             )
             for result in compliance.evaluate_asset(state):
                 record = {
@@ -84,8 +109,7 @@ def run_once() -> None:
                     "status": result["status"], "evidence": result["evidence"],
                     "evaluated_at": datetime.now(timezone.utc).isoformat(),
                 }
-                ev_hash = db.append_evidence(pg, run_id, host_id, result["rule_id"], record)
-                db.upsert_compliance_result(pg, host_id, run_id, result, ev_hash)
+                db.record_compliance(pg, run_id, host_id, result, record)
                 comp_total += 1
 
             log.info("asset=%s packages=%d flows=%d findings=%d compliance_rules=%d",
@@ -98,7 +122,11 @@ def run_once() -> None:
         for status, count in db.compliance_summary(pg):
             log.info("  compliance  %-16s %d", status, count)
         chain = evidence.verify_chain(db.evidence_rows(pg))
-        log.info("evidence chain: ok=%s length=%s", chain["ok"], chain["length"])
+        # The head goes to the log pipeline too: an independent copy outside the database,
+        # so rewriting the table would also mean rewriting logs that were already shipped.
+        log.info("evidence chain: ok=%s length=%s keyed=%s head=%s%s", chain["ok"], chain["length"],
+                 chain.get("keyed_records", 0), chain.get("head_hash", "-"),
+                 "" if chain["ok"] else f" BROKEN at seq {chain['broken_at']}: {chain['reason']}")
     finally:
         ts.close()
         pg.close()
@@ -117,6 +145,9 @@ def run_scan(trivy_path: str, nuclei_path: str, asset_id: str) -> None:
             log.info("trivy: parsed %s", trivy_path)
         if nuclei_path and os.path.exists(nuclei_path):
             recs = [json.loads(line) for line in open(nuclei_path) if line.strip()]
+            # Each result belongs to the host its URL names (scanners.nuclei_asset).
+            for host in sorted({scanners.nuclei_asset(r, asset_id) for r in recs} - {asset_id}):
+                db.upsert_asset(pg, host, host, "scanned-target", None, datetime.now(timezone.utc))
             findings += scanners.parse_nuclei(recs, asset_id, matcher)
             log.info("nuclei: parsed %s (%d records)", nuclei_path, len(recs))
         n = db.upsert_findings(pg, findings)
@@ -138,6 +169,14 @@ def main() -> None:
     ap.add_argument("--nuclei", default=env("NUCLEI_JSONL", "/app/fixtures/nuclei_findings.jsonl"))
     ap.add_argument("--asset", default=env("SCAN_ASSET_ID", "scan-target-01"))
     args = ap.parse_args()
+
+    bad = insecure_config()
+    if bad:
+        raise SystemExit(f"refusing to start in production: {', '.join(bad)} missing or weak "
+                         "(the compliance evidence chain would be rewritable without it)")
+    if not evidence.hmac_key():
+        log.warning("AUDIT_HMAC_KEY not set: evidence records are unkeyed SHA-256, which anyone "
+                    "with database write access can rewrite undetected")
 
     if args.scan:
         run_scan(args.trivy, args.nuclei, args.asset)

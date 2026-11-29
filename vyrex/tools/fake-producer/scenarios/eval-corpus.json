@@ -1,0 +1,202 @@
+[
+ {
+  "kind": "inventory",
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "os": {
+   "name": "Ubuntu",
+   "version": "22.04 LTS (Jammy Jellyfish)",
+   "platform": "ubuntu",
+   "codename": "jammy",
+   "major": "22",
+   "minor": "04"
+  },
+  "packages": "inventories/ubuntu-22.04-20220428.tsv",
+  "why": "A real, complete package list: the ubuntu:jammy-20220428 image (22.04 release day), never updated. Its CVEs are real, with real distro fixes available."
+ },
+ {
+  "kind": "inventory",
+  "host_id": "lab-vm-01",
+  "hostname": "lab-vm-01",
+  "os": {
+   "name": "Debian GNU/Linux",
+   "version": "12 (bookworm)",
+   "platform": "debian",
+   "codename": "bookworm",
+   "major": "12",
+   "minor": "0"
+  },
+  "packages": "inventories/debian-12-updated-20261129.tsv",
+  "why": "A real, complete package list: debian:bookworm fully updated on 2026-11-29. The distro has fixed what NVD's upstream ranges still match."
+ },
+ {
+  "kind": "inventory",
+  "host_id": "wazuh-monitored-01",
+  "hostname": "wazuh-monitored-01",
+  "os": {
+   "name": "Debian GNU/Linux",
+   "version": "12 (bookworm)",
+   "platform": "debian",
+   "codename": "bookworm",
+   "major": "12",
+   "minor": "0"
+  },
+  "packages": "inventories/debian-12.0-release-day.tsv",
+  "why": "A real, complete package list: the debian:12.0 image (bookworm release, June 2023), never updated. Its CVEs and hardening gaps are real."
+ },
+ {
+  "host_id": "lab-vm-01",
+  "hostname": "lab-vm-01",
+  "remote_ip": "203.0.113.45",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 3,
+  "why": "Outbound to the 'Cobalt Strike C2' indicator on 4444, and this host's ONLY 4444 peer, so the agent's egress finding, Sigma and MISP all describe the same flow (three-tool corroboration on one observable)."
+ },
+ {
+  "host_id": "lab-vm-01",
+  "hostname": "lab-vm-01",
+  "remote_ip": "198.51.100.11",
+  "remote_port": 443,
+  "direction": "outbound",
+  "count": 5,
+  "why": "Ordinary HTTPS egress (no rule fires): background, not a case."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "203.0.113.149",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 2,
+  "why": "Outbound to the 'Metasploit handler' indicator on 4444: MISP + Sigma on one observable."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "203.0.113.7",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "Outbound to the indicator whose MISP event is tagged confidence:low, on 4444: MISP + Sigma."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "203.0.113.16",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "Outbound to the 'second-stage payload' indicator on 4444: MISP + Sigma."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "203.0.113.9",
+  "remote_port": 51022,
+  "local_port": 22,
+  "direction": "inbound",
+  "count": 1,
+  "why": "Inbound SSH from the 'scanning/bruteforce' indicator: an IOC match no other tool sees."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "198.51.100.23",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "4444 egress to an address with no intel: Sigma alone."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "198.51.100.61",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "4444 egress to an address with no intel: Sigma alone."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "198.51.100.118",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "4444 egress to an address with no intel: Sigma alone."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "198.51.100.140",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "4444 egress to an address with no intel: Sigma alone."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "198.51.100.202",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "4444 egress to an address with no intel: Sigma alone."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "198.51.100.233",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "4444 egress to an address with no intel: Sigma alone."
+ },
+ {
+  "host_id": "host-lab-01",
+  "hostname": "lab-ubuntu-01",
+  "remote_ip": "198.51.100.10",
+  "remote_port": 443,
+  "direction": "outbound",
+  "count": 5,
+  "why": "Ordinary HTTPS egress (no rule fires): background, not a case."
+ },
+ {
+  "host_id": "wazuh-monitored-01",
+  "hostname": "wazuh-monitored-01",
+  "remote_ip": "198.51.100.150",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "4444 egress from an internal production server to an address with no intel: Sigma alone, different asset context."
+ },
+ {
+  "host_id": "wazuh-monitored-01",
+  "hostname": "wazuh-monitored-01",
+  "remote_ip": "198.51.100.151",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "As above, second peer."
+ },
+ {
+  "host_id": "wazuh-monitored-01",
+  "hostname": "wazuh-monitored-01",
+  "remote_ip": "198.51.100.152",
+  "remote_port": 4444,
+  "direction": "outbound",
+  "count": 1,
+  "why": "As above, third peer."
+ },
+ {
+  "host_id": "wazuh-monitored-01",
+  "hostname": "wazuh-monitored-01",
+  "remote_ip": "198.51.100.53",
+  "remote_port": 53,
+  "direction": "outbound",
+  "proto": "udp",
+  "count": 3,
+  "why": "DNS: background, not a case."
+ }
+]

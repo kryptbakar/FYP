@@ -32,7 +32,7 @@ Findings cluster on **two** keys, in priority order (`fusion.cluster_key`):
 **Why two keys, and why the observable wins.** Until 2026-08-28 there was only
 `dedup_key`, which identifies *the rule that fired*. Each tool family builds it
 differently, so detections from different families about the **same event** could never
-collide. One outbound connection to `185.220.101.45:4444` produced three findings with
+collide. One outbound connection to `203.0.113.45:4444` produced three findings with
 three unrelated keys — `n_tools = 1` for all three, and the engine reported
 *"0 corroborated by >1 tool"* on the very scenario this document uses as its example.
 

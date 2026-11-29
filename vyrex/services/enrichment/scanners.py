@@ -7,6 +7,9 @@ risk-engine and fused with agent findings in Phase F (consensus by `dedup_key`).
 """
 from __future__ import annotations
 
+import re
+from urllib.parse import urlparse
+
 from domains import _finding
 from matcher import Matcher
 
@@ -50,9 +53,24 @@ def parse_trivy(report: dict, asset_id: str, matcher: Matcher) -> list[dict]:
     return out
 
 
+def nuclei_asset(rec: dict, default: str) -> str:
+    """The host a Nuclei result is ABOUT: the one its URL names.
+
+    Every record used to be attached to the single --asset given on the command line, so a
+    Log4Shell hit on http://app-gw-02:8000 was filed against scan-target-01. The evaluation
+    corpus inherited six findings whose evidence named one host and whose asset was another,
+    a contradiction a labeller cannot resolve. Fall back to the default only when the URL
+    names no usable host."""
+    host = urlparse(rec.get("host") or rec.get("matched-at") or "").hostname or ""
+    if not host or host in ("localhost", "127.0.0.1") or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]{0,127}", host):
+        return default
+    return host.lower()
+
+
 def parse_nuclei(records: list[dict], asset_id: str, matcher: Matcher) -> list[dict]:
     out = []
     for rec in records:
+        target = nuclei_asset(rec, asset_id)
         info = rec.get("info", {})
         tid = rec.get("template-id")
         sev = (info.get("severity") or "info").upper()
@@ -62,7 +80,7 @@ def parse_nuclei(records: list[dict], asset_id: str, matcher: Matcher) -> list[d
         domain = "application" if cve else "network"
         e, k = _epss_kev(matcher, cve)
         out.append(_finding(
-            asset_id, domain, cve or tid,
+            target, domain, cve or tid,
             title=info.get("name") or tid,
             severity=sev if sev in _SEV else "INFO",
             description=f"Nuclei template '{tid}' matched at {rec.get('matched-at')}",

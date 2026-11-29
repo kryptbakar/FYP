@@ -1,0 +1,376 @@
+{
+ "_about": "Real distro verdicts for the CVEs in nvd_seed.json, cut from the Debian Security Tracker JSON and Canonical's jammy CVE OVAL as published 2026-11-27/29 by distro.py's own parsers. --seed upserts these; it never wipes a release a real sync loaded.",
+ "fixes": [
+  {
+   "distro": "debian",
+   "release": "bookworm",
+   "package": "bash",
+   "cve_id": "CVE-2022-3715",
+   "status": "fixed",
+   "fixed_version": "5.2-1",
+   "note": null
+  },
+  {
+   "distro": "debian",
+   "release": "trixie",
+   "package": "bash",
+   "cve_id": "CVE-2022-3715",
+   "status": "fixed",
+   "fixed_version": "5.2-1",
+   "note": null
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "package": "bash",
+   "cve_id": "CVE-2022-3715",
+   "status": "fixed",
+   "fixed_version": "5.1-6ubuntu1.1",
+   "note": null
+  },
+  {
+   "distro": "debian",
+   "release": "bookworm",
+   "package": "libz-mingw-w64",
+   "cve_id": "CVE-2022-37434",
+   "status": "fixed",
+   "fixed_version": "1.2.12+dfsg-2",
+   "note": null
+  },
+  {
+   "distro": "debian",
+   "release": "bookworm",
+   "package": "zlib",
+   "cve_id": "CVE-2022-37434",
+   "status": "fixed",
+   "fixed_version": "1:1.2.11.dfsg-4.1",
+   "note": null
+  },
+  {
+   "distro": "debian",
+   "release": "trixie",
+   "package": "libz-mingw-w64",
+   "cve_id": "CVE-2022-37434",
+   "status": "fixed",
+   "fixed_version": "1.2.12+dfsg-2",
+   "note": null
+  },
+  {
+   "distro": "debian",
+   "release": "trixie",
+   "package": "zlib",
+   "cve_id": "CVE-2022-37434",
+   "status": "fixed",
+   "fixed_version": "1:1.2.11.dfsg-4.1",
+   "note": null
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "package": "klibc",
+   "cve_id": "CVE-2022-37434",
+   "status": "fixed",
+   "fixed_version": "2.0.10-4ubuntu0.1",
+   "note": null
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "package": "zlib",
+   "cve_id": "CVE-2022-37434",
+   "status": "fixed",
+   "fixed_version": "1:1.2.11.dfsg-2ubuntu9.2",
+   "note": null
+  },
+  {
+   "distro": "debian",
+   "release": "bookworm",
+   "package": "openssl",
+   "cve_id": "CVE-2023-0286",
+   "status": "fixed",
+   "fixed_version": "3.0.8-1",
+   "note": null
+  },
+  {
+   "distro": "debian",
+   "release": "trixie",
+   "package": "openssl",
+   "cve_id": "CVE-2023-0286",
+   "status": "fixed",
+   "fixed_version": "3.0.8-1",
+   "note": null
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "package": "edk2",
+   "cve_id": "CVE-2023-0286",
+   "status": "fixed",
+   "fixed_version": "2022.02-3ubuntu0.22.04.4",
+   "note": null
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "package": "nodejs",
+   "cve_id": "CVE-2023-0286",
+   "status": "fixed",
+   "fixed_version": "12.22.9~dfsg-1ubuntu3.3",
+   "note": null
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "package": "openssl",
+   "cve_id": "CVE-2023-0286",
+   "status": "fixed",
+   "fixed_version": "3.0.2-0ubuntu1.8",
+   "note": null
+  },
+  {
+   "distro": "debian",
+   "release": "bookworm",
+   "package": "glibc",
+   "cve_id": "CVE-2023-4911",
+   "status": "fixed",
+   "fixed_version": "2.36-9+deb12u3",
+   "note": null
+  },
+  {
+   "distro": "debian",
+   "release": "trixie",
+   "package": "glibc",
+   "cve_id": "CVE-2023-4911",
+   "status": "fixed",
+   "fixed_version": "2.37-12",
+   "note": null
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "package": "glibc",
+   "cve_id": "CVE-2023-4911",
+   "status": "fixed",
+   "fixed_version": "2.35-0ubuntu3.4",
+   "note": null
+  }
+ ],
+ "binaries": [
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "bash",
+   "source": "bash"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "bash-builtins",
+   "source": "bash"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "bash-static",
+   "source": "bash"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "glibc-source",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "klibc-utils",
+   "source": "klibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "lib32z1",
+   "source": "zlib"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "lib64z1",
+   "source": "zlib"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc-bin",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc-dev-bin",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc-devtools",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc6",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc6-amd64",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc6-dev-amd64",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc6-dev-i386",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc6-dev-s390",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc6-dev-x32",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc6-i386",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc6-prof",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc6-s390",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libc6-x32",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libklibc",
+   "source": "klibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libnode72",
+   "source": "nodejs"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libssl1.1",
+   "source": "openssl"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libssl3",
+   "source": "openssl"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "libx32z1",
+   "source": "zlib"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "locales",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "locales-all",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "nodejs",
+   "source": "nodejs"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "nscd",
+   "source": "glibc"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "openssl",
+   "source": "openssl"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "ovmf",
+   "source": "edk2"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "ovmf-ia32",
+   "source": "edk2"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "qemu-efi",
+   "source": "edk2"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "qemu-efi-aarch64",
+   "source": "edk2"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "qemu-efi-arm",
+   "source": "edk2"
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "binary_name": "zlib1g",
+   "source": "zlib"
+  }
+ ]
+}

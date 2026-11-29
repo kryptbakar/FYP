@@ -1,0 +1,139 @@
+{
+ "images": {
+  "debian12-updated": {
+   "image": "vyrex-bench/debian-bookworm-updated:20261129",
+   "packages": 146,
+   "release": "debian:bookworm",
+   "fixable": {
+    "vyrex": 0,
+    "trivy": 0,
+    "grype": 0,
+    "trivy_and_grype": 0,
+    "vyrex_and_trivy": 0,
+    "vyrex_and_grype": 0,
+    "all_three": 0,
+    "recall_vs_scanner_consensus": null,
+    "precision_vs_scanner_union": null
+   },
+   "unfixed": {
+    "vyrex_significant": 73,
+    "vyrex_all": 635,
+    "trivy": 627,
+    "grype": 626,
+    "vyrex_all_and_trivy": 627,
+    "vyrex_all_and_grype": 626
+   },
+   "vyrex_upstream_only_matches": 0,
+   "nvd_only_matcher_before_distro_first": 343,
+   "vyrex_only_fixable_sample": [],
+   "missed_fixable_sample": [],
+   "missed_fixable_total": 0,
+   "vyrex_only_fixable_total": 0,
+   "missed_by_package": []
+  },
+  "ubuntu2204-updated": {
+   "image": "vyrex-bench/ubuntu-22-04-updated:20261129",
+   "packages": 143,
+   "release": "ubuntu:jammy",
+   "fixable": {
+    "vyrex": 0,
+    "trivy": 0,
+    "grype": 0,
+    "trivy_and_grype": 0,
+    "vyrex_and_trivy": 0,
+    "vyrex_and_grype": 0,
+    "all_three": 0,
+    "recall_vs_scanner_consensus": null,
+    "precision_vs_scanner_union": null
+   },
+   "unfixed": {
+    "vyrex_significant": 55,
+    "vyrex_all": 188,
+    "trivy": 63,
+    "grype": 187,
+    "vyrex_all_and_trivy": 63,
+    "vyrex_all_and_grype": 187
+   },
+   "vyrex_upstream_only_matches": 0,
+   "nvd_only_matcher_before_distro_first": 454,
+   "vyrex_only_fixable_sample": [],
+   "missed_fixable_sample": [],
+   "missed_fixable_total": 0,
+   "vyrex_only_fixable_total": 0,
+   "missed_by_package": []
+  },
+  "debian12.0-release-day": {
+   "image": "debian:12.0",
+   "packages": 88,
+   "release": "debian:bookworm",
+   "fixable": {
+    "vyrex": 142,
+    "trivy": 142,
+    "grype": 142,
+    "trivy_and_grype": 142,
+    "vyrex_and_trivy": 142,
+    "vyrex_and_grype": 142,
+    "all_three": 142,
+    "recall_vs_scanner_consensus": 1.0,
+    "precision_vs_scanner_union": 1.0
+   },
+   "unfixed": {
+    "vyrex_significant": 31,
+    "vyrex_all": 237,
+    "trivy": 233,
+    "grype": 232,
+    "vyrex_all_and_trivy": 233,
+    "vyrex_all_and_grype": 232
+   },
+   "vyrex_upstream_only_matches": 0,
+   "nvd_only_matcher_before_distro_first": 112,
+   "vyrex_only_fixable_sample": [],
+   "missed_fixable_sample": [],
+   "missed_fixable_total": 0,
+   "vyrex_only_fixable_total": 0,
+   "missed_by_package": []
+  },
+  "ubuntu2204-release-day": {
+   "image": "ubuntu:jammy-20220428",
+   "packages": 101,
+   "release": "ubuntu:jammy",
+   "fixable": {
+    "vyrex": 441,
+    "trivy": 441,
+    "grype": 441,
+    "trivy_and_grype": 441,
+    "vyrex_and_trivy": 441,
+    "vyrex_and_grype": 441,
+    "all_three": 441,
+    "recall_vs_scanner_consensus": 1.0,
+    "precision_vs_scanner_union": 1.0
+   },
+   "unfixed": {
+    "vyrex_significant": 24,
+    "vyrex_all": 113,
+    "trivy": 34,
+    "grype": 112,
+    "vyrex_all_and_trivy": 34,
+    "vyrex_all_and_grype": 112
+   },
+   "vyrex_upstream_only_matches": 0,
+   "nvd_only_matcher_before_distro_first": 192,
+   "vyrex_only_fixable_sample": [],
+   "missed_fixable_sample": [],
+   "missed_fixable_total": 0,
+   "vyrex_only_fixable_total": 0,
+   "missed_by_package": []
+  }
+ },
+ "mirror": {
+  "nvd_cves": 433490,
+  "nvd_ranges": 2163339,
+  "distro_releases": [
+   "debian:bookworm",
+   "debian:trixie",
+   "ubuntu:focal",
+   "ubuntu:jammy",
+   "ubuntu:noble"
+  ]
+ }
+}

@@ -79,6 +79,43 @@ CREATE TABLE IF NOT EXISTS pkg_product_alias (
     product  text NOT NULL
 );
 
+-- Distro verdicts (distro.py): has this Debian/Ubuntu release already fixed the CVE?
+-- NVD ranges speak upstream versions; distros backport fixes and bump only the revision,
+-- so without this every patched stable host matches NVD's "vulnerable" range forever.
+CREATE TABLE IF NOT EXISTS distro_fixes (
+    distro        text NOT NULL,           -- debian | ubuntu
+    release       text NOT NULL,           -- codename: bookworm, jammy, ...
+    package       text NOT NULL,           -- SOURCE package (glibc, not libc6)
+    cve_id        text NOT NULL,
+    status        text NOT NULL CHECK (status IN ('fixed', 'not_affected', 'open')),
+    fixed_version text,                    -- dpkg version that carries the fix (status fixed)
+    note          text,
+    PRIMARY KEY (distro, release, package, cve_id)
+);
+CREATE INDEX IF NOT EXISTS distro_fixes_cve ON distro_fixes (cve_id);
+
+-- Binary -> source package (Ubuntu OVAL lists these; Debian agents report the source
+-- themselves via osquery's deb_packages.source).
+CREATE TABLE IF NOT EXISTS distro_binaries (
+    distro      text NOT NULL,
+    release     text NOT NULL,
+    binary_name text NOT NULL,
+    source      text NOT NULL,
+    PRIMARY KEY (distro, release, binary_name)
+);
+
+-- Which releases the mirror actually holds verdicts for. "No row for this CVE" means
+-- something different for a covered release (the distro says nothing) than for one
+-- that was never synced (we know nothing), so coverage is recorded explicitly.
+CREATE TABLE IF NOT EXISTS distro_coverage (
+    distro    text NOT NULL,
+    release   text NOT NULL,
+    rows      integer NOT NULL,
+    mode      text,
+    synced_at timestamptz DEFAULT now(),
+    PRIMARY KEY (distro, release)
+);
+
 -- Bookkeeping: when each feed last synced and how many rows.
 CREATE TABLE IF NOT EXISTS feed_sync_log (
     feed       text PRIMARY KEY,
@@ -145,6 +182,58 @@ def upsert_cves(conn: psycopg.Connection, cves: list[dict[str, Any]]) -> int:
     return len(cves)
 
 
+def bulk_load_cves(conn: psycopg.Connection, cves: list[dict[str, Any]]) -> int:
+    """upsert_cves for thousands at a time (the full NVD mirror): COPY into temp tables, then
+    one upsert and one affected-range replacement per page, in a single transaction."""
+    if not cves:
+        return 0
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute("""CREATE TEMP TABLE _nc (cve_id text, published timestamptz, last_modified timestamptz,
+                       cvss_score numeric, cvss_severity text, cvss_vector text, cwe text, description text)
+                       ON COMMIT DROP""")
+        cur.execute("""CREATE TEMP TABLE _na (cve_id text, vendor text, product text, version_start text,
+                       version_start_incl boolean, version_end text, version_end_excl boolean) ON COMMIT DROP""")
+        with cur.copy("COPY _nc FROM STDIN") as cp:
+            for c in cves:
+                cp.write_row((c["cve_id"], c.get("published"), c.get("last_modified"), c.get("cvss_score"),
+                              c.get("cvss_severity"), c.get("cvss_vector"), c.get("cwe"), c.get("description")))
+        with cur.copy("COPY _na FROM STDIN") as cp:
+            for c in cves:
+                for a in c.get("affected", []):
+                    cp.write_row((c["cve_id"], a.get("vendor"), (a.get("product") or "").lower(),
+                                  a.get("version_start"), a.get("version_start_incl", True),
+                                  a.get("version_end"), a.get("version_end_excl", True)))
+        cur.execute("""INSERT INTO nvd_cve (cve_id, published, last_modified, cvss_score, cvss_severity,
+                                            cvss_vector, cwe, description, source)
+                       SELECT DISTINCT ON (cve_id) cve_id, published, last_modified, cvss_score, cvss_severity,
+                              cvss_vector, cwe, description, 'nvd' FROM _nc
+                       ON CONFLICT (cve_id) DO UPDATE SET last_modified = EXCLUDED.last_modified,
+                           cvss_score = EXCLUDED.cvss_score, cvss_severity = EXCLUDED.cvss_severity,
+                           cvss_vector = EXCLUDED.cvss_vector, cwe = EXCLUDED.cwe,
+                           description = EXCLUDED.description, synced_at = now()""")
+        cur.execute("DELETE FROM nvd_affected WHERE cve_id IN (SELECT cve_id FROM _nc)")
+        cur.execute("""INSERT INTO nvd_affected (cve_id, vendor, product, version_start, version_start_incl,
+                                                 version_end, version_end_excl)
+                       SELECT DISTINCT cve_id, vendor, product, version_start, version_start_incl,
+                              version_end, version_end_excl FROM _na WHERE product <> ''""")
+    return len(cves)
+
+
+def bulk_load_epss(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> int:
+    """The full daily EPSS file (~300k CVEs) in one COPY + upsert, not 300k round trips."""
+    if not rows:
+        return 0
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute("CREATE TEMP TABLE _ep (cve_id text, epss numeric, percentile numeric, score_date date) ON COMMIT DROP")
+        with cur.copy("COPY _ep FROM STDIN") as cp:
+            for r in rows:
+                cp.write_row((r["cve_id"], r["epss"], r["percentile"], r.get("score_date")))
+        cur.execute("""INSERT INTO epss SELECT DISTINCT ON (cve_id) * FROM _ep
+                       ON CONFLICT (cve_id) DO UPDATE SET epss = EXCLUDED.epss, percentile = EXCLUDED.percentile,
+                           score_date = EXCLUDED.score_date""")
+    return len(rows)
+
+
 def upsert_epss(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> int:
     if not rows:
         return 0
@@ -159,6 +248,18 @@ def upsert_epss(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> int:
             rows,
         )
     return len(rows)
+
+
+def replace_kev(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> int:
+    """A full sync (online / --from-cache) REPLACES the table: the catalogue is the
+    authority on what is in it. Upserting alone kept entries the real catalogue does not
+    have (the seed once listed runc and xz), so findings stayed flagged KEV wrongly."""
+    if not rows:
+        raise ValueError("refusing to replace the KEV mirror with an empty catalogue")
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute("DELETE FROM kev")
+        n = upsert_kev(conn, rows)
+    return n
 
 
 def upsert_kev(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> int:
@@ -207,6 +308,42 @@ def upsert_aliases(conn: psycopg.Connection, aliases: dict[str, str]) -> int:
             list(aliases.items()),
         )
     return len(aliases)
+
+
+def load_distro(conn: psycopg.Connection, fixes: list[dict[str, Any]], binaries: list[dict[str, Any]],
+                mode: str) -> int:
+    """Store distro verdicts. A full sync (online/cache) REPLACES each release it carries,
+    so verdicts the distro withdrew do not linger; --seed only upserts its sample rows and
+    never wipes a release a real sync loaded."""
+    releases = sorted({(r["distro"], r["release"]) for r in fixes})
+    with conn.transaction(), conn.cursor() as cur:
+        for d, rel in releases:
+            if mode != "seed":
+                cur.execute("DELETE FROM distro_fixes WHERE distro=%s AND release=%s", (d, rel))
+                cur.execute("DELETE FROM distro_binaries WHERE distro=%s AND release=%s", (d, rel))
+        cur.execute("CREATE TEMP TABLE _df (LIKE distro_fixes) ON COMMIT DROP")
+        with cur.copy("COPY _df (distro, release, package, cve_id, status, fixed_version, note) FROM STDIN") as cp:
+            for r in fixes:
+                cp.write_row((r["distro"], r["release"], r["package"], r["cve_id"], r["status"],
+                              r.get("fixed_version"), r.get("note")))
+        cur.execute("""INSERT INTO distro_fixes SELECT DISTINCT ON (distro, release, package, cve_id) * FROM _df
+                       ON CONFLICT (distro, release, package, cve_id) DO UPDATE SET
+                         status = EXCLUDED.status, fixed_version = EXCLUDED.fixed_version,
+                         note = EXCLUDED.note""")
+        cur.execute("CREATE TEMP TABLE _db (LIKE distro_binaries) ON COMMIT DROP")
+        with cur.copy("COPY _db (distro, release, binary_name, source) FROM STDIN") as cp:
+            for b in binaries:
+                cp.write_row((b["distro"], b["release"], b["binary_name"], b["source"]))
+        cur.execute("""INSERT INTO distro_binaries SELECT DISTINCT ON (distro, release, binary_name) * FROM _db
+                       ON CONFLICT (distro, release, binary_name) DO UPDATE SET source = EXCLUDED.source""")
+        for d, rel in releases:
+            cur.execute("SELECT count(*) FROM distro_fixes WHERE distro=%s AND release=%s", (d, rel))
+            n = cur.fetchone()[0]
+            cur.execute("""INSERT INTO distro_coverage (distro, release, rows, mode, synced_at)
+                           VALUES (%s, %s, %s, %s, now())
+                           ON CONFLICT (distro, release) DO UPDATE SET rows = EXCLUDED.rows,
+                             mode = EXCLUDED.mode, synced_at = now()""", (d, rel, n, mode))
+    return len(fixes)
 
 
 def record_sync(conn: psycopg.Connection, feed: str, rows: int, mode: str) -> None:

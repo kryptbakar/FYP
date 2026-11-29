@@ -72,3 +72,24 @@ def test_evidence_and_remediation_present():
     r = _run("CIS-3.5.1", _state(pkgs=set()))
     assert r["remediation"] and isinstance(r["evidence"], dict)
     assert r["benchmark"].startswith("CIS")
+
+
+# ------------------------------------------------ absence needs a complete list ---
+def test_without_a_complete_inventory_absence_is_unknown_not_a_failure():
+    """Before: a host that had sent NO package inventory (only flows / IDS / FIM) failed
+    'auditd installed', 'firewall', 'automatic updates'... in the evidence chain."""
+    s = _state(pkgs=())
+    s.inventory_complete = False
+    got = {r["rule_id"]: r["status"] for r in evaluate_asset(s)}
+    for rid, st in got.items():
+        assert st != FAIL or rid.endswith("plaintext_ports") or "os" in rid, (rid, st)
+    absence_rules = [r for r in evaluate_asset(s) if r["evidence"].get("inventory_complete") is False]
+    assert len(absence_rules) >= 6 and all(r["status"] == NA for r in absence_rules)
+
+
+def test_a_present_insecure_package_fails_even_from_partial_data():
+    s = _state(pkgs=("telnetd",))
+    s.inventory_complete = False
+    r = {x["rule_id"]: x for x in evaluate_asset(s)}
+    insecure = [x for k, x in r.items() if x["evidence"].get("insecure_packages") is not None]
+    assert insecure and insecure[0]["status"] == FAIL

@@ -2,6 +2,8 @@
 
 THE ONLY INTERNET-FACING JOB. Everything else reads the mirror it produces.
 
+Feeds: kev, epss, nvd, exploit, distro (Debian/Ubuntu fix verdicts; see distro.py).
+
 Modes:
   (default, online)  fetch live, write the mirror, and cache normalized rows to disk
   --from-cache       replay the on-disk cache (air-gapped sites ship the cache)
@@ -24,6 +26,7 @@ from pathlib import Path
 import httpx
 
 import db
+import distro
 import fetchers
 import integrity
 
@@ -76,6 +79,11 @@ def load_fixture_exploit() -> list[dict]:
     return data.get("exploits", [])
 
 
+def load_fixture_distro() -> tuple[list[dict], list[dict]]:
+    data = json.loads((FIXTURES / "distro_seed.json").read_text())
+    return data["fixes"], data["binaries"]
+
+
 def load_aliases() -> dict[str, str]:
     return json.loads((FIXTURES / "pkg_alias_seed.json").read_text())
 
@@ -96,13 +104,53 @@ def cache_read(name: str) -> list[dict]:
     return rows
 
 
+def nvd_full(conn, client, mode: str, resume: bool) -> int:
+    """Stream the whole NVD catalogue: each page is cached with its OWN integrity manifest
+    (so a 400k-CVE cache never has to be held in memory to be verified) and bulk-loaded."""
+    cdir = CACHE_DIR / "nvd-full"
+    n = 0
+    if mode == "cache":
+        pages = sorted(cdir.glob("page-*.json"))
+        if not pages:
+            raise SystemExit(f"no NVD pages in {cdir}")
+        for p in pages:
+            rows = json.loads(p.read_text())
+            if os.getenv("FEED_VERIFY_CACHE", "1") != "0":
+                integrity.verify(cdir, p.stem, rows)
+            n += db.bulk_load_cves(conn, rows)
+        log.info("NVD full mirror from cache: %d CVEs from %d pages", n, len(pages))
+        return n
+    cdir.mkdir(parents=True, exist_ok=True)
+    start = 0
+    if resume:
+        done = sorted(cdir.glob("page-*.json"))
+        for p in done:
+            rows = json.loads(p.read_text())
+            integrity.verify(cdir, p.stem, rows)
+            n += db.bulk_load_cves(conn, rows)
+        start = len(done) * 2000
+        log.info("NVD resume: %d cached pages reloaded, continuing at %d", len(done), start)
+    for idx, total, rows in fetchers.iter_nvd_pages(client, os.getenv("NVD_API_KEY") or None, start):
+        name = f"page-{idx:07d}"
+        (cdir / f"{name}.json").write_text(json.dumps(rows, default=str))
+        integrity.write_manifest(cdir, name, rows)
+        n += db.bulk_load_cves(conn, rows)
+        log.info("NVD full: %d/%d", min(idx + len(rows), total), total)
+    return n
+
+
 # ----------------------------------------------------------------- main ------
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--feeds", default="kev,epss,nvd,exploit", help="comma list: kev,epss,nvd,exploit")
+    ap.add_argument("--feeds", default="kev,epss,nvd,exploit,distro",
+                    help="comma list: kev,epss,nvd,exploit,distro")
     ap.add_argument("--seed", action="store_true", help="load bundled fixtures (offline)")
     ap.add_argument("--from-cache", action="store_true", help="replay the on-disk cache (offline)")
     ap.add_argument("--nvd-days", type=int, default=int(os.getenv("NVD_SYNC_DAYS", "7")))
+    ap.add_argument("--nvd-full", action="store_true",
+                    help="mirror the WHOLE NVD catalogue (paged, streamed; cache under nvd-full/)")
+    ap.add_argument("--resume", action="store_true",
+                    help="with --nvd-full online: reuse pages already cached and verified")
     ap.add_argument("--epss-limit", type=int, default=int(os.getenv("EPSS_LIMIT", "0")))
     args = ap.parse_args()
     feeds = {f.strip() for f in args.feeds.split(",") if f.strip()}
@@ -121,7 +169,9 @@ def main() -> None:
             rows = load_fixture_kev() if mode == "seed" else (cache_read("kev") if mode == "cache" else fetchers.fetch_kev(client))
             if mode == "online":
                 cache_write("kev", rows)
-            db.record_sync(conn, "kev", db.upsert_kev(conn, rows), mode)
+            # A full sync replaces the mirror (the catalogue is authoritative); --seed only upserts.
+            n = db.upsert_kev(conn, rows) if mode == "seed" else db.replace_kev(conn, rows)
+            db.record_sync(conn, "kev", n, mode)
 
         if "epss" in feeds:
             if mode == "seed":
@@ -131,9 +181,11 @@ def main() -> None:
             else:
                 rows = fetchers.fetch_epss(client, limit=args.epss_limit)
                 cache_write("epss", rows)
-            db.record_sync(conn, "epss", db.upsert_epss(conn, rows), mode)
+            db.record_sync(conn, "epss", (db.upsert_epss if mode == "seed" else db.bulk_load_epss)(conn, rows), mode)
 
-        if "nvd" in feeds:
+        if "nvd" in feeds and args.nvd_full and mode != "seed":
+            db.record_sync(conn, "nvd", nvd_full(conn, client, mode, args.resume), f"{mode}-full")
+        elif "nvd" in feeds:
             if mode == "seed":
                 rows = load_fixture_nvd()
             elif mode == "cache":
@@ -149,6 +201,19 @@ def main() -> None:
             if mode == "online":
                 cache_write("exploit", rows)
             db.record_sync(conn, "exploit", db.upsert_exploit_refs(conn, rows), mode)
+
+        if "distro" in feeds:
+            if mode == "seed":
+                fixes, bins = load_fixture_distro()
+            elif mode == "cache":
+                fixes, bins = cache_read("distro"), cache_read("distro_bin")
+            else:
+                fixes, bins = distro.fetch(client, distro.parse_releases(
+                    os.getenv("DISTRO_RELEASES", distro.DEFAULT_RELEASES)))
+                cache_write("distro", fixes)
+                cache_write("distro_bin", bins)
+            db.record_sync(conn, "distro", db.load_distro(conn, fixes, bins, mode), mode)
+            log.info("distro coverage: %s", ", ".join(f"{d}:{r}" for d, r in distro.coverage(fixes)) or "none")
     finally:
         if client:
             client.close()

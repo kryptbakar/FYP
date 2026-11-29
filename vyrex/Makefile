@@ -35,8 +35,8 @@ agent-run: ## Build and launch the Go endpoint agent against the local stack
 feeds-seed: ## Populate the local feed mirror from bundled fixtures (offline)
 	$(COMPOSE) --profile feeds run --rm feed-sync --seed
 
-feeds-sync: ## Mirror NVD/EPSS/KEV LIVE (the only internet-facing job)
-	$(COMPOSE) --profile feeds run --rm feed-sync --feeds kev,epss,nvd
+feeds-sync: ## Mirror NVD/EPSS/KEV + Debian/Ubuntu fix verdicts LIVE (the only internet-facing job)
+	$(COMPOSE) --profile feeds run --rm feed-sync --feeds kev,epss,nvd,distro
 
 assess: ## Run a one-shot enrichment/assessment pass now
 	$(COMPOSE) run --rm enrichment --once

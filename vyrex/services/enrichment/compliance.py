@@ -32,6 +32,19 @@ class State:
     kernel: dict | None
     listening: list[dict]
     users: list[dict]
+    # True only when pkg_names is a COMPLETE package list (an agent inventory snapshot that
+    # arrived whole, db.inventory_for). Absence ("auditd not installed") can only be shown
+    # from a complete list; from partial or no inventory it is unknown, not a failure.
+    inventory_complete: bool = True
+
+
+def _absence(s: "State", result: tuple[str, str, dict]) -> tuple[str, str, dict]:
+    """A result that rests on a package being ABSENT holds only for a complete package list.
+    Otherwise it is not_applicable: unknown, which is neither a failure nor a pass."""
+    if s.inventory_complete:
+        return result
+    return (NA, "no complete package inventory from this host, so absence cannot be shown",
+            {**result[2], "inventory_complete": False})
 
 
 @dataclass
@@ -50,31 +63,29 @@ def _has(state: State, *names: str) -> bool:
 
 # --------------------------------------------------------------- rules -------
 def _auditd(s: State):
-    ok = "auditd" in s.pkg_names
-    return (PASS if ok else FAIL,
-            "auditd installed" if ok else "auditd not installed — no host audit trail",
-            {"auditd_installed": ok})
+    if "auditd" in s.pkg_names:
+        return PASS, "auditd installed", {"auditd_installed": True}
+    return _absence(s, (FAIL, "auditd not installed — no host audit trail", {"auditd_installed": False}))
 
 
 def _firewall(s: State):
     present = sorted(s.pkg_names & FIREWALL)
-    return (PASS if present else FAIL,
-            f"firewall present: {present}" if present else "no host firewall package installed",
-            {"firewall_packages": present})
+    if present:
+        return PASS, f"firewall present: {present}", {"firewall_packages": present}
+    return _absence(s, (FAIL, "no host firewall package installed", {"firewall_packages": []}))
 
 
 def _apparmor(s: State):
-    ok = _has(s, "apparmor", "selinux-basics", "libselinux1")
-    return (PASS if ok else FAIL,
-            "MAC framework present" if ok else "no AppArmor/SELinux package present",
-            {"mac_present": ok})
+    if _has(s, "apparmor", "selinux-basics", "libselinux1"):
+        return PASS, "MAC framework present", {"mac_present": True}
+    return _absence(s, (FAIL, "no AppArmor/SELinux package present", {"mac_present": False}))
 
 
 def _timesync(s: State):
     present = sorted(s.pkg_names & TIME_SYNC)
-    return (PASS if present else FAIL,
-            f"time sync present: {present}" if present else "no time-synchronization service installed",
-            {"time_sync_packages": present})
+    if present:
+        return PASS, f"time sync present: {present}", {"time_sync_packages": present}
+    return _absence(s, (FAIL, "no time-synchronization service installed", {"time_sync_packages": []}))
 
 
 def _logging(s: State):
@@ -82,14 +93,14 @@ def _logging(s: State):
         return PASS, "rsyslog installed", {"logging": "rsyslog"}
     if "systemd" in s.pkg_names:
         return PARTIAL, "systemd present (journald likely active) — verify persistent logging", {"logging": "journald?"}
-    return FAIL, "no system logging package detected", {"logging": "none"}
+    return _absence(s, (FAIL, "no system logging package detected", {"logging": "none"}))
 
 
 def _insecure_services(s: State):
     offenders = sorted(s.pkg_names & INSECURE)
-    return (PASS if not offenders else FAIL,
-            "no legacy/cleartext service packages installed" if not offenders else f"insecure packages present: {offenders}",
-            {"insecure_packages": offenders})
+    if offenders:            # presence: true whatever else the list is missing
+        return FAIL, f"insecure packages present: {offenders}", {"insecure_packages": offenders}
+    return _absence(s, (PASS, "no legacy/cleartext service packages installed", {"insecure_packages": []}))
 
 
 def _plaintext_ports(s: State):
@@ -101,10 +112,9 @@ def _plaintext_ports(s: State):
 
 
 def _auto_updates(s: State):
-    ok = "unattended-upgrades" in s.pkg_names
-    return (PASS if ok else FAIL,
-            "unattended-upgrades installed" if ok else "automatic security updates not configured",
-            {"unattended_upgrades": ok})
+    if "unattended-upgrades" in s.pkg_names:
+        return PASS, "unattended-upgrades installed", {"unattended_upgrades": True}
+    return _absence(s, (FAIL, "automatic security updates not configured", {"unattended_upgrades": False}))
 
 
 def _approved_os(s: State):
