@@ -82,7 +82,7 @@ services:
       - trivy_cache:/root/.cache/trivy           # pre-seeded vuln DB
 
   nuclei:                         # Template-based vuln scanner (run on-demand)
-    image: projectdiscovery/nuclei:latest
+    image: projectdiscovery/nuclei:v3.11.1
     profiles: ["scanners", "tools"]
     restart: "no"
     entrypoint: ["nuclei"]
@@ -150,12 +150,12 @@ services:
       OPENSEARCH_HOST: opensearch
 
   misp-redis:
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
     profiles: ["intel", "tools"]
     restart: unless-stopped
 
   misp-db:
-    image: mariadb:11
+    image: mariadb:11.8.10
     profiles: ["intel", "tools"]
     restart: unless-stopped
     environment:
@@ -167,7 +167,7 @@ services:
       - misp_db:/var/lib/mysql
 
   misp:                           # IOC store (PyMISP client integrates in Phase E)
-    image: ghcr.io/misp/misp-docker/misp-core:latest
+    image: ghcr.io/misp/misp-docker/misp-core:v2.5.53
     profiles: ["intel", "tools"]
     restart: unless-stopped
     environment:
@@ -182,7 +182,7 @@ services:
 
   # OpenCTI — ATT&CK mapping. Heavy: platform + worker + Elastic + Redis + RabbitMQ + MinIO.
   opencti-redis:
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
     profiles: ["intel", "tools"]
     restart: unless-stopped
 
@@ -198,7 +198,10 @@ services:
       - opencti_es:/usr/share/elasticsearch/data
 
   opencti-minio:
-    image: minio/minio:latest
+    # MinIO withdrew its official images (minio/minio is no longer pullable from Docker Hub or
+    # quay.io, checked 2026-11-30). pgsty/minio is a community rebuild of the same server and
+    # command line. Not yet exercised in this lab (the OpenCTI stack needs 12-16 GB of RAM).
+    image: ${OPENCTI_MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z}
     profiles: ["intel", "tools"]
     restart: unless-stopped
     command: ["server", "/data"]

@@ -27,7 +27,7 @@ FIREWALL_PKGS = {"nftables", "ufw", "iptables", "iptables-persistent", "firewall
 
 
 def _fp(*parts: Any) -> str:
-    return hashlib.sha1("|".join(str(p) for p in parts).encode()).hexdigest()
+    return hashlib.sha1("|".join(str(p) for p in parts).encode(), usedforsecurity=False).hexdigest()
 
 
 def _observable_key(asset: str, remote_ip: str | None, remote_port: Any) -> str | None:
@@ -166,6 +166,118 @@ def assess_application(asset_id: str, packages: list[dict], matcher: Matcher,
             ))
     return findings
 
+
+
+# ------------------------------------------------------------- runtime (A1/A2) -----
+# A process that loaded a library before it was upgraded keeps running the OLD code until it
+# restarts (agent col_runtime.go sees the replaced file as "(deleted)" in /proc/<pid>/maps).
+# Package scanners, and assess_application above, read the package list, so they call the CVE
+# fixed. A ghost finding is a CVE that affects the version STILL RUNNING but not the version
+# on disk: exactly the CVEs the upgrade fixed and the missing restart left exposed.
+TIER_ORDER = ("installed", "loaded", "listening")
+
+
+def runtime_index(runtime: list[dict] | None) -> dict[str, dict] | None:
+    """package -> its runtime row (None: no runtime snapshot, so tiers are unknown)."""
+    if runtime is None:
+        return None
+    return {r["package"]: r for r in runtime if r.get("package")}
+
+
+def tier_for(package: str | None, idx: dict[str, dict] | None) -> str | None:
+    if idx is None or not package:
+        return None
+    r = idx.get(package)
+    if r is None:
+        return "installed"
+    return "listening" if r.get("listening") else "loaded"
+
+
+def apply_runtime_tiers(findings: list[dict], idx: dict[str, dict] | None,
+                        window: dict | None = None) -> None:
+    """A2: tag every package finding installed / loaded / listening. Never hides a finding.
+    `window` (db.runtime_window) records over how many snapshots the tier was observed."""
+    for f in findings:
+        if f.get("package_name") and f["domain"] == "application":
+            if (f.get("evidence") or {}).get("runtime", {}).get("ghost"):
+                continue                       # assess_runtime already set it, with the details
+            tier = tier_for(f["package_name"], idx)
+            f["runtime_tier"] = tier
+            if tier:
+                r = (idx or {}).get(f["package_name"]) or {}
+                rt = {"tier": tier, "processes": r.get("processes", 0), "comms": r.get("comms", []),
+                      "ports": r.get("ports", [])}
+                if window:
+                    rt["window"] = {"days": window["days"], "snapshots": window["snapshots"],
+                                    "since": window["since"],
+                                    "loaded_in": window["loaded_in"].get(f["package_name"], 0)}
+                f["evidence"] = {**f.get("evidence", {}), "runtime": rt}
+
+
+def assess_runtime(asset_id: str, runtime: list[dict] | None, packages: list[dict], matcher: Matcher,
+                   release: tuple[str, str] | None = None) -> list[dict]:
+    if not runtime:
+        return []
+    current = {p["name"]: p for p in packages if p.get("name")}
+    findings: list[dict] = []
+    for row in runtime:
+        name = row.get("package")
+        ghosts = row.get("ghosts") or []
+        if not row.get("deleted") or not ghosts:
+            continue
+        pkg = current.get(name or "")
+        by_version: dict[str, list[dict]] = {}
+        unversioned = []
+        for g in ghosts:
+            if g.get("old_version") and pkg and g["old_version"] != pkg.get("version"):
+                by_version.setdefault(g["old_version"], []).append(g)
+            else:
+                unversioned.append(g)
+        for old, procs in by_version.items():
+            source = pkg.get("source")
+            new_hits = {m.cve_id for m in matcher.match_package(name, pkg["version"], source, release)
+                        if not m.suppressed}
+            for m in matcher.match_package(name, old, source, release):
+                if m.suppressed or m.cve_id in new_hits or not report_unfixed(m):
+                    continue
+                comms = sorted({g["comm"] for g in procs})
+                # listening = a process that still runs the old code has a port open (an agent
+                # older than per-process ports falls back to the package's processes)
+                has_ports = any("ports" in g for g in procs)
+                ports = sorted({p for g in procs for p in (g.get("ports") or [])}) if has_ports \
+                    else row.get("ports", [])
+                tier = "listening" if ports else "loaded"
+                predicted = not (m.cvss_severity and m.cvss_severity != "UNKNOWN")
+                findings.append(_finding(
+                    asset_id, "application", f"runtime/ghost/{m.cve_id}",
+                    title=f"{m.cve_id} still running in {', '.join(comms)}: {name} {old} in memory, "
+                          f"{pkg['version']} on disk",
+                    severity=predict_severity(m.description) if predicted else m.cvss_severity,
+                    description=m.description, cve_id=m.cve_id, package_name=name, package_version=old,
+                    cvss_score=m.cvss_score, cvss_severity=m.cvss_severity, epss=m.epss,
+                    epss_percentile=m.epss_percentile, kev=m.kev, kev_due_date=m.kev_due_date,
+                    exploit_refs=m.exploit_refs, cwe=m.cwe, cvss_predicted=predicted,
+                    dedup_key=_fp(asset_id, "runtime-ghost", m.cve_id, name),
+                    evidence={"runtime": {"tier": tier,
+                                          "ghost": True, "in_memory": old, "on_disk": pkg["version"],
+                                          "processes": procs[:10], "ports": ports},
+                              "matched": m.matched_range, "distro": m.distro,
+                              "remediation": "restart the processes listed (restart_service)"},
+                ))
+                findings[-1]["runtime_tier"] = tier
+        if unversioned:
+            comms = sorted({g["comm"] for g in unversioned})
+            findings.append(_finding(
+                asset_id, "system", "runtime/ghost-unversioned",
+                title=f"{', '.join(comms)} still run{'s' if len(comms) == 1 else ''} replaced code from "
+                      f"{name or 'an unpackaged library'}",
+                severity="LOW", package_name=name or None,
+                description="A process maps a library file that was replaced on disk. The version it "
+                            "runs is not in dpkg.log, so its CVEs cannot be named; restart it.",
+                evidence={"runtime": {"ghost": True, "processes": unversioned[:10],
+                                      "libs": row.get("libs", [])}},
+            ))
+    return findings
 
 # ---------------------------------------------------------------- system -----
 def assess_system(asset_id: str, installed: set[str], os_info: dict | None,

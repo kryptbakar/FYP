@@ -59,35 +59,124 @@ docs/PRODUCTION-DEPLOYMENT.md:
 
 ## 4. Results
 
-### B1 — ingest throughput (sustained)
+### Run of record: 2026-11-30
 
-| N | Batch | Accepted/sec | Rejected | Worker lag observed |
-|---|---|---|---|---|
-| 5 000 | 200 | _run me_ | | |
-| 50 000 | 200 | _run me_ | | |
-| 200 000 | 200 | _run me_ | | |
+| Item | Value |
+|---|---|
+| Host CPU / cores | Apple M3, 8 cores |
+| RAM | 8 GB (Docker VM: 5.1 GB, 8 vCPUs) |
+| Disk | internal SSD |
+| OS | macOS 27.2 |
+| Docker / Compose | 29.9.3 / 5.7.1 |
+| Images | **amd64 under emulation** (built on the team's Windows machine): every number below is slower than the same stack native |
+| VYREX git commit | `21ffd78` plus the uncommitted changes of round 16 (`plans/phase1-progress.md`) |
+| Stack profile | core stack plus n8n, Mailpit and Ollama (no model resident); enrichment **paused** during the ingest runs, so the bench host never became an asset |
+| Worker settings | 1 replica (unless stated), `WORKER_BATCH=50`, `WORKER_MAX_ACK_PENDING=500` |
+
+Every run sends through the real agent path (mTLS + bearer token, `agent-001`'s certificate)
+under a labelled host id (`host-bench-<run>`), and deletes that host's telemetry from
+TimescaleDB and OpenSearch afterwards. Commands: `make bench-ingest`, `make bench-e2e`,
+`make loadtest`; the drivers are `tools/fake-producer/bench_ingest.py` and `e2e_latency.py`.
+Raw outputs of this run: `eval/bench/perf-20261130/`.
+
+**The benchmarks found three defects, all fixed before the final numbers:**
+- **The latency probe could never work.** It sent as agent `agent-bench` with `agent-001`'s
+  certificate, which ingest-edge rightly rejects, and its default database settings were
+  wrong.
+- **At low traffic every event waited about 1.8 s.** The worker asked the queue for 50
+  messages with a 2 s timeout, and nats-py then waits until the batch FILLS or the pull
+  request expires. Fixed in `services/workers/worker.py` (`fetch_batch`): the worker takes
+  the first message the moment it arrives, then whatever else is already queued.
+- **The API opened a new Postgres connection for every query**, and failed the B3 gate.
+  Fixed with a connection pool (`services/api/app/db.py`) opened in the app's lifespan.
+
+### B1 — ingest throughput (sustained, end to end)
+
+"Edge" is what ingest-edge accepted per second. "Stored" counts from the first send until
+the last row was in TimescaleDB, which is the pipeline's real capacity. Each N was run 3
+times; the first run is discarded and the other two are shown. One worker replica.
+
+| N | Batch | Edge accepted/s | Stored/s, end to end | Drain lag after the last send | Rejected | Lost |
+|---|---|---|---|---|---|---|
+| 5 000 | 200 | 6 379 · 4 824 | 975 · 599 | 4.3 s · 7.3 s | 0 | 0 |
+| 50 000 | 200 | 5 935 · 6 315 | **1 522 · 1 551** | 24.4 s · 24.3 s | 0 | 0 |
+| 200 000 | 200 | 5 766 (1 run) | **1 626** | 88.3 s | 0 | 0 |
+
+Small runs are dominated by the pipeline's fixed latency, so they understate the rate. The
+sustained capacity of one worker on this machine is about **1 500–1 650 events/s end to
+end**, while the edge accepts about 6 000/s. The worker is the bottleneck: under load it ran
+at 74% CPU while TimescaleDB used 21% and OpenSearch 40% (B4).
+
+**Scaling the workers** (50 000 envelopes, two runs each, after the fetch fix):
+
+| Worker replicas | Stored/s | Drain lag | vs 1 replica |
+|---|---|---|---|
+| 1 | 1 692 · 1 622 | 21 s | — |
+| 2 | 2 661 · 2 742 | 7 s | 1.6× |
+| 3 | 3 295 · 3 225 | about 1 s | **2.0×** |
+
+With 3 replicas the pipeline keeps pace with the sender. The limit then becomes the laptop's
+shared CPU: the edge rate falls to about 3 500/s because the producer, the edge and three
+workers compete for 8 emulated cores. Replicas share one durable JetStream consumer, so
+scaling needs no configuration.
 
 ### B2 — end-to-end latency (ms)
 
+Probe: one envelope at a time, polled in TimescaleDB every ~10 ms (subtract ~10 ms).
+
 | Condition | p50 | p95 | p99 | max | lost |
 |---|---|---|---|---|---|
-| Idle stack | _run me_ | | | | |
-| Concurrent with B1 @50k | _run me_ | | | | |
+| Idle stack, **before** the fetch fix | 1 822 | 1 846 | 2 010 | 2 107 | 0 / 200 |
+| Concurrent with B1 @50k, before the fix | 1 827 | 1 993 | 9 536 | 19 833 | 0 / 100 |
+| **Idle stack, after the fix** | **69** | **84** | 188 | 379 | 0 / 200 |
+
+The fix cut idle latency about 26×. Under a 50 000-event burst, probes queue behind the
+backlog until the worker drains it (the p99 and max above): more replicas shorten that, as
+the scaling table shows.
 
 ### B3 — API read path (k6, 20 VUs, 60 s)
 
-| Endpoint group | p95 (ms) | Error rate | Gate |
-|---|---|---|---|
-| console hot paths (k6-api.js) | _run me_ | | p95<400ms, err<1% |
+| Configuration | Requests | Requests/s | p50 | p95 | `/risk/ranking` p95 | Error rate | Gate (p95<400 ms, err<1%) |
+|---|---|---|---|---|---|---|---|
+| Before: one connection per query | 2 922 | 47.7 | 175 ms | **691 ms** | 352 ms | 0% | **fail** |
+| **After: connection pool** | 6 042 | 100.6 | **25 ms** | **80 ms** | 117 ms | 0% | **pass** |
+
+Each virtual user reads six console endpoints, then sleeps 1 s, so about 100 requests/s is
+the most 20 users can ask for: after the fix, the API is no longer what limits them.
+
+**Database restart.** A pool must survive the database going away. Recreating the Postgres
+container while probing the API once a second: without dead-peer detection, one request
+hung 10 s and failed, and the API was unavailable for 18 s. With TCP keepalives and
+`tcp_user_timeout` on the pooled connections (`API_DB_CONN_OPTS`), there were 0 failures in
+two runs, and requests succeeded within 1–3 s.
 
 ### B4 — resource footprint
 
-Measured 2026-08-29, full stack idle (14 containers, `--profile agentic`), 16 GB host with
-**5.788 GiB allocated to Docker**. `docker stats --no-stream`.
+**2026-11-30, on the 8 GB laptop above** (core stack plus n8n, Mailpit, Ollama). Memory at
+rest, then CPU at the peak of a 50 000-event B1 run:
+
+| Container | At rest | CPU under B1 |
+|---|---|---|
+| opensearch | 1.46 GiB | 40% |
+| n8n | 557 MiB | 0.2% |
+| postgres | 187 MiB | 0% |
+| grafana | 157 MiB | 0% |
+| api | 116 MiB | 0.6% |
+| timescaledb | 114 MiB | 21% |
+| ollama (no model) | 96 MiB | 0% |
+| mailpit | 63 MiB | 0% |
+| workers | 54 MiB | **74%** (the bottleneck) |
+| ingest-edge | 30 MiB | 0% at the sample instant |
+| nats | 27 MiB | 5% |
+| console | 22 MiB | 0% |
+| **total** | **≈ 2.9 GiB** | |
+
+Earlier measurement, 2026-08-29, full stack idle (14 containers, `--profile agentic`), 16 GB
+host with **5.788 GiB allocated to Docker**. `docker stats --no-stream`.
 
 | Container | Idle CPU% | Idle RSS | Under B1 |
 |---|---|---|---|
-| opensearch | 1.22% | **1.208 GiB** | _run me_ |
+| opensearch | 1.22% | **1.208 GiB** | see the 2026-11-30 table above |
 | n8n | 0.31% | 484 MiB | |
 | ollama (no model resident) | 0.00% | 111 MiB | |
 | timescaledb | 0.01% | 89 MiB | |
@@ -111,13 +200,11 @@ hardware constraint that shapes the entire agentic result below.
 
 ### B5 — risk-engine scoring
 
-| Findings in DB | Wall time | Findings/sec |
-|---|---|---|
-| 63 | **3.7 s** (incl. container start) | ~17/s |
-
-Container start dominates at this size, so this is a *floor*, not a throughput measurement:
-scoring 63 findings is not the work — standing up Python and loading the XGBoost model is.
-Re-run at 10k+ findings before quoting a rate.
+| Run | Findings / CVEs | Wall time (incl. container start) | In the scoring loop |
+|---|---|---|---|
+| 2026-08-29 | 63 findings | 3.7 s | — |
+| 2026-11-30 `risk-engine score` (3 runs) | 1 068 findings | 10.0 · 7.7 · 7.0 s | about 4.4 s, **≈ 240 findings/s** (fusion, composite, XGBoost + SHAP, writes) |
+| 2026-11-30 `exploit-predict` | 431 602 CVEs ranked, 1 009 findings updated | 105 s | includes loading the full NVD, EPSS, Exploit-DB and PoC mirror |
 
 ### B6 — investigation orchestrator, per-node latency
 
@@ -152,7 +239,11 @@ excluded — it is a real measurement of a real failure, and the fix is pinned b
 ## 5. Reporting in the thesis
 
 Quote B1 (sustained events/sec), B2 idle p95, and B3's gate result in the
-evaluation chapter, with the §1 environment table as a footnote. The honest
-framing: single-host Compose numbers are the floor; the K3s deployment scales
-workers horizontally (deploy/helm), which is a claim about architecture, not a
-measured number, until a multi-node run is recorded.
+evaluation chapter, with the run-of-record environment table as a footnote. The honest
+framing:
+- single-host numbers on an 8 GB laptop running emulated images are the floor;
+- adding worker replicas doubled throughput on that one machine (1 → 3 replicas);
+- the K3s deployment scales workers across nodes (deploy/helm), which stays a claim about
+  architecture until a multi-node run is recorded;
+- "events/s" here means telemetry envelopes from one agent identity. A fleet's rate depends
+  on events per endpoint per minute, which is §3's capacity model.

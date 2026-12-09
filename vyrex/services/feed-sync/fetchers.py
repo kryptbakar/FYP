@@ -16,7 +16,7 @@ import gzip
 import io
 import logging
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -29,6 +29,22 @@ EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 # Exploit-DB ships a master CSV; its `codes` column carries the CVE id(s) an exploit covers.
 EXPLOITDB_URL = "https://gitlab.com/exploit-database/exploitdb/-/raw/main/files_exploits.csv"
+
+
+def get_archive(client: httpx.Client, url: str, tries: int = 4, timeout: float = 600) -> bytes:
+    """GET a large archive, retrying a dropped transfer. Forecast #1's PoC index was lost to
+    one 'incomplete chunked read' on a flaky link; one retry would have saved it."""
+    for k in range(tries):
+        try:
+            r = client.get(url, timeout=timeout, follow_redirects=True)
+            r.raise_for_status()
+            return r.content
+        except httpx.HTTPError as e:
+            if k == tries - 1 or (isinstance(e, httpx.HTTPStatusError) and e.response.status_code < 500):
+                raise
+            log.warning("download of %s failed (%s); retry %d/%d", url, e, k + 1, tries - 1)
+            time.sleep(5 * (k + 1))
+    raise RuntimeError("unreachable")
 
 
 # ------------------------------------------------------------ Exploit-DB ------
@@ -45,6 +61,11 @@ def fetch_exploit_refs(client: httpx.Client) -> list[dict[str, Any]]:
             continue
         edb_id = row.get("id") or ""
         title = (row.get("description") or "").strip()[:200]
+        published = (row.get("date_published") or "")[:10] or None
+        msf = ("metasploit" in (row.get("author") or "").lower() or "metasploit" in (row.get("tags") or "").lower()
+               or (row.get("file") or "").endswith(".rb"))
+        verified = (row.get("verified") or "").strip() == "1"
+        remote = (row.get("type") or "").strip().lower() in ("remote", "webapps")
         for token in codes.replace(",", ";").split(";"):
             token = token.strip()
             if not token.startswith("CVE-"):
@@ -54,8 +75,48 @@ def fetch_exploit_refs(client: httpx.Client) -> list[dict[str, Any]]:
                 continue
             seen.add(key)
             rows.append({"cve_id": token, "source": "exploit-db", "ref": f"EDB-{edb_id}",
-                         "type": "exploit", "title": title})
+                         "type": "exploit", "title": title, "published": published, "msf": msf,
+                         "verified": verified, "remote": remote})
     log.info("Exploit-DB: %d CVE->exploit refs", len(rows))
+    return rows
+
+
+# ------------------------------------------------------- PoC-in-GitHub ------
+# nomi-sec/PoC-in-GitHub indexes public GitHub repositories per CVE (one JSON file per CVE).
+# The archive comes from codeload (GitHub's release CDN is not needed).
+POC_URL = "https://codeload.github.com/nomi-sec/PoC-in-GitHub/tar.gz/refs/heads/master"
+
+
+def parse_poc_archive(blob: bytes) -> list[dict[str, Any]]:
+    """(cve, repo, created) for every NON-FORK repository. Read in memory, never extracted:
+    the archive is untrusted input. Stars/forks are ignored on purpose (they accrue later)."""
+    import json
+    import re
+    import tarfile
+    rows: list[dict[str, Any]] = []
+    name_re = re.compile(r"(CVE-\d{4}-\d{4,})\.json$", re.I)
+    with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
+        for m in tar:
+            hit = name_re.search(m.name)
+            if not (m.isfile() and hit) or m.size > 20_000_000:
+                continue
+            try:
+                repos = json.loads(tar.extractfile(m).read())
+            except (ValueError, AttributeError):
+                continue
+            for r in repos if isinstance(repos, list) else []:
+                if not isinstance(r, dict) or r.get("fork"):
+                    continue
+                created = r.get("created_at")
+                repo = r.get("full_name") or r.get("html_url")
+                if isinstance(created, str) and len(created) >= 10 and repo:
+                    rows.append({"cve_id": hit.group(1).upper(), "repo": str(repo)[:300], "created": created[:10]})
+    return rows
+
+
+def fetch_poc_refs(client: httpx.Client) -> list[dict[str, Any]]:
+    rows = parse_poc_archive(get_archive(client, POC_URL))
+    log.info("PoC-in-GitHub: %d non-fork repositories", len(rows))
     return rows
 
 
@@ -110,6 +171,21 @@ def fetch_epss(client: httpx.Client, limit: int = 0) -> list[dict[str, Any]]:
         if limit and len(rows) >= limit:
             break
     log.info("EPSS: %d scores (score_date=%s)", len(rows), score_date)
+    # The exploitation model also uses the TREND: the scores 30 and 90 days before this file.
+    if score_date:
+        for days, key in ((30, "epss_prev"), (90, "epss_prev90")):
+            prev = (date.fromisoformat(score_date) - timedelta(days=days)).isoformat()
+            try:
+                r = client.get(EPSS_URL.replace("current", prev), timeout=120, follow_redirects=True)
+                r.raise_for_status()
+                before = {line.split(",")[0]: float(line.split(",")[1])
+                          for line in gzip.decompress(r.content).decode("utf-8", "replace").splitlines()
+                          if line.startswith("CVE-") and line.count(",") >= 2}
+                for row in rows:
+                    row[key] = before.get(row["cve_id"])
+                log.info("EPSS %s: %d earlier scores for the trend", prev, len(before))
+            except (httpx.HTTPError, OSError, ValueError) as e:
+                log.warning("EPSS %s unavailable (%s): trend left empty", prev, e)
     return rows
 
 

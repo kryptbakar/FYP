@@ -1,0 +1,3 @@
+idle-after-fix probes=200 landed=200 lost=0
+idle-after-fix e2e latency ms: p50=69 p95=84 p99=188 max=379 mean=73
+idle-after-fix cleanup: {'timescale_rows_deleted': 200, 'opensearch_docs_deleted': 200}

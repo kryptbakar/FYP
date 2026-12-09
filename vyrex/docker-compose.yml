@@ -12,7 +12,7 @@ name: vyrex
 services:
   # ---- PostgreSQL: transactional state (assets, findings, incidents) ----
   postgres:
-    image: postgres:16
+    image: postgres:16.15
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-soc_central}
@@ -32,7 +32,7 @@ services:
 
   # ---- TimescaleDB: time-series telemetry (host/network metrics, flows) ----
   timescaledb:
-    image: timescale/timescaledb:latest-pg16
+    image: timescale/timescaledb:2.29.2-pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${TIMESCALE_DB:-soc_telemetry}
@@ -243,6 +243,9 @@ services:
       INGEST_URL: https://ingest-edge:8443/v1/telemetry
       AGENT_ID: agent-001
       INGEST_AGENT_TOKEN: ${INGEST_AGENT_TOKEN:-change_me_agent_token}
+      # for the benchmarks (bench_ingest.py, e2e_latency.py): read back what landed, clean up
+      TIMESCALE_DSN: postgresql://${TIMESCALE_USER:-soc}:${TIMESCALE_PASSWORD:-soc}@timescaledb:5432/${TIMESCALE_DB:-soc_telemetry}
+      OPENSEARCH_URL: http://opensearch:9200
       CA_CERT: /certs/ca.crt
       CLIENT_CERT: /certs/agent-001.crt
       CLIENT_KEY: /certs/agent-001.key
@@ -330,8 +333,11 @@ services:
       # Debian/Ubuntu releases whose fix verdicts are mirrored (services/feed-sync/distro.py).
       DISTRO_RELEASES: ${DISTRO_RELEASES:-debian:bookworm,debian:trixie,ubuntu:focal,ubuntu:jammy,ubuntu:noble}
       FEED_CACHE_DIR: /feeds-cache
+      DEPLOYED_RULES_DIR: /deployed      # D3: the rule folders our sensors actually load
     volumes:
       - feedscache:/feeds-cache
+      - ./tools/suricata/rules:/deployed/suricata:ro
+      - ./services/intel-enricher/rules:/deployed/sigma:ro
     depends_on:
       postgres:
         condition: service_healthy

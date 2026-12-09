@@ -238,3 +238,33 @@ def test_agent_token_accepts_only_the_exact_bearer(monkeypatch):
     for wrong in (None, "s3cret", "Bearer s3cret ", "bearer s3cret", "Bearer other"):
         with pytest.raises(HTTPException):
             asyncio.run(agent_auth.authenticate(wrong))
+
+
+# ------------------------------- signing failure at quorum (review finding) ----
+def test_the_quorum_approval_is_not_recorded_while_signing_is_unavailable(monkeypatch):
+    from app import signing
+    real = signing.signing_available
+    aid = _new_action()
+    _approve(aid, "bob")
+    monkeypatch.setattr(signing, "signing_available", lambda: False)
+    with pytest.raises(HTTPException) as e:
+        _approve(aid, "carol")
+    assert e.value.status_code == 503
+    assert len(_row(aid)["approvals"]) == 1, "the quorum-completing approval was not recorded"
+    monkeypatch.setattr(signing, "signing_available", real)
+    out = _approve(aid, "carol")                           # key restored: the same person retries
+    assert out["signed"] is True and _row(aid)["status"] == "approved"
+
+
+def test_an_action_stuck_with_a_full_quorum_is_signed_when_an_approver_retries():
+    """Actions left pending with a full quorum by the old ordering must not need a third admin."""
+    aid = _new_action()
+    asyncio.run(db.execute(
+        """UPDATE response_actions SET approvals = '[{"approver":"bob","source":"authenticated:session"},
+                                                     {"approver":"carol","source":"authenticated:session"}]'::jsonb
+           WHERE id = %(id)s""", {"id": aid}))
+    out = _approve(aid, "bob")
+    assert out["signed"] is True and _row(aid)["status"] == "approved"
+    with pytest.raises(HTTPException) as e:
+        _approve(aid, "dave")                              # not pending any more
+    assert e.value.status_code in (409, 404)

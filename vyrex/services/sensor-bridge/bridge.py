@@ -18,9 +18,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import logging
 import os
+import re
 import ssl
 import uuid
 from datetime import datetime, timezone
@@ -74,14 +76,43 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def envelope(kind: str, source_tool: str, payload: dict, raw_ref: str | None) -> dict:
+_FRACTION = re.compile(r"(\.\d{6})\d+")
+
+
+def event_time(value) -> str | None:
+    """The sensor's own timestamp for an event, as ISO-8601 UTC, or None.
+
+    Suricata writes "2026-11-30T10:11:12.123456+0000", Zeek an epoch float (or ISO),
+    Falco "2026-11-30T10:11:12.123456789Z". Used for collected_at AND ingested_at, so that
+    re-reading the same line yields the same (event_id, ingested_at) idempotency key: the
+    bridge used to stamp now(), so a line re-read after JetStream's 2-minute de-duplication
+    window became a second TimescaleDB row (review finding)."""
+    if value is None or value == "":
+        return None
+    try:
+        if isinstance(value, (int, float)):
+            return datetime.fromtimestamp(float(value), tz=timezone.utc).isoformat()
+        text = _FRACTION.sub(r"\1", str(value).strip()).replace("Z", "+00:00")
+        if re.search(r"[+-]\d{4}$", text):                      # +0000 -> +00:00
+            text = text[:-2] + ":" + text[-2:]
+        t = datetime.fromisoformat(text)
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        return t.astimezone(timezone.utc).isoformat()
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def envelope(kind: str, source_tool: str, payload: dict, raw_ref: str | None,
+             at: str | None = None) -> dict:
+    stamp = at or now()        # the event's own time when the sensor gives one
     return {
         "schema_version": "1.0",
         "event_id": str(uuid.uuid4()),
         "agent_id": AGENT_ID,
         "host": {"host_id": HOST_ID, "hostname": HOSTNAME, "os": "linux"},
-        "collected_at": now(),
-        "ingested_at": now(),          # bridge is the ingestion point for sensor data
+        "collected_at": stamp,
+        "ingested_at": stamp,          # deterministic per line: see event_time()
         "kind": kind,
         "source_tool": source_tool,
         "raw_ref": raw_ref,
@@ -105,13 +136,15 @@ def suricata_alert(ev: dict) -> dict | None:
         "dest_ip": ev.get("dest_ip"), "dest_port": ev.get("dest_port"),
         "app_proto": ev.get("app_proto"),
     }
-    return envelope("ids_alert", "suricata", payload, raw_ref=str(ev.get("flow_id")))
+    return envelope("ids_alert", "suricata", payload, raw_ref=str(ev.get("flow_id")),
+                    at=event_time(ev.get("timestamp")))
 
 
 def zeek_record(logname: str, rec: dict) -> dict:
     payload = {"log": logname, **rec}
     raw = rec.get("uid") or rec.get("fuid") or rec.get("id")
-    return envelope("traffic_metadata", "zeek", payload, raw_ref=str(raw) if raw else None)
+    return envelope("traffic_metadata", "zeek", payload, raw_ref=str(raw) if raw else None,
+                    at=event_time(rec.get("ts")))
 
 
 def falco_event(rec: dict) -> dict:
@@ -122,7 +155,7 @@ def falco_event(rec: dict) -> dict:
         "output": rec.get("output"),
         "fields": rec.get("output_fields", {}),
     }
-    return envelope("runtime_alert", "falco", payload, raw_ref=rec.get("rule"))
+    return envelope("runtime_alert", "falco", payload, raw_ref=rec.get("rule"), at=event_time(rec.get("time")))
 
 
 class Publisher:
@@ -138,8 +171,15 @@ class Publisher:
         self.count += 1
 
 
-def line_event_id(path: Path, inode: int, offset: int) -> str:
-    return str(uuid.uuid5(ID_NAMESPACE, f"{path}:{inode}:{offset}"))
+def line_event_id(path: Path, inode: int, offset: int, gen: int = 0, text: str = "") -> str:
+    """Deterministic per line: the same line read again gets the same id (so copies are
+    de-duplicated), but a NEW line at an old position does not. Position alone was the key,
+    so after a copytruncate rotation (same inode, offset back to 0) new alerts reused old
+    ids: dropped as duplicates by the broker, or indexed over the old alert in OpenSearch
+    (review finding). The file generation (bumped on every rotation or truncation) and a
+    digest of the line's content now take part."""
+    digest = hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()[:16]
+    return str(uuid.uuid5(ID_NAMESPACE, f"{path}:{inode}:{gen}:{offset}:{digest}"))
 
 
 def load_offsets() -> dict:
@@ -163,17 +203,19 @@ def save_offsets(state: dict) -> None:
     os.replace(tmp, STATE_FILE)                 # atomic: never a half-written state file
 
 
-def read_new_lines(path: Path, state: dict) -> tuple[list[tuple[int, str]], int, int]:
-    """Complete lines after the saved offset: ([(line_start_offset, text)], inode, new_offset).
+def read_new_lines(path: Path, state: dict) -> tuple[list[tuple[int, str]], int, int, int]:
+    """Complete lines after the saved offset: ([(start_offset, text)], inode, new_offset, gen).
 
     Resumes from the saved offset only if it is the SAME file (inode) and the file has not
-    shrunk below it; otherwise the log was rotated or truncated, so start again from 0.
+    shrunk below it; otherwise the log was rotated or truncated, so start again from 0 in a
+    new generation (part of each line's event id).
     """
     st = path.stat()
     saved = state.get(str(path)) or {}
     off = saved.get("offset", 0)
-    if saved.get("inode") != st.st_ino or off > st.st_size:
-        off = 0
+    gen = saved.get("gen", 0)
+    if saved and (saved.get("inode") != st.st_ino or off > st.st_size):
+        off, gen = 0, gen + 1
     with path.open("rb") as fh:
         fh.seek(off)
         data = fh.read(MAX_CHUNK)
@@ -187,7 +229,7 @@ def read_new_lines(path: Path, state: dict) -> tuple[list[tuple[int, str]], int,
     if not lines and len(data) == MAX_CHUNK:    # one line longer than a whole chunk
         log.warning("skipping an oversized line in %s at offset %d", path, off)
         start = len(data)
-    return lines, st.st_ino, off + start
+    return lines, st.st_ino, off + start, gen
 
 
 def _parse(kind: str, path: Path, text: str) -> dict | None:
@@ -220,15 +262,15 @@ async def drain(pub: Publisher, kind: str, path: Path, state: dict) -> int:
     The offset is saved only AFTER the lines are published: a crash in between re-reads
     them, and their deterministic ids let the broker drop the duplicates.
     """
-    lines, inode, new_off = read_new_lines(path, state)
+    lines, inode, new_off, gen = read_new_lines(path, state)
     sent = 0
     for off, text in lines:
         e = _parse(kind, path, text)
         if e:
-            e["event_id"] = line_event_id(path, inode, off)
+            e["event_id"] = line_event_id(path, inode, off, gen, text)
             await pub.send(e)
             sent += 1
-    state[str(path)] = {"inode": inode, "offset": new_off}
+    state[str(path)] = {"inode": inode, "offset": new_off, "gen": gen}
     return sent
 
 

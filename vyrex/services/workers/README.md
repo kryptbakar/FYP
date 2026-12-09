@@ -33,4 +33,11 @@ JetStream (TELEMETRY / telemetry.v1.>)  ->  validate  ->  TimescaleDB + OpenSear
 ## Config (env)
 `NATS_URL`, `INGEST_STREAM`, `INGEST_SUBJECT_PREFIX`, `WORKER_DURABLE`,
 `WORKER_BATCH`, `WORKER_ACK_WAIT`, `WORKER_MAX_ACK_PENDING`, `WORKER_SLOW_MS`,
+`WORKER_FETCH_WAIT` (default 2 s: how long to wait for the first message),
+`WORKER_FETCH_GATHER` (default 0.05 s: how long to collect the rest of a batch),
 `TIMESCALE_*`, `OPENSEARCH_HOST`, `OPENSEARCH_INDEX`.
+
+The two fetch settings exist because waiting for a full batch made every event wait up to
+2 s at low traffic (benchmark B2: idle p50 1.8 s; 69 ms after the change). Throughput scales
+with replicas, which share one durable consumer: 1 → 3 replicas doubled the stored rate on
+an 8 GB laptop (docs/BENCHMARKS.md).

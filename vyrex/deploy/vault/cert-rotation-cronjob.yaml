@@ -16,8 +16,17 @@ spec:
         spec:
           serviceAccountName: soc-cert-rotator
           restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile: { type: RuntimeDefault }
           containers:
             - name: rotate
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: ["ALL"] }
               image: registry.soc.local/vyrex/toolbox:1.0.0 # has vault + kubectl + jq
               command: ["/bin/bash", "/scripts/rotate-certs.sh"]
               env:
@@ -26,9 +35,13 @@ spec:
                 - { name: PKI_ROLE, value: soc-server }
                 - { name: COMMON_NAME, value: api.vyrex.svc }
                 - { name: TTL, value: "72h" }
+                - { name: HOME, value: "/tmp" }        # vault token + kubectl cache go here
               volumeMounts:
                 - { name: scripts, mountPath: /scripts, readOnly: true }
+                - { name: tmp, mountPath: /tmp }
           volumes:
+            - name: tmp
+              emptyDir: {}
             - name: scripts
               configMap:
                 name: soc-cert-rotation-scripts

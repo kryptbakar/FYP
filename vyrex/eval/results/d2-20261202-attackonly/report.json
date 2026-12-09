@@ -1,0 +1,2010 @@
+{
+ "targets": 182,
+ "compile_status": {
+  "compiled": 149,
+  "unsupported": 18,
+  "rejected": 15
+ },
+ "candidate_rules": 267,
+ "invalid_rules": 0,
+ "rules_fired_on_own_attack": 188,
+ "rules_firing_cross_template": 4,
+ "benign_pcaps": [],
+ "benign_bytes": 0,
+ "rules_alerting_on_benign": 0,
+ "benign_alerts_total": 0,
+ "templates_rendered_by_fallback": 22,
+ "verified_rules": 188,
+ "verified_rules_by_nuclei": 161,
+ "cves_with_verified_rule": 135,
+ "fire_seconds": 342,
+ "per_cve": {
+  "CVE-2007-3010": {
+   "template": "http/cves/2007/CVE-2007-3010.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9100000
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9100000
+   ]
+  },
+  "CVE-2009-1151": {
+   "template": "http/cves/2009/CVE-2009-1151.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9100100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9100100
+   ]
+  },
+  "CVE-2010-1428": {
+   "template": "http/cves/2010/CVE-2010-1428.yaml",
+   "rules": 4,
+   "fired_on_own_traffic": [
+    9100200,
+    9100201,
+    9100202,
+    9100203
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9100200,
+    9100201,
+    9100202,
+    9100203
+   ]
+  },
+  "CVE-2010-1871": {
+   "template": "http/cves/2010/CVE-2010-1871.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9100300,
+    9100301,
+    9100302
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9100300,
+    9100301,
+    9100302
+   ]
+  },
+  "CVE-2013-2251": {
+   "template": "http/cves/2013/CVE-2013-2251.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9100400,
+    9100401,
+    9100402
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9100400,
+    9100401,
+    9100402
+   ]
+  },
+  "CVE-2014-0780": {
+   "template": "http/cves/2014/CVE-2014-0780.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9100500
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9100500
+   ]
+  },
+  "CVE-2015-3035": {
+   "template": "http/cves/2015/CVE-2015-3035.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9100600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9100600
+   ]
+  },
+  "CVE-2016-1555": {
+   "template": "http/cves/2016/CVE-2016-1555.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9100800
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9100800
+   ]
+  },
+  "CVE-2016-3081": {
+   "template": "http/cves/2016/CVE-2016-3081.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9100900
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9100900
+   ]
+  },
+  "CVE-2017-1000486": {
+   "template": "http/cves/2017/CVE-2017-1000486.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9101200
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9101200
+   ]
+  },
+  "CVE-2017-15944": {
+   "template": "http/cves/2017/CVE-2017-15944.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9101300
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9101300
+   ]
+  },
+  "CVE-2017-17562": {
+   "template": "http/cves/2017/CVE-2017-17562.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9101400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9101400
+   ]
+  },
+  "CVE-2017-9841": {
+   "template": "http/cves/2017/CVE-2017-9841.yaml",
+   "rules": 17,
+   "fired_on_own_traffic": [
+    9101500,
+    9101501,
+    9101502,
+    9101503,
+    9101504,
+    9101505,
+    9101506,
+    9101507,
+    9101508,
+    9101509,
+    9101510,
+    9101511,
+    9101512,
+    9101513,
+    9101514,
+    9101515,
+    9101516
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9101500,
+    9101501,
+    9101502,
+    9101503,
+    9101504,
+    9101505,
+    9101506,
+    9101507,
+    9101508,
+    9101509,
+    9101510,
+    9101511,
+    9101512,
+    9101513,
+    9101514,
+    9101515,
+    9101516
+   ]
+  },
+  "CVE-2018-1273": {
+   "template": "http/cves/2018/CVE-2018-1273.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9101700
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9101700
+   ]
+  },
+  "CVE-2018-6882": {
+   "template": "http/cves/2018/CVE-2018-6882.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9101900
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9101900
+   ]
+  },
+  "CVE-2019-10068": {
+   "template": "http/cves/2019/CVE-2019-10068.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9102100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9102100
+   ]
+  },
+  "CVE-2019-12989": {
+   "template": "http/cves/2019/CVE-2019-12989.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9102200
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9102200
+   ]
+  },
+  "CVE-2019-13608": {
+   "template": "http/cves/2019/CVE-2019-13608.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9102300
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9102300
+   ]
+  },
+  "CVE-2019-16278": {
+   "template": "http/cves/2019/CVE-2019-16278.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9102400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9102400
+   ]
+  },
+  "CVE-2019-19006": {
+   "template": "http/cves/2019/CVE-2019-19006.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9102500,
+    9102502
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9102500,
+    9102502
+   ]
+  },
+  "CVE-2019-20085": {
+   "template": "http/cves/2019/CVE-2019-20085.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9102600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9102600
+   ]
+  },
+  "CVE-2019-2616": {
+   "template": "http/cves/2019/CVE-2019-2616.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9102700
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9102700
+   ]
+  },
+  "CVE-2019-2725": {
+   "template": "http/cves/2019/CVE-2019-2725.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9102800,
+    9102801
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9102800,
+    9102801
+   ]
+  },
+  "CVE-2019-5591": {
+   "template": "http/cves/2019/CVE-2019-5591.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2019-6340": {
+   "template": "http/cves/2019/CVE-2019-6340.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9103300
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9103300
+   ]
+  },
+  "CVE-2019-7192": {
+   "template": "http/cves/2019/CVE-2019-7192.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9103400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9103400
+   ]
+  },
+  "CVE-2019-7194": {
+   "template": "http/cves/2019/CVE-2019-7194.yaml",
+   "rules": 7,
+   "fired_on_own_traffic": [
+    9103500
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9103500
+   ]
+  },
+  "CVE-2019-7238": {
+   "template": "http/cves/2019/CVE-2019-7238.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9103600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9103600
+   ]
+  },
+  "CVE-2020-10199": {
+   "template": "http/cves/2020/CVE-2020-10199.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9103800,
+    9103801
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9103800,
+    9103801
+   ]
+  },
+  "CVE-2020-10221": {
+   "template": "http/cves/2020/CVE-2020-10221.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2020-11738": {
+   "template": "http/cves/2020/CVE-2020-11738.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9104100,
+    9104101
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9104100,
+    9104101
+   ]
+  },
+  "CVE-2020-12641": {
+   "template": "http/cves/2020/CVE-2020-12641.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9104200,
+    9104201
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9104200,
+    9104201
+   ]
+  },
+  "CVE-2020-14864": {
+   "template": "http/cves/2020/CVE-2020-14864.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9104300,
+    9104301
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9104300,
+    9104301
+   ]
+  },
+  "CVE-2020-17463": {
+   "template": "http/cves/2020/CVE-2020-17463.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9104400,
+    9104401
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9104400,
+    9104401
+   ]
+  },
+  "CVE-2020-17496": {
+   "template": "http/cves/2020/CVE-2020-17496.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9104500
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9104500
+   ]
+  },
+  "CVE-2020-1956": {
+   "template": "http/cves/2020/CVE-2020-1956.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9104600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9104600
+   ]
+  },
+  "CVE-2020-25078": {
+   "template": "http/cves/2020/CVE-2020-25078.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9104700
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9104700
+   ]
+  },
+  "CVE-2020-25213": {
+   "template": "http/cves/2020/CVE-2020-25213.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9104800
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9104800
+   ]
+  },
+  "CVE-2020-25223": {
+   "template": "http/cves/2020/CVE-2020-25223.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9104900
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9104900
+   ]
+  },
+  "CVE-2020-25506": {
+   "template": "http/cves/2020/CVE-2020-25506.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9105000
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9105000
+   ]
+  },
+  "CVE-2020-2883": {
+   "template": "javascript/cves/2020/CVE-2020-2883.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9105100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9105100
+   ]
+  },
+  "CVE-2020-29583": {
+   "template": "http/cves/2020/CVE-2020-29583.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9105200,
+    9105201
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9105200,
+    9105201
+   ]
+  },
+  "CVE-2020-3952": {
+   "template": "http/cves/2020/CVE-2020-3952.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9105300
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9105300
+   ]
+  },
+  "CVE-2020-4427": {
+   "template": "http/cves/2020/CVE-2020-4427.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9105400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9105400
+   ]
+  },
+  "CVE-2020-5722": {
+   "template": "http/cves/2020/CVE-2020-5722.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9105500
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9105500
+   ]
+  },
+  "CVE-2020-5847": {
+   "template": "http/cves/2020/CVE-2020-5847.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9105600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9105600
+   ]
+  },
+  "CVE-2020-7796": {
+   "template": "http/cves/2020/CVE-2020-7796.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9105700
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9105700
+   ]
+  },
+  "CVE-2020-8644": {
+   "template": "http/cves/2020/CVE-2020-8644.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9105800
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9105800
+   ]
+  },
+  "CVE-2021-21311": {
+   "template": "http/cves/2021/CVE-2021-21311.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9105900
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9105900
+   ]
+  },
+  "CVE-2021-21973": {
+   "template": "http/cves/2021/CVE-2021-21973.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9106000
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9106000
+   ]
+  },
+  "CVE-2021-22017": {
+   "template": "http/cves/2021/CVE-2021-22017.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9106100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9106100
+   ]
+  },
+  "CVE-2021-22175": {
+   "template": "http/cves/2021/CVE-2021-22175.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9106200
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9106200
+   ]
+  },
+  "CVE-2021-22502": {
+   "template": "http/cves/2021/CVE-2021-22502.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9106300
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9106300
+   ]
+  },
+  "CVE-2021-26086": {
+   "template": "http/cves/2021/CVE-2021-26086.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9106400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9106400
+   ]
+  },
+  "CVE-2021-26855": {
+   "template": "http/cves/2021/CVE-2021-26855.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9106500
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9106500
+   ]
+  },
+  "CVE-2021-28799": {
+   "template": "http/cves/2021/CVE-2021-28799.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9106700
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9106700
+   ]
+  },
+  "CVE-2021-30116": {
+   "template": "http/cves/2021/CVE-2021-30116.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9106800
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9106800
+   ]
+  },
+  "CVE-2021-3199": {
+   "template": "http/cves/2021/CVE-2021-3199.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9107000
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9107000
+   ]
+  },
+  "CVE-2021-42258": {
+   "template": "http/cves/2021/CVE-2021-42258.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2021-45046": {
+   "template": "http/cves/2021/CVE-2021-45046.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9107200
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9107200
+   ]
+  },
+  "CVE-2022-23134": {
+   "template": "http/cves/2022/CVE-2022-23134.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9107300,
+    9107301
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9107300,
+    9107301
+   ]
+  },
+  "CVE-2022-24682": {
+   "template": "http/cves/2022/CVE-2022-24682.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9107400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9107400
+   ]
+  },
+  "CVE-2022-26138": {
+   "template": "http/cves/2022/CVE-2022-26138.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9107500
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9107500
+   ]
+  },
+  "CVE-2022-26143": {
+   "template": "http/cves/2022/CVE-2022-26143.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9107600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9107600
+   ]
+  },
+  "CVE-2022-27593": {
+   "template": "http/cves/2022/CVE-2022-27593.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9107700
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9107700
+   ]
+  },
+  "CVE-2022-27924": {
+   "template": "http/cves/2022/CVE-2022-27924.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9107800
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9107800
+   ]
+  },
+  "CVE-2022-27926": {
+   "template": "http/cves/2022/CVE-2022-27926.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9107900
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9107900
+   ]
+  },
+  "CVE-2022-29464": {
+   "template": "http/cves/2022/CVE-2022-29464.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2022-3236": {
+   "template": "http/cves/2022/CVE-2022-3236.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9108100,
+    9108101
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9108100,
+    9108101
+   ]
+  },
+  "CVE-2022-35405": {
+   "template": "http/cves/2022/CVE-2022-35405.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9108200
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9108200
+   ]
+  },
+  "CVE-2022-36537": {
+   "template": "http/cves/2022/CVE-2022-36537.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9108300
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9108300
+   ]
+  },
+  "CVE-2023-27351": {
+   "template": "http/cves/2023/CVE-2023-27351.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9108400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9108400
+   ]
+  },
+  "CVE-2023-27524": {
+   "template": "http/cves/2023/CVE-2023-27524.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9108500
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9108500
+   ]
+  },
+  "CVE-2023-29298": {
+   "template": "http/cves/2023/CVE-2023-29298.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9108600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9108600
+   ]
+  },
+  "CVE-2023-34048": {
+   "template": "http/cves/2023/CVE-2023-34048.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9108700,
+    9108701
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9108700,
+    9108701
+   ]
+  },
+  "CVE-2023-34192": {
+   "template": "http/cves/2023/CVE-2023-34192.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9108800,
+    9108801
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9108800,
+    9108801
+   ]
+  },
+  "CVE-2023-37580": {
+   "template": "http/cves/2023/CVE-2023-37580.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9108900,
+    9108901
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9108900,
+    9108901
+   ]
+  },
+  "CVE-2023-38035": {
+   "template": "http/cves/2023/CVE-2023-38035.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9109000
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9109000
+   ]
+  },
+  "CVE-2023-38203": {
+   "template": "http/cves/2023/CVE-2023-38203.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9109100
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9109100
+   ]
+  },
+  "CVE-2023-38950": {
+   "template": "http/cves/2023/CVE-2023-38950.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9109200
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9109200
+   ]
+  },
+  "CVE-2024-13160": {
+   "template": "http/cves/2024/CVE-2024-13160.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9109600
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9109600
+   ]
+  },
+  "CVE-2024-13161": {
+   "template": "http/cves/2024/CVE-2024-13161.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9109700
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9109700
+   ]
+  },
+  "CVE-2024-20353": {
+   "template": "http/cves/2024/CVE-2024-20353.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9109800
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9109800
+   ]
+  },
+  "CVE-2024-21410": {
+   "template": "http/cves/2024/CVE-2024-21410.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9109900
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9109900
+   ]
+  },
+  "CVE-2024-27443": {
+   "template": "http/cves/2024/CVE-2024-27443.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9110000
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9110000
+   ]
+  },
+  "CVE-2024-28986": {
+   "template": "http/cves/2024/CVE-2024-28986.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9110100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9110100
+   ]
+  },
+  "CVE-2024-3272": {
+   "template": "http/cves/2024/CVE-2024-3272.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9110200
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9110200
+   ]
+  },
+  "CVE-2024-40711": {
+   "template": "http/cves/2024/CVE-2024-40711.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9110300
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9110300
+   ]
+  },
+  "CVE-2024-4358": {
+   "template": "http/cves/2024/CVE-2024-4358.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9110400,
+    9110401
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9110400,
+    9110401
+   ]
+  },
+  "CVE-2024-57726": {
+   "template": "http/cves/2024/CVE-2024-57726.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9110500
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9110500
+   ]
+  },
+  "CVE-2024-57728": {
+   "template": "http/cves/2024/CVE-2024-57728.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9110600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9110600
+   ]
+  },
+  "CVE-2024-58136": {
+   "template": "http/cves/2024/CVE-2024-58136.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2025-11953": {
+   "template": "http/cves/2025/CVE-2025-11953.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9110800
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9110800
+   ]
+  },
+  "CVE-2025-22457": {
+   "template": "http/cves/2025/CVE-2025-22457.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9110900,
+    9110901
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9110900,
+    9110901
+   ]
+  },
+  "CVE-2025-24893": {
+   "template": "http/cves/2025/CVE-2025-24893.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9111000,
+    9111001
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9111000,
+    9111001
+   ]
+  },
+  "CVE-2025-27915": {
+   "template": "http/cves/2025/CVE-2025-27915.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9111100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9111100
+   ]
+  },
+  "CVE-2025-29635": {
+   "template": "http/cves/2025/CVE-2025-29635.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2025-31125": {
+   "template": "http/cves/2025/CVE-2025-31125.yaml",
+   "rules": 4,
+   "fired_on_own_traffic": [
+    9111300,
+    9111301,
+    9111302,
+    9111303
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9111300,
+    9111301,
+    9111302,
+    9111303
+   ]
+  },
+  "CVE-2025-34026": {
+   "template": "http/cves/2025/CVE-2025-34026.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9111400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9111400
+   ]
+  },
+  "CVE-2025-34291": {
+   "template": "http/cves/2025/CVE-2025-34291.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2025-4632": {
+   "template": "http/cves/2025/CVE-2025-4632.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9111600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9111600
+   ]
+  },
+  "CVE-2025-5086": {
+   "template": "http/cves/2025/CVE-2025-5086.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9111700
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9111700
+   ]
+  },
+  "CVE-2025-54068": {
+   "template": "http/cves/2025/CVE-2025-54068.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2025-6204": {
+   "template": "http/cves/2025/CVE-2025-6204.yaml",
+   "rules": 5,
+   "fired_on_own_traffic": [
+    9111900
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9111900
+   ]
+  },
+  "CVE-2025-6205": {
+   "template": "http/cves/2025/CVE-2025-6205.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9112000
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9112000
+   ]
+  },
+  "CVE-2025-62593": {
+   "template": "http/cves/2025/CVE-2025-62593.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2025-68645": {
+   "template": "http/cves/2025/CVE-2025-68645.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9112300
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9112300
+   ]
+  },
+  "CVE-2025-8110": {
+   "template": "http/cves/2025/CVE-2025-8110.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9112400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9112400
+   ]
+  },
+  "CVE-2026-0257": {
+   "template": "javascript/cves/2026/CVE-2026-0257.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9112500,
+    9112501
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9112500,
+    9112501
+   ]
+  },
+  "CVE-2026-0770": {
+   "template": "http/cves/2026/CVE-2026-0770.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9112600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9112600
+   ]
+  },
+  "CVE-2026-102764": {
+   "template": "http/cves/2026/CVE-2026-102764.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9112800
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9112800
+   ]
+  },
+  "CVE-2026-105133": {
+   "template": "http/cves/2026/CVE-2026-105133.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9113000
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9113000
+   ]
+  },
+  "CVE-2026-105134": {
+   "template": "http/cves/2026/CVE-2026-105134.yaml",
+   "rules": 5,
+   "fired_on_own_traffic": [
+    9113100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9113100
+   ]
+  },
+  "CVE-2026-110447": {
+   "template": "http/cves/2026/CVE-2026-110447.yaml",
+   "rules": 4,
+   "fired_on_own_traffic": [
+    9113200,
+    9113202
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9113200,
+    9113202
+   ]
+  },
+  "CVE-2026-116606": {
+   "template": "http/cves/2026/CVE-2026-116606.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9113500
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9113500
+   ]
+  },
+  "CVE-2026-129243": {
+   "template": "http/cves/2026/CVE-2026-129243.yaml",
+   "rules": 4,
+   "fired_on_own_traffic": [
+    9113700,
+    9113703
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9113700,
+    9113703
+   ]
+  },
+  "CVE-2026-129448": {
+   "template": "http/cves/2026/CVE-2026-129448.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9113800,
+    9113801
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9113800,
+    9113801
+   ]
+  },
+  "CVE-2026-133469": {
+   "template": "http/cves/2026/CVE-2026-133469.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2026-133968": {
+   "template": "http/cves/2026/CVE-2026-133968.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9114000
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9114000
+   ]
+  },
+  "CVE-2026-1731": {
+   "template": "javascript/cves/2026/CVE-2026-1731.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9114100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9114100
+   ]
+  },
+  "CVE-2026-19490": {
+   "template": "http/cves/2026/CVE-2026-19490.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9114300
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9114300
+   ]
+  },
+  "CVE-2026-20045": {
+   "template": "http/cves/2026/CVE-2026-20045.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9114400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9114400
+   ]
+  },
+  "CVE-2026-20131": {
+   "template": "http/cves/2026/CVE-2026-20131.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9114500
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9114500
+   ]
+  },
+  "CVE-2026-33017": {
+   "template": "http/cves/2026/CVE-2026-33017.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2026-35273": {
+   "template": "http/cves/2026/CVE-2026-35273.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9115100
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9115100
+   ]
+  },
+  "CVE-2026-35616": {
+   "template": "http/cves/2026/CVE-2026-35616.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9115200,
+    9115201
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9115200,
+    9115201
+   ]
+  },
+  "CVE-2026-40217": {
+   "template": "http/cves/2026/CVE-2026-40217.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9115400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9115400
+   ]
+  },
+  "CVE-2026-41940": {
+   "template": "http/cves/2026/CVE-2026-41940.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9115500
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9115500
+   ]
+  },
+  "CVE-2026-42016": {
+   "template": "http/cves/2026/CVE-2026-42016.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9115600
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9115600
+   ]
+  },
+  "CVE-2026-42018": {
+   "template": "http/cves/2026/CVE-2026-42018.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9115700
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9115700
+   ]
+  },
+  "CVE-2026-42208": {
+   "template": "http/cves/2026/CVE-2026-42208.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9115801
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9115801
+   ]
+  },
+  "CVE-2026-42271": {
+   "template": "http/cves/2026/CVE-2026-42271.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9115900
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9115900
+   ]
+  },
+  "CVE-2026-48282": {
+   "template": "http/cves/2026/CVE-2026-48282.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9116000
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9116000
+   ]
+  },
+  "CVE-2026-48356": {
+   "template": "http/cves/2026/CVE-2026-48356.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9116100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9116100
+   ]
+  },
+  "CVE-2026-48558": {
+   "template": "http/cves/2026/CVE-2026-48558.yaml",
+   "rules": 4,
+   "fired_on_own_traffic": [
+    9116200
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9116200
+   ]
+  },
+  "CVE-2026-48710": {
+   "template": "http/cves/2026/CVE-2026-48710.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9116300,
+    9116301
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9116300,
+    9116301
+   ]
+  },
+  "CVE-2026-48908": {
+   "template": "javascript/cves/2026/CVE-2026-48908.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2026-48939": {
+   "template": "http/cves/2026/CVE-2026-48939.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9116500
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9116500
+   ]
+  },
+  "CVE-2026-5430": {
+   "template": "http/cves/2026/CVE-2026-5430.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9116700,
+    9116701
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9116700,
+    9116701
+   ]
+  },
+  "CVE-2026-56290": {
+   "template": "http/cves/2026/CVE-2026-56290.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2026-56291": {
+   "template": "http/cves/2026/CVE-2026-56291.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9117000,
+    9117001
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9117000,
+    9117001
+   ]
+  },
+  "CVE-2026-59310": {
+   "template": "http/cves/2026/CVE-2026-59310.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9117100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9117100
+   ]
+  },
+  "CVE-2026-71362": {
+   "template": "http/cves/2026/CVE-2026-71362.yaml",
+   "rules": 6,
+   "fired_on_own_traffic": [
+    9117300
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9117300
+   ]
+  },
+  "CVE-2026-73570": {
+   "template": "network/cves/2026/CVE-2026-73570.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9117400
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9117400
+   ]
+  },
+  "CVE-2026-90436": {
+   "template": "http/cves/2026/CVE-2026-90436.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [
+    9117700
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9117700
+   ]
+  },
+  "CVE-2026-90817": {
+   "template": "http/cves/2026/CVE-2026-90817.yaml",
+   "rules": 1,
+   "fired_on_own_traffic": [],
+   "fired_by": null,
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": []
+  },
+  "CVE-2026-9082": {
+   "template": "http/cves/2026/CVE-2026-9082.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9117900,
+    9117901
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9117900,
+    9117901
+   ]
+  },
+  "CVE-2026-96656": {
+   "template": "http/cves/2026/CVE-2026-96656.yaml",
+   "rules": 3,
+   "fired_on_own_traffic": [
+    9118000,
+    9118001,
+    9118002
+   ],
+   "fired_by": "renderer",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9118000,
+    9118001,
+    9118002
+   ]
+  },
+  "CVE-2026-97229": {
+   "template": "http/cves/2026/CVE-2026-97229.yaml",
+   "rules": 2,
+   "fired_on_own_traffic": [
+    9118100
+   ],
+   "fired_by": "nuclei",
+   "invalid": [],
+   "benign_alerts": {},
+   "verified": [
+    9118100
+   ]
+  }
+ }
+}

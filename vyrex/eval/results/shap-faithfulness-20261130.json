@@ -1,0 +1,29 @@
+{
+ "n": 1068,
+ "additivity_max_error": 4.1961669921875e-05,
+ "top3_agreement_mean": 0.5745942571785269,
+ "top1_agreement": 0.5543071161048689,
+ "rank_corr_composite_vs_abs_shap_mean": 0.0887139363785313,
+ "inapplicable_share_of_shap_mean": 0.04519484457700128,
+ "findings_with_inapplicable_factor_in_shap_top3": 0,
+ "findings_with_an_inapplicable_factor": 1068,
+ "epss_shap_on_findings_without_cve": {
+  "n": 39,
+  "mean": -0.8118333482207396,
+  "share_nonzero": 0.9743589743589743
+ },
+ "attack_phase_share_of_shap_mean": 0.006323737999964584,
+ "fidelity": {
+  "deletion_area_shap_order": 44.45401025934612,
+  "deletion_area_random": 45.692395936170314,
+  "insertion_area_shap_order": 47.05178238375208,
+  "insertion_area_random": 45.71587918123949,
+  "rows_where_shap_deletion_beats_random": 0.7172284644194756,
+  "rows_where_shap_insertion_beats_random": 0.7153558052434457
+ },
+ "surrogate": {
+  "spearman_ml_vs_composite": 0.9016001301030758,
+  "mean_abs_diff_points": 10.160311174142674,
+  "band_agreement": 0.30337078651685395
+ }
+}

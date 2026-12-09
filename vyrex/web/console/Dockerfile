@@ -7,9 +7,17 @@ FROM nginx:1.27-alpine
 # Installed as a TEMPLATE: the stock nginx entrypoint renders /etc/nginx/templates/*.template
 # into conf.d at start, substituting only variables that are set (see nginx.conf /api/).
 COPY web/console/nginx.conf /etc/nginx/templates/default.conf.template
-ENV API_UPSTREAM=api:8000 \
-    PROXY_SHARED_SECRET=""
-RUN rm -f /etc/nginx/conf.d/default.conf.bak 2>/dev/null || true
+ENV API_UPSTREAM=api:8000
+# PROXY_SHARED_SECRET defaults to empty at START (05-vyrex-defaults.envsh), not as an image
+# ENV: a secret-named ENV invites baking a real value into the image (scan finding DS031).
+COPY web/console/05-vyrex-defaults.envsh /docker-entrypoint.d/05-vyrex-defaults.envsh
+# Unprivileged: nginx runs as its own user (uid 101). It writes only its rendered config,
+# its cache and its pid file, so those are the only paths it owns (read-only root in K3s).
+RUN chmod 0755 /docker-entrypoint.d/05-vyrex-defaults.envsh \
+ && chown -R nginx:nginx /var/cache/nginx /etc/nginx/conf.d \
+ && sed -i -e 's,^pid .*,pid /tmp/nginx.pid;,' -e '/^user /d' /etc/nginx/nginx.conf \
+ && rm -f /etc/nginx/conf.d/default.conf.bak
+USER nginx
 
 COPY web/console/index.html /usr/share/nginx/html/index.html
 COPY web/console/assets/    /usr/share/nginx/html/assets/

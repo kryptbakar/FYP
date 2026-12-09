@@ -9,7 +9,7 @@ COMPOSE_TOOLS = $(COMPOSE) -f docker-compose.yml -f docker-compose.tools.yml
 COMPOSE_AIRGAP = $(COMPOSE) -f docker-compose.yml -f docker-compose.airgap.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help up down restart logs ps health seed test lint observability-up loadtest k3d-smoke compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline
+.PHONY: demo forecast-weekly forecast-reveal d2-verify d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest k3d-smoke compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -20,6 +20,9 @@ env: ## Create .env from .env.example if missing
 
 certs: ## Generate the dev mTLS PKI (idempotent; --force to regenerate)
 	bash scripts/gen-certs.sh
+
+demo: ## Bring the stack up for a demo and PROVE it works (safe to re-run; never deletes data, never forces a rebuild)
+	bash scripts/demo.sh
 
 up: env certs ## Build images and start the full MVP stack
 	$(COMPOSE) up -d --build
@@ -35,8 +38,8 @@ agent-run: ## Build and launch the Go endpoint agent against the local stack
 feeds-seed: ## Populate the local feed mirror from bundled fixtures (offline)
 	$(COMPOSE) --profile feeds run --rm feed-sync --seed
 
-feeds-sync: ## Mirror NVD/EPSS/KEV + Debian/Ubuntu fix verdicts LIVE (the only internet-facing job)
-	$(COMPOSE) --profile feeds run --rm feed-sync --feeds kev,epss,nvd,distro
+feeds-sync: ## Mirror NVD/EPSS/KEV/Exploit-DB/GitHub PoCs + Debian/Ubuntu fix verdicts LIVE (the only internet-facing job)
+	$(COMPOSE) --profile feeds run --rm feed-sync --feeds kev,epss,nvd,exploit,poc,distro
 
 assess: ## Run a one-shot enrichment/assessment pass now
 	$(COMPOSE) run --rm enrichment --once
@@ -46,6 +49,31 @@ risk-train: ## Train the XGBoost risk model (synthetic + analyst feedback)
 
 risk-score: ## Score all findings: composite + ML risk + SHAP explanations
 	$(COMPOSE) --profile ml run --rm risk-engine score
+
+exploit-predict: ## Rank CVE findings by predicted exploitation in the next 90 days (docs/RISK-VALIDATION.md)
+	$(COMPOSE) --profile ml run --rm risk-engine exploit-predict
+
+forecast-weekly: ## B1 sealed-envelope forecast: sync feeds, rank every CVE with the FROZEN model, hash it into forecasts/LEDGER.md
+	$(COMPOSE) --profile feeds run --rm feed-sync --feeds kev,epss,nvd,exploit,poc
+	$(COMPOSE) --profile ml run --rm -v "$(CURDIR)/forecasts:/forecasts" --entrypoint python risk-engine forecast.py export --out /forecasts
+
+forecast-reveal: ## B1: score every forecast whose 90-day window has closed (forecasts/REVEAL.json)
+	$(COMPOSE) --profile ml run --rm -v "$(CURDIR)/forecasts:/forecasts" --entrypoint python risk-engine forecast.py reveal --out /forecasts
+
+# ---- D2: Nuclei -> verified Suricata rules (tools/nuclei2suricata, docs/NUCLEI2SURICATA.md) ----
+D2_DATA ?= $(CURDIR)/../../datasets/d2
+D2_STAMP ?= $(shell date +%Y%m%d)
+d2-verify: ## D2: compile the D3 queue's Nuclei templates; keep rules that alert on the attack and not on benign
+	bash tools/nuclei2suricata/run.sh verify "$(D2_DATA)" "$(D2_STAMP)"
+
+d2-offer: ## D2: offer the verified rules for two-person approval (API /detections/generated)
+	bash tools/nuclei2suricata/run.sh offer "$(D2_DATA)" "$(D2_STAMP)"
+
+deploy-generated-rules: ## D2: write the two-person-APPROVED generated rules where Suricata loads them
+	bash tools/nuclei2suricata/run.sh deploy "$(D2_DATA)" "$(D2_STAMP)"
+
+ghost-bench: ## A1: ghost-vulnerability benchmark (eval/results/ghost-<date>/summary.md)
+	bash eval/bench/ghost/run_ghost_bench.sh
 
 investigate: ## Drain pending investigation requests through the orchestrator, then exit
 	$(COMPOSE) --profile agentic run --rm investigation-orchestrator --once
@@ -146,18 +174,18 @@ test: ## Run unit tests: Python (ml + api) and JS syntax check
 		sh -c 'for t in tests/*.test.js; do node "$$t" || exit 1; done'
 
 lint: ## Vet/build the Go modules (no live cluster needed)
-	docker run --rm -v "$(CURDIR):/src" -w /src/services/ingest-edge golang:1.23 sh -c "go vet ./... && go build ./..."
-	docker run --rm -v "$(CURDIR):/src" -w /src/agent golang:1.23 sh -c "go vet ./... && go build ./..."
+	docker run --rm -v "$(CURDIR):/src" -w /src/services/ingest-edge golang:1.26 sh -c "go vet ./... && go build ./..."
+	docker run --rm -v "$(CURDIR):/src" -w /src/agent golang:1.26 sh -c "go vet ./... && go build ./..."
 
 observability-up: ## Start Prometheus + Loki + promtail alongside the core stack
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.observability.yml up -d
 	@echo "Prometheus: http://localhost:$${PROMETHEUS_PORT:-9090}   Grafana 'API metrics' dashboard is provisioned"
 
-bench-e2e: ## Measure end-to-end ingest latency (edge→JetStream→worker→Timescale), P=100 probes
-	$(COMPOSE) run --rm --entrypoint python fake-producer e2e_latency.py --probes $${P:-100}
+bench-e2e: ## End-to-end ingest latency (edge→JetStream→worker→Timescale), P=100 probes; pause enrichment first
+	$(COMPOSE) --profile tools run --rm --entrypoint python fake-producer e2e_latency.py --probes $${P:-100} --cleanup
 
-bench-ingest: ## Sustained-throughput ramp through the full pipeline (N envelopes, default 50000)
-	$(COMPOSE) run --rm fake-producer --count $${N:-50000} --batch 200 --rate 0
+bench-ingest: ## Sustained end-to-end throughput: N envelopes until all are stored (default 50000); pause enrichment first
+	$(COMPOSE) --profile tools run --rm --entrypoint python fake-producer bench_ingest.py --count $${N:-50000} --batch 200 --cleanup
 
 loadtest: ## Run the k6 API load test (stack must be up)
 	docker run --rm -i --network host -e BASE=http://localhost:$${API_PORT:-8000} \

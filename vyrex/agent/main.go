@@ -11,6 +11,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -21,6 +22,20 @@ import (
 )
 
 func main() {
+	// `agent dump-runtime`: run the runtime collector once and print its samples as JSON. Used
+	// by the ghost benchmark (eval/bench/ghost) to read a lab host without the ingest pipeline.
+	if len(os.Args) > 1 && os.Args[1] == "dump-runtime" {
+		samples, err := newRuntimeCollector(0).Collect(context.Background())
+		if err != nil {
+			os.Exit(1)
+		}
+		payloads := make([]map[string]any, 0, len(samples))
+		for _, s := range samples {
+			payloads = append(payloads, s.Payload)
+		}
+		_ = json.NewEncoder(os.Stdout).Encode(payloads)
+		return
+	}
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	cfg := loadConfig()
 
@@ -98,6 +113,10 @@ func buildCollectors(cfg Config, log *slog.Logger) []Collector {
 	}
 	if cfg.EnableOsquery {
 		cs = append(cs, newOsqueryCollector(cfg.OsqueryEvery, cfg.InventoryEvery, log))
+	}
+	if cfg.EnableRuntime {
+		// A1/A2: which packages are in use, and which processes still run replaced code.
+		cs = append(cs, newRuntimeCollector(cfg.InventoryEvery))
 	}
 	if cfg.EnableFIM {
 		cs = append(cs, &FIMCollector{every: cfg.FIMEvery, paths: cfg.FIMPaths, maxFiles: cfg.FIMMaxFiles})

@@ -153,7 +153,7 @@ async function openFinding(id) {
   inner.append(h('div', { class: 'drawer-h' },
     h('div', { style: 'min-width:0' },
       h('div', { class: 'wrap', style: 'margin-bottom:9px' }, severity(f.severity), chip(f.source_tool || 'agent', 'tool'), consensusChip(con),
-        f.kev ? chip('KEV', 'kev') : null, exploitChip(f), f.threat_intel ? chip('live IOC', 'intel') : null, triageChip(f.triage_status)),
+        f.kev ? chip('KEV', 'kev') : null, exploitChip(f), runtimeChip(f), f.threat_intel ? chip('live IOC', 'intel') : null, triageChip(f.triage_status)),
       h('div', { style: 'font-size:17px;font-weight:600;line-height:1.35' }, f.title),
       h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:5px' }, `${f.domain} · ${assetMeta(f.asset_id).hostname || f.asset_id} · finding #${f.id}`)),
     h('div', { class: 'x', html: ic('x'), onclick: closeDrawer })));
@@ -172,33 +172,37 @@ async function openFinding(id) {
   // conclusion-first summary with entity highlighting
   b.append(findingSummary(f, con));
 
-  // two columns: score factors (with expandable full waterfall) | consensus
+  // two columns: score factors | consensus.
+  // The big number above is the COMPOSITE, so the factors shown by default must be the
+  // composite's own contributions (they sum to it). This panel used to show the XGBoost
+  // re-ranker's SHAP values here and hide the composite in an expander; the C3 audit
+  // (docs/RISK-VALIDATION.md, ml/shap_faithfulness.py) measured that the two disagree:
+  // same band for only 30% of findings, same top-3 factors 57% of the time. SHAP is still
+  // shown, labelled as what it is: the explanation of the re-ranker's separate score.
   const left = h('div', {},
-    h('div', { class: 'sec-label', style: 'margin-bottom:4px' }, 'Score factors (SHAP)'),
+    h('div', { class: 'sec-label', style: 'margin-bottom:4px' }, 'Score factors (composite)'),
     h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-bottom:11px' },
-      'Composite weights are the primary signal; the ML layer re-ranks. ',
+      'Points each weighted factor contributes; they sum to the score above. ',
       h('span', { class: 'linklike', onclick: () => go('model') }, 'Model card ›')));
-  if (ml.shap) {
-    left.append(scoreFactorBars(ml.shap));
-    if (Array.isArray(ml.waterfall) && ml.waterfall.length)
-      left.append(h('details', { class: 'expander' }, h('summary', {}, 'Show full waterfall'),
-        waterfall(ml.waterfall),
-        h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:var(--s-2)' }, 'Base → each factor → final ML score. Risk-raising right; risk-lowering left.')));
-  }
-  // The composite breakdown, whenever we have it — NOT only when the ML layer is
-  // missing, which is what the old `else if` meant in practice: every scored finding
-  // has an explanation, so this branch never ran and the composite was never shown.
-  // The caption directly above calls the composite "the primary signal", so a panel
-  // that then displays only the ML re-ranker contradicts itself. It is also the score
-  // the trigger actually fires on.
   if (Object.keys(comp).length) {
-    left.append(h('details', { class: 'expander' },
-      h('summary', {}, 'Composite breakdown — the primary signal'),
-      factorBars(comp, data.composite_inapplicable),
+    left.append(factorBars(comp, data.composite_inapplicable),
       h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:var(--s-2)' },
-        'Points contributed by each weighted factor; they sum to the composite score. '
-        + 'A factor this KIND of finding cannot evidence — EPSS on an IP address, say — '
-        + 'is excluded from the weight rather than scored zero, and shown as n/a with the reason.')));
+        'A factor this KIND of finding cannot evidence (EPSS on an IP address, say) is excluded '
+        + 'from the weight rather than scored zero, and shown as n/a with the reason.'));
+  } else if (ml.shap) {
+    // not scored by the composite yet: the re-ranker's view is all there is
+    left.append(scoreFactorBars(ml.shap));
+  }
+  if (ml.shap && Object.keys(comp).length) {
+    left.append(h('details', { class: 'expander' },
+      h('summary', {}, `ML re-ranker (XGBoost) — SHAP explanation of its score ${n1(f.ml_risk_score)}`),
+      h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-bottom:var(--s-2)' },
+        'This explains the re-ranker\'s own score, not the composite above. The re-ranker is trained on '
+        + 'synthetic labels and is a secondary signal (see the Model card).'),
+      scoreFactorBars(ml.shap),
+      Array.isArray(ml.waterfall) && ml.waterfall.length ? waterfall(ml.waterfall) : null,
+      h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:var(--s-2)' },
+        'Base → each factor → final ML score. Risk-raising right; risk-lowering left.')));
   }
   const right = h('div', {}, h('div', { class: 'sec-label', style: 'margin-bottom:11px' }, 'Multi-tool consensus'), consensusPanel(con));
   b.append(h('div', { class: 'cols2' }, left, right));
@@ -309,7 +313,7 @@ function factorBars(comp, why) {
     if (na !== nb) return na ? 1 : -1;
     return (+b[1]) - (+a[1]);
   });
-  return h('div', {}, entries.map(([k, v]) => {
+  return h('div', { class: 'compbars' }, entries.map(([k, v]) => {
     if (v == null) {
       const full = why[k] || 'not applicable to this finding';
       return h('div', { class: 'wfr is-na', style: 'grid-template-columns:128px 1fr 44px', title: full },
@@ -850,7 +854,7 @@ function overviewRiskRow(r) {
     h('div', { class: 'sc ' + c }, n0(r.risk_score)),
     h('div', { style: 'min-width:0;flex:1' }, h('div', { class: 'tt' }, r.title),
       h('div', { class: 'wrap', style: 'margin-top:5px' }, severity(r.severity), eAsset(assetMeta(r.asset_id).hostname || r.asset_id),
-        r.cve_id ? eCode(r.cve_id) : null, r.kev ? chip('KEV', 'kev') : null, exploitChip(r), consensusChip(r.consensus), triageChip(r.triage_status))));
+        r.cve_id ? eCode(r.cve_id) : null, r.kev ? chip('KEV', 'kev') : null, exploitChip(r), runtimeChip(r), consensusChip(r.consensus), triageChip(r.triage_status))));
 }
 function detectionRow(d, seen) {
   const isNew = seen && !seen.has(d.id); if (seen) seen.add(d.id);
@@ -947,6 +951,8 @@ async function viewTrust(root) {
       h('tbody', {}, EGRESS.map(([s, role, state, eg]) => h('tr', {},
         h('td', { class: 'mono' }, s), h('td', {}, role), h('td', {}, chip(state, eg ? 'warn' : 'ok')),
         h('td', {}, eg ? chip('egress', 'warn') : chip('contained', 'ok')))))))));
+
+  root.append(intelAgePanel(await API.freshness()));
 
   root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
     h('div', { class: 'sec-label', style: 'margin-bottom:14px' }, 'Response-action audit timeline (hash-chained)'),
@@ -1469,6 +1475,7 @@ async function viewDetections(root) {
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
       h('thead', {}, h('tr', {}, ['Rule', 'Source', 'ATT&CK', 'Severity', 'Hits', 'Status'].map(t => h('th', {}, t)))),
       body))));
+  root.append(await generatedRulesPanel());
 }
 function ruleRow(r, refresh) {
   const toggle = h('span', { class: 'rtoggle' + (r.enabled ? ' on' : ''), title: 'enable/disable', role: 'button', tabindex: '0',
@@ -1481,6 +1488,115 @@ function ruleRow(r, refresh) {
     h('td', {}, severity(r.severity)),
     h('td', { class: 'mono' }, String(r.hits || 0)),
     h('td', {}, toggle));
+}
+
+/* B2: how old is our intelligence, and what does that age cost? (ml/staleness.py) */
+function intelAgePanel(f) {
+  if (!f || !f.feeds) return h('div', {});
+  const lag = f.forecast_lag_days;
+  const years = Object.entries(f.cost || {});
+  const costLine = lag == null ? 'No feed sync recorded yet.'
+    : years.some(([, c]) => c.at_this_age == null)
+      ? `Mirror is ${lag.toFixed(1)} days old: beyond the ${f.measured_up_to_days}-day range the replay measured.`
+      : years.map(([y, c]) => `${y} replay: recall ${c.at_this_age.toFixed(3)} vs ${c.fresh.toFixed(3)} fresh (−${c.lost_points} pts; fresh EPSS ${c.fresh_epss_baseline.toFixed(3)})`).join(' · ');
+  const tone = lag == null ? '' : lag <= 7 ? 'ok' : lag <= 30 ? 'warn' : 'kev';
+  return h('div', { class: 'panel fade', style: 'margin-top:14px' },
+    h('div', { class: 'panel-h' }, h('h2', {}, 'Intelligence age: the price of the air gap'),
+      h('span', { class: 'sub' }, lag == null ? '' : `· forecast inputs ${lag.toFixed(1)} days old (oldest: ${f.oldest_forecast_feed})`),
+      h('span', { class: 'spring', style: 'flex:1' }), lag == null ? null : chip(lag <= 7 ? 'weekly cadence' : lag <= 30 ? 'stale' : 'very stale', tone)),
+    h('div', { class: 'pad', style: 'font-size:var(--t-xs)' }, costLine),
+    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, ['Feed', 'Rows', 'Mode', 'Synced', 'Age'].map(t => h('th', {}, t)))),
+      h('tbody', {}, f.feeds.map(r => h('tr', {},
+        h('td', { class: 'mono' }, r.feed), h('td', { class: 'mono' }, String(r.rows ?? '—')), h('td', {}, chip(r.mode || '—', 'mono')),
+        h('td', { class: 'mono faint' }, String(r.synced_at || '').slice(0, 16).replace('T', ' ')),
+        h('td', { class: 'mono' }, r.age_days == null ? '—' : `${r.age_days.toFixed(1)} d`)))))),
+    h('div', { class: 'faint pad', style: 'font-size:var(--t-2xs)' }, `${f.method}. ${f.note}.`));
+}
+
+/* ---- Blind spots (D3: predicted-but-blind) ---------------------------- */
+const COVERAGE_TONE = { deployed: 'ok', available: 'warn', 'probe-only': 'intel', blind: 'kev' };
+const COVERAGE_TEXT = {
+  deployed: 'deployed rule',
+  available: 'rule exists upstream, not deployed',
+  'probe-only': 'probe only (D2 queue)',
+  blind: 'nothing references it',
+};
+async function viewBlindspots(root) {
+  root.append(loading('Joining exposure, forecast and detection content…'));
+  const out = await API.blindspots();
+  root.innerHTML = '';
+  if (!out || !out.available) {
+    root.append(h('div', { class: 'panel pad fade' }, h('div', { class: 'sec-label' }, 'Predicted-but-blind'),
+      h('p', { class: 'faint' }, (out && out.reason) || 'Detection content is not synced yet.')));
+    return;
+  }
+  const s = out.summary, L = s.likely_by_coverage, A = s.all_by_coverage;
+  root.append(bento(
+    tile({ span: 4, hero: true, title: 'Likely to be exploited, no deployed rule', cls: 'fade' },
+      h('div', { class: 'hero', style: 'align-items:flex-end;gap:10px' },
+        h('div', { class: 'hero-n ' + (s.likely_without_deployed_rule ? 'crit' : 'info') }, String(s.likely_without_deployed_rule)),
+        h('div', {}, h('div', { class: 'hero-of' }, `of ${s.likely} likely CVEs on our hosts`),
+          h('div', { class: 'hero-sub' }, s.likely_definition))),
+      h('div', { class: 'faint', style: 'font-size:var(--t-2xs)' }, s.headline)),
+    tile({ span: 4, title: 'Likely CVEs by coverage', cls: 'fade' },
+      donut([
+        { label: 'Deployed rule', value: L.deployed, color: 'var(--success)' },
+        { label: 'Available upstream', value: L.available, color: 'var(--warning)' },
+        { label: 'Probe only', value: L['probe-only'], color: 'var(--accent)' },
+        { label: 'Blind', value: L.blind, color: 'var(--critical)' }],
+        { centerValue: String(s.likely), centerLabel: 'likely', size: 140 })),
+    statTile(2, 'D2 queue', String(s.d2_queue), null, 'probe, no rule'),
+    statTile(2, 'All CVEs on hosts', String(s.cves_on_hosts), null, `${A.blind} blind · ${A.deployed} covered`)));
+  animateCounts(root);
+  const rows = out.cves || [];
+  const body = h('tbody', {}, rows.map(r => h('tr', { class: r.likely ? '' : 'dim' },
+    h('td', {}, h('span', { class: 'mono', role: 'button', tabindex: '0', style: 'cursor:pointer',
+      onclick: () => { STATE.q = r.cve_id; go('search'); } }, r.cve_id)),
+    h('td', { class: 'mono' }, String(r.hosts)),
+    h('td', { class: 'mono' }, r.kev ? chip('KEV', 'kev') : (r.forecast_pct == null ? '—' : `top ${Math.max(0.01, (1 - r.forecast_pct) * 100).toFixed(2)}%`)),
+    h('td', {}, chip(COVERAGE_TEXT[r.coverage] || r.coverage, COVERAGE_TONE[r.coverage] || ''),
+      r.generated_approved ? chip('generated rule approved', 'ok') : r.generated_offered ? chip('verified rule offered (D2)', 'warn') : null),
+    h('td', { class: 'mono faint', style: 'font-size:var(--t-3xs);max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis',
+      title: (r.refs || []).join('\n') }, (r.refs || []).join(' · ') || (r.disabled_rules ? `${r.disabled_rules} rule(s) shipped disabled` : '—')))));
+  root.append(h('div', { class: 'panel fade', style: 'margin-top:14px' },
+    h('div', { class: 'panel-h' }, h('h2', {}, 'CVEs on our hosts: forecast vs detection'), h('span', { class: 'sub' }, `· ${rows.length} shown`),
+      h('span', { class: 'spring', style: 'flex:1' }),
+      csvBtn('CSV', 'vyrex-blindspots.csv', () => [['cve_id', 'hosts', 'kev', 'forecast_pct', 'coverage', 'deployed_rules', 'upstream_rules', 'probes'],
+        ...rows.map(r => [r.cve_id, r.hosts, r.kev, r.forecast_pct, r.coverage, r.deployed_rules, r.upstream_rules, r.probes])])),
+    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, ['CVE', 'Hosts', 'Likelihood', 'Detection coverage', 'Content referencing it'].map(t => h('th', {}, t)))),
+      body)),
+    h('div', { class: 'faint pad', style: 'font-size:var(--t-2xs)' },
+      s.limit + (out.synced ? ` Detection content synced ${String(out.synced.synced_at).slice(0, 16).replace('T', ' ')} (${out.synced.mode}).` : ''))));
+}
+
+/* D2: rules compiled from Nuclei templates, verified by the harness, deployed only after two approvals */
+async function generatedRulesPanel() {
+  const rows = await API.generatedRules();
+  const wrap = h('div', { class: 'panel fade', style: 'margin-top:14px' });
+  const counts = { offered: 0, approved: 0, rejected: 0 };
+  (rows || []).forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1; });
+  const act = (fn, sid, label) => h('button', { class: 'btn', onclick: async () => {
+    try { const r = await fn(sid); toast(r && r.status === 'approved' ? 'Second approval: rule approved for deployment' : label, true); go('detections'); }
+    catch (e) { toast(String(e.message || e), false); }
+  } }, label);
+  wrap.append(h('div', { class: 'panel-h' }, h('h2', {}, 'Generated rules (Nuclei → Suricata)'),
+    h('span', { class: 'sub' }, `· ${counts.offered} offered · ${counts.approved} approved · ${counts.rejected} rejected`)),
+    h('div', { class: 'faint pad', style: 'font-size:var(--t-2xs)' },
+      'Each rule fired on its own template\'s traffic and stayed silent on the benign captures. Deployment needs two different analysts; the importer cannot approve. `make deploy-generated-rules` then writes the approved set where Suricata loads it.'),
+    rows && rows.length ? h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, ['CVE', 'Verified by', 'Rule', 'Approvals', 'Status', ''].map(t => h('th', {}, t)))),
+      h('tbody', {}, rows.slice(0, 200).map(r => h('tr', { class: r.status === 'rejected' ? 'dim' : '' },
+        h('td', {}, eCode(r.cve_id)),
+        h('td', {}, chip(((r.verification || {}).fired_by) || 'harness', 'mono')),
+        h('td', { class: 'mono faint', style: 'font-size:var(--t-3xs);max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', title: r.rule }, r.rule),
+        h('td', { class: 'mono' }, String((r.approvals || []).filter(a => a.approver).length) + '/2'),
+        h('td', {}, chip(r.status, r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'kev' : 'warn')),
+        h('td', {}, r.status === 'offered' ? h('div', { class: 'row', style: 'gap:6px' },
+          act(API.approveGenerated, r.sid, 'Approve'), act(API.rejectGenerated, r.sid, 'Reject')) : null)))))) :
+      h('div', { class: 'faint pad' }, 'No generated rules offered yet (make d2-verify && make d2-offer).'));
+  return wrap;
 }
 
 /* ---- 4.20 Coverage (ATT&CK matrix + posture trend) ------------------ */

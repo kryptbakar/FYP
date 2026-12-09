@@ -35,6 +35,7 @@ type Config struct {
 	EnableNetwork bool
 	EnableOsquery bool
 	EnableFIM     bool
+	EnableRuntime bool // A1/A2: /proc maps -> packages in use + ghost (replaced) libraries
 	EnableEBPF    bool // stage-in (off by default in the MVP)
 	EnableYARA    bool // stage-in (off by default in the MVP)
 
@@ -65,6 +66,7 @@ type Config struct {
 	ServerPubKey    string // base64 raw Ed25519 public key the agent verifies against
 	ResponsePoll    time.Duration
 	QuarantineDir   string
+	RestartAllowed  []string // service_restart allow-list (A1: clear ghost vulnerabilities)
 	// Replay protection (review fix D1.3). A signed command is only honoured while fresh
 	// (issued within CommandTTL, and no more than CommandSkew in the future), and its
 	// nonce is persisted under StateDir so it can never run twice — not even across a
@@ -102,6 +104,7 @@ func loadConfig() Config {
 		EnableNetwork: envBool("ENABLE_NETWORK", true),
 		EnableOsquery: envBool("ENABLE_OSQUERY", true),
 		EnableFIM:     envBool("ENABLE_FIM", true),
+		EnableRuntime: envBool("ENABLE_RUNTIME", true),
 		EnableEBPF:    envBool("ENABLE_EBPF", false),
 		EnableYARA:    envBool("ENABLE_YARA", false),
 
@@ -126,6 +129,7 @@ func loadConfig() Config {
 		ServerPubKey:    env("SERVER_PUBKEY", "/certs/command_signing.pub.b64"),
 		ResponsePoll:    envSec("RESPONSE_POLL_SEC", 10),
 		QuarantineDir:   env("QUARANTINE_DIR", "/quarantine"),
+		RestartAllowed:  splitCSV(env("RESTART_ALLOWED_SERVICES", "nginx,ssh,sshd,apache2,cron,rsyslog")),
 		CommandTTL:      envSec("COMMAND_TTL_SEC", 900),
 		CommandSkew:     envSec("COMMAND_SKEW_SEC", 120),
 		StateDir:        env("AGENT_STATE_DIR", "/var/lib/vyrex-agent"),

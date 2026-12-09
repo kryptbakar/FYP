@@ -1,0 +1,19 @@
+workers1-r1 {"host_id": "host-bench-6ee1793f", "count": 50000, "batch": 200, "accepted": 50000, "rejected": 0, "throttled": 0, "stored": 50000, "send_seconds": 8.53, "edge_rate_per_s": 5859.7, "stored_rate_per_s": 1691.5, "drain_lag_seconds": 21.03, "end_to_end_seconds": 29.56, "lost": 0, "cleanup": {"timescale_rows_deleted": 50000, "opensearch_docs_deleted": 50000}}
+workers1-r2 {"host_id": "host-bench-a17d253b", "count": 50000, "batch": 200, "accepted": 50000, "rejected": 0, "throttled": 0, "stored": 50000, "send_seconds": 9.54, "edge_rate_per_s": 5238.4, "stored_rate_per_s": 1622.4, "drain_lag_seconds": 21.27, "end_to_end_seconds": 30.82, "lost": 0, "cleanup": {"timescale_rows_deleted": 50000, "opensearch_docs_deleted": 50000}}
+after-workers1	vyrex-workers-1	0.64%	55.14MiB / 4.785GiB
+after-workers1	vyrex-timescaledb-1	4.97%	229.3MiB / 4.785GiB
+after-workers1	vyrex-opensearch-1	1.13%	1.566GiB / 4.785GiB
+workers2-r1 {"host_id": "host-bench-8ba9f13d", "count": 50000, "batch": 200, "accepted": 50000, "rejected": 0, "throttled": 0, "stored": 50000, "send_seconds": 11.68, "edge_rate_per_s": 4279.2, "stored_rate_per_s": 2660.6, "drain_lag_seconds": 7.11, "end_to_end_seconds": 18.79, "lost": 0, "cleanup": {"timescale_rows_deleted": 50000, "opensearch_docs_deleted": 50000}}
+workers2-r2 {"host_id": "host-bench-41d5111d", "count": 50000, "batch": 200, "accepted": 50000, "rejected": 0, "throttled": 0, "stored": 50000, "send_seconds": 10.85, "edge_rate_per_s": 4610.1, "stored_rate_per_s": 2742.2, "drain_lag_seconds": 7.39, "end_to_end_seconds": 18.23, "lost": 0, "cleanup": {"timescale_rows_deleted": 50000, "opensearch_docs_deleted": 49611}}
+after-workers2	vyrex-workers-2	0.85%	55.23MiB / 4.785GiB
+after-workers2	vyrex-workers-1	0.77%	55.53MiB / 4.785GiB
+after-workers2	vyrex-timescaledb-1	17.30%	238.1MiB / 4.785GiB
+after-workers2	vyrex-opensearch-1	2.04%	1.581GiB / 4.785GiB
+workers3-r1 {"host_id": "host-bench-6632f93d", "count": 50000, "batch": 200, "accepted": 50000, "rejected": 0, "throttled": 0, "stored": 50000, "send_seconds": 14.29, "edge_rate_per_s": 3499.5, "stored_rate_per_s": 3295.3, "drain_lag_seconds": 0.89, "end_to_end_seconds": 15.17, "lost": 0, "cleanup": {"timescale_rows_deleted": 50000, "opensearch_docs_deleted": 50000}}
+workers3-r2 {"host_id": "host-bench-fd243b86", "count": 50000, "batch": 200, "accepted": 50000, "rejected": 0, "throttled": 0, "stored": 50000, "send_seconds": 14.05, "edge_rate_per_s": 3559.3, "stored_rate_per_s": 3225.3, "drain_lag_seconds": 1.46, "end_to_end_seconds": 15.5, "lost": 0, "cleanup": {"timescale_rows_deleted": 50000, "opensearch_docs_deleted": 46326}}
+after-workers3	vyrex-workers-3	0.00%	55.15MiB / 4.785GiB
+after-workers3	vyrex-workers-2	1.30%	55.48MiB / 4.785GiB
+after-workers3	vyrex-workers-1	0.85%	56.05MiB / 4.785GiB
+after-workers3	vyrex-timescaledb-1	0.03%	247.2MiB / 4.785GiB
+after-workers3	vyrex-opensearch-1	8.69%	1.601GiB / 4.785GiB
+scale done; workers now: vyrex-workers-1 

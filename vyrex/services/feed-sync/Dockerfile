@@ -6,4 +6,8 @@ WORKDIR /app
 COPY services/feed-sync/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY services/feed-sync/ ./
+# Unprivileged, like api/workers/enrichment (security scan finding DS002).
+RUN useradd --uid 10001 appuser \
+ && mkdir -p /feeds-cache && chown appuser /feeds-cache
+USER appuser
 ENTRYPOINT ["python", "sync.py"]

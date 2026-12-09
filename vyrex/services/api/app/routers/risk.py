@@ -34,7 +34,7 @@ async def ranking(
                attack, threat_intel, consensus,
                COALESCE(triage_status,'open') AS triage_status,
                COALESCE(exploit_available, kev OR source_tool = 'nuclei') AS exploit_available,
-               cwe, COALESCE(cvss_predicted, false) AS cvss_predicted
+               cwe, COALESCE(cvss_predicted, false) AS cvss_predicted, rule_id, runtime_tier
         FROM findings
         WHERE risk_score IS NOT NULL {closed}
         ORDER BY risk_score DESC

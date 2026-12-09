@@ -1,0 +1,5 @@
+#!/bin/sh
+# Sourced by the nginx entrypoint before it renders the config template (20-envsubst):
+# envsubst substitutes only variables that are SET, so give the proxy secret an empty
+# default here, at start, instead of as an ENV in the image (see the Dockerfile).
+export PROXY_SHARED_SECRET="${PROXY_SHARED_SECRET:-}"

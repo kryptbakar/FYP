@@ -1,0 +1,5 @@
+score-r1 10.0 s
+score-r2 7.7 s
+score-r3 7.0 s
+exploit-predict 105.2 s
+B5 done

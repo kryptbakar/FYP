@@ -14,9 +14,20 @@ spec:
   template:
     metadata: { labels: { app: soc-oauth2-proxy } }
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: oauth2-proxy
           image: registry.soc.local/oauth2-proxy/oauth2-proxy:v7.7.1
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
           args:
             - --provider=keycloak-oidc
             - --oidc-issuer-url=https://keycloak.soc.internal/realms/vyrex

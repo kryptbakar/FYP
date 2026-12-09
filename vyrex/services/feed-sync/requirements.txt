@@ -1,3 +1,4 @@
 # feed-sync — the ONLY internet-facing job. Pinned deps.
 httpx==0.28.1
 psycopg[binary]==3.2.3
+defusedxml==0.7.1

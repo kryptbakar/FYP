@@ -21,7 +21,7 @@ echo "==> building agent $VERSION (static, reproducible) for linux/{amd64,arm64}
 build() {  # $1=os $2=arch $3=ext
   docker run --rm -v "$ROOT/agent":/src -w /src \
     -e CGO_ENABLED=0 -e GOOS="$1" -e GOARCH="$2" \
-    -e GOFLAGS="-trimpath" registry.soc.local/golang:1.23-alpine \
+    -e GOFLAGS="-trimpath" registry.soc.local/golang:1.26-alpine \
     go build -ldflags "-s -w -X main.version=$VERSION -buildid=" \
       -o "/src/soc-agent-$1-$2$3" .
   mv "$ROOT/agent/soc-agent-$1-$2$3" "$OUT/"

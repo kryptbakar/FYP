@@ -95,7 +95,14 @@ Three complementary methods, each answering a different examiner question:
      single comparison carrying meaning — and even that is partly guaranteed by
      construction, since the label contains six non-CVSS terms.
 
-   **`ml/eval_fusion.py` is the one non-circular quantitative harness in the repo**: it
+   **Non-circular test of the ranking factors (2026-11-30):** `ml/kev_forecast.py` scores
+   them against a real outcome, CISA KEV listing within a year, using point-in-time EPSS
+   and a temporal split. Result (docs/RISK-VALIDATION.md): adding EPSS to CVSS, as the
+   composite does, improves precision about 10× over CVSS alone; but the composite does not
+   beat EPSS alone, and the XGBoost re-ranker does not either. Those are the ranking claims
+   that may be made.
+
+   **`ml/eval_fusion.py` is the other non-circular quantitative harness**: it
    scores clustering against hand-labelled `truth_cluster` values that were not produced
    by the code under test. Its false-merge / missed-merge rates are the results that can
    be quoted without qualification (bounded by fixture size, not by circularity).

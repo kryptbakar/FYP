@@ -1,0 +1,8 @@
+idle probes=200 landed=200 lost=0
+idle e2e latency ms: p50=1822 p95=1846 p99=2010 max=2107 mean=1826
+idle cleanup: {'timescale_rows_deleted': 200, 'opensearch_docs_deleted': 200}
+load-50k {"host_id": "host-bench-9a175644", "count": 50000, "batch": 200, "accepted": 50000, "rejected": 0, "throttled": 0, "stored": 50000, "send_seconds": 8.26, "edge_rate_per_s": 6055.8, "stored_rate_per_s": 1612.6, "drain_lag_seconds": 22.75, "end_to_end_seconds": 31.01, "lost": 0, "cleanup": {"timescale_rows_deleted": 50000, "opensearch_docs_deleted": 50000}}
+under-load probes=100 landed=100 lost=0
+under-load e2e latency ms: p50=1827 p95=1993 p99=9536 max=19833 mean=2099
+under-load cleanup: {'timescale_rows_deleted': 100, 'opensearch_docs_deleted': 100}
+B2 done

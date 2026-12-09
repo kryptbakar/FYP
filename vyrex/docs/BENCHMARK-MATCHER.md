@@ -171,3 +171,17 @@ Enrichment uses about **70 MB** of memory, because nothing loads whole: NVD rang
 product and distro verdicts per source package, as packages need them. The old matcher
 loaded every NVD range into memory on every 2-minute cycle; with the full feed that is
 2.16 million rows.
+
+## Ghost column: what the running processes still have (A1, 2026-12-01)
+
+On the benchmark images above, every tool reads the same package list, so they agree. A
+package list cannot show code that is still **running** after an upgrade.
+
+| Host | Trivy | Grype | VYREX package view | **VYREX ghosts (still running)** |
+|---|---|---|---|---|
+| Debian 12.0 + nginx/OpenSSH, fully upgraded, nothing restarted | 447 | 446 | 61 | **166 CVEs** (0 of them reported by Trivy or Grype) |
+
+The first three columns are CVE findings for the files on disk; they differ by unfixed-CVE
+policy. Method, per-package breakdown and limits:
+[GHOST-VULNERABILITIES.md](GHOST-VULNERABILITIES.md). Reproduce:
+`bash eval/bench/ghost/run_ghost_bench.sh`.

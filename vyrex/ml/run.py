@@ -215,9 +215,22 @@ def do_evaluate_scenario(out: Path) -> None:
         raise SystemExit("attack-scenario checks FAILED")
 
 
+def do_exploit_predict() -> None:
+    """Rank every CVE finding by predicted exploitation in the next 90 days (exploit_score.py)."""
+    import psycopg
+
+    import exploit_score
+    pg = psycopg.connect(dsn(), autocommit=True)       # tuple rows (exploit_model reads positionally)
+    try:
+        print(json.dumps(exploit_score.run(pg), indent=2))
+    finally:
+        pg.close()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["train", "score", "evaluate", "evaluate-fusion", "evaluate-scenario"])
+    ap.add_argument("cmd", choices=["train", "score", "evaluate", "evaluate-fusion", "evaluate-scenario",
+                                    "exploit-predict"])
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--interval", type=int, default=int(os.getenv("RISK_INTERVAL", "180")))
     ap.add_argument("--out", type=Path, default=Path(os.getenv("MODEL_DIR", "/models")) / "reports")
@@ -230,6 +243,8 @@ def main() -> None:
         do_evaluate_fusion(args.out)
     elif args.cmd == "evaluate-scenario":
         do_evaluate_scenario(args.out)
+    elif args.cmd == "exploit-predict":
+        do_exploit_predict()
     else:
         do_score(args.loop, args.interval)
 

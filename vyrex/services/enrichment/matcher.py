@@ -258,6 +258,11 @@ class Matcher:
         for c in need:
             self.cve_meta.setdefault(c, None)
 
+    def prefetch(self, cves: list[str]) -> None:
+        """Load NVD details and EPSS for these CVEs in one batch (scanner imports call this:
+        EPSS is no longer loaded whole, so a scanner CVE must be fetched like any other)."""
+        self._meta([c for c in cves if c])
+
     def _remember_epss(self, cve: str, e, p) -> None:
         if e is not None and cve not in self.epss:
             self.epss[cve] = {"epss": float(e), "percentile": float(p) if p is not None else None}

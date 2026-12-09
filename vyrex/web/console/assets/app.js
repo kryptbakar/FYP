@@ -23,6 +23,7 @@ const ROUTES = {
   triage:     { title: 'Triage', crumb: 'Ranked decisions', icon: 'triage', key: '2', sec: 'Monitor', view: viewTriage },
   hunt:       { title: 'Hunt', crumb: 'Search raw telemetry', icon: 'hunt', key: '3', sec: 'Monitor', view: viewHunt },
   coverage:   { title: 'Coverage', crumb: 'ATT&CK coverage & posture trend', icon: 'matrix', key: '', sec: 'Monitor', view: viewCoverage },
+  blindspots: { title: 'Blind spots', crumb: 'Likely-to-be-exploited CVEs no deployed rule would detect', icon: 'target', key: '', sec: 'Monitor', view: viewBlindspots },
   cases:      { title: 'Cases', crumb: 'Incidents, correlation & signed audit', icon: 'cases', key: '4', sec: 'Investigate', view: viewIncidents },
   assets:     { title: 'Assets', crumb: 'Inventory & host detail', icon: 'assets', key: '5', sec: 'Investigate', view: viewAssets },
   livehunt:   { title: 'Live Hunt', crumb: 'Fleet artifact collection', icon: 'target', key: '', sec: 'Investigate', view: viewLiveHunt },
@@ -63,7 +64,7 @@ const HUBS = {
   // Different questions deserve different doors.
   deck:        { title: 'Dashboard',   icon: 'dash',     key: '2', children: ['command'] },
   triage:      { title: 'Triage',      icon: 'triage',   key: '3', children: ['triage'] },
-  investigate: { title: 'Investigate', icon: 'hunt',     key: '4', children: ['cases', 'assets', 'hunt', 'intel', 'livehunt', 'coverage'] },
+  investigate: { title: 'Investigate', icon: 'hunt',     key: '4', children: ['cases', 'assets', 'hunt', 'intel', 'livehunt', 'coverage', 'blindspots'] },
   automate:    { title: 'Automate',    icon: 'model',    key: '5', children: ['agent', 'defense', 'automation', 'playbooks', 'alerting'] },
   assurance:   { title: 'Assurance',   icon: 'shield',   key: '6', children: ['compliance', 'trust', 'reports', 'model'] },
   operations:  { title: 'Operations',  icon: 'manager',  key: '7', children: ['fusion', 'manager', 'detections', 'dashboards'] },
@@ -221,6 +222,7 @@ function runVault() {
 async function boot() {
   buildNav();
   API._onmode = updateLive;
+  updateLive(API.mode);   // gate() already called /auth/me, which set the mode before this listener existed
   $('#scrim').addEventListener('click', closeDrawer);
   const q = $('#q');
   q.addEventListener('input', () => { STATE.q = q.value; if (current === 'triage' && window._renderCards) window._renderCards(); });

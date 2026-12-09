@@ -8,10 +8,11 @@ No internet — enrichment consumes only the local mirror (air-gapped).
 """
 from __future__ import annotations
 
-import logging
-from typing import Any
-
 import hashlib
+import json
+import logging
+import os
+from typing import Any
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -107,6 +108,8 @@ ALTER TABLE findings ADD COLUMN IF NOT EXISTS cvss_predicted boolean DEFAULT fal
 -- today). Vulnerability findings keep clustering on dedup_key, which is correct for them
 -- - the same CVE on the same asset IS one issue regardless of which scanner saw it.
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS observable_key text;
+-- A2: installed | loaded | listening (from the agent's runtime snapshot); NULL = not observed.
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS runtime_tier text;
 CREATE INDEX IF NOT EXISTS findings_observable ON findings (observable_key)
   WHERE observable_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS findings_dedup  ON findings (dedup_key);
@@ -150,6 +153,8 @@ CREATE TABLE IF NOT EXISTS compliance_evidence (
 ALTER TABLE compliance_evidence ADD COLUMN IF NOT EXISTS alg text DEFAULT 'sha256';
 -- Exactly one successor per record; a second child of the same parent is a fork. Wrapped so
 -- a database that already holds a fork still starts (verify reports it) instead of failing.
+-- the latest attestation for one asset + rule (append-on-change, record_compliance)
+CREATE INDEX IF NOT EXISTS compliance_evidence_asset_rule ON compliance_evidence (asset_id, rule_id, seq DESC);
 DO $$ BEGIN
     CREATE UNIQUE INDEX IF NOT EXISTS compliance_evidence_one_child ON compliance_evidence (prev_hash);
 EXCEPTION WHEN unique_violation THEN
@@ -258,16 +263,56 @@ def inventory_for(ts: psycopg.Connection, host_id: str, window: str = "2 days") 
         return [{"name": n, "version": v, "source": src} for (n, v, src) in cur.fetchall() if n], complete
 
 
+def runtime_for(ts: psycopg.Connection, host_id: str, window: str = "2 days") -> list[dict] | None:
+    """The newest COMPLETE runtime snapshot (agent col_runtime.go): one row per package in use,
+    with its processes, listening ports and replaced ("ghost") libraries. None when the host
+    has sent none (an older agent, or the collector is off): then nothing may be called
+    "not loaded", and the runtime tier stays unknown."""
+    base = f"""FROM telemetry_raw WHERE host_id=%(h)s AND kind='runtime_package'
+               AND ingested_at > now() - interval '{window}'"""
+    with ts.cursor() as cur:
+        cur.execute(f"""SELECT payload->>'snapshot' {base}
+                        GROUP BY 1 HAVING count(DISTINCT payload->>'package' || '|' || (payload->'libs')::text)
+                                          >= max((payload->>'snapshot_rows')::int)
+                        ORDER BY max(ingested_at) DESC LIMIT 1""", {"h": host_id})
+        snap = cur.fetchone()
+        if not snap:
+            return None
+        cur.execute(f"SELECT DISTINCT ON (payload->>'package', payload->'libs') payload {base} "
+                    "AND payload->>'snapshot' = %(s)s", {"h": host_id, "s": snap[0]})
+        return [r[0] for r in cur.fetchall()]
+
+
+def runtime_window(ts: psycopg.Connection, host_id: str, days: int = 7) -> dict:
+    """A2's observation window: how many runtime snapshots arrived in the last `days`, since
+    when, and in how many of them each package was loaded. A VEX "not affected" claim needs
+    this: one snapshot that did not see a library loaded proves nothing."""
+    with ts.cursor() as cur:
+        cur.execute("""SELECT payload->>'snapshot', payload->>'package', min(ingested_at)
+                       FROM telemetry_raw WHERE host_id=%s AND kind='runtime_package'
+                         AND ingested_at > now() - make_interval(days => %s)
+                       GROUP BY 1, 2""", (host_id, days))
+        rows = cur.fetchall()
+    snaps = {r[0] for r in rows}
+    loaded: dict[str, int] = {}
+    for _, pkg, _ in rows:
+        if pkg:
+            loaded[pkg] = loaded.get(pkg, 0) + 1
+    since = min((r[2] for r in rows), default=None)
+    return {"days": days, "snapshots": len(snaps), "since": since.isoformat() if since else None,
+            "loaded_in": loaded}
+
+
 def osquery_latest(ts: psycopg.Connection, host_id: str, query_name: str, window: str = "2 days") -> list[dict]:
     """All column-dicts for the latest run of a named osquery query on this host."""
     with ts.cursor() as cur:
         cur.execute(
-            f"""
+            """
             SELECT payload->'columns' FROM telemetry_raw
             WHERE host_id=%s AND kind='osquery_result' AND payload->>'query_name'=%s
-              AND ingested_at > now() - interval '{window}'
+              AND ingested_at > now() - %s::interval
             """,
-            (host_id, query_name),
+            (host_id, query_name, window),
         )
         return [row[0] for row in cur.fetchall() if row[0]]
 
@@ -275,12 +320,12 @@ def osquery_latest(ts: psycopg.Connection, host_id: str, query_name: str, window
 def flows_for(ts: psycopg.Connection, host_id: str, window: str = "2 days", limit: int = 5000) -> list[dict]:
     with ts.cursor() as cur:
         cur.execute(
-            f"""
+            """
             SELECT payload FROM telemetry_raw
-            WHERE host_id=%s AND kind='network_flow' AND ingested_at > now() - interval '{window}'
+            WHERE host_id=%s AND kind='network_flow' AND ingested_at > now() - %s::interval
             LIMIT %s
             """,
-            (host_id, limit),
+            (host_id, window, limit),
         )
         return [row[0] for row in cur.fetchall()]
 
@@ -312,13 +357,13 @@ def upsert_findings(pg: psycopg.Connection, findings: list[dict]) -> int:
                     cve_id, package_name, package_version, port, proto,
                     cvss_score, cvss_severity, epss, epss_percentile, kev, kev_due_date,
                     source_tool, raw_ref, dedup_key, observable_key, exploit_available, exploit_refs,
-                    cwe, cvss_predicted, evidence, fingerprint, last_seen)
+                    cwe, cvss_predicted, runtime_tier, evidence, fingerprint, last_seen)
                 VALUES (%(asset_id)s, %(domain)s, %(rule_id)s, %(title)s, %(description)s, %(severity)s,
                     %(cve_id)s, %(package_name)s, %(package_version)s, %(port)s, %(proto)s,
                     %(cvss_score)s, %(cvss_severity)s, %(epss)s, %(epss_percentile)s, %(kev)s, %(kev_due_date)s,
                     %(source_tool)s, %(raw_ref)s, %(dedup_key)s, %(observable_key)s,
                     %(exploit_available)s, %(exploit_refs)s,
-                    %(cwe)s, %(cvss_predicted)s, %(evidence)s, %(fingerprint)s, now())
+                    %(cwe)s, %(cvss_predicted)s, %(runtime_tier)s, %(evidence)s, %(fingerprint)s, now())
                 ON CONFLICT (fingerprint) DO UPDATE SET
                     severity = EXCLUDED.severity, description = EXCLUDED.description,
                     cvss_score = EXCLUDED.cvss_score, cvss_severity = EXCLUDED.cvss_severity,
@@ -329,6 +374,7 @@ def upsert_findings(pg: psycopg.Connection, findings: list[dict]) -> int:
                     observable_key = COALESCE(EXCLUDED.observable_key, findings.observable_key),
                     exploit_available = EXCLUDED.exploit_available, exploit_refs = EXCLUDED.exploit_refs,
                     cwe = EXCLUDED.cwe, cvss_predicted = EXCLUDED.cvss_predicted,
+                    runtime_tier = EXCLUDED.runtime_tier,
                     -- detected again after auto_resolve closed it: a regression, so reopen it
                     -- (only what enrichment itself closed; an analyst's status is never touched)
                     triage_status = CASE WHEN findings.evidence ? 'auto_resolved'
@@ -343,12 +389,14 @@ def upsert_findings(pg: psycopg.Connection, findings: list[dict]) -> int:
                  "observable_key": f.get("observable_key"),
                  "exploit_available": f.get("exploit_available", False),
                  "exploit_refs": Jsonb(f.get("exploit_refs") or []),
-                 "cwe": f.get("cwe"), "cvss_predicted": f.get("cvss_predicted", False)},
+                 "cwe": f.get("cwe"), "cvss_predicted": f.get("cvss_predicted", False),
+                 "runtime_tier": f.get("runtime_tier")},
             )
     return len(findings)
 
 
-def auto_resolve(pg: psycopg.Connection, asset_id: str, seen: set[str], run_id: str) -> int:
+def auto_resolve(pg: psycopg.Connection, asset_id: str, seen: set[str], run_id: str,
+                 runtime_observed: bool = True) -> int:
     """Close agent findings this assessment no longer produces: the package was upgraded or
     removed, or a better match ruled it out. Before this nothing ever closed: a finding about
     a package the host no longer had stayed open forever, and after the full-NVD/distro-first
@@ -357,7 +405,12 @@ def auto_resolve(pg: psycopg.Connection, asset_id: str, seen: set[str], run_id: 
     Called ONLY for hosts whose package inventory is complete (absence means something only
     then). Touches only findings still 'open' (never a status an analyst set), only the
     agent's package and system findings, never the constructed eval-missing cases. A finding
-    that comes back is reopened by upsert_findings."""
+    that comes back is reopened by upsert_findings.
+
+    Ghost findings (rule runtime/...) close only when a runtime snapshot WAS observed: a
+    cycle without one (agent restarting, collector off) says nothing about whether the
+    process restarted."""
+    keep_runtime = "" if runtime_observed else "AND coalesce(rule_id, '') NOT LIKE 'runtime/%%'"
     with pg.cursor() as cur:
         cur.execute(
             """UPDATE findings SET triage_status = 'resolved',
@@ -367,7 +420,7 @@ def auto_resolve(pg: psycopg.Connection, asset_id: str, seen: set[str], run_id: 
                WHERE asset_id = %(a)s AND source_tool = 'agent' AND domain IN ('application', 'system')
                  AND coalesce(triage_status, 'open') = 'open'
                  AND coalesce(rule_id, '') NOT LIKE 'eval-missing-%%'
-                 AND NOT (fingerprint = ANY(%(seen)s::text[]))""",
+                 AND NOT (fingerprint = ANY(%(seen)s::text[])) """ + keep_runtime,
             {"a": asset_id, "seen": list(seen), "run": run_id})
         return cur.rowcount
 
@@ -429,23 +482,56 @@ def append_evidence(pg: psycopg.Connection, run_id: str, asset_id: str, rule_id:
         return _append_evidence_locked(cur, run_id, asset_id, rule_id, record)
 
 
+# Re-attest an UNCHANGED result at least this often (hours); 0 = append every run.
+EVIDENCE_HEARTBEAT_HOURS = float(os.getenv("EVIDENCE_HEARTBEAT_HOURS", "24"))
+
+
+def _attested_content(record: dict) -> str:
+    """What an evidence record attests: the result and what was observed. Run ids and
+    timestamps change every run and are not part of it."""
+    return json.dumps({"status": record.get("status"), "evidence": record.get("evidence")},
+                      sort_keys=True, default=str)
+
+
 def record_compliance(pg: psycopg.Connection, run_id: str, asset_id: str, result: dict,
-                      record: dict) -> str:
+                      record: dict) -> tuple[str, bool]:
     """Evidence record AND the result it backs, committed together or not at all.
+    Returns (evidence hash, whether a new record was appended).
 
     Before, they were two autocommit statements, so a crash between them left a
     result whose ``evidence_hash`` pointed at nothing, or evidence with no result.
+
+    Append on change: enrichment re-evaluates every rule on every host every 2 minutes,
+    and used to append a record each time even when nothing had changed (about 24,000
+    records a day on the demo stack, burying the records that matter). Now a record is
+    appended when the result or its observed evidence differs from the LATEST record
+    already in the chain for this asset and rule, or when that record is older than
+    EVIDENCE_HEARTBEAT_HOURS (so an unchanged result is still re-attested daily). The
+    comparison reads the append-only, keyed chain itself, not the editable results table,
+    so tampering with compliance_results cannot suppress a record. The result row's
+    ``evaluated_at`` still moves every run: it says when the result was last confirmed.
     """
     with pg.transaction():
         with pg.cursor() as cur:
-            h = _append_evidence_locked(cur, run_id, asset_id, result["rule_id"], record)
+            cur.execute("SELECT pg_advisory_xact_lock(%s)", (EVIDENCE_LOCK_ID,))
+            cur.execute(
+                """SELECT record, hash, now() - created_at < make_interval(secs => %s)
+                     FROM compliance_evidence WHERE asset_id = %s AND rule_id = %s
+                    ORDER BY seq DESC LIMIT 1""",
+                (EVIDENCE_HEARTBEAT_HOURS * 3600, asset_id, result["rule_id"]))
+            last = cur.fetchone()
+            if (EVIDENCE_HEARTBEAT_HOURS > 0 and last is not None and last[2]
+                    and _attested_content(last[0]) == _attested_content(record)):
+                h, appended = last[1], False
+            else:
+                h, appended = _append_evidence_locked(cur, run_id, asset_id, result["rule_id"], record), True
         upsert_compliance_result(pg, asset_id, run_id, result, h)
-    return h
+    return h, appended
 
 
 def upsert_compliance_result(pg: psycopg.Connection, asset_id: str, run_id: str,
                              result: dict, evidence_hash: str) -> None:
-    fp = hashlib.sha1(f"{asset_id}|{result['rule_id']}".encode()).hexdigest()
+    fp = hashlib.sha1(f"{asset_id}|{result['rule_id']}".encode(), usedforsecurity=False).hexdigest()
     with pg.cursor() as cur:
         cur.execute(
             """

@@ -174,6 +174,51 @@ def test_an_agent_cannot_answer_a_hunt_addressed_to_someone_else(fleet):
     assert _http(H.poll_hunts(fleet["victim"], authorization=fleet["bearer"][fleet["thief"]])) == 403
 
 
+def test_a_fleet_hunt_collects_every_agents_results_once(fleet):
+    """Review finding: a hunt for 'all' was marked completed on the FIRST result, so every
+    other agent got 409 and its rows were lost."""
+    hid = _hunt("all")
+    for agent in (fleet["victim"], fleet["thief"]):
+        assert any(h["id"] == hid for h in asyncio.run(H.poll_hunts(agent, authorization=fleet["bearer"][agent])))
+        asyncio.run(H.submit_results(hid, H.ResultIn(rows=[{"pid": 1}]), agent_id=None,
+                                     authorization=fleet["bearer"][agent]))
+    got = asyncio.run(db.fetch("SELECT agent_id FROM hunt_results WHERE hunt_id=%(h)s", {"h": hid}))
+    assert {r["agent_id"] for r in got} == {fleet["victim"], fleet["thief"]}
+    # answered once: no longer offered to that agent, and a second submission is refused
+    assert not any(h["id"] == hid for h in asyncio.run(
+        H.poll_hunts(fleet["victim"], authorization=fleet["bearer"][fleet["victim"]])))
+    assert _http(H.submit_results(hid, H.ResultIn(rows=[{"pid": 2}]), agent_id=None,
+                                  authorization=fleet["bearer"][fleet["victim"]])) == 409
+
+
+def test_a_hunt_for_one_agent_completes_when_it_answers(fleet):
+    hid = _hunt(fleet["victim"])
+    asyncio.run(H.submit_results(hid, H.ResultIn(rows=[{"pid": 1}]), agent_id=None,
+                                 authorization=fleet["bearer"][fleet["victim"]]))
+    assert asyncio.run(db.fetch_one("SELECT status FROM hunts WHERE id=%(h)s", {"h": hid}))["status"] == "completed"
+
+
+def test_an_agent_cannot_file_hunt_results_as_another_host(fleet):
+    """Review finding: the asset id was taken from the request body, so a compromised but
+    enrolled agent could file fabricated rows as dc-01's evidence."""
+    first = asyncio.run(H.submit_results(_hunt("all"), H.ResultIn(asset_id="host-thief", rows=[{"x": 1}]),
+                                         agent_id=None, authorization=fleet["bearer"][fleet["thief"]]))
+    assert first["asset_id"] == "host-thief", "bound to its own host on first use"
+    assert _http(H.submit_results(_hunt("all"), H.ResultIn(asset_id="dc-01", rows=[{"x": 1}]),
+                                  agent_id=None, authorization=fleet["bearer"][fleet["thief"]])) == 403
+    again = asyncio.run(H.submit_results(_hunt("all"), H.ResultIn(rows=[{"x": 1}]), agent_id=None,
+                                         authorization=fleet["bearer"][fleet["thief"]]))
+    assert again["asset_id"] == "host-thief", "no claim: its bound host"
+
+
+def test_enrolment_can_bind_the_host_and_rotation_keeps_it():
+    agent = f"bound-{uuid.uuid4().hex[:6]}"
+    asyncio.run(agent_auth.issue(agent, "test", "web-01"))
+    asyncio.run(agent_auth.issue(agent, "test"))                      # rotate without a host
+    row = asyncio.run(db.fetch_one("SELECT host_id FROM agent_credentials WHERE agent_id=%(a)s", {"a": agent}))
+    assert row["host_id"] == "web-01"
+
+
 def test_http_credential_management_is_refused_when_auth_is_off(monkeypatch):
     """With auth off, anyone reaching the API could otherwise mint or rotate credentials."""
     from app.routers import agent_credentials as AC

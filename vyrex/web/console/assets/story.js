@@ -27,7 +27,7 @@ const STORY = [
     caption: 'The highest-risk finding sits at the top of the decision queue — a known-exploited CVE on an internet-facing host. Open it.',
     highlight: '#view .card:first-child, #view .tbl tbody tr:first-child' },
   { id: 'finding', openDrawer: 10, title: 'Why the machine ranks it #1',
-    caption: 'The 0–100 score is assembled factor by factor — each bar is a SHAP contribution. KEV and multi-tool consensus push it to the top.',
+    caption: 'The 0–100 score is assembled factor by factor — each bar is one weighted factor\'s contribution, and together they sum to the score. KEV and multi-tool consensus push it to the top.',
     highlight: '#drawer .cols2', onEnter: animateShap },
   { id: 'fusion', route: 'fusion', title: 'Three independent tools agree',
     caption: 'The endpoint agent, Trivy and Suricata each flagged the same issue. Agreement is the most intuitive trust signal — consensus saturates to 1.0.',
@@ -184,9 +184,12 @@ async function animateFunnel() {
   const one = $('#sf-one'); if (one && !STORY_REDUCED) { one.classList.remove('sf-pulse'); void one.offsetWidth; one.classList.add('sf-pulse'); }
 }
 
-/* ---- beat 3: SHAP waterfall builds bar-by-bar ----------------------- */
+/* ---- beat 3: the score's factor bars build one by one ---------------- */
 async function animateShap() {
-  const bars = $$('#drawer .sfbars .sfbar .tr i');
+  // the composite's own bars (they sum to the big number); the re-ranker's SHAP bars only
+  // when a finding has no composite breakdown
+  const comp = $$('#drawer .compbars .wfbar');
+  const bars = comp.length ? comp : $$('#drawer .sfbars .sfbar .tr i');
   const big = $('#drawer .hero .big');
   const target = big ? Math.round(parseFloat(big.textContent) || 0) : 0;
   if (!bars.length) return;

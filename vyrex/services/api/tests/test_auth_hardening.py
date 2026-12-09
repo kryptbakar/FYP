@@ -234,3 +234,38 @@ def test_production_refuses_a_legacy_demo_password(monkeypatch):
         assert e.value.status_code == 403
     finally:
         asyncio.run(db.execute("DELETE FROM users WHERE username=%(u)s", {"u": name}))
+
+
+
+# -------------------- per-IP throttle behind the console proxy (review finding) ----
+def _via(peer, real_ip=None):
+    return _Req(headers={"X-Real-IP": real_ip} if real_ip else None, host=peer)
+
+
+def test_the_proxys_real_ip_is_used_only_when_the_peer_is_a_trusted_proxy(monkeypatch):
+    monkeypatch.setattr(settings, "trusted_proxies", "10.9.9.9,172.30.0.0/16")
+    monkeypatch.setattr(auth, "_PROXY_CACHE", (0.0, []))
+    assert auth._client_ip(_via("10.9.9.9", "203.0.113.50")) == "203.0.113.50"
+    assert auth._client_ip(_via("172.30.4.2", "203.0.113.51")) == "203.0.113.51"     # CIDR
+    assert auth._client_ip(_via("198.51.100.4", "203.0.113.52")) == "198.51.100.4", "forged header ignored"
+    assert auth._client_ip(_via("10.9.9.9", "not-an-ip")) == "10.9.9.9", "garbage header ignored"
+    assert auth._client_ip(_via("10.9.9.9")) == "10.9.9.9"
+
+
+@needs_db
+def test_failures_from_one_user_behind_the_proxy_do_not_lock_out_another(user, monkeypatch):
+    """Before: every login through the console shared the proxy's IP, so 5 failures from
+    anyone locked out everyone (admin with the right password got 429)."""
+    monkeypatch.setattr(settings, "trusted_proxies", "10.9.9.9")
+    monkeypatch.setattr(auth, "_PROXY_CACHE", (0.0, []))
+    name, pw = user
+
+    def login(n, p, real):
+        return asyncio.run(auth.login(auth.LoginIn(username=n, password=p), _via("10.9.9.9", real)))
+    for i in range(settings.login_max_failures):
+        with pytest.raises(HTTPException):
+            login(f"spray-{uuid.uuid4().hex[:6]}", "guess", "198.51.100.66")     # attacker
+    assert login(name, pw, "203.0.113.77")["token"], "another client through the same proxy signs in"
+    with pytest.raises(HTTPException) as e:
+        login(name, pw, "198.51.100.66")
+    assert e.value.status_code == 429, "the attacker's own address is still throttled"

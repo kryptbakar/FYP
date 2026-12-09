@@ -1,0 +1,678 @@
+{
+ "host": "Debian 12.0 release-day + nginx/openssh, fully upgraded, nothing restarted",
+ "packages": 121,
+ "runtime_packages_in_use": 30,
+ "processes_running_replaced_code": [
+  "perl",
+  "sleep"
+ ],
+ "on_disk": {
+  "trivy": 447,
+  "grype": 446,
+  "vyrex_package_view": 61
+ },
+ "ghost_cves": 37,
+ "ghost_findings": 37,
+ "ghosts_in_listening_processes": 37,
+ "ghosts_kev": 1,
+ "ghosts_forecast_top1pct": 2,
+ "ghosts_reported_by_trivy": 0,
+ "ghosts_reported_by_grype": 0,
+ "unversioned_ghost_findings": 0,
+ "on_disk_findings_by_runtime_tier": {
+  "installed": 30,
+  "loaded": 0,
+  "listening": 31
+ },
+ "ghosts": [
+  {
+   "cve_id": "CVE-2023-4911",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": true,
+   "forecast_pct": null,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-2961",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.99639,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 7.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-6246",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.995689,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-6780",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.895949,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-4802",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.889038,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-0915",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.884879,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-57433",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.879318,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-8376",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.874181,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-31484",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.847189,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42496",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.844347,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-0861",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.812447,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-13221",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.810588,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-56406",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.803071,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-6779",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.800803,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-33599",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.780749,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42497",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.751435,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-47038",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.732539,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.0,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-4527",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.712402,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-4806",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.712012,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-57432",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.711549,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-15281",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.706912,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-33602",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.680698,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-12087",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.661834,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-4437",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.638542,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-4438",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.588269,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-4046",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.553315,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-33600",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.52555,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-48962",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.490935,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-33601",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.427925,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-7017",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.424228,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-48959",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.326245,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-19487",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.320022,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-40909",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.319817,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-7010",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.274157,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-0395",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.271495,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.2,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-15649",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.243502,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-8058",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "perl",
+    "sleep"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.048372,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": null,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  }
+ ]
+}

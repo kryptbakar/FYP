@@ -162,6 +162,14 @@ const API = {
   postureTrends: () => API._get('/posture/trends', () => FIX.postureTrends),
   // detection rules
   detectionRules: () => API._get('/detection-rules', () => FIX.detectionRules),
+  freshness: () => API._get('/intel/freshness', () => null),
+  // D2: compiler-generated rules; approving needs two distinct analysts (server-enforced).
+  generatedRules: () => API._get('/detections/generated', () => []),
+  approveGenerated: (sid) => API._post(`/detections/generated/${sid}/approve`, {}, null),
+  rejectGenerated: (sid) => API._post(`/detections/generated/${sid}/reject`, {}, null),
+  // D3 has no invented demo fallback: offline, the panel says the data is unavailable.
+  blindspots: () => API._get('/blindspots?limit=200', () => ({ available: false, cves: [], summary: null,
+    reason: 'Live API unreachable: blind spots are computed from live exposure and synced detection content only.' })),
   ruleStats: () => API._get('/detection-rules/stats', () => FIX.ruleStats),
   createRule: (body) => API._post('/detection-rules', body, { id: Date.now(), ...body, enabled: true, simulated: true }),
   patchRule: (id, body) => API._send('PATCH', `/detection-rules/${id}`, body, { id, ...body, simulated: true }),

@@ -1,0 +1,787 @@
+{
+ "weights": {
+  "cvss": 0.18,
+  "epss": 0.16,
+  "kev": 0.15,
+  "exposure": 0.12,
+  "threat_intel": 0.1,
+  "consensus": 0.09,
+  "attack_ctx": 0.07,
+  "compliance_impact": 0.05,
+  "age": 0.04,
+  "criticality": 0.04
+ },
+ "all findings": {
+  "n": 1068,
+  "baseline": {
+   "critical_high": 14,
+   "bands": {
+    "info": 0,
+    "low": 946,
+    "medium": 108,
+    "high": 13,
+    "critical": 1
+   }
+  },
+  "scenarios": {
+   "equal weights": {
+    "kendall_tau_b": 0.5920474457778906,
+    "top10_kept": 0.7,
+    "top50_kept": 0.78,
+    "band_changed": 0.13202247191011235,
+    "band_up": 122,
+    "band_down": 19,
+    "critical_high": 7
+   },
+   "cvss x0.5": {
+    "kendall_tau_b": 0.8047428672179955,
+    "top10_kept": 0.9,
+    "top50_kept": 0.98,
+    "band_changed": 0.06647940074906367,
+    "band_up": 0,
+    "band_down": 71,
+    "critical_high": 14
+   },
+   "cvss x1.5": {
+    "kendall_tau_b": 0.9122178637271848,
+    "top10_kept": 1.0,
+    "top50_kept": 0.94,
+    "band_changed": 0.1853932584269663,
+    "band_up": 198,
+    "band_down": 0,
+    "critical_high": 14
+   },
+   "without cvss": {
+    "kendall_tau_b": 0.3996018403307895,
+    "top10_kept": 0.9,
+    "top50_kept": 0.96,
+    "band_changed": 0.07584269662921349,
+    "band_up": 1,
+    "band_down": 80,
+    "critical_high": 14
+   },
+   "epss x0.5": {
+    "kendall_tau_b": 0.9832329266312575,
+    "top10_kept": 0.8,
+    "top50_kept": 0.92,
+    "band_changed": 0.19662921348314608,
+    "band_up": 210,
+    "band_down": 0,
+    "critical_high": 16
+   },
+   "epss x1.5": {
+    "kendall_tau_b": 0.985730631887512,
+    "top10_kept": 1.0,
+    "top50_kept": 1.0,
+    "band_changed": 0.06179775280898876,
+    "band_up": 2,
+    "band_down": 64,
+    "critical_high": 16
+   },
+   "without epss": {
+    "kendall_tau_b": 0.956334579439139,
+    "top10_kept": 0.5,
+    "top50_kept": 0.8,
+    "band_changed": 0.5514981273408239,
+    "band_up": 589,
+    "band_down": 0,
+    "critical_high": 22
+   },
+   "kev x0.5": {
+    "kendall_tau_b": 0.9937310286994935,
+    "top10_kept": 0.6,
+    "top50_kept": 0.86,
+    "band_changed": 0.18258426966292135,
+    "band_up": 195,
+    "band_down": 0,
+    "critical_high": 16
+   },
+   "kev x1.5": {
+    "kendall_tau_b": 0.9955646276703682,
+    "top10_kept": 1.0,
+    "top50_kept": 0.96,
+    "band_changed": 0.06273408239700375,
+    "band_up": 0,
+    "band_down": 67,
+    "critical_high": 14
+   },
+   "without kev": {
+    "kendall_tau_b": 0.9721217531364278,
+    "top10_kept": 0.4,
+    "top50_kept": 0.78,
+    "band_changed": 0.5280898876404494,
+    "band_up": 563,
+    "band_down": 1,
+    "critical_high": 17
+   },
+   "exposure x0.5": {
+    "kendall_tau_b": 0.978881903405768,
+    "top10_kept": 1.0,
+    "top50_kept": 0.96,
+    "band_changed": 0.07303370786516854,
+    "band_up": 0,
+    "band_down": 78,
+    "critical_high": 14
+   },
+   "exposure x1.5": {
+    "kendall_tau_b": 0.9817631356575763,
+    "top10_kept": 0.8,
+    "top50_kept": 0.98,
+    "band_changed": 0.2303370786516854,
+    "band_up": 245,
+    "band_down": 1,
+    "critical_high": 17
+   },
+   "without exposure": {
+    "kendall_tau_b": 0.9638764706715799,
+    "top10_kept": 1.0,
+    "top50_kept": 0.9,
+    "band_changed": 0.22752808988764045,
+    "band_up": 3,
+    "band_down": 240,
+    "critical_high": 10
+   },
+   "threat_intel x0.5": {
+    "kendall_tau_b": 0.9971099131212762,
+    "top10_kept": 0.8,
+    "top50_kept": 0.96,
+    "band_changed": 0.003745318352059925,
+    "band_up": 3,
+    "band_down": 1,
+    "critical_high": 17
+   },
+   "threat_intel x1.5": {
+    "kendall_tau_b": 0.9973644051158888,
+    "top10_kept": 0.8,
+    "top50_kept": 1.0,
+    "band_changed": 0.0028089887640449437,
+    "band_up": 0,
+    "band_down": 3,
+    "critical_high": 14
+   },
+   "without threat_intel": {
+    "kendall_tau_b": 0.9949206753635342,
+    "top10_kept": 0.7,
+    "top50_kept": 0.96,
+    "band_changed": 0.010299625468164793,
+    "band_up": 8,
+    "band_down": 3,
+    "critical_high": 19
+   },
+   "consensus x0.5": {
+    "kendall_tau_b": 0.9984942880023054,
+    "top10_kept": 1.0,
+    "top50_kept": 1.0,
+    "band_changed": 0.07303370786516854,
+    "band_up": 77,
+    "band_down": 1,
+    "critical_high": 14
+   },
+   "consensus x1.5": {
+    "kendall_tau_b": 0.9987187903515671,
+    "top10_kept": 0.8,
+    "top50_kept": 1.0,
+    "band_changed": 0.060861423220973786,
+    "band_up": 0,
+    "band_down": 65,
+    "critical_high": 14
+   },
+   "without consensus": {
+    "kendall_tau_b": 0.9975398243348439,
+    "top10_kept": 0.9,
+    "top50_kept": 0.98,
+    "band_changed": 0.24250936329588016,
+    "band_up": 258,
+    "band_down": 1,
+    "critical_high": 27
+   },
+   "attack_ctx x0.5": {
+    "kendall_tau_b": 0.9898267047509289,
+    "top10_kept": 1.0,
+    "top50_kept": 0.98,
+    "band_changed": 0.052434456928838954,
+    "band_up": 56,
+    "band_down": 0,
+    "critical_high": 14
+   },
+   "attack_ctx x1.5": {
+    "kendall_tau_b": 0.9903082436293067,
+    "top10_kept": 0.6,
+    "top50_kept": 0.98,
+    "band_changed": 0.047752808988764044,
+    "band_up": 0,
+    "band_down": 51,
+    "critical_high": 14
+   },
+   "without attack_ctx": {
+    "kendall_tau_b": 0.9817718237527161,
+    "top10_kept": 1.0,
+    "top50_kept": 0.9,
+    "band_changed": 0.15168539325842698,
+    "band_up": 161,
+    "band_down": 1,
+    "critical_high": 16
+   },
+   "compliance_impact x0.5": {
+    "kendall_tau_b": 0.9854558428557548,
+    "top10_kept": 0.8,
+    "top50_kept": 1.0,
+    "band_changed": 0.016853932584269662,
+    "band_up": 0,
+    "band_down": 18,
+    "critical_high": 14
+   },
+   "compliance_impact x1.5": {
+    "kendall_tau_b": 0.9873524964950467,
+    "top10_kept": 1.0,
+    "top50_kept": 1.0,
+    "band_changed": 0.0056179775280898875,
+    "band_up": 5,
+    "band_down": 1,
+    "critical_high": 14
+   },
+   "without compliance_impact": {
+    "kendall_tau_b": 0.9729937278318928,
+    "top10_kept": 0.8,
+    "top50_kept": 1.0,
+    "band_changed": 0.025280898876404494,
+    "band_up": 0,
+    "band_down": 27,
+    "critical_high": 14
+   },
+   "age x0.5": {
+    "kendall_tau_b": 0.8660120273811265,
+    "top10_kept": 0.8,
+    "top50_kept": 0.98,
+    "band_changed": 0.035580524344569285,
+    "band_up": 2,
+    "band_down": 36,
+    "critical_high": 14
+   },
+   "age x1.5": {
+    "kendall_tau_b": 0.8825481569060367,
+    "top10_kept": 1.0,
+    "top50_kept": 0.96,
+    "band_changed": 0.03277153558052434,
+    "band_up": 33,
+    "band_down": 2,
+    "critical_high": 14
+   },
+   "without age": {
+    "kendall_tau_b": 0.7291522169688053,
+    "top10_kept": 0.6,
+    "top50_kept": 0.92,
+    "band_changed": 0.054307116104868915,
+    "band_up": 7,
+    "band_down": 51,
+    "critical_high": 17
+   },
+   "criticality x0.5": {
+    "kendall_tau_b": 0.9242892545130699,
+    "top10_kept": 1.0,
+    "top50_kept": 0.98,
+    "band_changed": 0.023408239700374533,
+    "band_up": 4,
+    "band_down": 21,
+    "critical_high": 14
+   },
+   "criticality x1.5": {
+    "kendall_tau_b": 0.9315475287149578,
+    "top10_kept": 0.8,
+    "top50_kept": 1.0,
+    "band_changed": 0.031835205992509365,
+    "band_up": 25,
+    "band_down": 9,
+    "critical_high": 14
+   },
+   "without criticality": {
+    "kendall_tau_b": 0.8355039875838779,
+    "top10_kept": 0.8,
+    "top50_kept": 0.94,
+    "band_changed": 0.031835205992509365,
+    "band_up": 5,
+    "band_down": 29,
+    "critical_high": 14
+   },
+   "C2 split (EPSS 70% of CVSS+EPSS)": {
+    "kendall_tau_b": 0.8398248506293153,
+    "top10_kept": 0.9,
+    "top50_kept": 0.98,
+    "band_changed": 0.06460674157303371,
+    "band_up": 0,
+    "band_down": 69,
+    "critical_high": 14
+   }
+  },
+  "dirichlet": {
+   "around today's weights (concentration 100)": {
+    "kendall_tau_b": {
+     "median": 0.8681972466653523,
+     "p05": 0.7352128923172112,
+     "p95": 0.9509493942124739
+    },
+    "top10_kept": {
+     "median": 0.8,
+     "p05": 0.6,
+     "p95": 1.0
+    },
+    "top50_kept": {
+     "median": 0.94,
+     "p05": 0.8,
+     "p95": 0.98
+    },
+    "band_changed": {
+     "median": 0.07116104868913857,
+     "p05": 0.02902621722846442,
+     "p95": 0.561142322097378
+    },
+    "critical_high": {
+     "median": 15.0,
+     "p05": 12.0,
+     "p95": 25.0
+    }
+   },
+   "around today's weights (concentration 20)": {
+    "kendall_tau_b": {
+     "median": 0.7423705388042392,
+     "p05": 0.49501797652215435,
+     "p95": 0.8887255042324751
+    },
+    "top10_kept": {
+     "median": 0.7,
+     "p05": 0.3,
+     "p95": 1.0
+    },
+    "top50_kept": {
+     "median": 0.86,
+     "p05": 0.46,
+     "p95": 0.96
+    },
+    "band_changed": {
+     "median": 0.22237827715355804,
+     "p05": 0.05711610486891386,
+     "p95": 0.8951779026217228
+    },
+    "critical_high": {
+     "median": 17.0,
+     "p05": 6.0,
+     "p95": 45.0
+    }
+   },
+   "no prior (flat)": {
+    "kendall_tau_b": {
+     "median": 0.5237002521273589,
+     "p05": 0.31250534678645026,
+     "p95": 0.8039971197715272
+    },
+    "top10_kept": {
+     "median": 0.4,
+     "p05": 0.1,
+     "p95": 0.8
+    },
+    "top50_kept": {
+     "median": 0.66,
+     "p05": 0.24,
+     "p95": 0.94
+    },
+    "band_changed": {
+     "median": 0.4363295880149813,
+     "p05": 0.08239700374531835,
+     "p95": 0.9597846441947565
+    },
+    "critical_high": {
+     "median": 14.0,
+     "p05": 3.0,
+     "p95": 411.0
+    }
+   }
+  }
+ },
+ "frozen corpus": {
+  "file": "cases-20261129T142532Z.csv",
+  "n": 67,
+  "baseline": {
+   "critical_high": 11,
+   "bands": {
+    "info": 0,
+    "low": 21,
+    "medium": 35,
+    "high": 10,
+    "critical": 1
+   }
+  },
+  "scenarios": {
+   "equal weights": {
+    "kendall_tau_b": 0.7044721818329298,
+    "top10_kept": 0.9,
+    "top50_kept": 0.86,
+    "band_changed": 0.29850746268656714,
+    "band_up": 9,
+    "band_down": 11,
+    "critical_high": 7
+   },
+   "cvss x0.5": {
+    "kendall_tau_b": 0.9100969155354733,
+    "top10_kept": 1.0,
+    "top50_kept": 0.94,
+    "band_changed": 0.07462686567164178,
+    "band_up": 0,
+    "band_down": 5,
+    "critical_high": 11
+   },
+   "cvss x1.5": {
+    "kendall_tau_b": 0.9285385956881678,
+    "top10_kept": 0.9,
+    "top50_kept": 0.98,
+    "band_changed": 0.07462686567164178,
+    "band_up": 5,
+    "band_down": 0,
+    "critical_high": 11
+   },
+   "without cvss": {
+    "kendall_tau_b": 0.7913741665163461,
+    "top10_kept": 1.0,
+    "top50_kept": 0.92,
+    "band_changed": 0.16417910447761194,
+    "band_up": 1,
+    "band_down": 10,
+    "critical_high": 11
+   },
+   "epss x0.5": {
+    "kendall_tau_b": 0.902006018904687,
+    "top10_kept": 1.0,
+    "top50_kept": 0.98,
+    "band_changed": 0.1044776119402985,
+    "band_up": 7,
+    "band_down": 0,
+    "critical_high": 13
+   },
+   "epss x1.5": {
+    "kendall_tau_b": 0.945110701107011,
+    "top10_kept": 1.0,
+    "top50_kept": 0.98,
+    "band_changed": 0.014925373134328358,
+    "band_up": 0,
+    "band_down": 1,
+    "critical_high": 11
+   },
+   "without epss": {
+    "kendall_tau_b": 0.8225250067450718,
+    "top10_kept": 0.7,
+    "top50_kept": 0.96,
+    "band_changed": 0.2537313432835821,
+    "band_up": 17,
+    "band_down": 0,
+    "critical_high": 19
+   },
+   "kev x0.5": {
+    "kendall_tau_b": 0.9324418048186489,
+    "top10_kept": 0.9,
+    "top50_kept": 1.0,
+    "band_changed": 0.07462686567164178,
+    "band_up": 5,
+    "band_down": 0,
+    "critical_high": 11
+   },
+   "kev x1.5": {
+    "kendall_tau_b": 0.921374246304481,
+    "top10_kept": 1.0,
+    "top50_kept": 0.98,
+    "band_changed": 0.014925373134328358,
+    "band_up": 0,
+    "band_down": 1,
+    "critical_high": 11
+   },
+   "without kev": {
+    "kendall_tau_b": 0.8024920097655686,
+    "top10_kept": 0.9,
+    "top50_kept": 0.92,
+    "band_changed": 0.14925373134328357,
+    "band_up": 9,
+    "band_down": 1,
+    "critical_high": 11
+   },
+   "exposure x0.5": {
+    "kendall_tau_b": 0.8558911917623205,
+    "top10_kept": 1.0,
+    "top50_kept": 0.96,
+    "band_changed": 0.13432835820895522,
+    "band_up": 0,
+    "band_down": 9,
+    "critical_high": 11
+   },
+   "exposure x1.5": {
+    "kendall_tau_b": 0.899239129276145,
+    "top10_kept": 1.0,
+    "top50_kept": 0.96,
+    "band_changed": 0.1044776119402985,
+    "band_up": 6,
+    "band_down": 1,
+    "critical_high": 14
+   },
+   "without exposure": {
+    "kendall_tau_b": 0.7350703446493205,
+    "top10_kept": 0.9,
+    "top50_kept": 0.86,
+    "band_changed": 0.29850746268656714,
+    "band_up": 3,
+    "band_down": 17,
+    "critical_high": 7
+   },
+   "threat_intel x0.5": {
+    "kendall_tau_b": 0.9305972117329542,
+    "top10_kept": 1.0,
+    "top50_kept": 1.0,
+    "band_changed": 0.05970149253731343,
+    "band_up": 3,
+    "band_down": 1,
+    "critical_high": 14
+   },
+   "threat_intel x1.5": {
+    "kendall_tau_b": 0.9167627635902442,
+    "top10_kept": 0.9,
+    "top50_kept": 1.0,
+    "band_changed": 0.04477611940298507,
+    "band_up": 0,
+    "band_down": 3,
+    "critical_high": 11
+   },
+   "without threat_intel": {
+    "kendall_tau_b": 0.8806593285451885,
+    "top10_kept": 0.7,
+    "top50_kept": 0.96,
+    "band_changed": 0.16417910447761194,
+    "band_up": 8,
+    "band_down": 3,
+    "critical_high": 16
+   },
+   "consensus x0.5": {
+    "kendall_tau_b": 0.9587272562897976,
+    "top10_kept": 0.9,
+    "top50_kept": 0.98,
+    "band_changed": 0.029850746268656716,
+    "band_up": 1,
+    "band_down": 1,
+    "critical_high": 11
+   },
+   "consensus x1.5": {
+    "kendall_tau_b": 0.9727986280546346,
+    "top10_kept": 1.0,
+    "top50_kept": 1.0,
+    "band_changed": 0.07462686567164178,
+    "band_up": 0,
+    "band_down": 5,
+    "critical_high": 11
+   },
+   "without consensus": {
+    "kendall_tau_b": 0.9005900396648953,
+    "top10_kept": 0.8,
+    "top50_kept": 0.98,
+    "band_changed": 0.26865671641791045,
+    "band_up": 17,
+    "band_down": 1,
+    "critical_high": 22
+   },
+   "attack_ctx x0.5": {
+    "kendall_tau_b": 0.9220479704797047,
+    "top10_kept": 1.0,
+    "top50_kept": 0.96,
+    "band_changed": 0.0,
+    "band_up": 0,
+    "band_down": 0,
+    "critical_high": 11
+   },
+   "attack_ctx x1.5": {
+    "kendall_tau_b": 0.9536546253041374,
+    "top10_kept": 0.9,
+    "top50_kept": 0.98,
+    "band_changed": 0.04477611940298507,
+    "band_up": 0,
+    "band_down": 3,
+    "critical_high": 11
+   },
+   "without attack_ctx": {
+    "kendall_tau_b": 0.8398933466842312,
+    "top10_kept": 1.0,
+    "top50_kept": 0.94,
+    "band_changed": 0.05970149253731343,
+    "band_up": 3,
+    "band_down": 1,
+    "critical_high": 11
+   },
+   "compliance_impact x0.5": {
+    "kendall_tau_b": 0.9933133766465725,
+    "top10_kept": 1.0,
+    "top50_kept": 1.0,
+    "band_changed": 0.014925373134328358,
+    "band_up": 0,
+    "band_down": 1,
+    "critical_high": 11
+   },
+   "compliance_impact x1.5": {
+    "kendall_tau_b": 0.9923910801037251,
+    "top10_kept": 1.0,
+    "top50_kept": 1.0,
+    "band_changed": 0.014925373134328358,
+    "band_up": 0,
+    "band_down": 1,
+    "critical_high": 11
+   },
+   "without compliance_impact": {
+    "kendall_tau_b": 0.9905464870180305,
+    "top10_kept": 1.0,
+    "top50_kept": 1.0,
+    "band_changed": 0.014925373134328358,
+    "band_up": 0,
+    "band_down": 1,
+    "critical_high": 11
+   },
+   "age x0.5": {
+    "kendall_tau_b": 0.9490431425899007,
+    "top10_kept": 0.9,
+    "top50_kept": 0.98,
+    "band_changed": 0.0,
+    "band_up": 0,
+    "band_down": 0,
+    "critical_high": 11
+   },
+   "age x1.5": {
+    "kendall_tau_b": 0.9379755840757328,
+    "top10_kept": 1.0,
+    "top50_kept": 1.0,
+    "band_changed": 0.029850746268656716,
+    "band_up": 0,
+    "band_down": 2,
+    "critical_high": 11
+   },
+   "without age": {
+    "kendall_tau_b": 0.8946276465619084,
+    "top10_kept": 0.9,
+    "top50_kept": 0.94,
+    "band_changed": 0.07462686567164178,
+    "band_up": 3,
+    "band_down": 2,
+    "critical_high": 14
+   },
+   "criticality x0.5": {
+    "kendall_tau_b": 0.9647221838183053,
+    "top10_kept": 0.9,
+    "top50_kept": 0.98,
+    "band_changed": 0.014925373134328358,
+    "band_up": 0,
+    "band_down": 1,
+    "critical_high": 11
+   },
+   "criticality x1.5": {
+    "kendall_tau_b": 0.9822458181324045,
+    "top10_kept": 1.0,
+    "top50_kept": 0.98,
+    "band_changed": 0.0,
+    "band_up": 0,
+    "band_down": 0,
+    "critical_high": 11
+   },
+   "without criticality": {
+    "kendall_tau_b": 0.9219255853725773,
+    "top10_kept": 0.9,
+    "top50_kept": 0.98,
+    "band_changed": 0.014925373134328358,
+    "band_up": 0,
+    "band_down": 1,
+    "critical_high": 11
+   },
+   "C2 split (EPSS 70% of CVSS+EPSS)": {
+    "kendall_tau_b": 0.8732135552300844,
+    "top10_kept": 1.0,
+    "top50_kept": 0.94,
+    "band_changed": 0.07462686567164178,
+    "band_up": 0,
+    "band_down": 5,
+    "critical_high": 11
+   }
+  },
+  "dirichlet": {
+   "around today's weights (concentration 100)": {
+    "kendall_tau_b": {
+     "median": 0.8824343953064315,
+     "p05": 0.7985247506116716,
+     "p95": 0.9469802758408623
+    },
+    "top10_kept": {
+     "median": 0.9,
+     "p05": 0.8,
+     "p95": 1.0
+    },
+    "top50_kept": {
+     "median": 0.96,
+     "p05": 0.92,
+     "p95": 0.98
+    },
+    "band_changed": {
+     "median": 0.1044776119402985,
+     "p05": 0.029850746268656716,
+     "p95": 0.2694029850746262
+    },
+    "critical_high": {
+     "median": 11.0,
+     "p05": 9.0,
+     "p95": 21.0
+    }
+   },
+   "around today's weights (concentration 20)": {
+    "kendall_tau_b": {
+     "median": 0.7763947344284383,
+     "p05": 0.5430359388822057,
+     "p95": 0.8788026133997044
+    },
+    "top10_kept": {
+     "median": 0.8,
+     "p05": 0.5,
+     "p95": 1.0
+    },
+    "top50_kept": {
+     "median": 0.94,
+     "p05": 0.84,
+     "p95": 0.98
+    },
+    "band_changed": {
+     "median": 0.3283582089552239,
+     "p05": 0.1044776119402985,
+     "p95": 0.6268656716417911
+    },
+    "critical_high": {
+     "median": 13.0,
+     "p05": 5.0,
+     "p95": 34.0
+    }
+   },
+   "no prior (flat)": {
+    "kendall_tau_b": {
+     "median": 0.5769986263448115,
+     "p05": 0.2073861822315614,
+     "p95": 0.7994468346193063
+    },
+    "top10_kept": {
+     "median": 0.6,
+     "p05": 0.2,
+     "p95": 1.0
+    },
+    "top50_kept": {
+     "median": 0.84,
+     "p05": 0.72,
+     "p95": 0.96
+    },
+    "band_changed": {
+     "median": 0.4925373134328358,
+     "p05": 0.208955223880597,
+     "p95": 0.8507462686567164
+    },
+    "critical_high": {
+     "median": 10.0,
+     "p05": 3.0,
+     "p95": 33.0
+    }
+   }
+  }
+ }
+}

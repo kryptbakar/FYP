@@ -1,28 +1,74 @@
-# VYREX — documentation index
+# VYREX: documentation index
 
-Start with the [project README](../README.md). This folder holds the deeper docs.
+Every document in `docs/`, grouped by what you want to know. Start with the
+[project README](../README.md); if you only read three documents, read
+[VYREX-PROJECT-REPORT.md](VYREX-PROJECT-REPORT.md), [RISK-VALIDATION.md](RISK-VALIDATION.md)
+and [REPRODUCE.md](REPRODUCE.md).
 
-## Overview & report
-- [VYREX-PROJECT-REPORT.md](VYREX-PROJECT-REPORT.md) — what VYREX does, end to end, with an honest
-  "real vs. demo" account (good for a viva / pitch / onboarding).
+## Start here
 
-## Architecture & design
-- [ARCHITECTURE.md](ARCHITECTURE.md) — the four layers, data flow, components.
-- [CONSOLE.md](CONSOLE.md) — the dependency-free analyst console (design system, views).
-- [../ml/FUSION.md](../ml/FUSION.md) — the AI Fusion Engine (dedup → consensus → SHAP).
+| Document | What it gives you |
+|---|---|
+| [VYREX-PROJECT-REPORT.md](VYREX-PROJECT-REPORT.md) | What VYREX does end to end, with an honest "real vs demo" account (read its accuracy notes at the top) |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | The layers, the data flow, every component |
+| [DEMO-SCRIPT.md](DEMO-SCRIPT.md) | The demo walk-through and viva playbook |
+| [REPRODUCE.md](REPRODUCE.md) | Every number in the project, mapped to the command that regenerates it |
 
-## Security & operations
-- [AIRGAP.md](AIRGAP.md) — air-gap enforcement, egress matrix, sneakernet refresh, verification.
-- [../deploy/README.md](../deploy/README.md) — K3s / Helm / Vault / Keycloak / Velero deployment.
+## Evidence: what is measured, and how
 
-## Automation & AI
-- [N8N-AUTOMATION.md](N8N-AUTOMATION.md) — the n8n automation engine: the closed loop, workflows,
-  alert channel, email/chat fan-out.
-- [AI-ANALYST.md](AI-ANALYST.md) — the air-gapped, governed **agentic AI analyst** (self-hosted
-  Ollama): triage agent, investigation agent, and the native n8n AI Agent.
-- [../deploy/n8n/workflows/README.md](../deploy/n8n/workflows/README.md) — the importable n8n workflows.
+| Document | What it gives you |
+|---|---|
+| [RISK-VALIDATION.md](RISK-VALIDATION.md) | Do the risk factors predict real exploitation? The non-circular KEV test, the exploitation models v2 and v3 (two held-out years), the weight sensitivity (C4) the SHAP audit (C3), and the price of the air gap (B2: recall vs update age) |
+| [FORECAST-PREREGISTRATION.md](FORECAST-PREREGISTRATION.md) | B1: the sealed-envelope forecast. Frozen model hash, outcome, metrics and analysis fixed before forecast #1; the weekly ledger is `forecasts/LEDGER.md` |
+| [GHOST-VULNERABILITIES.md](GHOST-VULNERABILITIES.md) | A1: CVEs still running in processes that loaded a library before it was patched; benchmark against Trivy/Grype (166 still running, 0 reported by either) |
+| [NUCLEI2SURICATA.md](NUCLEI2SURICATA.md) | D2: Nuclei templates compiled into Suricata rules, each verified (fires on the attack, silent on 1.15 GB benign); 186 rules for 134 of 182 KEV CVEs with no ET Open rule |
+| [BLINDSPOTS.md](BLINDSPOTS.md) | D3: likely-to-be-exploited CVEs on our hosts that no deployed rule references (ET Open, SigmaHQ, Nuclei), and the D2 queue |
+| [BENCHMARK-MATCHER.md](BENCHMARK-MATCHER.md) | Vulnerability matching against Trivy and Grype on 8 real images (identical fixable results) |
+| [BENCHMARKS.md](BENCHMARKS.md) | Performance: throughput, latency, API load, footprint, scoring speed, worker scaling, database restart |
+| [EVALUATION-PROTOCOL.md](EVALUATION-PROTOCOL.md) | What must be true before any accuracy number is quoted; the three-system comparison |
+| [LABELLING-RUBRIC.md](LABELLING-RUBRIC.md) | The pre-registered rubric for the human labelling study (rubric-v2) |
+| [METHODOLOGY.md](METHODOLOGY.md) | Design-science framing, requirements, and comparison with Wazuh, Elastic and Splunk |
+| [VALIDATION-ATTACK-SIM.md](VALIDATION-ATTACK-SIM.md) | The attack-simulation runbook (Atomic Red Team); not run yet |
 
-## Decision log & build history
-- [DECISIONS.md](DECISIONS.md) — the running architecture-decision log (D-000…).
-- [phases/](phases/) — per-phase build notes (Phase 0–8 + tool-integration A–H), kept as the
-  historical record of how each part was built and verified.
+## Security
+
+| Document | What it gives you |
+|---|---|
+| [THREAT-MODEL.md](THREAT-MODEL.md) | STRIDE on VYREX itself, with controls mapped to decisions; §6: the 1 December code review and security scans (before/after, accepted risks) |
+| [AIRGAP.md](AIRGAP.md) | Air-gap enforcement, the egress matrix, offline feed refresh, and how it is verified |
+| [AUTONOMOUS-DEFENSE.md](AUTONOMOUS-DEFENSE.md) | The optional rule engine for reversible actions (advisory by default; outside the headline scope) |
+
+## Components
+
+| Document | What it gives you |
+|---|---|
+| [AGENT-ORCHESTRATION.md](AGENT-ORCHESTRATION.md) | The investigation engine: five SQL specialists, one local LLM, a citation validator, and its benchmark |
+| [AI-ANALYST.md](AI-ANALYST.md) | The governed AI analyst: triage, investigation, and the n8n AI agent |
+| [CONSOLE.md](CONSOLE.md) | The dependency-free analyst console: design system and views |
+| [CONNECTORS.md](CONNECTORS.md) | The connector contract: running VYREX over the tools a site already has |
+| [N8N-AUTOMATION.md](N8N-AUTOMATION.md) | The n8n automation engine: closed loop, workflows, alert fan-out |
+| [../ml/README.md](../ml/README.md) | The risk engine: module map, composite score, re-ranker, exploitation model |
+| [../ml/FUSION.md](../ml/FUSION.md) | The AI Fusion Engine: dedup, consensus, explanations |
+
+## Deployment and operations
+
+| Document | What it gives you |
+|---|---|
+| [PRODUCTION-DEPLOYMENT.md](PRODUCTION-DEPLOYMENT.md) | Deploying in a real organisation: hardware, network, air-gap transfer, agent rollout, day-2 operations |
+| [LAB-DEPLOYMENT.md](LAB-DEPLOYMENT.md) | Running VYREX against a real endpoint in a lab |
+| [../deploy/README.md](../deploy/README.md) | K3s: Helm chart, Vault, Keycloak, Velero, ArgoCD |
+| [../deploy/n8n/workflows/README.md](../deploy/n8n/workflows/README.md) | The importable n8n workflows |
+| [../scripts/README.md](../scripts/README.md) | The helper scripts: `make demo`, the live test runner, certificates |
+
+## History, decisions and planning
+
+| Document | What it gives you |
+|---|---|
+| [DECISIONS.md](DECISIONS.md) | The architecture decision log (D-000 to D-063), each with the alternatives considered |
+| [phases/](phases/) | Per-phase build notes (phases 0–8, tool integration A–H): how each part was built and verified |
+| [srs/](srs/) | The software requirements specification (IEEE-830; generated by `make_srs.py`) |
+| [ROADMAP-TOP-GRADE.md](ROADMAP-TOP-GRADE.md) | Master checklist from "built a lot" to a top-graded project |
+| [NAV-IA-REDESIGN-TODO.md](NAV-IA-REDESIGN-TODO.md) | Console navigation redesign to-do list |
+
+The round-by-round progress log and the team plan live outside the repository, in the FYP
+folder's `plans/` (`phase1-progress.md`, `ismail-team-plan.md`).

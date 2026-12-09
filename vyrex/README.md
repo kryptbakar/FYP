@@ -47,13 +47,29 @@ for an **air-gapped / on-premises** government deployment (PITB).
    production target) + Grafana (metrics/trends/heatmaps).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detail and
-[docs/DECISIONS.md](docs/DECISIONS.md) for the rationale behind 58 logged decisions.
+[docs/DECISIONS.md](docs/DECISIONS.md) for the rationale behind 64 logged decisions
+(D-000 to D-063). Every document is listed in the [docs index](docs/README.md).
 
 ## What the measurements actually say
 
 Numbers here are reported as measured, including the ones that are inconvenient. The
-full working is in [docs/AGENT-ORCHESTRATION.md](docs/AGENT-ORCHESTRATION.md) §7 and
+full working is in [docs/RISK-VALIDATION.md](docs/RISK-VALIDATION.md),
+[docs/BENCHMARK-MATCHER.md](docs/BENCHMARK-MATCHER.md), [docs/BENCHMARKS.md](docs/BENCHMARKS.md),
+[docs/AGENT-ORCHESTRATION.md](docs/AGENT-ORCHESTRATION.md) §7 and
 [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) §3.1.
+
+- **The exploitation model beats EPSS where a team actually looks.** On two years it was never
+  tuned on (2024, 2025), it finds 54–57% of next quarter's newly exploited CVEs within the
+  top 1% of all CVEs; EPSS finds 15–20%, CVSS under 3% (paired tests p < 0.001). It outputs a
+  rank, not a calibrated probability.
+- **Vulnerability matching agrees exactly with Trivy and Grype**, offline: identical fixable
+  results on 8 real Debian/Ubuntu images (1,108 vulnerabilities), 4 of them held out.
+- **Performance is measured, on an 8 GB laptop with emulated images:** one worker stores
+  about 1,500–1,650 events/s end to end, three workers double it; the API serves 20
+  concurrent users at p95 80 ms. The benchmarks found and fixed a 1.8 s idle latency and an
+  API that opened a database connection per query.
+- **The hand-chosen composite does not beat EPSS on CVE-level prediction**, and the original
+  XGBoost re-ranker learns nothing real (its R² is circular). Both are reported, not hidden.
 
 - **The orchestration works; the locally-runnable models do not commit.** `llama3.2:3b`
   and `qwen2.5:3b` — different vendors, one non-thinking — were run on the *same twelve
@@ -75,34 +91,43 @@ full working is in [docs/AGENT-ORCHESTRATION.md](docs/AGENT-ORCHESTRATION.md) §
 
 ```
 vyrex/
-  docker-compose.yml          # core stack: data stores + broker + API + console + Grafana
-  docker-compose.tools.yml    # 10 OSS tools behind opt-in profiles
-  docker-compose.airgap.yml   # egress-sealed overlay (air-gap verification harness)
-  Makefile / scripts/dev.ps1  # task runner (Linux/macOS / Windows)
+  Makefile, scripts/          # task runner (make help) and helpers: make demo, live tests, certs (scripts/README.md)
+  docker-compose.yml          # core stack: data stores, broker, API, workers, enrichment, console, Grafana
+  docker-compose.tools.yml    # the 10 open-source tools, behind opt-in profiles
+  docker-compose.n8n.yml      # automation layer: n8n, Mailpit, Ollama
+  docker-compose.airgap*.yml  # egress-sealed overlays (the air-gap verification harness)
+  docker-compose.observability.yml / .pull.yml   # Prometheus; pull-only variant
+  agent/                      # Go endpoint agent (collectors, signed-command responder, disk spool)
   services/
-    api/            # FastAPI backend (findings, risk, incidents, compliance, response)
-    ingest-edge/    # Go: mTLS + schema-validate + enqueue
-    workers/        # Python: JetStream consumers → stores
-    feed-sync/      # the ONLY internet-facing job (NVD/EPSS/KEV mirror)
-    enrichment/     # CVE matching + CVSS/EPSS/KEV + compliance + scanner ingest
-    sensor-bridge/  # Suricata/Zeek/Falco → JetStream
-    wazuh-bridge/   # Wazuh Manager API → findings
-    intel-enricher/ # MISP IOC + OpenCTI ATT&CK + Sigma
-    investigation-orchestrator/   # LangGraph triage: 5 deterministic specialists + 1 LLM node
-  agent/            # Go endpoint agent
-  ml/               # composite score + XGBoost/SHAP + the AI Fusion Engine (FUSION.md)
-  eval/             # frozen corpus, blind-labelling artefacts, corpus audit, injection probe
-  web/console/      # analyst console (SPA on nginx, proxies /api)
-  grafana/          # provisioned datasources + dashboards
-  deploy/           # air-gapped K3s: Helm chart, CNPG/OpenSearch, Vault, Keycloak, Velero, ArgoCD
-  tools/airgap/     # bundle/install for sneakernet + egress and sealing-coverage checks
-  reference/        # cloned repos for STUDY ONLY (gitignored)
-  docs/             # ARCHITECTURE, DECISIONS, THREAT-MODEL, AIRGAP, per-phase notes
+    ingest-edge/              # Go: mTLS + schema check + rate limit, publish to NATS JetStream
+    workers/                  # JetStream consumers -> TimescaleDB + OpenSearch (idempotent, dead-letter queue)
+    api/                      # FastAPI: findings, risk, incidents, response, compliance, hunts, auth
+    enrichment/               # distro-first CVE matching, CIS compliance, scanner import, evidence chain
+    feed-sync/                # the ONLY internet-facing job: NVD, EPSS, KEV, Exploit-DB, GitHub PoCs, distro verdicts
+    investigation-orchestrator/   # LangGraph: 5 deterministic specialists + 1 local LLM + citation validator
+    sensor-bridge/, wazuh-bridge/, intel-enricher/   # Suricata/Zeek/Falco, Wazuh, MISP/OpenCTI/Sigma
+  ml/                         # risk engine: composite, fusion, re-ranker + SHAP, exploitation model (ml/README.md)
+  web/console/                # dependency-free analyst console (nginx, proxies /api)
+  schema/                     # telemetry envelope JSON Schema; osquery hunt policy vectors
+  eval/                       # labelling corpus + blind tool, scorers, benchmark inputs, raw results (eval/README.md)
+  tools/                      # fake-producer + benchmark drivers, k6 load test, air-gap bundle/verify, sensors, figures
+  deploy/                     # K3s: Helm chart, NATS config, Vault, Keycloak, Velero, ArgoCD, smoke tests
+  grafana/, observability/    # dashboards, Prometheus config
+  docs/                       # every document, indexed in docs/README.md
+  certs/, .env                # local secrets: generated, gitignored, never committed
+  reference/, reports/, dist/ # study clones, run outputs, bundle output: gitignored
 ```
 
 ## Quick start
 
 **Prerequisites:** Docker + Docker Compose. (Python/Go/Node run only inside containers.)
+
+```bash
+make demo          # one command: start (or reuse) the stack, seed an empty database, and PROVE it
+                   # works end to end (ingest, scoring, exploitation ranking, chains, console)
+```
+
+Step by step instead:
 
 ```bash
 make up            # build + start the core stack (data stores, API, console, Grafana)
@@ -151,12 +176,14 @@ stack with no internet. See [docs/PRODUCTION-DEPLOYMENT.md](docs/PRODUCTION-DEPL
 | Doc | What it gives you |
 |---|---|
 | **[docs/REPRODUCE.md](docs/REPRODUCE.md)** | **Every number in this project → the command that regenerates it.** Start here to check any claim, including the unflattering ones |
+| **[docs/RISK-VALIDATION.md](docs/RISK-VALIDATION.md)** | **The risk factors and the exploitation model tested on real outcomes (CISA KEV), on held-out years; the weight sensitivity and SHAP audits** |
+| **[docs/BENCHMARK-MATCHER.md](docs/BENCHMARK-MATCHER.md)** | **Vulnerability matching against Trivy and Grype on 8 real images** |
 | [docs/AGENT-ORCHESTRATION.md](docs/AGENT-ORCHESTRATION.md) | The investigation graph: design, the three invariants, and the model benchmark |
 | [docs/EVALUATION-PROTOCOL.md](docs/EVALUATION-PROTOCOL.md) | What would have to be true before any accuracy number is quoted |
-| [docs/LABELLING-RUBRIC.md](docs/LABELLING-RUBRIC.md) | The pre-registered, frozen labelling rubric (`rubric-v1`) |
+| [docs/LABELLING-RUBRIC.md](docs/LABELLING-RUBRIC.md) | The pre-registered labelling rubric (`rubric-v2`) |
 | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | Design-science framing, FR/NFR requirements, Wazuh/Elastic/Splunk comparison |
 | [docs/VALIDATION-ATTACK-SIM.md](docs/VALIDATION-ATTACK-SIM.md) | Live Atomic Red Team runbook: detection latency + fusion lift + SHAP fidelity |
-| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Throughput / latency / footprint protocol + result tables |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Throughput, latency, API load, footprint, worker scaling: protocol and measured results |
 | [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md) | STRIDE on VYREX itself, controls mapped to decisions |
 | [docs/PRODUCTION-DEPLOYMENT.md](docs/PRODUCTION-DEPLOYMENT.md) | Real-org deployment: hardware/OS, network, air-gap transfer, agent rollout, day-2 ops |
 | [docs/CONNECTORS.md](docs/CONNECTORS.md) | The pluggable connector contract — run VYREX over the tools you already have |
@@ -179,13 +206,16 @@ Engine), G (console + dashboards), H (air-gap hardening), 8 (air-gapped K3s depl
 five parallel deterministic specialists, citation-bound synthesis, and an Investigations
 workspace in the console with clickable citations and a per-node execution graph.
 
-**Evaluation (in progress, and the honest part):** the corpus is frozen and ready —
-63 findings meeting all 14 stratification targets (`python eval/corpus_audit.py`), with a
-pre-registered rubric committed *before* any label existed so git history proves the
-blinding held. What is **not** done: no case has been labelled yet, and advisor
-adjudication for an inter-rater statistic is not yet secured. Until both exist, no
-accuracy claim is made — only grounding and operational behaviour, which are measurable
-today and reported above.
+**Evaluation (the honest part):** measured on real outcomes: the exploitation model
+(two held-out years), matching (against Trivy and Grype), performance (B1–B5), the weight
+sensitivity and the SHAP audit. The human labelling study is ready but not done: a corpus of
+67 cases with stable keys meets every stratification target (`python eval/corpus_audit.py`),
+the rubric (`rubric-v2`) was committed before any label, and an offline blind labelling tool
+enforces it. Until two labellers and an adjudicator have labelled it, no triage-accuracy
+claim is made.
+
+**Tests:** about 600 automated tests (live suites on throwaway databases via
+`bash scripts/test-live.sh all`, plus the ML and evaluation suites).
 
 See the per-phase notes in [docs/](docs/), the status summary in
 [docs/ARCHITECTURE.md §8](docs/ARCHITECTURE.md), and

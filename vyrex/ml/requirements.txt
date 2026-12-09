@@ -1,8 +1,9 @@
 # Risk engine — XGBoost (native TreeSHAP via pred_contribs) + numpy + Postgres.
 # Deliberately NOT pulling `shap`/`numba` (XGBoost computes exact SHAP itself).
-# Pin xgboost 1.7.6: same API we use, but (unlike 2.x) it does NOT drag in the huge
-# nvidia-nccl-cu12 GPU library — keeps the image small and air-gap friendly.
-xgboost==1.7.6
+# xgboost-cpu: the official CPU-only build of xgboost 2.x (no nvidia-nccl-cu12 GPU library,
+# which plain xgboost 2.x pulls in on Linux; that was why 1.7.6 was pinned). 2.x is needed to
+# load the exploitation model (ml/models/exploit-model-v2.json), trained with xgboost 2.1.3.
+xgboost-cpu==2.1.3
 numpy==1.26.4
 scipy==1.13.1
 psycopg[binary]==3.2.3

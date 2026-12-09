@@ -89,3 +89,31 @@ func TestPackageQueryHasNoLimitAndReportsTheSourcePackage(t *testing.T) {
 		t.Fatal("os_version must report the release codename")
 	}
 }
+
+func TestAFailedInventoryIsRetriedOnTheNextTickNotAnHourLater(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	c := newOsqueryCollector(30*time.Second, time.Hour, quietLog{})
+	c.now = func() time.Time { return now }
+	failing := true
+	c.run = func(_ context.Context, _ string, q string) ([]map[string]any, error) {
+		if strings.Contains(q, "deb_packages") {
+			if failing {
+				return nil, context.DeadlineExceeded // osqueryi timed out
+			}
+			return []map[string]any{{"name": "bash", "version": "5.2-1"}}, nil
+		}
+		return []map[string]any{{"x": "1"}}, nil
+	}
+	if len(byQuery(c.collect(context.Background(), "osqueryi"), "deb_packages")) != 0 {
+		t.Fatal("the first inventory failed")
+	}
+	failing = false
+	now = now.Add(30 * time.Second)
+	if len(byQuery(c.collect(context.Background(), "osqueryi"), "deb_packages")) != 1 {
+		t.Fatal("a failed inventory must be retried on the next tick, not an interval later")
+	}
+	now = now.Add(30 * time.Second)
+	if len(byQuery(c.collect(context.Background(), "osqueryi"), "deb_packages")) != 0 {
+		t.Fatal("after a successful inventory the slow cadence applies again")
+	}
+}

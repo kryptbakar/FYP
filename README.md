@@ -13,6 +13,13 @@ The project lives in **[`vyrex/`](vyrex/)**. Start there:
 
 ## Quick start
 
+```bash
+cd vyrex
+make demo                          # start the stack and prove it works end to end (Linux/macOS)
+```
+
+Windows:
+
 ```powershell
 cd vyrex
 pwsh scripts/dev.ps1 up            # core stack

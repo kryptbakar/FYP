@@ -11,6 +11,8 @@ air-gapped design (D-018).
 | CISA KEV | `known_exploited_vulnerabilities.json` | `kev` |
 | FIRST EPSS | daily `epss_scores-current.csv.gz` | `epss` |
 | NVD CVE 2.0 | incremental `lastModStartDate/EndDate` window | `nvd_cve` + `nvd_affected` |
+| Exploit-DB | `files_exploits.csv` (date, Metasploit, verified, remote/web-app) | `exploit_refs` |
+| PoC-in-GitHub | nomi-sec index, from codeload (`--feeds poc`) | `poc_refs` |
 
 `pkg_product_alias` (curated) maps distro package names → upstream CPE product names.
 
@@ -84,3 +86,18 @@ a full mirror with the usual incremental sync (`--feeds nvd`, `NVD_SYNC_DAYS`). 
 3 MB compressed), bulk-loaded in seconds. The feed moved from `epss.cyentia.com`, which now
 redirects, to `epss.empiricalsecurity.com`. Enrichment reads each CVE's score along with its
 other details, rather than loading the whole table.
+
+The files from 30 and 90 days before are fetched as well (`epss_prev`, `epss_prev90`). The
+exploitation model uses the trend, not only today's level.
+
+## Exploit evidence for the exploitation model (`--feeds exploit,poc`)
+
+- **`exploit`:** Exploit-DB, with each exploit's publication date, whether it is a Metasploit
+  module, whether it is verified, and whether it is remote or web-app.
+- **`poc`:** the PoC-in-GitHub index (about 29,700 non-fork repositories), stored with each
+  repository's **creation date** only.
+  - Star counts are not stored: they grow after a CVE becomes famous, so they would leak
+    hindsight into the model.
+  - The archive is parsed in memory, never extracted to disk.
+  - Each sync replaces the table, so a deleted repository does not linger.
+  - Which repositories count as evidence is decided by `ml/exploit_model.poc_filter`.

@@ -111,8 +111,22 @@ def from_fixtures() -> tuple[list, list]:
     return syscheck, sca
 
 
+def wazuh_tls_verify():
+    """TLS verification for the Wazuh manager API. It used to be switched off for every
+    live run. Now: verify against WAZUH_CA_FILE when given (the manager's self-signed CA),
+    else against the system CAs; turning it off needs an explicit WAZUH_TLS_INSECURE=true,
+    and says so in the log."""
+    ca = env("WAZUH_CA_FILE", "")
+    if ca:
+        return ca
+    if env("WAZUH_TLS_INSECURE", "false").lower() == "true":
+        log.warning("WAZUH_TLS_INSECURE=true: the manager's certificate is NOT verified")
+        return False
+    return True
+
+
 def from_live() -> tuple[list, list]:
-    with httpx.Client(verify=False, timeout=30) as c:  # Manager uses a self-signed cert
+    with httpx.Client(verify=wazuh_tls_verify(), timeout=30) as c:
         tok = c.post(f"{WAZUH_URL}/security/user/authenticate", auth=(WAZUH_USER, WAZUH_PASS)).json()["data"]["token"]
         h = {"Authorization": f"Bearer {tok}"}
         agent = env("WAZUH_TARGET_AGENT", "000")

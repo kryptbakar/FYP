@@ -109,7 +109,20 @@ def build(finding: dict, ctx: "Context") -> dict[str, float]:
         "age": age_norm(ctx.cve_published.get(finding.get("cve_id")), finding.get("first_seen")),
         "criticality": ctx.criticality.get(asset, 0.5),
         "attack_phase": attack_phase(finding.get("domain"), finding.get("rule_id")),
+        **runtime_feature(finding),
     }
+
+
+RUNTIME_TIER_VALUE = {"listening": 1.0, "loaded": 0.6, "installed": 0.15}
+
+
+def runtime_feature(finding: dict) -> dict[str, float]:
+    """A2's optional composite factor, present only when the agent observed the host (see
+    scoring.OPTIONAL_WEIGHTS). A ghost finding is running by definition."""
+    tier = finding.get("runtime_tier")
+    if (finding.get("rule_id") or "").startswith("runtime/ghost") and tier not in RUNTIME_TIER_VALUE:
+        tier = "loaded"
+    return {"runtime": RUNTIME_TIER_VALUE[tier]} if tier in RUNTIME_TIER_VALUE else {}
 
 
 def applicability(finding: dict) -> dict[str, bool]:

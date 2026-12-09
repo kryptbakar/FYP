@@ -25,6 +25,8 @@ Identity and atomicity (review fix D1.1):
 """
 from __future__ import annotations
 
+import re
+
 import uuid
 from datetime import datetime, timezone
 from typing import Annotated
@@ -38,7 +40,11 @@ from ..config import settings
 
 router = APIRouter(tags=["response"])
 
-DESTRUCTIVE = {"process_kill", "network_isolate", "file_quarantine", "user_disable"}
+DESTRUCTIVE = {"process_kill", "network_isolate", "file_quarantine", "user_disable", "service_restart"}
+# service_restart (A1: clears a ghost vulnerability by making the process load the patched
+# library). The name is checked here AND against the agent's own allow-list: a unit name only,
+# never a path, flag or shell fragment.
+SERVICE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@._-]{0,63}$")
 
 
 class ActionIn(BaseModel):
@@ -100,6 +106,8 @@ async def request_action(incident_id: int, a: ActionIn,
                          who: Annotated[str, Depends(current_actor)] = "anonymous") -> dict:
     if a.action_type not in DESTRUCTIVE:
         raise HTTPException(400, f"unknown action_type; allowed: {sorted(DESTRUCTIVE)}")
+    if a.action_type == "service_restart" and not SERVICE_NAME.match(str(a.params.get("service") or "")):
+        raise HTTPException(400, "service_restart needs params.service: a unit name (letters, digits, @ . _ -)")
     requester = who or "analyst"
     # State change and its audit record commit together (review fix D1.6).
     async with db.transaction() as conn:
@@ -123,6 +131,16 @@ async def approve(action_id: int, ap: Approval | None = None,
                   src: Annotated[str, Depends(current_actor_source)] = "none") -> dict:
     approver, how = _decider(who, src, ap.approver if ap else None)
 
+    # Signing must work BEFORE the approval that completes the quorum is recorded. It used
+    # to be checked afterwards: the approval committed, signing failed (500), and the action
+    # sat pending with a full quorum; the same approvers' retries got 409 "already approved",
+    # so only a NEW approver could ever sign it (review finding).
+    cur = await db.fetch_one("SELECT status, approvals FROM response_actions WHERE id=%(id)s", {"id": action_id})
+    if (cur and cur["status"] == "pending_approval" and not signing.signing_available()
+            and len(cur["approvals"] or []) + 1 >= settings.two_person_min):
+        raise HTTPException(503, "command signing key unavailable: this approval would complete the quorum, "
+                                 "so it is not recorded until signing works")
+
     # Append-if-allowed in ONE statement. Postgres row-locks the row for the UPDATE and
     # re-checks the WHERE against the latest version, so a concurrent duplicate approval
     # or a racing status change simply matches nothing — no lost update.
@@ -145,7 +163,17 @@ async def approve(action_id: int, ap: Approval | None = None,
             await audit.append_tx(conn, action_id, "approved", approver,
                                   {"approvals": len(row["approvals"] or []), "source": how})
     if row is None:
-        await _approval_refusal(action_id, approver)
+        # A quorum recorded before signing failed (an action stuck by the old ordering): one
+        # of its approvers retrying signs it now, instead of being told "already approved".
+        stuck = await db.fetch_one(
+            "SELECT agent_id, action_type, params, nonce, approvals, status FROM response_actions "
+            "WHERE id=%(id)s", {"id": action_id})
+        if (stuck and stuck["status"] == "pending_approval"
+                and len(stuck["approvals"] or []) >= settings.two_person_min
+                and any(a.get("approver") == approver for a in stuck["approvals"] or [])):
+            row = stuck
+        else:
+            await _approval_refusal(action_id, approver)
     approvals = row["approvals"] or []
 
     if len(approvals) < settings.two_person_min:
@@ -154,7 +182,7 @@ async def approve(action_id: int, ap: Approval | None = None,
 
     # Quorum reached → sign the command.
     if not signing.signing_available():
-        raise HTTPException(500, "command signing key unavailable")
+        raise HTTPException(503, "command signing key unavailable: retry once it is restored")
     payload = {
         "action_id": action_id, "agent_id": row["agent_id"], "action_type": row["action_type"],
         "params": row["params"] or {}, "nonce": row["nonce"],

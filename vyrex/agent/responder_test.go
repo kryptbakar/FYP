@@ -279,3 +279,19 @@ func TestNetworkIsolateRefusesInsteadOfFakingSuccess(t *testing.T) {
 		t.Fatalf("network_isolate must refuse honestly; got ok=%v out=%q", ok, out)
 	}
 }
+
+// service_restart (A1) restarts only allow-listed unit names; anything else is refused
+// before any command runs.
+func TestServiceRestartRefusesNamesOffTheAllowList(t *testing.T) {
+	r := &Responder{cfg: Config{RestartAllowed: []string{"nginx"}}}
+	for _, bad := range []string{"", "-h", "nginx; reboot", "../../bin/sh", "a b", "sshd"} {
+		ok, msg := r.restartService(map[string]any{"service": bad})
+		if ok {
+			t.Fatalf("%q must be refused, got ok (%s)", bad, msg)
+		}
+	}
+	if ok, msg := r.execute(commandPayload{ActionType: "service_restart", Params: map[string]any{"service": "postgresql"}}); ok ||
+		!strings.Contains(msg, "allow-list") {
+		t.Fatalf("postgresql is not on the list: %v %s", ok, msg)
+	}
+}

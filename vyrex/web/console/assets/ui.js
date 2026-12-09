@@ -102,6 +102,16 @@ function consensusChip(con) {
   return chip(`${con.n_tools} tools agree`, 'consensus');
 }
 /* derived 'a working exploit exists' signal (KEV in-the-wild or a Nuclei template fired) */
+/* A1/A2: runtime truth. A ghost = a CVE the running process still has although the package on
+   disk is patched. Tiers never hide a finding; "not loaded" means not seen loaded so far. */
+function runtimeChip(f) {
+  if (!f) return null;
+  if ((f.rule_id || '').startsWith('runtime/ghost')) return chip('running old code', 'kev');
+  if (f.runtime_tier === 'listening') return chip('loaded · listening', 'warn');
+  if (f.runtime_tier === 'loaded') return chip('loaded', 'mono');
+  if (f.runtime_tier === 'installed') return chip('not loaded', 'mono');
+  return null;
+}
 function exploitChip(f) { return f && f.exploit_available ? chip('exploit', 'exploit') : null; }
 /* finding lifecycle state, only when it has left the default 'open' (DefectDojo pattern) */
 const TRIAGE_LABEL = { triaged: 'triaged', investigating: 'investigating', false_positive: 'false positive',

@@ -4,4 +4,7 @@ WORKDIR /app
 COPY services/wazuh-bridge/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY services/wazuh-bridge/ ./
+# Unprivileged, like api/workers/enrichment (security scan finding DS002).
+RUN useradd --uid 10001 appuser
+USER appuser
 ENTRYPOINT ["python", "bridge.py"]

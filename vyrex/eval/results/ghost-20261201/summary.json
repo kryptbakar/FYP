@@ -1,0 +1,3380 @@
+{
+ "host": "Debian 12.0 release-day + nginx/openssh, fully upgraded, nothing restarted",
+ "packages": 121,
+ "runtime_packages_in_use": 30,
+ "processes_running_replaced_code": [
+  "nginx",
+  "perl",
+  "sleep",
+  "sshd"
+ ],
+ "on_disk": {
+  "trivy": 447,
+  "grype": 446,
+  "vyrex_package_view": 61
+ },
+ "ghost_cves": 166,
+ "ghost_findings": 190,
+ "ghosts_in_listening_processes": 190,
+ "ghosts_kev": 2,
+ "ghosts_forecast_top1pct": 22,
+ "ghosts_reported_by_trivy": 0,
+ "ghosts_reported_by_grype": 0,
+ "unversioned_ghost_findings": 0,
+ "on_disk_findings_by_runtime_tier": {
+  "installed": 30,
+  "loaded": 0,
+  "listening": 31
+ },
+ "ghosts": [
+  {
+   "cve_id": "CVE-2023-44487",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": true,
+   "forecast_pct": null,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-4911",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": true,
+   "forecast_pct": null,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-123633",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999986,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-6387",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999984,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-123007",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999979,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-113425",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999922,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42945",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999919,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-123634",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999912,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42533",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.99988,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42055",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999738,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-15467",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999719,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-15176",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999425,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-97205",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999363,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-123640",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999253,
+   "forecast_top1pct": true,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-125283",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999216,
+   "forecast_top1pct": true,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-38408",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999202,
+   "forecast_top1pct": true,
+   "severity": "CRITICAL",
+   "cvss": 9.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-118899",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.999197,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-45447",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.998286,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-48795",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.998132,
+   "forecast_top1pct": true,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-9256",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.998121,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-27654",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.997585,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-2961",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.99639,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 7.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-26465",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.995837,
+   "forecast_top1pct": true,
+   "severity": "MEDIUM",
+   "cvss": 6.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-6246",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.995689,
+   "forecast_top1pct": true,
+   "severity": "HIGH",
+   "cvss": 8.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-50387",
+   "package": "libsystemd0",
+   "in_memory": "252.6-1",
+   "on_disk": "252.39-1~deb12u2",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.982347,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-34182",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.980578,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-5535",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.978089,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-28531",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.974258,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-51385",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.97099,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-13176",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.968279,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.6,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-23419",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.966642,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-89161",
+   "package": "libpcre2-8-0",
+   "in_memory": "10.42-1",
+   "on_disk": "10.42-1+deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.965855,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-69419",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.963878,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-35385",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.963777,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-63072",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.957803,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-9143",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.957157,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-31790",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.94647,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-69420",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.9431,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-75803",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.940607,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-32647",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.938423,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-89157",
+   "package": "libpcre2-8-0",
+   "in_memory": "10.42-1",
+   "on_disk": "10.42-1+deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.937592,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-27784",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.936236,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-69421",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.936038,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42946",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.934845,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-54872",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.930006,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-3497",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.927794,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-89158",
+   "package": "libpcre2-8-0",
+   "in_memory": "10.42-1",
+   "on_disk": "10.42-1+deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.921783,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-56434",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.920046,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-45445",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.912628,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-77696",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.911818,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-4741",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.9102,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-60005",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.90819,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40701",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.907542,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-50868",
+   "package": "libsystemd0",
+   "in_memory": "252.6-1",
+   "on_disk": "252.39-1~deb12u2",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.900497,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-6780",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.895949,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-28387",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.895847,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-6119",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.893868,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-93479",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.893861,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-4802",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.889038,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-124851",
+   "package": "libzstd1",
+   "in_memory": "1.5.4+dfsg2-5",
+   "on_disk": "1.5.4+dfsg2-5+deb12u1",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.885945,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-0915",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.884879,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-7383",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.883417,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-57433",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.879318,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-31789",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.874815,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-8376",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.874181,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-4878",
+   "package": "libcap2",
+   "in_memory": "1:2.66-4",
+   "on_disk": "1:2.66-4+deb12u3+b1",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.870324,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-1642",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.865983,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-84782",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.863807,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-2511",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.859267,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-35414",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.856566,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.2,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40225",
+   "package": "libsystemd0",
+   "in_memory": "252.6-1",
+   "on_disk": "252.39-1~deb12u2",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.856166,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-35386",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.85515,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.6,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-89156",
+   "package": "libpcre2-8-0",
+   "in_memory": "10.42-1",
+   "on_disk": "10.42-1+deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.854919,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 2.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-9230",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.853938,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-75806",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.847448,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42770",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.847242,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-31484",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.847189,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-89160",
+   "package": "libpcre2-8-0",
+   "in_memory": "10.42-1",
+   "on_disk": "10.42-1+deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.847138,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42496",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.844347,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-48142",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.824176,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-5363",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.820285,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-37371",
+   "package": "libgssapi-krb5-2",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.814034,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-37371",
+   "package": "libk5crypto3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.814034,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-37371",
+   "package": "libkrb5-3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.814034,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-37371",
+   "package": "libkrb5support0",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.814034,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-0861",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.812447,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-35387",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.81158,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-13221",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.810588,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-63076",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.80883,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-35189",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.808191,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-56406",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.803071,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-9232",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.802404,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-35388",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.80138,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 2.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-6779",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.800803,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-45446",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.797442,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-27651",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.796215,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-28753",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.793641,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42934",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.787266,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40226",
+   "package": "libsystemd0",
+   "in_memory": "252.6-1",
+   "on_disk": "252.39-1~deb12u2",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.784399,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40356",
+   "package": "libgssapi-krb5-2",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.781781,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40356",
+   "package": "libk5crypto3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.781781,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40356",
+   "package": "libkrb5-3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.781781,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40356",
+   "package": "libkrb5support0",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.781781,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-33599",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.780749,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-37370",
+   "package": "libgssapi-krb5-2",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.772125,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-37370",
+   "package": "libk5crypto3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.772125,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-37370",
+   "package": "libkrb5-3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.772125,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-37370",
+   "package": "libkrb5support0",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.772125,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-6237",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.768091,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40355",
+   "package": "libgssapi-krb5-2",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.767922,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40355",
+   "package": "libk5crypto3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.767922,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40355",
+   "package": "libkrb5-3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.767922,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-40355",
+   "package": "libkrb5support0",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.767922,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-34180",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.761824,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-29111",
+   "package": "libsystemd0",
+   "in_memory": "252.6-1",
+   "on_disk": "252.39-1~deb12u2",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.758758,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42497",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.751435,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-32728",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.747624,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-75805",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.747149,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-53859",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.736788,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-47038",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.732539,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.0,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-69418",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.726519,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.0,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-6020",
+   "package": "libpam0g",
+   "in_memory": "1.5.2-6",
+   "on_disk": "1.5.2-6+deb12u3",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.719191,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.8,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-4598",
+   "package": "libsystemd0",
+   "in_memory": "252.6-1",
+   "on_disk": "252.39-1~deb12u2",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.718655,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-26462",
+   "package": "libgssapi-krb5-2",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.717698,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-26462",
+   "package": "libk5crypto3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.717698,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-26462",
+   "package": "libkrb5-3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.717698,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-26462",
+   "package": "libkrb5support0",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.717698,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-4527",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.712402,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-3446",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.712375,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-4806",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.712012,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-57432",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.711549,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-54874",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.707233,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-15281",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.706912,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-63074",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.695269,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-5678",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.68762,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-9076",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.687258,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-6129",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.681876,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-33602",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.680698,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-36054",
+   "package": "libgssapi-krb5-2",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.676341,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-36054",
+   "package": "libk5crypto3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.676341,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-36054",
+   "package": "libkrb5-3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.676341,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-36054",
+   "package": "libkrb5support0",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.676341,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-61984",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.669834,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.6,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-3817",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.665989,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-2975",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.662715,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-12087",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.661834,
+   "forecast_top1pct": false,
+   "severity": "CRITICAL",
+   "cvss": 9.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-4603",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.653823,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-7347",
+   "package": "nginx",
+   "in_memory": "1.22.1-9",
+   "on_disk": "1.22.1-9+deb12u11",
+   "processes": [
+    "nginx"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.653251,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42766",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.649934,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-22796",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.64835,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-4437",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.638542,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-103111",
+   "package": "libpcre2-8-0",
+   "in_memory": "10.42-1",
+   "on_disk": "10.42-1+deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.6375,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.6,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-28390",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.628937,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-28389",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.627279,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-34743",
+   "package": "liblzma5",
+   "in_memory": "5.4.1-0.2",
+   "on_disk": "5.4.1-1+deb12u2",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.626539,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-28388",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.616355,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-41989",
+   "package": "libgcrypt20",
+   "in_memory": "1.10.1-3",
+   "on_disk": "1.10.1-3+deb12u1",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.602672,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-42767",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.596843,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-4438",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.588269,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.4,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-0727",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.585605,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-51384",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.565683,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-86145",
+   "package": "libpcre2-8-0",
+   "in_memory": "10.42-1",
+   "on_disk": "10.42-1+deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.55442,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 8.2,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-4046",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.553315,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2023-7008",
+   "package": "libsystemd0",
+   "in_memory": "252.6-1",
+   "on_disk": "252.39-1~deb12u2",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.538804,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-68160",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.538285,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 4.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-33600",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.52555,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-48962",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.490935,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-22795",
+   "package": "libssl3",
+   "in_memory": "3.0.9-1",
+   "on_disk": "3.0.22-1~deb12u2",
+   "processes": [
+    "nginx",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.458712,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-33601",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.427925,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-7017",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.424228,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2024-22365",
+   "package": "libpam0g",
+   "in_memory": "1.5.2-6",
+   "on_disk": "1.5.2-6+deb12u3",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.380552,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-48959",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.326245,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-19487",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.320022,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.3,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-40909",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.319817,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-4105",
+   "package": "libsystemd0",
+   "in_memory": "252.6-1",
+   "on_disk": "252.39-1~deb12u2",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.311589,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.7,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-24528",
+   "package": "libgssapi-krb5-2",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.286731,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-24528",
+   "package": "libk5crypto3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.286731,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-24528",
+   "package": "libkrb5-3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.286731,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-24528",
+   "package": "libkrb5support0",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.286731,
+   "forecast_top1pct": false,
+   "severity": "HIGH",
+   "cvss": 7.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-3576",
+   "package": "libgssapi-krb5-2",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.285944,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-3576",
+   "package": "libk5crypto3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.285944,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-3576",
+   "package": "libkrb5-3",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.285944,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-3576",
+   "package": "libkrb5support0",
+   "in_memory": "1.20.1-2",
+   "on_disk": "1.20.1-2+deb12u5",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.285944,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.9,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2026-7010",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.274157,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-0395",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.271495,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.2,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-1390",
+   "package": "libcap2",
+   "in_memory": "1:2.66-4",
+   "on_disk": "1:2.66-4+deb12u3+b1",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.265696,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 6.1,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-61985",
+   "package": "openssh-server",
+   "in_memory": "1:9.2p1-2",
+   "on_disk": "1:9.2p1-2+deb12u10",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.262184,
+   "forecast_top1pct": false,
+   "severity": "LOW",
+   "cvss": 3.6,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-15649",
+   "package": "perl-base",
+   "in_memory": "5.36.0-7",
+   "on_disk": "5.36.0-7+deb12u4",
+   "processes": [
+    "perl"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.243502,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": 5.5,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-8058",
+   "package": "libc6",
+   "in_memory": "2.36-9",
+   "on_disk": "2.36-9+deb12u14",
+   "processes": [
+    "nginx",
+    "perl",
+    "sleep",
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.048372,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": null,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  },
+  {
+   "cve_id": "CVE-2025-31115",
+   "package": "liblzma5",
+   "in_memory": "5.4.1-0.2",
+   "on_disk": "5.4.1-1+deb12u2",
+   "processes": [
+    "sshd"
+   ],
+   "listening": true,
+   "kev": false,
+   "forecast_pct": 0.0465728,
+   "forecast_top1pct": false,
+   "severity": "MEDIUM",
+   "cvss": null,
+   "reported_by_trivy": false,
+   "reported_by_grype": false
+  }
+ ]
+}

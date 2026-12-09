@@ -31,7 +31,9 @@ import bz2
 import logging
 import re
 import tempfile
-import xml.etree.ElementTree as ET
+# defusedxml: the OVAL is downloaded from the internet by the one internet-facing job, so
+# DTDs, entity expansion and external entities are refused outright (security scan B314).
+import defusedxml.ElementTree as ET
 from typing import IO, Any, Iterable
 
 log = logging.getLogger("feed-sync.distro")

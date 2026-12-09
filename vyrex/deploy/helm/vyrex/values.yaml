@@ -27,6 +27,7 @@ api:
   replicas: 2
   image: vyrex-api
   port: 8000
+  trustedProxies: "10.42.0.0/16"     # K3s default pod CIDR: whose X-Real-IP the login throttle believes
   resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { cpu: "1", memory: 512Mi } }
 
 console:

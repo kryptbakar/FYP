@@ -34,6 +34,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"sync"
 	"time"
@@ -267,6 +268,8 @@ func (r *Responder) execute(p commandPayload) (bool, string) {
 		// nft accepts as a no-op — so it reported "completed" while isolating nothing.
 		// A containment tool must never claim containment it did not perform.
 		return false, "network_isolate is not implemented on this agent: refusing rather than reporting a false success"
+	case "service_restart":
+		return r.restartService(p.Params)
 	case "user_disable":
 		if u, ok := p.Params["user"].(string); ok && u != "" {
 			return runCmd("usermod", "-L", u)
@@ -275,6 +278,32 @@ func (r *Responder) execute(p commandPayload) (bool, string) {
 	default:
 		return false, "unknown action_type: " + p.ActionType
 	}
+}
+
+// serviceName: a unit name only. The API checks the same shape; the agent re-checks it and
+// also requires the name to be on its own allow-list (RESTART_ALLOWED_SERVICES), so a
+// compromised server cannot restart arbitrary units. No shell is involved.
+var serviceName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9@._-]{0,63}$`)
+
+func (r *Responder) restartService(params map[string]any) (bool, string) {
+	name, _ := params["service"].(string)
+	if !serviceName.MatchString(name) {
+		return false, "invalid 'service' param"
+	}
+	allowed := false
+	for _, s := range r.cfg.RestartAllowed {
+		if s == name {
+			allowed = true
+			break
+		}
+	}
+	if !allowed {
+		return false, fmt.Sprintf("service %q is not on this agent's restart allow-list", name)
+	}
+	if _, err := exec.LookPath("systemctl"); err == nil {
+		return runCmd("systemctl", "restart", name)
+	}
+	return runCmd("service", name, "restart")
 }
 
 func (r *Responder) quarantine(params map[string]any) (bool, string) {

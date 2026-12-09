@@ -285,3 +285,24 @@ def test_distro_silence_on_an_old_cve_is_its_answer_but_a_new_or_kev_cve_is_kept
     assert not kept["CVE-2018-20834"].suppressed, "KEV is never dropped on silence"
     assert not [x for x in m.match_package("tar", "1.34", "tar", None) if x.suppressed], \
         "no release known: nothing is dropped"
+
+
+def test_scanner_cves_get_epss_from_the_on_demand_lookup():
+    """Review finding: EPSS stopped being loaded whole (round 11), and the scanner path still
+    read the empty cache, so every Trivy/Nuclei finding was stored without EPSS."""
+    import scanners
+    m = _matcher()
+    asked = []
+
+    def fake_meta(cves):
+        asked.extend(cves)
+        for c in cves:
+            if c == "CVE-2021-44228":
+                m.epss[c] = {"epss": 0.97, "percentile": 0.999}
+    m._meta = fake_meta
+    report = {"Results": [{"Target": "app.jar", "Vulnerabilities": [
+        {"VulnerabilityID": "CVE-2021-44228", "PkgName": "log4j-core", "InstalledVersion": "2.14.1",
+         "Severity": "CRITICAL"}]}]}
+    (f,) = scanners.parse_trivy(report, "scan-target-01", m)
+    assert "CVE-2021-44228" in asked
+    assert f["epss"] == 0.97

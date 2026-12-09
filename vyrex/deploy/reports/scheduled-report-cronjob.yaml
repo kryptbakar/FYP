@@ -15,17 +15,32 @@ spec:
       template:
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false   # calls the API over HTTP; no Kubernetes access
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001                      # the reports PVC is writable by the job
+            seccompProfile: { type: RuntimeDefault }
           containers:
             - name: report
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: ["ALL"] }
               image: registry.soc.local/vyrex/toolbox:1.0.0 # has curl + jq + bash
               command: ["/bin/bash", "/scripts/generate-report.sh"]
               env:
                 - { name: API, value: "http://soc-api.vyrex.svc:8000" }
                 - { name: OUT, value: "/reports" }
+                - { name: HOME, value: "/tmp" }
               volumeMounts:
                 - { name: scripts, mountPath: /scripts, readOnly: true }
                 - { name: reports, mountPath: /reports }
+                - { name: tmp, mountPath: /tmp }
           volumes:
+            - name: tmp
+              emptyDir: {}
             - name: scripts
               configMap:
                 name: soc-report-scripts

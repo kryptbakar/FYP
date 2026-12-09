@@ -80,6 +80,10 @@ class Settings(BaseSettings):
     # trust identity headers. Before, any caller that could reach the API port could send
     # X-Auth-Request-User/-Groups and be treated as that user — admin included.
     proxy_shared_secret: str = ""
+    # Proxies whose X-Real-IP header names the real client (hostnames, IPs or CIDRs,
+    # comma-separated): used by the per-IP login throttle (routers/auth.py `_client_ip`).
+    # Compose: the console's nginx. K3s: the pod network the ingress and console run in.
+    trusted_proxies: str = "console"
     # Exact group names (comma-separated, case-insensitive) per role. Matching used to be
     # a substring test, so a group called "not-an-admin" granted admin. Defaults match
     # the Keycloak realm roles (deploy/identity/realm-soc-central.json).

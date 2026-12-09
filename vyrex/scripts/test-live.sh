@@ -39,7 +39,7 @@ svc_env() {  # $1 compose service -> its KEY=VALUE environment, image-level vari
 svc_var() { svc_env "$1" | sed -n "s/^$2=//p" | head -1; }
 
 test_image() {  # $1 base image, $2 tag
-  printf 'FROM %s\nUSER root\nRUN pip install --no-cache-dir -q pytest==8.3.4\n' "$1" > "$TMP/Dockerfile"
+  printf 'FROM %s\nUSER root\nRUN pip install --no-cache-dir -q pytest==8.3.4 jsonschema==4.23.0\n' "$1" > "$TMP/Dockerfile"
   docker build --platform "$PLAT" -q -t "$2" "$TMP" >/dev/null
 }
 
@@ -79,13 +79,13 @@ run_agent() {
   echo "== Go endpoint agent (vet + tests) =="
   # Whole project mounted: the osquery policy vectors in schema/ are shared with the API.
   docker run --rm -v "$ROOT:/src" -w /src/agent -e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false \
-    golang:1.23-alpine sh -c "go vet ./... && go test -count=1 ./... $*"
+    golang:1.26-alpine sh -c "go vet ./... && go test -count=1 ./... $*"
 }
 
 run_edge() {
   echo "== Go ingest-edge (vet + tests) =="
   # main.go embeds the telemetry schema, which the Dockerfile copies in; do the same here.
-  docker run --rm -v "$ROOT:/repo:ro" -e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false golang:1.23-alpine sh -c \
+  docker run --rm -v "$ROOT:/repo:ro" -e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false golang:1.26-alpine sh -c \
     "mkdir -p /w/schema && cp -r /repo/services/ingest-edge/. /w/ && \
      cp /repo/schema/telemetry/v1/envelope.schema.json /w/schema/envelope.schema.json && \
      cd /w && go vet ./... && go test -count=1 ./... $*" 2>&1 | grep -v "go: downloading"

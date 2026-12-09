@@ -72,3 +72,9 @@ tools/suricata/rules/*.rules
 
 # dev screenshots (Phase G/console review)
 shots/
+
+# B1 forecast rankings (~5 MB each): hashed in forecasts/LEDGER.md, kept and backed up outside git
+forecasts/*/ranking.csv.gz
+
+# ghost benchmark: agent binaries are built by the script
+eval/bench/ghost/vyrex-agent-*

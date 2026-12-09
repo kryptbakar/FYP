@@ -33,7 +33,7 @@ def ensure(pg: psycopg.Connection) -> None:
 
 
 def fp(*parts) -> str:
-    return hashlib.sha1("|".join(str(p) for p in parts).encode()).hexdigest()
+    return hashlib.sha1("|".join(str(p) for p in parts).encode(), usedforsecurity=False).hexdigest()
 
 
 def observable_key(asset: str, remote_ip: str | None, remote_port: int | None) -> str | None:
@@ -56,12 +56,13 @@ def network_rows(ts: psycopg.Connection, window: str = "30 days", limit: int = 2
     """Telemetry rows that may carry network indicators (IPs/domains)."""
     with ts.cursor() as cur:
         cur.execute(
-            f"""
+            """
             SELECT host_id, kind, payload FROM telemetry_raw
             WHERE kind IN ('network_flow','ids_alert','traffic_metadata','runtime_alert','scan_finding')
-              AND ingested_at > now() - interval '{window}'
-            LIMIT {limit}
-            """
+              AND ingested_at > now() - %s::interval
+            LIMIT %s
+            """,
+            (window, limit),
         )
         return cur.fetchall()
 

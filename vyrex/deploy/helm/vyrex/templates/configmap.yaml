@@ -14,6 +14,9 @@ data:
   OPENSEARCH_SCHEME: {{ .Values.opensearch.scheme | quote }}
   NATS_URL: {{ .Values.nats.url | quote }}
   API_LOG_LEVEL: "info"
+  # Whose X-Real-IP the login throttle believes: the pod network (the API's ingress is
+  # limited to the ingress controller and the console by networkpolicy.yaml).
+  TRUSTED_PROXIES: {{ .Values.api.trustedProxies | default "10.42.0.0/16" | quote }}
 ---
 apiVersion: v1
 kind: ServiceAccount

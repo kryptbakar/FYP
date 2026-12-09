@@ -11,8 +11,13 @@ COPY requirements.txt .
 ENV PIP_DEFAULT_TIMEOUT=180 PIP_RETRIES=10 PIP_PREFER_BINARY=1
 RUN pip install --no-cache-dir numpy==1.26.4 scipy==1.13.1
 RUN pip install --no-cache-dir "psycopg[binary]==3.2.3"
-RUN pip install --no-cache-dir xgboost==1.7.6
+# CPU-only xgboost 2.x (see requirements.txt): loads ml/models/exploit-model-v3/ (and v2).
+RUN pip install --no-cache-dir xgboost-cpu==2.1.3
 COPY . ./
 # default: score on a loop (no-op-ish until a model is trained)
+# Unprivileged, like api/workers/enrichment (security scan finding DS002).
+RUN useradd --uid 10001 appuser \
+ && mkdir -p /models && chown appuser /models
+USER appuser
 ENTRYPOINT ["python", "run.py"]
 CMD ["score", "--loop"]

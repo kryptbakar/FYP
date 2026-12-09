@@ -21,7 +21,7 @@ The shared fleet token still works, so existing deployments keep running, but on
   refuses it on this channel by default.
 
 Enrol from the API container (works with auth on or off):
-    python -m app.agent_auth enroll agent-001       # prints the token ONCE
+    python -m app.agent_auth enroll agent-001 [host] # prints the token ONCE; host binds hunt results
     python -m app.agent_auth revoke agent-001
     python -m app.agent_auth list
 or, with auth enabled, as an admin: ``POST /agents/{agent_id}/credentials``.
@@ -105,19 +105,50 @@ async def require_agent_as(authorization: str | None, agent_id: str) -> AgentIde
     return ident
 
 
+async def bound_host(agent_id: str, claimed: str | None) -> str:
+    """The one host an enrolled agent may file hunt results for.
+
+    The asset id in a result used to be whatever the request body said, so an enrolled but
+    compromised agent could file fabricated rows as another host's evidence (agent-007
+    posting a process list "for" dc-01). The credential is now bound to a host: at
+    enrolment (``enroll <agent> <host>``) or, failing that, to the first host it reports
+    (trust on first use, atomically). A later claim of any other host is refused."""
+    claimed = (claimed or "").strip() or None
+    for _ in range(2):                         # a second pass only if a concurrent bind won
+        cur = await db.fetch_one("SELECT host_id FROM agent_credentials WHERE agent_id = %(a)s",
+                                 {"a": agent_id})
+        if cur is None:
+            raise HTTPException(status_code=403, detail="agent is not enrolled")
+        if cur["host_id"]:
+            if claimed is None or claimed == cur["host_id"]:
+                return cur["host_id"]          # no claim means "my bound host"
+            raise HTTPException(status_code=403,
+                                detail=f"this agent's credential is bound to host {cur['host_id']!r}, "
+                                       f"not {claimed!r}")
+        row = await db.execute(
+            "UPDATE agent_credentials SET host_id = %(h)s WHERE agent_id = %(a)s AND host_id IS NULL "
+            "RETURNING host_id", {"h": claimed or agent_id, "a": agent_id})
+        if row:
+            return row["host_id"]
+    raise HTTPException(status_code=409, detail="host binding changed concurrently; retry")
+
+
 # --------------------------------------------------------------- enrolment ---
-async def issue(agent_id: str, created_by: str) -> str:
-    """Create or ROTATE an agent's credential; returns the token (shown once, never stored)."""
+async def issue(agent_id: str, created_by: str, host_id: str | None = None) -> str:
+    """Create or ROTATE an agent's credential; returns the token (shown once, never stored).
+    `host_id` binds the credential to the host it collects for; rotating keeps an existing
+    binding unless a new host is given."""
     if not agent_id or len(agent_id) > 128:
         raise ValueError("agent_id must be 1-128 characters")
     token = new_token()
     await db.execute(
-        """INSERT INTO agent_credentials (agent_id, token_sha256, created_by)
-           VALUES (%(a)s, %(d)s, %(by)s)
+        """INSERT INTO agent_credentials (agent_id, token_sha256, created_by, host_id)
+           VALUES (%(a)s, %(d)s, %(by)s, %(h)s)
            ON CONFLICT (agent_id) DO UPDATE SET token_sha256 = EXCLUDED.token_sha256,
-               created_by = EXCLUDED.created_by, created_at = now(), revoked_at = NULL
+               created_by = EXCLUDED.created_by, created_at = now(), revoked_at = NULL,
+               host_id = COALESCE(EXCLUDED.host_id, agent_credentials.host_id)
            RETURNING agent_id""",
-        {"a": agent_id, "d": digest(token), "by": created_by})
+        {"a": agent_id, "d": digest(token), "by": created_by, "h": host_id})
     return token
 
 
@@ -138,12 +169,13 @@ def _cli(argv: list[str]) -> int:
 
     from . import schema
 
-    if len(argv) < 1 or argv[0] not in ("enroll", "revoke", "list") or (argv[0] != "list" and len(argv) != 2):
+    if (len(argv) < 1 or argv[0] not in ("enroll", "revoke", "list")
+            or (argv[0] == "enroll" and len(argv) not in (2, 3)) or (argv[0] == "revoke" and len(argv) != 2)):
         print(__doc__.split("Enrol from")[1].split("or, with auth")[0].strip(), file=sys.stderr)
         return 2
     schema.ensure_schema()
     if argv[0] == "enroll":
-        token = asyncio.run(issue(argv[1], "cli"))
+        token = asyncio.run(issue(argv[1], "cli", argv[2] if len(argv) == 3 else None))
         print(token)
         print(f"enrolled {argv[1]}: give this token to that agent as AGENT_API_TOKEN. "
               "It is not stored and cannot be shown again.", file=sys.stderr)

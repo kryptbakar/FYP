@@ -75,9 +75,13 @@ async def get_hunt(hunt_id: int) -> dict:
 @router.get("/v1/agents/{agent_id}/hunts", summary="Agent polls for queued hunts addressed to it")
 async def poll_hunts(agent_id: str, authorization: Annotated[str | None, Header()] = None) -> list[dict]:
     await agent_auth.require_agent_as(authorization, agent_id)
+    # A fleet hunt stays open while agents check in (see submit_results), so an agent must
+    # not be handed one it has already answered, or it would collect it on every poll.
     hunts = await db.fetch(
-        "SELECT id, artifact, query, target FROM hunts "
-        "WHERE status IN ('queued','collecting') AND (target='all' OR target=%(a)s) ORDER BY id",
+        "SELECT id, artifact, query, target FROM hunts h "
+        "WHERE status IN ('queued','collecting') AND (target='all' OR target=%(a)s) "
+        "AND NOT EXISTS (SELECT 1 FROM hunt_results r WHERE r.hunt_id = h.id AND r.agent_id = %(a)s) "
+        "ORDER BY id",
         {"a": agent_id},
     )
     for h in hunts:
@@ -104,14 +108,33 @@ async def submit_results(hunt_id: int, r: ResultIn, agent_id: Annotated[str | No
         if not agent_id:
             raise HTTPException(status_code=400, detail="agent-id header required with the fleet token")
         await agent_auth.require_agent_as(authorization, agent_id)
-    hunt = await db.fetch_one("SELECT target, status FROM hunts WHERE id=%(id)s", {"id": hunt_id})
-    if not hunt or hunt["status"] not in ("queued", "collecting") or hunt["target"] not in ("all", agent_id):
-        raise HTTPException(status_code=409, detail="no open hunt with that id addressed to this agent")
-    row = await db.execute(
-        "INSERT INTO hunt_results (hunt_id, agent_id, asset_id, rows, row_count) "
-        "VALUES (%(h)s,%(ag)s,%(as)s,%(rows)s,%(n)s) RETURNING id",
-        {"h": hunt_id, "ag": agent_id, "as": r.asset_id or agent_id,
-         "rows": json.dumps(r.rows), "n": len(r.rows)},
-    )
-    await db.execute("UPDATE hunts SET status='completed' WHERE id=%(id)s", {"id": hunt_id})
-    return {"result_id": (row or {}).get("id"), "hunt_id": hunt_id, "rows": len(r.rows)}
+    # The asset is the credential's bound host, not whatever the body claims (an enrolled
+    # agent could otherwise file rows as another host's evidence). The fleet token cannot
+    # tell agents apart, so legacy fleet-token callers keep the old, weaker behaviour.
+    asset_id = (await agent_auth.bound_host(agent_id, r.asset_id) if ident.source == agent_auth.CREDENTIAL
+                else (r.asset_id or agent_id))
+    async with db.transaction() as conn:
+        hunt = await db.tx_fetch(conn, "SELECT target, status FROM hunts WHERE id=%(id)s FOR UPDATE",
+                                 {"id": hunt_id})
+        hunt = hunt[0] if hunt else None
+        if not hunt or hunt["status"] not in ("queued", "collecting") or hunt["target"] not in ("all", agent_id):
+            raise HTTPException(status_code=409, detail="no open hunt with that id addressed to this agent")
+        dup = await db.tx_fetch(conn, "SELECT 1 FROM hunt_results WHERE hunt_id=%(h)s AND agent_id=%(a)s",
+                                {"h": hunt_id, "a": agent_id})
+        if dup:
+            raise HTTPException(status_code=409, detail="this agent already submitted results for that hunt")
+        row = await db.tx_execute(
+            conn,
+            "INSERT INTO hunt_results (hunt_id, agent_id, asset_id, rows, row_count) "
+            "VALUES (%(h)s,%(ag)s,%(as)s,%(rows)s,%(n)s) RETURNING id",
+            {"h": hunt_id, "ag": agent_id, "as": asset_id, "rows": json.dumps(r.rows), "n": len(r.rows)},
+        )
+        # A hunt for ONE agent is done when that agent answers. A fleet hunt ('all') stays
+        # open while agents check in: completing it on the first answer (as before) turned
+        # every other agent's results away with 409.
+        if hunt["target"] != "all":
+            await db.tx_execute(conn, "UPDATE hunts SET status='completed' WHERE id=%(id)s", {"id": hunt_id})
+        else:
+            await db.tx_execute(conn, "UPDATE hunts SET status='collecting' WHERE id=%(id)s AND status='queued'",
+                                {"id": hunt_id})
+    return {"result_id": (row or {}).get("id"), "hunt_id": hunt_id, "rows": len(r.rows), "asset_id": asset_id}

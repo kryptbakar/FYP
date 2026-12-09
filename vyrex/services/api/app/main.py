@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import access_audit, auth_guard, metrics, schema
+from . import access_audit, auth_guard, db, metrics, schema
 from .config import settings
 from .routers import (
     agent,
@@ -21,11 +21,14 @@ from .routers import (
     analytics,
     auth,
     automation,
+    blindspots,
     casework,
     compliance,
     defense,
     detrules,
     findings,
+    freshness,
+    generated_rules,
     health,
     hunts,
     identity,
@@ -41,6 +44,7 @@ from .routers import (
     search,
     toolkit,
     triage,
+    vex,
 )
 
 
@@ -53,7 +57,11 @@ async def lifespan(_app: FastAPI):
                            + ", ".join(bad) + " (set strong values of 12+ characters)")
     schema.ensure_schema()  # incident/response tables (idempotent)
     auth.seed_users()       # seed admin/analyst/viewer if absent
-    yield
+    await db.open_pool()    # shared connections for every request (benchmark B3)
+    try:
+        yield
+    finally:
+        await db.close_pool()
 
 
 app = FastAPI(
@@ -103,6 +111,10 @@ app.include_router(search.router)
 app.include_router(reports.router)
 app.include_router(analytics.router)
 app.include_router(detrules.router)
+app.include_router(blindspots.router)
+app.include_router(freshness.router)
+app.include_router(vex.router)
+app.include_router(generated_rules.router)
 app.include_router(alerts.router)
 app.include_router(auth.router)
 app.include_router(toolkit.router)

@@ -496,6 +496,8 @@ CREATE TABLE IF NOT EXISTS hunt_results (
     collected_at timestamptz DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS hunt_results_hunt ON hunt_results (hunt_id);
+-- the host an enrolled agent files hunt results for (bound at enrolment or on first use)
+ALTER TABLE agent_credentials ADD COLUMN IF NOT EXISTS host_id text;
 
 -- Seed three default playbooks (idempotent).
 INSERT INTO playbooks (id, name, description, trigger, actions) VALUES
@@ -584,6 +586,22 @@ CREATE TABLE IF NOT EXISTS remediations (
     created_at timestamptz DEFAULT now()
 );
 
+-- D2: Suricata rules compiled from Nuclei templates and VERIFIED by the harness (fired on the
+-- template's traffic, silent on benign captures). Offered, never deployed automatically:
+-- deployment needs two distinct approvers, neither of them the importer.
+CREATE TABLE IF NOT EXISTS generated_rules (
+    sid          integer PRIMARY KEY,
+    cve_id       text NOT NULL,
+    template     text,
+    rule         text NOT NULL,
+    verification jsonb,
+    status       text NOT NULL DEFAULT 'offered',   -- offered | approved | rejected
+    offered_by   text,
+    approvals    jsonb DEFAULT '[]'::jsonb,
+    created_at   timestamptz DEFAULT now(),
+    decided_at   timestamptz
+);
+
 -- Breach-and-attack emulation runs.
 CREATE TABLE IF NOT EXISTS emulations (
     id         bigserial PRIMARY KEY,
@@ -616,6 +634,11 @@ ALTER TABLE findings ADD COLUMN IF NOT EXISTS risk_accepted_until date;
 -- seven weeks. Ensuring is cheap; discovering the coupling from a 500 is not.
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS risk_score numeric;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS ml_risk_score numeric;
+-- exploitation prediction (ml/exploit_score.py): rank among not-yet-exploited CVEs, 0..1
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS exploit_pred_pct numeric;
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS exploit_pred_basis text;
+-- A2 (enrichment writes it): installed | loaded | listening; NULL = not observed.
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS runtime_tier text;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS risk_components jsonb;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS risk_inapplicable jsonb;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS model_version text;

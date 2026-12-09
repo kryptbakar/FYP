@@ -9,6 +9,21 @@
 > proof-of-concept for the Punjab IT Board (PITB) · repo: `github.com/kryptbakar/FYP` (monorepo
 > under `vyrex/`) · version `1.0.0`.
 
+> **Accuracy notes (1 December 2026).** This report was written in mid-2026 and keeps its
+> original structure. Where it is out of date or overstated:
+> - **R² ≈ 0.94 is not accuracy.** The re-ranker's labels are built from the composite
+>   itself, so that number measures how well it copies the formula (§5 now says so). The
+>   real-outcome tests are in [RISK-VALIDATION.md](RISK-VALIDATION.md): the composite does
+>   not beat EPSS, the re-ranker has no skill, and a separate exploitation model does beat
+>   EPSS in a top-1% review budget on two held-out years.
+> - **No Kubernetes backup drill is on record.** The Helm chart lints and renders, but has
+>   not been run on a cluster; the Velero restore is untested (§10 corrected).
+> - **Since this report:** the full NVD mirror and distro-first matching (identical to Trivy
+>   and Grype, [BENCHMARK-MATCHER.md](BENCHMARK-MATCHER.md)); the two-person rule bound to
+>   authenticated identity; replay-protected commands; per-agent credentials; keyed,
+>   append-only audit chains; measured performance ([BENCHMARKS.md](BENCHMARKS.md)).
+> - **Run it today** with `make demo` (one command; the PowerShell steps in §12 still work).
+
 ---
 
 ## 1. One-paragraph summary
@@ -116,7 +131,8 @@ public NVD/EPSS/KEV vulnerability feeds; in true air-gap mode even that is fed f
 
 - **XGBoost re-ranker (secondary signal).** A gradient-boosted model re-ranks findings and, over
   time, bends the ranking based on **analyst feedback** (labelled findings are weighted 5× in
-  retraining). Reported R² ≈ 0.94 on the feature set.
+  retraining). Its R² ≈ 0.94 is circular (the labels come from the composite), so it is not
+  quoted as accuracy; see the limitation below and RISK-VALIDATION.md.
 
 - **SHAP explainability.** Every score comes with a **waterfall** showing exactly which factors
   pushed it up or down, plus **counterfactuals** ("if only one tool had flagged this, the score
@@ -242,8 +258,9 @@ Being explicit here is what turns "a class project" into "a credible system." St
 - Composite scoring, XGBoost training/inference, SHAP waterfalls, fusion/consensus (verified on real
   corroborated findings, e.g. agent + Trivy on the same host).
 - Hash-chained audit + tamper detection; Ed25519 command signing; two-person approval logic.
-- The air-gap enforcement/verification harness; a real K3s deploy with a **Velero backup→destroy→
-  restore drill** that passed.
+- The air-gap enforcement/verification harness. (An earlier version of this report also listed
+  a K3s deploy with a passing Velero restore drill; no record of that run exists, so it is
+  not claimed: the chart is linted and rendered, not run on a cluster.)
 - The console (all 28 screens render against live data via the proxy); Node Vitals (live `/proc`);
   Port Scanner (real, range-guarded); real outbound webhook delivery for alerts.
 

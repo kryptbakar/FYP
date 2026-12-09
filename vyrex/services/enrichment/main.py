@@ -59,7 +59,7 @@ def run_once() -> None:
         run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%SZ")
         assets = db.list_assets(ts)
         log.info("assessing %d asset(s) [run_id=%s]", len(assets), run_id)
-        total = comp_total = 0
+        total = comp_total = comp_appended = 0
         for a in assets:
             host_id = a["host_id"]
             os_info = db.os_for(ts, host_id) or {}
@@ -75,13 +75,19 @@ def run_once() -> None:
             suppressed: list[dict] = []
             findings = []
             findings += domains.assess_application(host_id, packages, matcher, release, suppressed)
+            # A1/A2: processes still running replaced code, and how exposed each package is.
+            runtime = db.runtime_for(ts, host_id)
+            findings += domains.assess_runtime(host_id, runtime, packages, matcher, release)
+            domains.apply_runtime_tiers(findings, domains.runtime_index(runtime),
+                                        db.runtime_window(ts, host_id) if runtime is not None else None)
             findings += domains.assess_system(host_id, installed, os_info, inventory_complete)
             findings += domains.assess_network(host_id, flows)
             n = db.upsert_findings(pg, findings)
             total += n
             if inventory_complete:
                 closed = db.auto_resolve(pg, host_id, {f["fingerprint"] for f in findings
-                                                       if f["domain"] in ("application", "system")}, run_id)
+                                                       if f["domain"] in ("application", "system")}, run_id,
+                                         runtime_observed=runtime is not None)
                 if closed:
                     log.info("asset=%s: %d finding(s) no longer detected, resolved automatically", host_id, closed)
             if suppressed:
@@ -109,8 +115,9 @@ def run_once() -> None:
                     "status": result["status"], "evidence": result["evidence"],
                     "evaluated_at": datetime.now(timezone.utc).isoformat(),
                 }
-                db.record_compliance(pg, run_id, host_id, result, record)
+                _, appended = db.record_compliance(pg, run_id, host_id, result, record)
                 comp_total += 1
+                comp_appended += appended
 
             log.info("asset=%s packages=%d flows=%d findings=%d compliance_rules=%d",
                      host_id, len(packages), len(flows), n, len(compliance.RULES))
@@ -118,7 +125,9 @@ def run_once() -> None:
         log.info("vuln findings upserted: %d", total)
         for domain, severity, count in db.summary(pg):
             log.info("  finding  %-12s %-8s %d", domain, severity, count)
-        log.info("compliance results: %d (evidence records appended)", comp_total)
+        log.info("compliance results: %d evaluated, %d evidence record(s) appended (%d unchanged: "
+                 "re-attested at least every %gh)", comp_total, comp_appended, comp_total - comp_appended,
+                 db.EVIDENCE_HEARTBEAT_HOURS)
         for status, count in db.compliance_summary(pg):
             log.info("  compliance  %-16s %d", status, count)
         chain = evidence.verify_chain(db.evidence_rows(pg))

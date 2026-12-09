@@ -149,3 +149,59 @@ curl -s "https://api.github.com/repos/kryptbakar/FYP/actions/runs?per_page=1"
 
 All **8 jobs green**. If they are not, the failure is real: this repo sat red for weeks
 without anyone noticing, which is why the air-gap coverage check now runs there.
+
+## 10. Innovations (6-month plan): B1, B2, D3
+
+**B1, the sealed-envelope forecast** (`docs/FORECAST-PREREGISTRATION.md`):
+
+```bash
+make forecast-weekly        # sync KEV/EPSS/NVD/Exploit-DB/PoC, then seal forecasts/<date>/
+shasum -a 256 forecasts/2026-12-01/*      # must equal the LEDGER.md line
+make forecast-reveal        # scores every forecast whose 90-day window has closed
+```
+
+Forecast #1: ranking `0ee1435f133be1d2279e7c9620f09fb4960865f943bc3e0099f8bcf87e10cb47`,
+meta `d0aa8aa433b2e19a6d2c14dc21adac9195a13e40fe7ff37f541ec5647f01d757`; 433,536 CVEs ranked.
+
+**B2, the price of the air gap** (`docs/RISK-VALIDATION.md`, last section). The run takes
+about 6 minutes on an 8 GB Mac with OpenSearch stopped:
+
+```bash
+docker run --rm -v "$PWD/ml:/ml:ro" -v "$DATA:/data" vyrex-mlx:local \
+  python /ml/fetch_training_data.py --dest /data --staleness
+docker run --rm --network vyrex_default --env-file .env -e POSTGRES_HOST=postgres \
+  -v "$PWD/ml:/ml:ro" -v "$DATA:/data:ro" -v "$PWD/eval/results/staleness:/out" \
+  vyrex-mlx:local python /ml/staleness.py --data /data --out /out
+```
+
+Expect the L = 0 rows to reproduce v3: 0.571 for 2024 and 0.539 for 2025.
+
+**D3, predicted-but-blind** (`docs/BLINDSPOTS.md`):
+
+```bash
+docker compose --profile feeds run --rm feed-sync --feeds detections
+curl -s localhost:8000/blindspots | jq .summary
+```
+
+
+**A1, ghost vulnerabilities** (`docs/GHOST-VULNERABILITIES.md`). Needs internet for apt and
+about 5 minutes:
+
+```bash
+bash eval/bench/ghost/run_ghost_bench.sh     # writes eval/results/ghost-<date>/summary.md
+```
+
+Expected (2026-12-01): 166 CVEs still running in nginx, sshd, perl and sleep; 0 reported by
+Trivy or Grype; 2 in KEV; 22 in forecast #1's top 1%.
+
+**D2, Nuclei → verified Suricata rules** (`docs/NUCLEI2SURICATA.md`). Needs `nuclei-templates.tgz`
+and `benign/*.pcap` in `datasets/d2/`; about 15 minutes:
+
+```bash
+make d2-verify            # eval/results/d2-<date>/{report.json,verified.rules}
+make d2-offer             # offer them for two-person approval
+bash tools/nuclei2suricata/demo.sh      # replay CVE-2026-90436's probe: the generated rule fires
+```
+
+Expected (2026-12-02): 182 targets; 186 verified rules covering 134 CVEs; 0 invalid; 1 rule
+removed by the benign test.

@@ -40,6 +40,9 @@ CREATE TABLE IF NOT EXISTS nvd_affected (
     version_end_excl   boolean DEFAULT true
 );
 CREATE INDEX IF NOT EXISTS nvd_affected_product ON nvd_affected (product);
+-- upsert_cves replaces each CVE's ranges with DELETE ... WHERE cve_id: without this index every
+-- one of the ~7,000 weekly CVEs scanned all ~2.1M rows (the weekly sync took hours).
+CREATE INDEX IF NOT EXISTS nvd_affected_cve ON nvd_affected (cve_id);
 
 CREATE TABLE IF NOT EXISTS epss (
     cve_id     text PRIMARY KEY,
@@ -71,6 +74,24 @@ CREATE TABLE IF NOT EXISTS exploit_refs (
     PRIMARY KEY (cve_id, source, ref)
 );
 CREATE INDEX IF NOT EXISTS exploit_refs_cve ON exploit_refs (cve_id);
+-- When the exploit code became public, and what kind: the exploitation model's strongest
+-- signals (ml/exploit_model.py). NULL for sources that do not say.
+ALTER TABLE exploit_refs ADD COLUMN IF NOT EXISTS published date;
+ALTER TABLE exploit_refs ADD COLUMN IF NOT EXISTS msf boolean;
+ALTER TABLE exploit_refs ADD COLUMN IF NOT EXISTS verified boolean;
+ALTER TABLE exploit_refs ADD COLUMN IF NOT EXISTS remote boolean;     -- Exploit-DB type remote / webapps
+-- EPSS 30 and 90 days earlier: the model uses the trend, not only today's level.
+ALTER TABLE epss ADD COLUMN IF NOT EXISTS epss_prev numeric;
+ALTER TABLE epss ADD COLUMN IF NOT EXISTS epss_prev90 numeric;
+-- Public proof-of-concept repositories on GitHub (nomi-sec/PoC-in-GitHub), non-forks only,
+-- with the date each repository was CREATED (its stars grow after exploitation is known and
+-- are deliberately not stored: the model may only use what was knowable at the time).
+CREATE TABLE IF NOT EXISTS poc_refs (
+    cve_id  text NOT NULL,
+    repo    text NOT NULL,
+    created date,
+    PRIMARY KEY (cve_id, repo)
+);
 
 -- Maps a distro package name (what osquery reports) to the upstream product
 -- name used in NVD CPEs (what CVEs are keyed on). The hard part of CVE matching.
@@ -115,6 +136,20 @@ CREATE TABLE IF NOT EXISTS distro_coverage (
     synced_at timestamptz DEFAULT now(),
     PRIMARY KEY (distro, release)
 );
+
+-- Detection content per CVE (D3, detections.py): which CVEs a Suricata rule, a Sigma rule or
+-- a Nuclei probe references, and whether that content is DEPLOYED on our sensors.
+CREATE TABLE IF NOT EXISTS detection_content (
+    cve_id   text NOT NULL,
+    source   text NOT NULL,          -- et-open | sigmahq | nuclei | suricata:<file> | sigma:<file>
+    ref      text NOT NULL,          -- sid:N | Sigma rule id | template path
+    kind     text NOT NULL,          -- network | host-log | scanner (a probe, not a detection)
+    deployed boolean NOT NULL DEFAULT false,
+    enabled  boolean NOT NULL DEFAULT true,
+    title    text,
+    PRIMARY KEY (cve_id, source, ref)
+);
+CREATE INDEX IF NOT EXISTS detection_content_cve ON detection_content (cve_id);
 
 -- Bookkeeping: when each feed last synced and how many rows.
 CREATE TABLE IF NOT EXISTS feed_sync_log (
@@ -224,13 +259,19 @@ def bulk_load_epss(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> int:
     if not rows:
         return 0
     with conn.transaction(), conn.cursor() as cur:
-        cur.execute("CREATE TEMP TABLE _ep (cve_id text, epss numeric, percentile numeric, score_date date) ON COMMIT DROP")
+        cur.execute("""CREATE TEMP TABLE _ep (cve_id text, epss numeric, percentile numeric, score_date date,
+                       epss_prev numeric, epss_prev90 numeric) ON COMMIT DROP""")
         with cur.copy("COPY _ep FROM STDIN") as cp:
             for r in rows:
-                cp.write_row((r["cve_id"], r["epss"], r["percentile"], r.get("score_date")))
-        cur.execute("""INSERT INTO epss SELECT DISTINCT ON (cve_id) * FROM _ep
+                cp.write_row((r["cve_id"], r["epss"], r["percentile"], r.get("score_date"), r.get("epss_prev"),
+                              r.get("epss_prev90")))
+        cur.execute("""INSERT INTO epss (cve_id, epss, percentile, score_date, epss_prev, epss_prev90)
+                       SELECT DISTINCT ON (cve_id) cve_id, epss, percentile, score_date, epss_prev, epss_prev90 FROM _ep
                        ON CONFLICT (cve_id) DO UPDATE SET epss = EXCLUDED.epss, percentile = EXCLUDED.percentile,
-                           score_date = EXCLUDED.score_date""")
+                           score_date = EXCLUDED.score_date,
+                           -- a historical file that failed to download must not wipe the trend
+                           epss_prev = COALESCE(EXCLUDED.epss_prev, epss.epss_prev),
+                           epss_prev90 = COALESCE(EXCLUDED.epss_prev90, epss.epss_prev90)""")
     return len(rows)
 
 
@@ -286,13 +327,29 @@ def upsert_exploit_refs(conn: psycopg.Connection, rows: list[dict[str, Any]]) ->
     with conn.cursor() as cur:
         cur.executemany(
             """
-            INSERT INTO exploit_refs (cve_id, source, ref, type, title)
-            VALUES (%(cve_id)s, %(source)s, %(ref)s, %(type)s, %(title)s)
+            INSERT INTO exploit_refs (cve_id, source, ref, type, title, published, msf, verified, remote)
+            VALUES (%(cve_id)s, %(source)s, %(ref)s, %(type)s, %(title)s, %(published)s, %(msf)s, %(verified)s,
+                    %(remote)s)
             ON CONFLICT (cve_id, source, ref) DO UPDATE SET
-                type = EXCLUDED.type, title = EXCLUDED.title
+                type = EXCLUDED.type, title = EXCLUDED.title, published = EXCLUDED.published,
+                msf = EXCLUDED.msf, verified = EXCLUDED.verified, remote = EXCLUDED.remote
             """,
-            rows,
+            [{"published": None, "msf": None, "verified": None, "remote": None, **r} for r in rows],
         )
+    return len(rows)
+
+
+def replace_poc_refs(conn: psycopg.Connection, rows: list[dict[str, Any]]) -> int:
+    """The PoC-in-GitHub index is a full snapshot each time: replace, in one transaction.
+    Like the KEV mirror, an EMPTY snapshot (a changed archive layout, a broken download) is
+    refused rather than allowed to wipe the table."""
+    if not rows:
+        raise ValueError("refusing to replace the PoC mirror with an empty snapshot")
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute("DELETE FROM poc_refs")
+        with cur.copy("COPY poc_refs (cve_id, repo, created) FROM STDIN") as cp:
+            for r in {(r["cve_id"], r["repo"]): r for r in rows}.values():
+                cp.write_row((r["cve_id"], r["repo"], r.get("created")))
     return len(rows)
 
 
@@ -344,6 +401,34 @@ def load_distro(conn: psycopg.Connection, fixes: list[dict[str, Any]], binaries:
                            ON CONFLICT (distro, release) DO UPDATE SET rows = EXCLUDED.rows,
                              mode = EXCLUDED.mode, synced_at = now()""", (d, rel, n, mode))
     return len(fixes)
+
+
+def replace_detections(conn: psycopg.Connection, upstream: dict[str, list[dict[str, Any]]],
+                       deployed: list[dict[str, Any]] | None) -> int:
+    """Upstream sources are replaced one by one, and only those present in `upstream` (a source
+    that failed keeps its previous snapshot). The deployed set, when given, is replaced as a
+    whole: it is a scan of the local rule folders, so empty is a legitimate answer."""
+    cols = ("cve_id", "source", "ref", "kind", "deployed", "enabled", "title")
+    n = 0
+    with conn.transaction(), conn.cursor() as cur:
+        batches = []
+        for source, rows in upstream.items():
+            cur.execute("DELETE FROM detection_content WHERE source = %s AND NOT deployed", (source,))
+            batches.append(rows)
+        if deployed is not None:
+            cur.execute("DELETE FROM detection_content WHERE deployed")
+            batches.append(deployed)
+        with cur.copy(f"COPY detection_content ({', '.join(cols)}) FROM STDIN") as cp:
+            seen = set()
+            for rows in batches:
+                for r in rows:
+                    key = (r["cve_id"], r["source"], r["ref"])
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    cp.write_row(tuple(r.get(c) for c in cols))
+                    n += 1
+    return n
 
 
 def record_sync(conn: psycopg.Connection, feed: str, rows: int, mode: str) -> None:

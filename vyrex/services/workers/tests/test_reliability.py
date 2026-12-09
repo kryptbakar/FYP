@@ -212,3 +212,52 @@ def test_if_the_dead_letter_publish_fails_the_message_is_kept_not_lost():
     m = _Msg(n=W.MAX_DELIVER)
     asyncio.run(W.dead_letter(_JS(fail=True), m, "bad"))
     assert m.calls == [], "terminated without being parked anywhere: that would be silent loss"
+
+
+# ------------------------------------------- fetching (benchmark B2 finding) ----
+class _FakePull:
+    """Mimics nats-py PullSubscription.fetch: returns what is queued at once; with nothing
+    queued it waits for its timeout and raises (as a long poll that expires)."""
+
+    def __init__(self, queued: int, arrive_after: float | None = None):
+        self.queued = queued
+        self.arrive_after = arrive_after          # one message lands after this delay
+        self.calls = []
+
+    async def fetch(self, n, timeout):
+        import nats
+        self.calls.append((n, timeout))
+        if self.queued:
+            k = min(n, self.queued)
+            self.queued -= k
+            return [object() for _ in range(k)]
+        if self.arrive_after is not None and self.arrive_after <= timeout:
+            await asyncio.sleep(self.arrive_after)
+            self.arrive_after = None
+            return [object()]
+        await asyncio.sleep(timeout)
+        raise nats.errors.TimeoutError
+
+
+def test_a_lone_event_is_returned_when_it_arrives_not_when_the_poll_expires():
+    import time
+    pull = _FakePull(queued=0, arrive_after=0.05)
+    t0 = time.perf_counter()
+    msgs = asyncio.run(W.fetch_batch(pull, 50, wait=2.0, gather=0.05))
+    took = time.perf_counter() - t0
+    assert len(msgs) == 1
+    assert took < 0.5, f"took {took:.2f}s: the event waited for the batch to fill"
+
+
+def test_under_load_a_full_batch_is_still_taken():
+    pull = _FakePull(queued=120)
+    msgs = asyncio.run(W.fetch_batch(pull, 50, wait=2.0, gather=0.05))
+    assert len(msgs) == 50 and pull.queued == 70
+    assert pull.calls == [(1, 2.0), (49, 0.05)]
+
+
+def test_nothing_arriving_still_times_out_like_fetch():
+    import nats
+    pull = _FakePull(queued=0)
+    with pytest.raises(nats.errors.TimeoutError):
+        asyncio.run(W.fetch_batch(pull, 50, wait=0.1, gather=0.05))

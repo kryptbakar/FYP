@@ -28,11 +28,24 @@ WEIGHTS: dict[str, float] = {
     "criticality": 0.04,       # business criticality of the asset
 }
 
+# Optional factors (A2). They count only when the finding carries them, so a finding without
+# the evidence scores exactly as it did before the factor existed (composite() renormalises
+# over the weight in play). The ten core weights above still sum to 1.0.
+#   runtime: is the vulnerable package's code actually running? From the agent's runtime
+#            snapshot: loaded by a process listening on a port 1.0, loaded 0.6, installed but
+#            not seen loaded 0.15. Never 0: "not loaded" is an observation over a window,
+#            not proof (a monthly cron job may load it later), and a finding is never hidden.
+# They are kept out of WEIGHTS (whose ten core weights sum to 1.0 and which the weight
+# sensitivity analysis perturbs) and appear in the components only when present.
+OPTIONAL_WEIGHTS: dict[str, float] = {"runtime": 0.06}
+OPTIONAL_FACTORS = frozenset(OPTIONAL_WEIGHTS)
+
 COMPOSITE_FACTORS = list(WEIGHTS.keys())
 
 
 def composite(features: dict[str, float],
-              applicable: dict[str, bool] | None = None) -> tuple[float, dict[str, float | None]]:
+              applicable: dict[str, bool] | None = None,
+              weights: dict[str, float] | None = None) -> tuple[float, dict[str, float | None]]:
     """Return (score 0..100, per-factor contribution in points).
 
     `applicable` marks factors that are UNDEFINED for this finding (see
@@ -57,12 +70,18 @@ def composite(features: dict[str, float],
 
     Components are scaled by the same divisor, so they still sum to the score and
     the XAI waterfall continues to add up.
+
+    `weights` replaces WEIGHTS for what-if analysis (weight_sensitivity.py); production
+    scoring always uses WEIGHTS.
     """
     applicable = applicable or {}
+    weights = WEIGHTS if weights is None else weights
     raw: dict[str, float | None] = {}
     total = 0.0
     live_weight = 0.0
-    for factor, w in WEIGHTS.items():
+    optional = [(k, w) for k, w in OPTIONAL_WEIGHTS.items() if k in features and k not in weights
+                and applicable.get(k, True) is not False]
+    for factor, w in list(weights.items()) + optional:
         if applicable.get(factor, True) is False:
             raw[factor] = None                      # renders as "—", never as 0.0
             continue
@@ -76,7 +95,7 @@ def composite(features: dict[str, float],
         # Every factor undefined. Not reachable today (exposure/age/criticality are
         # always applicable) but returning 0/0 would be a crash, and a silent 0.0
         # would look like a confident "no risk" rather than "nothing to say".
-        return 0.0, {k: None for k in WEIGHTS}
+        return 0.0, {k: None for k in weights}
 
     components = {k: (None if v is None else round(v / live_weight, 2))
                   for k, v in raw.items()}

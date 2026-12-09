@@ -214,3 +214,74 @@ def test_schema_still_installs_on_a_database_that_already_holds_a_fork(pg):
     db.ensure_schema(pg)                       # must not raise
     out = evidence.verify_chain(db.evidence_rows(pg))
     assert not out["ok"], "the existing fork is reported, not hidden"
+
+
+# --------------------------------------------------- append on change ----
+def _rec(status="fail", ev=None, run="run"):
+    """An evidence record as main.py builds it: run id and timestamp change every run."""
+    import datetime
+    return {"run_id": run, "status": status, "evidence": {"x": 1} if ev is None else ev,
+            "evaluated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+
+
+@needs_db
+def test_an_unchanged_result_is_not_re_appended_every_run(pg):
+    import db
+    db.upsert_asset(pg, "host-a", "host-a", None, None, None)
+    h1, a1 = db.record_compliance(pg, "run1", "host-a", _result(), _rec(run="run1"))
+    h2, a2 = db.record_compliance(pg, "run2", "host-a", _result(), _rec(run="run2"))
+    assert a1 and not a2 and h1 == h2
+    assert len(db.evidence_rows(pg)) == 1, "a new run id or timestamp alone is not a change"
+    row = pg.execute("SELECT evidence_hash, run_id FROM compliance_results").fetchone()
+    assert tuple(row) == (h1, "run2"), "re-confirmed by run2, still backed by the original record"
+
+
+@needs_db
+def test_a_change_in_status_or_observed_evidence_is_appended(pg):
+    import db
+    db.upsert_asset(pg, "host-a", "host-a", None, None, None)
+    steps = [("fail", {"x": 1}), ("pass", {"x": 1}), ("pass", {"x": 2}), ("fail", {"x": 1})]
+    for i, (status, ev) in enumerate(steps):
+        _, appended = db.record_compliance(pg, f"run{i}", "host-a", _result(status=status),
+                                           _rec(status, ev, f"run{i}"))
+        assert appended, f"step {i} changed the result or what was observed"
+    assert len(db.evidence_rows(pg)) == 4
+    assert evidence.verify_chain(db.evidence_rows(pg))["ok"]
+
+
+@needs_db
+def test_other_assets_and_rules_are_attested_separately(pg):
+    import db
+    for host in ("host-a", "host-b"):
+        db.upsert_asset(pg, host, host, None, None, None)
+    assert db.record_compliance(pg, "r", "host-a", _result("CIS-1"), _rec())[1]
+    assert db.record_compliance(pg, "r", "host-b", _result("CIS-1"), _rec())[1], "same content, other host"
+    assert db.record_compliance(pg, "r", "host-a", _result("CIS-2"), _rec())[1], "same content, other rule"
+    assert len(db.evidence_rows(pg)) == 3
+
+
+@needs_db
+def test_an_unchanged_result_is_re_attested_after_the_heartbeat(pg, monkeypatch):
+    import time
+
+    import db
+    db.upsert_asset(pg, "host-a", "host-a", None, None, None)
+    monkeypatch.setattr(db, "EVIDENCE_HEARTBEAT_HOURS", 0.5 / 3600)            # half a second
+    assert db.record_compliance(pg, "r1", "host-a", _result(), _rec())[1]
+    assert not db.record_compliance(pg, "r2", "host-a", _result(), _rec())[1]
+    time.sleep(1.0)
+    assert db.record_compliance(pg, "r3", "host-a", _result(), _rec())[1], "older than the heartbeat"
+    monkeypatch.setattr(db, "EVIDENCE_HEARTBEAT_HOURS", 0)                    # 0 = every run, as before
+    assert db.record_compliance(pg, "r4", "host-a", _result(), _rec())[1]
+    assert len(db.evidence_rows(pg)) == 3
+
+
+@needs_db
+def test_editing_the_results_table_cannot_suppress_a_record(pg):
+    """The decision reads the append-only chain, not compliance_results (which is editable)."""
+    import db
+    db.upsert_asset(pg, "host-a", "host-a", None, None, None)
+    db.record_compliance(pg, "r1", "host-a", _result(status="fail"), _rec("fail"))
+    pg.execute("UPDATE compliance_results SET status = 'pass'")               # forger hides the failure
+    _, appended = db.record_compliance(pg, "r2", "host-a", _result(status="pass"), _rec("pass"))
+    assert appended, "the chain's latest record says fail; a pass must be recorded"

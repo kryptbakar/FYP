@@ -1,0 +1,51 @@
+"""Turn a harness result into SQL that OFFERS its verified rules (innovation D2).
+
+    python3 offer.py --results eval/results/d2-<date> --compiled <compiled.json> > offer.sql
+    docker exec -i vyrex-postgres-1 psql -U soc -d soc_central -q < offer.sql
+
+Only rules in verified.rules are offered (fired on their template's traffic, silent on benign).
+An existing row keeps its status and approvals: re-running never re-opens a decision.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import re
+
+
+def q(text: str) -> str:
+    tag = "r"
+    while f"${tag}$" in text:
+        tag += "r"
+    return f"${tag}${text}${tag}$"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--results", type=pathlib.Path, required=True)
+    ap.add_argument("--compiled", type=pathlib.Path, required=True)
+    a = ap.parse_args()
+    report = json.loads((a.results / "report.json").read_text())
+    verified = {}
+    for line in (a.results / "verified.rules").read_text().splitlines():
+        m = re.search(r"\bsid:(\d+);", line)
+        if m and not line.startswith("#"):
+            verified[int(m.group(1))] = line
+    meta = {r["sid"]: (c["cve"], c["template"]) for c in json.loads(a.compiled.read_text())
+            if c.get("status") == "compiled" for r in c["rules"]}
+    print("BEGIN;")
+    for sid, rule in sorted(verified.items()):
+        cve, tpl = meta[sid]
+        v = report["per_cve"][cve]
+        ver = {"fired_by": v.get("fired_by"), "benign_bytes": report["benign_bytes"],
+               "benign_pcaps": report["benign_pcaps"], "benign_alerts": 0}
+        print("INSERT INTO generated_rules (sid, cve_id, template, rule, verification, status, offered_by) VALUES "
+              f"({sid}, {q(cve)}, {q(tpl)}, {q(rule)}, {q(json.dumps(ver))}::jsonb, 'offered', 'nuclei2suricata-harness') "
+              "ON CONFLICT (sid) DO NOTHING;")
+    print("COMMIT;")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

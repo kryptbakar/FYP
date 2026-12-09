@@ -9,7 +9,7 @@
 # move n8n onto `socnet` (the internal:true network in docker-compose.airgap.yml).
 services:
   n8n:
-    image: n8nio/n8n:latest
+    image: n8nio/n8n:2.35.4
     container_name: vyrex-n8n
     restart: unless-stopped
     ports:
@@ -51,7 +51,7 @@ services:
   # Self-hosted email sink (air-gap-safe) so n8n alert fan-out has somewhere to land. Mailpit
   # catches SMTP on :1025 (internal) and shows every message in a web UI on :8025.
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.30.7
     container_name: vyrex-mailpit
     restart: unless-stopped
     ports:
@@ -65,7 +65,7 @@ services:
   # n8n's AI Agent node and VYREX's /agent/* loop both talk to it at http://ollama:11434. Pull a
   # tool-capable model once:  docker exec vyrex-ollama ollama pull llama3.2:3b
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.32.14
     container_name: vyrex-ollama
     restart: unless-stopped
     ports:

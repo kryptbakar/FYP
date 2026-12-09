@@ -1,8 +1,13 @@
 """Tiny async Postgres helper for read endpoints.
 
-Per-request connections keep Phase 3 simple; a pooled connection (psycopg_pool)
-is a later optimisation. Queries against tables that don't exist yet (enrichment
-hasn't run) return empty rather than 500, so the API is usable from a cold start.
+Connections come from a pool (psycopg_pool) that the app opens at startup. Every query
+used to open its own connection; the API load benchmark (docs/BENCHMARKS.md, B3) failed
+its p95 < 400 ms gate at 20 concurrent users with that. The pool belongs to the event loop
+that opened it (uvicorn's); code running in any other loop (the unit tests call endpoints
+with asyncio.run) gets a fresh connection per call, exactly as before. Pooled connections
+keep the same semantics: each block commits on success and rolls back on error.
+Queries against tables that don't exist yet (enrichment hasn't run) return empty rather
+than 500, so the API is usable from a cold start.
 
 `fetch`/`execute` each open their own connection and `execute` is autocommit, so
 two of them can never be atomic. When several writes must land together — most
@@ -11,7 +16,9 @@ importantly a state change plus the outbox row that announces it — use
 """
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -20,14 +27,81 @@ from psycopg.rows import dict_row
 
 from .config import settings
 
+try:
+    from psycopg_pool import AsyncConnectionPool
+except ImportError:          # without the package, every call opens its own connection
+    AsyncConnectionPool = None
+
 log = logging.getLogger("api.db")
+
+_pool = None                 # opened by open_pool() in the app lifespan
+_pool_loop = None            # the event loop it belongs to
+
+
+async def open_pool(min_size: int | None = None, max_size: int | None = None) -> bool:
+    """Open the shared connection pool in the CURRENT event loop. Returns whether a pool is
+    in use. Startup does not wait for connections: they are made as requests need them."""
+    global _pool, _pool_loop
+    if _pool is not None:
+        return True
+    if AsyncConnectionPool is None:
+        log.warning("psycopg_pool not installed: one connection per query")
+        return False
+    # Dead-peer detection. When the database container is recreated (an upgrade, `make demo`
+    # after an image pin, a failover), pooled connections point at a peer that no longer
+    # exists, and checking one used to hang until TCP gave up: the first request after the
+    # recreate timed out (PoolTimeout, HTTP 500) and the API stayed unavailable for ~18 s.
+    # Keepalives find dead IDLE connections; tcp_user_timeout fails a write to a dead peer
+    # in 2 s instead of minutes.
+    conn_opts = os.getenv("API_DB_CONN_OPTS", "connect_timeout=5 keepalives=1 keepalives_idle=5 "
+                          "keepalives_interval=2 keepalives_count=2 tcp_user_timeout=2000")
+    pool = AsyncConnectionPool(
+        f"{settings.postgres_dsn} {conn_opts}", open=False, name="api",
+        min_size=min_size if min_size is not None else int(os.getenv("API_DB_POOL_MIN", "2")),
+        max_size=max_size if max_size is not None else int(os.getenv("API_DB_POOL_MAX", "10")),
+        kwargs={"row_factory": dict_row},
+        check=AsyncConnectionPool.check_connection,   # a database restart costs no failed request
+        timeout=float(os.getenv("API_DB_POOL_TIMEOUT", "10")))
+    await pool.open(wait=False)
+    _pool, _pool_loop = pool, asyncio.get_running_loop()
+    log.info("database pool open (min %d, max %d)", pool.min_size, pool.max_size)
+    return True
+
+
+async def close_pool() -> None:
+    global _pool, _pool_loop
+    pool, _pool, _pool_loop = _pool, None, None
+    if pool is not None:
+        await pool.close()
+
+
+def pool_in_use() -> bool:
+    try:
+        return _pool is not None and asyncio.get_running_loop() is _pool_loop
+    except RuntimeError:
+        return False
+
+
+@asynccontextmanager
+async def _connection(autocommit: bool = False) -> AsyncIterator[psycopg.AsyncConnection]:
+    """A pooled connection when this event loop owns the pool, else a fresh one.
+
+    Either way the block commits on success and rolls back on error. `autocommit` only
+    matters for a fresh connection; on a pooled one a single statement commits at the end
+    of the block, which is the same outcome."""
+    if pool_in_use():
+        async with _pool.connection() as conn:
+            yield conn
+    else:
+        async with await psycopg.AsyncConnection.connect(
+            settings.postgres_dsn, row_factory=dict_row, autocommit=autocommit
+        ) as conn:
+            yield conn
 
 
 async def fetch(query: str, params: tuple | dict = ()) -> list[dict]:
     try:
-        async with await psycopg.AsyncConnection.connect(
-            settings.postgres_dsn, row_factory=dict_row
-        ) as conn:
+        async with _connection() as conn:
             async with conn.cursor() as cur:
                 await cur.execute(query, params)
                 return await cur.fetchall()
@@ -45,9 +119,7 @@ async def execute(query: str, params: tuple | dict = ()) -> dict | None:
 
     One statement, one transaction. For multi-statement atomicity use `transaction()`.
     """
-    async with await psycopg.AsyncConnection.connect(
-        settings.postgres_dsn, row_factory=dict_row, autocommit=True
-    ) as conn:
+    async with _connection(autocommit=True) as conn:
         async with conn.cursor() as cur:
             await cur.execute(query, params)
             if cur.description:
@@ -74,9 +146,7 @@ async def transaction() -> AsyncIterator[psycopg.AsyncConnection]:
     block is an explicit BEGIN/COMMIT rather than a no-op; raising inside the block rolls
     back and re-raises.
     """
-    async with await psycopg.AsyncConnection.connect(
-        settings.postgres_dsn, row_factory=dict_row
-    ) as conn:
+    async with _connection() as conn:
         async with conn.transaction():
             yield conn
 

@@ -5,8 +5,10 @@ uvicorn[standard]==0.34.0
 pydantic==2.10.4
 pydantic-settings==2.7.1
 psycopg[binary]==3.2.3
+# connection pool for the request path (app/db.py; benchmark B3)
+psycopg-pool==3.2.4
 httpx==0.28.1
 # Ed25519 signing of active-response commands (Phase 6).
-cryptography==44.0.0
+cryptography==50.0.2
 # Prometheus instrumentation (/metrics) for the observability stack.
 prometheus-client==0.21.1

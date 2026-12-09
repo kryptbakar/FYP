@@ -279,3 +279,116 @@ def test_bulk_epss_load_upserts(conn):
     db.bulk_load_epss(conn, [{**rows[0], "epss": 0.7}])
     assert float(conn.execute("SELECT epss FROM epss WHERE cve_id='CVE-TESTEP-1'").fetchone()[0]) == 0.7
     conn.execute("DELETE FROM epss WHERE cve_id LIKE 'CVE-TESTEP-%%'")
+
+
+def test_exploitdb_rows_carry_date_and_kind():
+    import fetchers
+
+    class R:
+        text = ("id,file,description,date_published,author,type,platform,port,date_added,date_updated,verified,codes,tags\n"
+                "1,exploits/linux/remote/1.rb,Thing RCE,2021-12-10,Metasploit,remote,linux,,2021-12-10,,1,CVE-2021-44228;OSVDB-1,\n"
+                "2,exploits/php/webapps/2.txt,Other,2022-01-05,someone,webapps,php,,2022-01-05,,0,CVE-2022-0001,\n")
+
+        def raise_for_status(self):
+            pass
+
+    class C:
+        def get(self, *a, **k):
+            return R()
+    rows = {r["cve_id"]: r for r in fetchers.fetch_exploit_refs(C())}
+    assert rows["CVE-2021-44228"]["published"] == "2021-12-10" and rows["CVE-2021-44228"]["msf"] is True
+    assert rows["CVE-2021-44228"]["verified"] is True and rows["CVE-2022-0001"]["msf"] is False
+    assert rows["CVE-2021-44228"]["remote"] is True and rows["CVE-2022-0001"]["remote"] is True
+
+
+def _tar(files: dict) -> bytes:
+    import tarfile
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for name, body in files.items():
+            data = body.encode()
+            ti = tarfile.TarInfo(name); ti.size = len(data)
+            tar.addfile(ti, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def test_poc_index_keeps_creation_dates_of_non_forks_only(tmp_path):
+    import fetchers
+    blob = _tar({
+        "PoC-in-GitHub-master/2021/CVE-2021-44228.json": json.dumps([
+            {"full_name": "a/log4shell", "created_at": "2021-12-10T02:00:00Z", "fork": False, "stargazers_count": 9000},
+            {"full_name": "b/log4shell-fork", "created_at": "2021-12-11T00:00:00Z", "fork": True}]),
+        "PoC-in-GitHub-master/2022/CVE-2022-0001.json": "not json",
+        "PoC-in-GitHub-master/README.md": "# readme",
+        "../../evil/CVE-2020-0001.json": json.dumps([{"full_name": "x/y", "created_at": "2020-01-01", "fork": False}]),
+    })
+    rows = fetchers.parse_poc_archive(blob)
+    got = {(r["cve_id"], r["repo"]): r["created"] for r in rows}
+    assert got[("CVE-2021-44228", "a/log4shell")] == "2021-12-10"
+    assert ("CVE-2021-44228", "b/log4shell-fork") not in got, "forks copy a PoC, they are not new evidence"
+    assert all("stargazers" not in r for r in rows), "stars accrue later: never stored"
+    assert not any(tmp_path.iterdir()), "parsed in memory: nothing is extracted to disk"
+
+
+@needs_db
+def test_epss_trend_and_exploit_dates_are_stored(conn):
+    import db
+    conn.execute("DELETE FROM epss WHERE cve_id LIKE 'CVE-TESTEP-%%'")
+    db.bulk_load_epss(conn, [{"cve_id": "CVE-TESTEP-2", "epss": 0.5, "percentile": 0.9,
+                              "score_date": "2026-11-29", "epss_prev": 0.2, "epss_prev90": 0.05}])
+    got = conn.execute("SELECT epss_prev, epss_prev90 FROM epss WHERE cve_id='CVE-TESTEP-2'").fetchone()
+    assert float(got[0]) == 0.2 and float(got[1]) == 0.05
+    conn.execute("DELETE FROM exploit_refs WHERE cve_id = 'CVE-TESTEX-1'")
+    db.upsert_exploit_refs(conn, [{"cve_id": "CVE-TESTEX-1", "source": "exploit-db", "ref": "EDB-1", "type": "exploit",
+                                   "title": "t", "published": "2021-12-10", "msf": True, "verified": True}])
+    db.upsert_exploit_refs(conn, [{"cve_id": "CVE-TESTEX-1", "source": "seed", "ref": "x", "type": "poc", "title": "t"}])
+    got = conn.execute("SELECT source, published, msf FROM exploit_refs WHERE cve_id='CVE-TESTEX-1' ORDER BY 1").fetchall()
+    assert str(got[0][1]) == "2021-12-10" and got[0][2] is True and got[1][1] is None, "seed rows without dates still load"
+    conn.execute("DELETE FROM exploit_refs WHERE cve_id = 'CVE-TESTEX-1'")
+    conn.execute("DELETE FROM epss WHERE cve_id LIKE 'CVE-TESTEP-%%'")
+
+
+@needs_db
+def test_poc_refs_are_replaced_as_a_snapshot(conn):
+    import db
+    db.replace_poc_refs(conn, [{"cve_id": "CVE-TESTPOC-1", "repo": "a/b", "created": "2024-01-02"},
+                               {"cve_id": "CVE-TESTPOC-1", "repo": "a/b", "created": "2024-01-02"}])
+    db.replace_poc_refs(conn, [{"cve_id": "CVE-TESTPOC-2", "repo": "c/d", "created": "2024-02-03"}])
+    got = conn.execute("SELECT cve_id, created FROM poc_refs WHERE cve_id LIKE 'CVE-TESTPOC-%%'").fetchall()
+    assert [(c, str(d)) for c, d in got] == [("CVE-TESTPOC-2", "2024-02-03")], "a withdrawn repo does not linger"
+
+
+@needs_db
+def test_a_missing_or_empty_poc_snapshot_never_aborts_the_sync_or_wipes_the_table(conn, monkeypatch, tmp_path):
+    """Review finding: an air-gapped cache made before the PoC feed existed has no poc.json,
+    and cache_read raised, so the whole sync stopped before the distro verdicts loaded. An
+    empty snapshot also used to wipe poc_refs."""
+    import sys
+
+    import db
+    import sync
+    db.ensure_schema(conn)
+    conn.execute("DELETE FROM poc_refs WHERE cve_id LIKE 'CVE-TESTPOC-%%'")
+    db.replace_poc_refs(conn, [{"cve_id": "CVE-TESTPOC-9", "repo": "a/CVE-TESTPOC-9", "created": "2024-01-01"}])
+    with pytest.raises(ValueError):
+        db.replace_poc_refs(conn, [])
+    monkeypatch.setattr(sync, "dsn", lambda: DSN)
+    monkeypatch.setattr(sync, "CACHE_DIR", tmp_path)               # an old cache: no poc.json
+    monkeypatch.setattr(sys, "argv", ["sync.py", "--feeds", "poc", "--from-cache"])
+    sync.main()                                                    # must not raise
+    left = conn.execute("SELECT count(*) FROM poc_refs WHERE cve_id = 'CVE-TESTPOC-9'").fetchone()[0]
+    assert left == 1, "the previous PoC data is kept"
+    conn.execute("DELETE FROM poc_refs WHERE cve_id LIKE 'CVE-TESTPOC-%%'")
+
+
+@needs_db
+def test_a_failed_trend_download_keeps_the_stored_trend(conn):
+    import db
+    conn.execute("DELETE FROM epss WHERE cve_id = 'CVE-TESTEP-7'")
+    db.bulk_load_epss(conn, [{"cve_id": "CVE-TESTEP-7", "epss": 0.5, "percentile": 0.9,
+                              "score_date": "2026-11-29", "epss_prev": 0.2, "epss_prev90": 0.1}])
+    db.bulk_load_epss(conn, [{"cve_id": "CVE-TESTEP-7", "epss": 0.6, "percentile": 0.9,
+                              "score_date": "2026-11-30"}])        # trend fetch failed today
+    got = conn.execute("SELECT epss, epss_prev, epss_prev90 FROM epss WHERE cve_id='CVE-TESTEP-7'").fetchone()
+    assert (float(got[0]), float(got[1]), float(got[2])) == (0.6, 0.2, 0.1)
+    conn.execute("DELETE FROM epss WHERE cve_id = 'CVE-TESTEP-7'")

@@ -1,0 +1,3049 @@
+{
+ "before": {
+  "vulnerabilities": [
+   {
+    "target": "vyrex/services/api/requirements.txt",
+    "pkg": "cryptography",
+    "installed": "44.0.0",
+    "fixed": "46.0.5",
+    "id": "CVE-2026-26007",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/api/requirements.txt",
+    "pkg": "cryptography",
+    "installed": "44.0.0",
+    "fixed": "50.0.0",
+    "id": "CVE-2026-69247",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/api/requirements.txt",
+    "pkg": "cryptography",
+    "installed": "44.0.0",
+    "fixed": "49.0.0",
+    "id": "CVE-2026-69249",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/api/requirements.txt",
+    "pkg": "cryptography",
+    "installed": "44.0.0",
+    "fixed": "48.0.1",
+    "id": "GHSA-537c-gmf6-5ccf",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/api/requirements.txt",
+    "pkg": "cryptography",
+    "installed": "44.0.0",
+    "fixed": "44.0.1",
+    "id": "CVE-2024-12797",
+    "severity": "LOW"
+   },
+   {
+    "target": "vyrex/services/api/requirements.txt",
+    "pkg": "cryptography",
+    "installed": "44.0.0",
+    "fixed": "46.0.6",
+    "id": "CVE-2026-34073",
+    "severity": "LOW"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "github.com/klauspost/compress",
+    "installed": "v1.17.9",
+    "fixed": "1.18.7",
+    "id": "CVE-2026-63209",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.35.0",
+    "id": "CVE-2025-22869",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.43.0",
+    "id": "CVE-2025-47913",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-39828",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-39829",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-39830",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-39831",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-39832",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-39835",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-42508",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-46597",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.55.0",
+    "id": "CVE-2026-56854",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.45.0",
+    "id": "CVE-2025-47914",
+    "severity": "MEDIUM"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.45.0",
+    "id": "CVE-2025-58181",
+    "severity": "MEDIUM"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-39827",
+    "severity": "MEDIUM"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-39833",
+    "severity": "MEDIUM"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-39834",
+    "severity": "MEDIUM"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.52.0",
+    "id": "CVE-2026-46598",
+    "severity": "MEDIUM"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.56.0",
+    "id": "CVE-2026-56855",
+    "severity": "MEDIUM"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.56.0",
+    "id": "CVE-2026-78662",
+    "severity": "MEDIUM"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/crypto",
+    "installed": "v0.31.0",
+    "fixed": "0.58.1-0.20261009181718-2f1f834330b2",
+    "id": "GO-2026-5932",
+    "severity": "UNKNOWN"
+   },
+   {
+    "target": "vyrex/services/ingest-edge/go.mod",
+    "pkg": "golang.org/x/sys",
+    "installed": "v0.28.0",
+    "fixed": "0.44.0",
+    "id": "CVE-2026-39824",
+    "severity": "UNKNOWN"
+   },
+   {
+    "target": "vyrex/services/investigation-orchestrator/requirements.txt",
+    "pkg": "langgraph",
+    "installed": "1.2.11",
+    "fixed": "1.2.14",
+    "id": "CVE-2026-118667",
+    "severity": "MEDIUM"
+   },
+   {
+    "target": "vyrex/services/investigation-orchestrator/requirements.txt",
+    "pkg": "langgraph-checkpoint-postgres",
+    "installed": "3.1.2",
+    "fixed": "3.1.3",
+    "id": "CVE-2026-115883",
+    "severity": "MEDIUM"
+   }
+  ],
+  "misconfigurations": [
+   {
+    "target": "vyrex/agent/Dockerfile",
+    "id": "DS002",
+    "severity": "HIGH",
+    "title": "Image user should not be 'root'"
+   },
+   {
+    "target": "vyrex/agent/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/configmap.yaml",
+    "id": "AVD-KSV-01010",
+    "severity": "MEDIUM",
+    "title": "ConfigMap with sensitive content"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV013",
+    "severity": "MEDIUM",
+    "title": "Image tag \":latest\" used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV013",
+    "severity": "MEDIUM",
+    "title": "Image tag \":latest\" used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV034",
+    "severity": "MEDIUM",
+    "title": "Container images from public registries used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV034",
+    "severity": "MEDIUM",
+    "title": "Container images from public registries used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV034",
+    "severity": "MEDIUM",
+    "title": "Container images from public registries used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV034",
+    "severity": "MEDIUM",
+    "title": "Container images from public registries used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV034",
+    "severity": "MEDIUM",
+    "title": "Container images from public registries used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV048",
+    "severity": "MEDIUM",
+    "title": "Manage Kubernetes workloads and pods"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV113",
+    "severity": "MEDIUM",
+    "title": "Manage namespace secrets"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/ml/Dockerfile",
+    "id": "DS002",
+    "severity": "HIGH",
+    "title": "Image user should not be 'root'"
+   },
+   {
+    "target": "vyrex/ml/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/enrichment/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/feed-sync/Dockerfile",
+    "id": "DS002",
+    "severity": "HIGH",
+    "title": "Image user should not be 'root'"
+   },
+   {
+    "target": "vyrex/services/feed-sync/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/intel-enricher/Dockerfile",
+    "id": "DS002",
+    "severity": "HIGH",
+    "title": "Image user should not be 'root'"
+   },
+   {
+    "target": "vyrex/services/intel-enricher/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/investigation-orchestrator/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/sensor-bridge/Dockerfile",
+    "id": "DS002",
+    "severity": "HIGH",
+    "title": "Image user should not be 'root'"
+   },
+   {
+    "target": "vyrex/services/sensor-bridge/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/wazuh-bridge/Dockerfile",
+    "id": "DS002",
+    "severity": "HIGH",
+    "title": "Image user should not be 'root'"
+   },
+   {
+    "target": "vyrex/services/wazuh-bridge/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/workers/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/tools/fake-producer/Dockerfile",
+    "id": "DS002",
+    "severity": "HIGH",
+    "title": "Image user should not be 'root'"
+   },
+   {
+    "target": "vyrex/tools/fake-producer/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/web/console/Dockerfile",
+    "id": "DS002",
+    "severity": "HIGH",
+    "title": "Image user should not be 'root'"
+   },
+   {
+    "target": "vyrex/web/console/Dockerfile",
+    "id": "DS031",
+    "severity": "CRITICAL",
+    "title": "Secrets passed via `build-args` or envs or copied secret files"
+   }
+  ],
+  "secrets_on_disk": [
+   {
+    "target": "vyrex/certs/agent-001.key",
+    "rule": "private-key",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/certs/ca.key",
+    "rule": "private-key",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/certs/command_signing.key",
+    "rule": "private-key",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/certs/nats.key",
+    "rule": "private-key",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/certs/server.key",
+    "rule": "private-key",
+    "severity": "HIGH"
+   }
+  ]
+ },
+ "after": {
+  "vulnerabilities": [],
+  "misconfigurations": [
+   {
+    "target": "vyrex/agent/Dockerfile",
+    "id": "DS002",
+    "severity": "HIGH",
+    "title": "Image user should not be 'root'"
+   },
+   {
+    "target": "vyrex/agent/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/api.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/configmap.yaml",
+    "id": "AVD-KSV-01010",
+    "severity": "MEDIUM",
+    "title": "ConfigMap with sensitive content"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/console.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/cronjobs.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/ingest-edge.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV110",
+    "severity": "LOW",
+    "title": "Workloads in the default namespace"
+   },
+   {
+    "target": "vyrex/deploy/helm/vyrex/templates/workers.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/identity/oauth2-proxy.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/reports/scheduled-report-cronjob.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV013",
+    "severity": "MEDIUM",
+    "title": "Image tag \":latest\" used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV013",
+    "severity": "MEDIUM",
+    "title": "Image tag \":latest\" used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV034",
+    "severity": "MEDIUM",
+    "title": "Container images from public registries used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV034",
+    "severity": "MEDIUM",
+    "title": "Container images from public registries used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV034",
+    "severity": "MEDIUM",
+    "title": "Container images from public registries used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/live-workloads.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV001",
+    "severity": "MEDIUM",
+    "title": "Can elevate its own privileges"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV003",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop all"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV004",
+    "severity": "LOW",
+    "title": "Default capabilities: some containers do not drop any"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV012",
+    "severity": "MEDIUM",
+    "title": "Runs as root user"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV014",
+    "severity": "HIGH",
+    "title": "Root file system is not read-only"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV020",
+    "severity": "LOW",
+    "title": "Runs with UID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV021",
+    "severity": "LOW",
+    "title": "Runs with GID <= 10000"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV030",
+    "severity": "LOW",
+    "title": "Runtime/Default Seccomp profile not set"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV034",
+    "severity": "MEDIUM",
+    "title": "Container images from public registries used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV034",
+    "severity": "MEDIUM",
+    "title": "Container images from public registries used"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV104",
+    "severity": "MEDIUM",
+    "title": "Seccomp policies disabled"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV106",
+    "severity": "LOW",
+    "title": "Container capabilities must only include NET_BIND_SERVICE"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV118",
+    "severity": "HIGH",
+    "title": "Default security context configured"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/smoke/minio.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV011",
+    "severity": "LOW",
+    "title": "CPU not limited"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV015",
+    "severity": "LOW",
+    "title": "CPU requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV016",
+    "severity": "LOW",
+    "title": "Memory requests not specified"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV018",
+    "severity": "LOW",
+    "title": "Memory not limited"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV032",
+    "severity": "MEDIUM",
+    "title": "All container images must start with the *.azurecr.io domain"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV033",
+    "severity": "MEDIUM",
+    "title": "All container images must start with a GCR domain"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV035",
+    "severity": "MEDIUM",
+    "title": "All container images must start with an ECR domain"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV048",
+    "severity": "MEDIUM",
+    "title": "Manage Kubernetes workloads and pods"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV113",
+    "severity": "MEDIUM",
+    "title": "Manage namespace secrets"
+   },
+   {
+    "target": "vyrex/deploy/vault/cert-rotation-cronjob.yaml",
+    "id": "KSV0125",
+    "severity": "MEDIUM",
+    "title": "Restrict container images to trusted registries"
+   },
+   {
+    "target": "vyrex/ml/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/enrichment/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/feed-sync/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/intel-enricher/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/investigation-orchestrator/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/sensor-bridge/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/wazuh-bridge/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/services/workers/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   },
+   {
+    "target": "vyrex/tools/fake-producer/Dockerfile",
+    "id": "DS026",
+    "severity": "LOW",
+    "title": "No HEALTHCHECK defined"
+   }
+  ],
+  "secrets_on_disk": [
+   {
+    "target": "vyrex/certs/agent-001.key",
+    "rule": "private-key",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/certs/ca.key",
+    "rule": "private-key",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/certs/command_signing.key",
+    "rule": "private-key",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/certs/nats.key",
+    "rule": "private-key",
+    "severity": "HIGH"
+   },
+   {
+    "target": "vyrex/certs/server.key",
+    "rule": "private-key",
+    "severity": "HIGH"
+   }
+  ]
+ }
+}

@@ -37,7 +37,7 @@ EOF
 # snapshot. Trivy: the AWS mirror (GitHub's registry reset connections from the test site).
 docker run --rm -v vyrex-bench-trivy:/root/.cache "$TRIVY" image --download-db-only \
   --db-repository public.ecr.aws/aquasecurity/trivy-db:2 --no-progress
-docker run --rm -v vyrex-bench-grype:/cache -e GRYPE_DB_CACHE_DIR=/cache "$GRYPE" db update
+docker run --rm -v vyrex-bench-grype6:/cache -e GRYPE_DB_CACHE_DIR=/cache "$GRYPE" db update
 
 python3 - "$W/images.json" <<'PY' | while read -r name image; do
 import json, sys
@@ -48,7 +48,7 @@ PY
     -W -f='${Package}\t${Version}\t${source:Package}\t${source:Version}\n' > "$W/$name.tsv"
   docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v vyrex-bench-trivy:/root/.cache "$TRIVY" \
     image --quiet --skip-db-update --scanners vuln --pkg-types os --format json "$image" > "$W/$name.trivy.json"
-  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v vyrex-bench-grype:/cache \
+  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v vyrex-bench-grype6:/cache \
     -e GRYPE_DB_CACHE_DIR=/cache -e GRYPE_DB_AUTO_UPDATE=false "$GRYPE" "$image" -o json > "$W/$name.grype.json"
   echo "scanned $name ($(wc -l < "$W/$name.tsv") packages)"
 done

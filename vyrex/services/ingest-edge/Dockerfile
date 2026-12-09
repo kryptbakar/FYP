@@ -1,6 +1,6 @@
 # ingest-edge — Go build. Build context is the REPO ROOT so we can bake in the
 # single-source telemetry schema (see docker-compose: context: ., dockerfile: ...).
-FROM golang:1.23-alpine AS build
+FROM golang:1.26-alpine AS build
 WORKDIR /src
 
 # Copy the service source and the shared schema (for go:embed).

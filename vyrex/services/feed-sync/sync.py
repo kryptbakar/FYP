@@ -2,7 +2,8 @@
 
 THE ONLY INTERNET-FACING JOB. Everything else reads the mirror it produces.
 
-Feeds: kev, epss, nvd, exploit, distro (Debian/Ubuntu fix verdicts; see distro.py).
+Feeds: kev, epss, nvd, exploit, poc (GitHub PoC index), distro (Debian/Ubuntu fix verdicts; see distro.py),
+       detections (Suricata/Sigma/Nuclei content per CVE, upstream and deployed; see detections.py).
 
 Modes:
   (default, online)  fetch live, write the mirror, and cache normalized rows to disk
@@ -26,6 +27,7 @@ from pathlib import Path
 import httpx
 
 import db
+import detections
 import distro
 import fetchers
 import integrity
@@ -139,11 +141,48 @@ def nvd_full(conn, client, mode: str, resume: bool) -> int:
     return n
 
 
+DEPLOYED_RULES_DIR = Path(os.getenv("DEPLOYED_RULES_DIR", "/deployed"))
+
+
+def load_fixture_detections() -> list[dict]:
+    return json.loads((FIXTURES / "detections_seed.json").read_text())
+
+
+def by_source(rows: list[dict]) -> dict[str, list[dict]]:
+    out: dict[str, list[dict]] = {}
+    for r in rows:
+        out.setdefault(r["source"], []).append(r)
+    return out
+
+
+def sync_detections(conn, client, mode: str) -> None:
+    """D3: detection content per CVE. Never aborts the sync. The deployed scan reads the rule
+    folders mounted at DEPLOYED_RULES_DIR; when nothing is mounted the deployed set is left
+    as it was rather than wiped."""
+    try:
+        if mode == "seed":
+            upstream = by_source(load_fixture_detections())
+        elif mode == "cache":
+            upstream = by_source(cache_read("detections"))
+        else:
+            upstream = detections.fetch_upstream(client)
+            if upstream:
+                cache_write("detections", [r for rows in upstream.values() for r in rows])
+        deployed = detections.scan_deployed(DEPLOYED_RULES_DIR) if DEPLOYED_RULES_DIR.is_dir() else None
+        n = db.replace_detections(conn, upstream, deployed)
+        db.record_sync(conn, "detections", n, mode)
+        log.info("detections: %d rows (upstream sources: %s; deployed rows: %s)", n,
+                 ",".join(sorted(upstream)) or "none", "not mounted" if deployed is None else len(deployed))
+    except (FileNotFoundError, httpx.HTTPError, ValueError, OSError) as e:
+        conn.rollback()
+        log.warning("detections feed skipped (%s): the blind-spot view keeps its previous data", e)
+
+
 # ----------------------------------------------------------------- main ------
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--feeds", default="kev,epss,nvd,exploit,distro",
-                    help="comma list: kev,epss,nvd,exploit,distro")
+    ap.add_argument("--feeds", default="kev,epss,nvd,exploit,poc,distro,detections",
+                    help="comma list: kev,epss,nvd,exploit,poc,distro,detections")
     ap.add_argument("--seed", action="store_true", help="load bundled fixtures (offline)")
     ap.add_argument("--from-cache", action="store_true", help="replay the on-disk cache (offline)")
     ap.add_argument("--nvd-days", type=int, default=int(os.getenv("NVD_SYNC_DAYS", "7")))
@@ -214,6 +253,23 @@ def main() -> None:
                 cache_write("distro_bin", bins)
             db.record_sync(conn, "distro", db.load_distro(conn, fixes, bins, mode), mode)
             log.info("distro coverage: %s", ", ".join(f"{d}:{r}" for d, r in distro.coverage(fixes)) or "none")
+
+        # Optional evidence for the exploitation model: it runs LAST and can never abort the
+        # sync. A cache shipped before this feed existed has no poc.json, and an online fetch
+        # can time out; either used to raise and stop the whole run (the distro verdicts were
+        # never loaded). An empty snapshot never replaces the table (review finding).
+        if "poc" in feeds and mode != "seed":       # no seed fixture: online or from the cache
+            try:
+                rows = cache_read("poc") if mode == "cache" else fetchers.fetch_poc_refs(client)
+                if mode != "cache":
+                    cache_write("poc", rows)
+                db.record_sync(conn, "poc", db.replace_poc_refs(conn, rows), mode)
+            except (FileNotFoundError, httpx.HTTPError, ValueError, OSError) as e:
+                conn.rollback()
+                log.warning("poc feed skipped (%s): the exploitation model keeps its previous PoC data", e)
+
+        if "detections" in feeds:
+            sync_detections(conn, client, mode)
     finally:
         if client:
             client.close()

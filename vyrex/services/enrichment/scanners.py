@@ -17,8 +17,14 @@ _SEV = {"CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"}
 
 
 def _epss_kev(matcher: Matcher, cve: str | None):
+    """EPSS and KEV for a scanner CVE from the local mirror. The matcher loads EPSS on
+    demand (round 11: the whole table no longer fits in memory every cycle), so a CVE not
+    yet seen is fetched here; reading `matcher.epss` alone left every Trivy and Nuclei
+    finding with no EPSS at all (review finding)."""
     if not cve:
         return {}, None
+    if cve not in matcher.epss:
+        matcher.prefetch([cve])
     return matcher.epss.get(cve, {}), matcher.kev.get(cve)
 
 
@@ -32,6 +38,8 @@ def _trivy_cvss(v: dict) -> float | None:
 
 def parse_trivy(report: dict, asset_id: str, matcher: Matcher) -> list[dict]:
     out = []
+    matcher.prefetch([v.get("VulnerabilityID") for res in report.get("Results", []) or []
+                      for v in res.get("Vulnerabilities") or []])          # one query, not one per CVE
     for res in report.get("Results", []) or []:
         target = res.get("Target")
         for v in res.get("Vulnerabilities") or []:

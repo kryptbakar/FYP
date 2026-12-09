@@ -6,6 +6,137 @@ alternatives considered**.
 
 ---
 
+## D-070 — A generated rule is offered only after it fires on the attack and stays silent on benign traffic
+**Context:** D2 compiles Nuclei templates into Suricata rules. A compiler alone produces rules
+of unknown quality: a rule may never match the real request, or may match ordinary traffic.
+**Decision:**
+- Every rule is tested twice.
+  - **Attack:** the real Nuclei binary fires its template at a dummy server on a port of its
+    own; Suricata must alert on that port.
+  - **Benign:** 1.15 GB of benign captures; no alert allowed.
+- Templates Nuclei sends nothing for are sent by a renderer and labelled separately.
+- Contents are capped at 64 bytes.
+- **Rules are matched only on literals:** everything inside `{{…}}` is excluded.
+- Rules are **offered**, never deployed automatically. Deployment needs two different analysts,
+  neither of them the importer. `make deploy-generated-rules` writes only approved rules.
+**Why:** this is a proof per rule, not an expectation. The benign test removed a real false
+positive (`GET /status`) in the first full run.
+**Alternatives:**
+- Check rules against the template text only: no proof that Suricata matches what Nuclei
+  actually sends.
+- Auto-deploy verified rules: rejected, deployment changes a sensor and stays a human
+  decision.
+
+## D-069 — Runtime exposure is an OPTIONAL composite factor; VEX "not affected" needs a full window
+**Context:** A2 adds "is this code running?" to the score and exports VEX. Two risks:
+- adding an eleventh factor silently re-scores every finding, including the C4 results;
+- one snapshot that did not see a library loaded proves nothing.
+**Decision:**
+- `scoring.OPTIONAL_WEIGHTS = {"runtime": 0.06}`, kept out of `WEIGHTS`. The factor counts only
+  when the finding carries a tier. Because `composite()` renormalises over the weight in play,
+  a finding without runtime evidence scores exactly as before. Tests pin this.
+- Tier values: listening 1.0, loaded 0.6, installed 0.15 (never 0).
+- OpenVEX `not_affected` requires `installed` in the latest snapshot **and** loaded in zero of
+  at least 140 snapshots in a 7-day window. Otherwise `under_investigation`. A ghost is
+  always `affected`.
+**Why:** the score and the VEX must only become more certain when the evidence does.
+**Alternatives:**
+- rebalance the ten weights: re-scores everything and invalidates C4;
+- hide not-loaded findings (some products do): rejected, a later job may load the library.
+
+## D-068 — Ghost vulnerabilities come from /proc and dpkg.log; the agent reads, enrichment judges
+**Context:** A1. A process that loaded a library before an upgrade keeps running the old
+code; package scanners call it fixed.
+**Decision:**
+- **The agent** (`col_runtime.go`) reads `/proc/*/maps` directly: executable file mappings
+  and the `(deleted)` flag. It ties ports to processes through socket inodes, attributes
+  files to packages by streaming the dpkg `.list` files (keeping only mapped paths, both
+  merged-/usr spellings), and takes the running version from `dpkg.log` (the old side of the
+  first upgrade after the process started).
+- **Enrichment** matches the running and on-disk versions with the existing matcher and
+  reports the difference.
+- **Ghosts close** only after an observed snapshot.
+- **Remediation** is `service_restart`, which is allow-listed on both the API and the agent.
+**Why:**
+- Reading `/proc` keeps the collector independent of osquery and testable with a fake proc
+  tree.
+- Matching both versions with the same matcher means a ghost is exactly "fixed on disk,
+  still in memory", with every distro-backport rule applied.
+- Process start time plus `dpkg.log` gives the precise running version even after several
+  upgrades.
+**Alternatives:**
+- osquery's `process_memory_map`: an extra dependency, and no start-time logic.
+- needrestart: it names services, not CVEs.
+- Using the previous inventory snapshot as the old version: wrong after two upgrades within
+  one process lifetime.
+
+## D-067 — The weekly NVD upsert scanned 2.1M rows per CVE; `nvd_affected(cve_id)` is indexed
+**Context:** forecast #1's feed sync spent about 30 minutes in `upsert_cves`. Each of the
+7,316 changed CVEs runs `DELETE FROM nvd_affected WHERE cve_id = …`, and the table (about
+2.1M rows) was indexed only on `product`. So every delete was a full scan.
+**Decision:** `CREATE INDEX IF NOT EXISTS nvd_affected_cve ON nvd_affected (cve_id)` in the
+mirror DDL. The live mirror was indexed with `CREATE INDEX CONCURRENTLY` (4.8 s), which
+does not block the writer.
+**Why:** a weekly job that takes hours gets skipped, and B1 forbids a skipped week.
+**Alternatives:** batch the deletes (`cve_id = ANY(…)`): still a scan without the index.
+
+## D-066 — Blind spots count only rules our sensors load; a probe is not a detection
+**Context:** D3 asks which likely-to-be-exploited CVEs on our hosts no deployed rule would
+detect. Four sources could answer "covered":
+- the console's detection-rules catalogue;
+- upstream ET Open and SigmaHQ;
+- Nuclei templates;
+- the rule folders mounted into Suricata and the intel-enricher.
+**Decision:**
+- **Deployed** = an enabled rule in a folder a sensor loads. feed-sync scans them read-only
+  at `/deployed`.
+- The console catalogue is **not** counted: no engine evaluates it.
+- A rule shipped commented out (`# alert`) is recorded with `enabled = false` and never
+  counts.
+- A Nuclei template is kind `scanner`: it probes for the flaw, it does not detect an attack.
+- Coverage has four classes: deployed / available upstream / probe-only (the D2 queue) /
+  blind.
+**Why:** counting the catalogue or the probes would turn "we could detect this" into "we
+do", which is the claim D3 exists to check. The wording is "no rule referencing this CVE",
+never "undetectable": a rule without a CVE reference may still fire.
+**Alternatives:** match rules to CVEs by product or keyword. Rejected for now: high recall,
+unknown precision, and the headline would depend on a fuzzy matcher.
+
+## D-065 — The staleness replay retrains the recipe; it does not reuse the production model
+**Context:** B2 measures how recall decays as the site's last update ages. The production
+v3 model was trained on snapshots that include the 2024 and 2025 test years.
+**Decision:**
+- Retrain v3's chosen recipe per test year, on purged snapshots, exactly as the v3
+  evaluation did.
+- L = 0 must reproduce the published numbers; it does, within 0.004.
+- Positives published after the site's update count as misses.
+- A missing EPSS day skips that snapshot; it is never filled from a neighbouring day.
+**Why:** scoring the production model on its own training period would flatter every row
+equally and hide nothing, except the decay we are measuring.
+**Alternatives:** freeze the production model and replay only 2026. Rejected: there is no
+closed 2026 test window yet.
+
+## D-064 — The forecast is sealed by hash before its outcome exists; the model is frozen
+**Context:** every exploitation result so far is a backtest. An examiner can always ask
+whether the test years shaped the model.
+**Decision:**
+- Every week, publish `ranking.csv.gz` and `meta.json` with their SHA-256 values in
+  `forecasts/LEDGER.md`, before the 90-day window opens.
+- Pre-register the outcome, the metrics and the sign test
+  (`docs/FORECAST-PREREGISTRATION.md`).
+- Freeze the model by hash: `d890fca2…`.
+- The script refuses to overwrite a forecast; `reveal` refuses files whose hash changed.
+- Ties in a baseline share their mean rank.
+**Why:** a hash published before the outcome cannot be fitted to the outcome. It is the
+only result in the project that is prospective by construction.
+**Alternatives:** keep backtesting on newer years. Rejected: still retrospective.
+**Forecast #1 (2026-12-01):**
+- `0ee1435f…` (ranking) and `d0aa8aa4…` (meta).
+- Its PoC index is from 2026-11-30: that day's download failed. This is recorded in the
+  pre-registration change log, not hidden.
+- From forecast #2 on, `meta.json` records each feed's sync time, and archive downloads
+  retry.
+
 ## D-063 — Inapplicable ≠ zero: the composite renormalises over evidenceable weight
 **Context:** 63 findings, **0 critical and 0 high**, on a corpus containing an actively
 exploited CVSS-10 backdoor (CVE-2024-3094) and a Cobalt Strike C2 beacon corroborated by

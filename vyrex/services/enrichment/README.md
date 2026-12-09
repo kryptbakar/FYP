@@ -31,7 +31,14 @@ The same engine also runs a **compliance pass**: `compliance.py` grades CIS-Benc
 org-policy rules against the host's osquery state → **pass / fail / partial /
 not_applicable**, and `evidence.py` writes each evaluation to a **hash-chained,
 append-only evidence log** (`compliance_evidence`) for tamper-evident audit. Results are
-in `compliance_results`. Verify the chain any time:
+in `compliance_results`.
+
+A record is appended when a rule's result or its observed evidence changes, and an unchanged
+result is re-attested at least every `EVIDENCE_HEARTBEAT_HOURS` (default 24; 0 = every
+run). It used to append ~33 records per host every 2 minutes even when nothing had changed
+(~24,000 a day on the demo stack). The decision reads the latest record in the chain itself,
+not the editable results table. `compliance_results.evaluated_at` still says when a result
+was last confirmed. Verify the chain any time:
 
 ```
 GET /compliance/summary           # per-asset score

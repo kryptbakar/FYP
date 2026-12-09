@@ -19,9 +19,12 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import logging
 import os
 import secrets
+import socket
+import time
 from typing import Annotated
 
 import psycopg
@@ -97,8 +100,54 @@ def _token(authorization: str | None) -> str:
     return (authorization or "").removeprefix("Bearer ").strip()
 
 
+_PROXY_CACHE: tuple[float, list] = (0.0, [])
+
+
+def _trusted_proxy_nets() -> list:
+    """The networks whose X-Real-IP header is believed (settings.trusted_proxies: hostnames,
+    IPs or CIDRs). Hostnames are resolved and cached for 60 s; one that does not resolve
+    here (the API running outside compose) is simply skipped."""
+    global _PROXY_CACHE
+    ts, nets = _PROXY_CACHE
+    if time.monotonic() - ts < 60:
+        return nets
+    out = []
+    for item in (x.strip() for x in settings.trusted_proxies.split(",")):
+        if not item:
+            continue
+        try:
+            out.append(ipaddress.ip_network(item, strict=False))
+            continue
+        except ValueError:
+            pass
+        try:
+            out += [ipaddress.ip_network(info[4][0]) for info in socket.getaddrinfo(item, None)]
+        except OSError:
+            pass
+    _PROXY_CACHE = (time.monotonic(), out)
+    return out
+
+
 def _client_ip(request: Request | None) -> str:
-    return request.client.host if request is not None and request.client else "unknown"
+    """The address the per-IP login throttle counts.
+
+    Behind the console's nginx (or the K3s ingress) every request's peer is the proxy, so
+    the per-IP key used to be ONE key shared by every user: five wrong passwords from
+    anyone locked everyone out for 15 minutes, admin with the right password included.
+    The proxy's X-Real-IP is now used, but only when the peer really is a trusted proxy;
+    from any other caller the header is ignored, so it cannot be forged to dodge the limit.
+    """
+    if request is None or not request.client:
+        return "unknown"
+    peer = request.client.host
+    real = (request.headers.get("x-real-ip") or "").strip()
+    if real:
+        try:
+            if any(ipaddress.ip_address(peer) in n for n in _trusted_proxy_nets()):
+                return str(ipaddress.ip_address(real))
+        except ValueError:            # peer or header is not an IP address
+            pass
+    return peer
 
 
 def _throttle_keys(username: str, request: Request | None) -> tuple[str, str]:

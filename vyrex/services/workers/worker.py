@@ -48,6 +48,10 @@ BATCH = int(env("WORKER_BATCH", "50"))
 ACK_WAIT = int(env("WORKER_ACK_WAIT", "30"))
 MAX_ACK_PENDING = int(env("WORKER_MAX_ACK_PENDING", "500"))
 SLOW_MS = int(env("WORKER_SLOW_MS", "0"))  # artificial per-batch delay to demo back-pressure
+# Fetching (benchmark B2 finding): wait up to FETCH_WAIT for the FIRST message, then take what
+# else is already queued within FETCH_GATHER. See fetch_batch().
+FETCH_WAIT = float(env("WORKER_FETCH_WAIT", "2"))
+FETCH_GATHER = float(env("WORKER_FETCH_GATHER", "0.05"))
 # Reliability (review fix D2): after this many deliveries a message that still cannot be
 # stored is dead-lettered instead of being redelivered forever, and retries back off.
 MAX_DELIVER = int(env("WORKER_MAX_DELIVER", "5"))
@@ -139,6 +143,26 @@ async def retry_or_dead_letter(js, m, reason: str) -> None:
         await m.nak(delay=RETRY_BACKOFF_S * n)
 
 
+async def fetch_batch(psub, batch: int, wait: float = FETCH_WAIT, gather: float = FETCH_GATHER) -> list:
+    """Up to `batch` messages: the first as soon as it arrives, then whatever else is queued.
+
+    The worker used to call `fetch(batch, timeout=2)`. When the stream is empty, nats-py then
+    long-polls until the batch FILLS or the pull request expires, so at low traffic every
+    event waited for the 2-second expiry before being stored: the end-to-end latency
+    benchmark (docs/BENCHMARKS.md, B2) measured p50 1.8 s on an idle stack. Now the first
+    message is returned the moment it arrives (fetch of 1), and the rest of the batch is
+    whatever is already pending (nats-py asks the server with no_wait first), waiting at most
+    `gather` seconds. Under load the second fetch still returns a full batch immediately.
+    Raises the timeout error when nothing arrives within `wait`, like fetch() does."""
+    msgs = await psub.fetch(1, timeout=wait)
+    if batch > 1:
+        try:
+            msgs += await psub.fetch(batch - 1, timeout=gather)
+        except (asyncio.TimeoutError, nats.errors.TimeoutError):
+            pass
+    return msgs
+
+
 async def run() -> None:
     if env("SOC_ENV", "development").lower() == "production" and not os.getenv("NATS_CA_FILE"):
         # The workers read EVERY source's telemetry: never over a plaintext broker link.
@@ -180,7 +204,7 @@ async def run() -> None:
     total = 0
     while not stop.is_set():
         try:
-            msgs = await psub.fetch(BATCH, timeout=2)
+            msgs = await fetch_batch(psub, BATCH)
         except (asyncio.TimeoutError, nats.errors.TimeoutError):
             continue
 

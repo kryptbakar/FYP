@@ -311,3 +311,52 @@ taken from docs/ARCHITECTURE.md, controls cross-referenced to the decision log
 trust boundary is added (e.g. a new external connector), and validate the "in
 place" controls with the security-review skill and a lab pentest before any real
 deployment.
+
+## 6. Review and automated scans (1 December 2026)
+
+A structured code review of the uncommitted work, then project-wide scanners. Raw outputs:
+`eval/results/security-scan-20261201/`. Each fix has a test that fails on the old code.
+
+**Code review: 10 findings, all fixed.**
+
+| Finding | Fix |
+|---|---|
+| Behind the console proxy every login shared one client IP, so 5 wrong passwords from anyone locked everyone out for 15 minutes | The proxy's `X-Real-IP` is believed only when the peer really is a trusted proxy (`TRUSTED_PROXIES`: Compose `console`, K3s pod range); forged from anywhere else it is ignored |
+| An enrolled agent could file hunt results under any host | Each credential is bound to one host (at enrolment or on first use); any other host is refused |
+| A fleet-wide hunt kept only the first agent's results | Fleet hunts stay open; each agent answers once and is not handed the hunt again |
+| Signing failing at quorum left an action pending forever | The quorum approval checks signing first (503, nothing recorded); a stuck action is signed when an approver retries |
+| Trivy/Nuclei findings had no EPSS after the matcher change | Scanner imports use the on-demand lookup |
+| sensor-bridge reused event IDs after a log rotation | IDs include a file generation and a digest of the line |
+| Re-read sensor lines were stored twice after the broker's dedup window | Timestamps come from the event itself, so the idempotency key repeats |
+| The new PoC feed could abort a whole (air-gapped) sync, and an empty snapshot wiped the table | Optional, runs last, never fatal; empty snapshots refused |
+| A failed historical EPSS download erased the stored trend | The upsert keeps the stored value |
+| A failed agent inventory blocked the next one for an hour | Retried on the next tick |
+
+**Scanners.**
+
+| Scanner | Before | After |
+|---|---|---|
+| Trivy: dependency vulnerabilities | 30 (16 high): `cryptography` 44.0.0 in the API (the command-signing library), Go `x/crypto`, `x/sys`, `klauspost/compress` in ingest-edge, `langgraph` in the orchestrator | **0**: `cryptography` 50.0.2, Go toolchain 1.23 → 1.26 (1.23 is end of life, so the standard library was unpatched too) with patched modules, `langgraph` 1.2.14 |
+| Trivy: critical/high misconfigurations (excluding the `deploy/smoke/` CI fixtures) | 1 critical, 18 high | **1 high**, accepted: the endpoint agent runs as root (below) |
+| Trivy: secrets | 5 private keys in `certs/` | Same: the local dev PKI, gitignored and never committed |
+| Bandit (Python), medium+ | 17 | Time windows and limits bound as SQL parameters; Wazuh API TLS verified by default; feed-sync parses internet XML with `defusedxml`; non-security hashes marked `usedforsecurity=False`; the rest triaged as false positives (column names from literals, an internal URL, a display value) |
+| gosec (Go), medium+ | agent 9, ingest-edge 0 | Agent: all reads of fixed or configured paths; the file-search hunt reads metadata only, never contents |
+
+**Containers and Kubernetes.**
+- Every service image runs as an unprivileged user (uid 10001; the console as `nginx`).
+  The data volumes they write (`models`, `feedscache`, `sensor_bridge_state`) are owned by
+  that user; new volumes inherit it from the image.
+- The console no longer bakes a secret-named variable into its image.
+- The oauth2-proxy deployment and both CronJobs now run non-root, with a read-only root
+  filesystem, no capabilities, no privilege escalation, and seccomp; the console pod in
+  the Helm chart gets a read-only root filesystem with writable scratch volumes.
+
+**Accepted risks.**
+- **The endpoint agent runs as root.** It executes signed containment and runs osquery,
+  which need host privileges; its commands are Ed25519-verified, replay-protected and bound
+  to the agent.
+- **Trivy's "trusted registry" checks** (44 mediums) demand Azure, GCR or ECR registries; an
+  air-gapped site uses its own (`registry.soc.local`).
+- **The cert-rotation job** may update secrets and restart deployments; that is its purpose.
+- **The first-boot admin password file** defaults to the container's `/tmp`, created
+  exclusively with mode 0600.

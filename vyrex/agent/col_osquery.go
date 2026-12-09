@@ -81,10 +81,26 @@ func (c *OsqueryCollector) collect(ctx context.Context, path string) []Sample {
 	now := c.now()
 	if c.lastInventory.IsZero() || now.Sub(c.lastInventory) >= c.inventoryEvery {
 		snap := strconv.FormatInt(now.UnixNano(), 36)
-		out = append(out, c.runPack(ctx, path, c.inventory, &snap)...)
-		c.lastInventory = now
+		inv := c.runPack(ctx, path, c.inventory, &snap)
+		out = append(out, inv...)
+		// Only a run that produced the package list counts. Advancing the clock after a
+		// failed run (osqueryi locked or slow, the 30 s timeout on deb_packages) used to leave
+		// the host with no package snapshot for a whole interval, so enrichment could neither
+		// assess it nor auto-resolve its findings (review finding). Retry on the next tick.
+		if hasQuery(inv, "deb_packages") {
+			c.lastInventory = now
+		}
 	}
 	return out
+}
+
+func hasQuery(samples []Sample, name string) bool {
+	for _, s := range samples {
+		if s.Payload["query_name"] == name {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *OsqueryCollector) runPack(ctx context.Context, path string, pack map[string]string, snapshot *string) []Sample {

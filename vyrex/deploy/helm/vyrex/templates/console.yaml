@@ -17,10 +17,13 @@ spec:
         - name: console
           image: {{ include "soc.image" (dict "root" . "name" .Values.console.image) }}
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities: { drop: ["ALL"] }
+          securityContext: {{- include "soc.containerSecurity" . | nindent 12 }}
           ports: [{ containerPort: {{ .Values.console.port }} }]
+          # read-only root filesystem: nginx renders its config, caches and keeps its pid here
+          volumeMounts:
+            - { name: nginx-conf, mountPath: /etc/nginx/conf.d }
+            - { name: nginx-cache, mountPath: /var/cache/nginx }
+            - { name: tmp, mountPath: /tmp }
           # nginx proxies /api -> the API service; inject its address.
           env:
             - { name: API_UPSTREAM, value: "{{ include "soc.fullname" . }}-api:{{ .Values.api.port }}" }
@@ -32,6 +35,10 @@ spec:
             httpGet: { path: /, port: {{ .Values.console.port }} }
             initialDelaySeconds: 4
           resources: {{- toYaml .Values.console.resources | nindent 12 }}
+      volumes:
+        - { name: nginx-conf, emptyDir: {} }
+        - { name: nginx-cache, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
 ---
 apiVersion: v1
 kind: Service

@@ -1,0 +1,1442 @@
+[
+{
+"cve_id": "CVE-2021-4034",
+"source": "sigmahq",
+"ref": "0506a799-698b-43b4-85a1-ac4c84c720e9",
+"kind": "host-log",
+"deployed": false,
+"enabled": true,
+"title": "PwnKit Local Privilege Escalation"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034647",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (http ldap) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034648",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (http rmi) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034649",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (tcp ldap) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034650",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (tcp rmi) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034651",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (udp ldap) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034652",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (udp rmi) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034653",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (udp dns) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034654",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (tcp dns) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034655",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (http dns) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034656",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (udp ldaps) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034657",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (tcp ldaps) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034658",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (http ldaps) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034659",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - lower/upper TCP Bypass M1 (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034660",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - lower/upper UDP Bypass M1 (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034661",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol TCP (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034662",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol UDP (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034663",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol (upper TCP Bypass) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034664",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol (upper UDP Bypass) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034665",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol (lower TCP Bypass) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034666",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol (lower UDP Bypass) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034667",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (udp iiop) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034668",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (tcp iiop) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034670",
+"kind": "network",
+"deployed": false,
+"enabled": false,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Callback Domain (bingsearchlib .com)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034671",
+"kind": "network",
+"deployed": false,
+"enabled": false,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - 2021/12/13 Obfuscation Observed (tcp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034672",
+"kind": "network",
+"deployed": false,
+"enabled": false,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - 2021/12/13 Obfuscation Observed (udp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034673",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - 2021/12/12 Obfuscation Observed M2 (tcp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034674",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - 2021/12/12 Obfuscation Observed M2 (udp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034676",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - 2021/12/13 Obfuscation Observed (tcp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034699",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - AWS Access Key Disclosure (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034700",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - lower/upper TCP Bypass M2 (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034701",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - lower/upper UDP Bypass M2 (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034702",
+"kind": "network",
+"deployed": false,
+"enabled": false,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - 2021/12/12 Obfuscation Observed (tcp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034703",
+"kind": "network",
+"deployed": false,
+"enabled": false,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - 2021/12/12 Obfuscation Observed (udp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034706",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - Nested lower (tcp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034707",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - Nested lower (udp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034708",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - Nested upper (tcp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034709",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - Nested upper (udp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034710",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (tcp nis) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034711",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (udp nis) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034712",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (tcp nds) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034713",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (udp nds) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034714",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (tcp corba) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034715",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (udp corba) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034716",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - Base64 jndi (tcp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034717",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - Base64 jndi (udp) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034722",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE Possible CVE-2021-44228 Payload via LDAPv3 Response"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034747",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Callback Domain (rce .ee)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034750",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - Base64 jndi (udp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034751",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - Base64 jndi (tcp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034755",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache Obfuscated log4j RCE Attempt (tcp ldap) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034757",
+"kind": "network",
+"deployed": false,
+"enabled": false,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (http ldap) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034758",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (http rmi) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034759",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (tcp ldap) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034760",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (tcp rmi) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034761",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (udp ldap) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034762",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (udp rmi) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034763",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (udp dns) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034764",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (tcp dns) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034765",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (http dns) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034766",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (udp ldaps) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034767",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (tcp ldaps) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034768",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (http ldaps) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034769",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE Possible CVE-2021-44228 Payload via LDAPv3 Response M2"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034781",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - lower/upper TCP Bypass M1 (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034782",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - lower/upper UDP Bypass M1 (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034783",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol TCP (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034784",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol UDP (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034785",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol (upper TCP Bypass) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034786",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - 2021/12/12 Obfuscation Observed M2 (tcp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034787",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (tcp iiop) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034788",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (udp iiop) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034789",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (udp corba) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034790",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (tcp corba) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034791",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (udp nds) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034792",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (tcp nds) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034793",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (udp nis) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034794",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt (tcp nis) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034795",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - Nested upper (udp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034796",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - Nested upper (tcp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034797",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - Nested lower (udp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034798",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - Nested lower (tcp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034799",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - lower/upper UDP Bypass M2 (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034800",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - lower/upper TCP Bypass M2 (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034801",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol (upper UDP Bypass) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034802",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol (lower TCP Bypass) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034803",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Possible Apache log4j RCE Attempt - Any Protocol (lower UDP Bypass) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034804",
+"kind": "network",
+"deployed": false,
+"enabled": false,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - 2021/12/13 Obfuscation Observed (udp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034805",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - 2021/12/12 Obfuscation Observed M2 (udp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034806",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - 2021/12/13 Obfuscation Observed (tcp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034807",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - AWS Access Key Disclosure (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034808",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Apache log4j RCE Attempt - Any Protocol (lower TCP Bypass) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034809",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Apache log4j RCE Attempt - Any Protocol (lower UDP Bypass) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034810",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Apache log4j RCE Attempt - Any Protocol (upper TCP Bypass) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034811",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING Apache log4j RCE Attempt - Any Protocol (upper UDP Bypass) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034818",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET POLICY Serialized Java Object returned via LDAPv3 Response"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034819",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Security Scanner Domain (log4j .binaryedge .io)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034820",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Security Scanner Domain (log4shell .huntress .com)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034821",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Security Scanner Domain (kryptoslogic-cve-2021-44228 .com)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034822",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Callback Domain (ceye .io)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034823",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Callback Domain (oob .li)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034824",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Callback Domain (pwn .af)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034825",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Callback Domain (notburpcollaborator .net)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034826",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Callback Domain (scannermcscanface-edgescan .com)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034827",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Callback Domain (service .exfil .site)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034828",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Callback Domain (scanworld .net)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034829",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET POLICY DNS Query for Observed CVE-2021-44228 Security Scanner Domain (dns .cyberwar .nl)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034830",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Callback Domain (log .exposedbotnets .ru)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034831",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Security Scanner Domain (log4j. leakix .net)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034832",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET ATTACK_RESPONSE DNS Query for Observed CVE-2021-44228 Security Scanner Domain (canarytokens .com)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034834",
+"kind": "network",
+"deployed": false,
+"enabled": false,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - 2021/12/12 Obfuscation Observed (udp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034835",
+"kind": "network",
+"deployed": false,
+"enabled": false,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - 2021/12/12 Obfuscation Observed (tcp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2034836",
+"kind": "network",
+"deployed": false,
+"enabled": false,
+"title": "ET EXPLOIT Apache log4j RCE Attempt - 2021/12/13 Obfuscation Observed (tcp) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2037046",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - HTTP URI Obfuscation (CVE-2021-44228) (Inbound)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2037047",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible Apache log4j RCE Attempt - HTTP URI Obfuscation (CVE-2021-44228) (Outbound)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2045125",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (http) (Outbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "et-open",
+"ref": "sid:2045126",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Apache log4j RCE Attempt (http) (Inbound) (CVE-2021-44228)"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "nuclei",
+"ref": "http/cves/2021/CVE-2021-44228.yaml",
+"kind": "scanner",
+"deployed": false,
+"enabled": true,
+"title": "http"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "sigmahq",
+"ref": "3eb91f0a-0060-424a-a676-59f5fdd75610",
+"kind": "host-log",
+"deployed": false,
+"enabled": true,
+"title": "Potential CVE-2021-44228 Exploitation Attempt - VMware Horizon"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "sigmahq",
+"ref": "5ea8faa8-db8b-45be-89b0-151b84c82702",
+"kind": "host-log",
+"deployed": false,
+"enabled": true,
+"title": "Log4j RCE CVE-2021-44228 Generic"
+},
+{
+"cve_id": "CVE-2021-44228",
+"source": "sigmahq",
+"ref": "9be472ed-893c-4ec0-94da-312d2765f654",
+"kind": "host-log",
+"deployed": false,
+"enabled": true,
+"title": "Log4j RCE CVE-2021-44228 in Fields"
+},
+{
+"cve_id": "CVE-2022-22965",
+"source": "et-open",
+"ref": "sid:2035674",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible SpringCore RCE/Spring4Shell Stage 1 Pattern Set Inbound (CVE-2022-22965)"
+},
+{
+"cve_id": "CVE-2022-22965",
+"source": "et-open",
+"ref": "sid:2035675",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible SpringCore RCE/Spring4Shell Stage 2 Suffix Set Inbound (CVE-2022-22965)"
+},
+{
+"cve_id": "CVE-2022-22965",
+"source": "et-open",
+"ref": "sid:2035676",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible SpringCore RCE/Spring4Shell Stage 3 Directory Set Inbound (CVE-2022-22965)"
+},
+{
+"cve_id": "CVE-2022-22965",
+"source": "et-open",
+"ref": "sid:2035677",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible SpringCore RCE/Spring4Shell Stage 4 Prefix Set Inbound (CVE-2022-22965)"
+},
+{
+"cve_id": "CVE-2022-22965",
+"source": "et-open",
+"ref": "sid:2035678",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible SpringCore RCE/Spring4Shell Inbound (CVE-2022-22965)"
+},
+{
+"cve_id": "CVE-2022-22965",
+"source": "et-open",
+"ref": "sid:2049150",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT SpringShell/Spring4Shell RCE Attempt (CVE-2022-22965)"
+},
+{
+"cve_id": "CVE-2022-22965",
+"source": "nuclei",
+"ref": "dast/cves/2022/CVE-2022-22965.yaml",
+"kind": "scanner",
+"deployed": false,
+"enabled": true,
+"title": "dast"
+},
+{
+"cve_id": "CVE-2022-22965",
+"source": "nuclei",
+"ref": "http/cves/2022/CVE-2022-22965.yaml",
+"kind": "scanner",
+"deployed": false,
+"enabled": true,
+"title": "http"
+},
+{
+"cve_id": "CVE-2022-3602",
+"source": "et-open",
+"ref": "sid:2039618",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible OpenSSL Punycode Email Address Buffer Overflow Attempt Inbound (CVE-2022-3602)"
+},
+{
+"cve_id": "CVE-2022-3602",
+"source": "et-open",
+"ref": "sid:2039619",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT Possible OpenSSL Punycode Email Address Buffer Overflow Attempt Outbound (CVE-2022-3602)"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046053",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - HTTP POST to /moveitaspi.dll (CVE-2023-34362)"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046054",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - HTTP POST to /guestaccess.aspx (CVE-2023-34362)"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046055",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - HTTP POST to /api/v1/folders (CVE-2023-34362)"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046188",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - Set Session Variables - Guest Account Creation - CVE-2023-34362 Stage 1a"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046189",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - Set Session Variables - SQLi Payload Creation - CVE-2023-34362 Stage 1b"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046190",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - CSRF Token Request on guestaccess.aspx - CVE-2023-34362 Stage 1b"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046191",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - Successful CSRF Token Request on guestaccess.aspx - CVE-2023-34362 Stage 1b"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046192",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - Trigger SQL Injection via guestaccess.aspx - CVE-2023-34362 Stage 2"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046193",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - API Token Request - CVE-2023-34362 Stage 3"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046194",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - Successful API Token Request - CVE-2023-34362 Stage 3"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046195",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - Folder Request - CVE-2023-34362 Stage 4"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046196",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - Successful Folder Request - CVE-2023-34362 Stage 4"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046197",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - Set Session Variables - SQLi Payload Creation - CVE-2023-34362 Stage 5a"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "et-open",
+"ref": "sid:2046198",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET WEB_SPECIFIC_APPS MOVEit File Transfer - Payload Trigger Request - CVE-2023-34362 Stage 5b"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "nuclei",
+"ref": "http/cves/2023/CVE-2023-34362.yaml",
+"kind": "scanner",
+"deployed": false,
+"enabled": true,
+"title": "http"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "sigmahq",
+"ref": "39ac1fb0-07f1-474b-b97e-c5c0eace0d79",
+"kind": "host-log",
+"deployed": false,
+"enabled": true,
+"title": "Potential MOVEit Transfer CVE-2023-34362 Exploitation - Dynamic Compilation Via Csc.EXE"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "sigmahq",
+"ref": "435e41f2-48eb-4c95-8a2b-ed24b50ec30b",
+"kind": "host-log",
+"deployed": false,
+"enabled": true,
+"title": "MOVEit CVE-2023-34362 Exploitation Attempt - Potential Web Shell Request"
+},
+{
+"cve_id": "CVE-2023-34362",
+"source": "sigmahq",
+"ref": "c3b2a774-3152-4989-83c1-7afc48fd1599",
+"kind": "host-log",
+"deployed": false,
+"enabled": true,
+"title": "Potential MOVEit Transfer CVE-2023-34362 Exploitation - File Activity"
+},
+{
+"cve_id": "CVE-2023-4911",
+"source": "nuclei",
+"ref": "code/cves/2023/CVE-2023-4911.yaml",
+"kind": "scanner",
+"deployed": false,
+"enabled": true,
+"title": "code"
+},
+{
+"cve_id": "CVE-2023-50387",
+"source": "et-open",
+"ref": "sid:2050979",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET HUNTING - DNS Response containing multiple DNSSEC RRSIG Entries (Algorithm 14) - Possible CVE-2023-50387 Activity"
+},
+{
+"cve_id": "CVE-2023-6246",
+"source": "nuclei",
+"ref": "code/cves/2023/CVE-2023-6246.yaml",
+"kind": "scanner",
+"deployed": false,
+"enabled": true,
+"title": "code"
+},
+{
+"cve_id": "CVE-2024-21485",
+"source": "nuclei",
+"ref": "http/cves/2024/CVE-2024-21485.yaml",
+"kind": "scanner",
+"deployed": false,
+"enabled": true,
+"title": "http"
+},
+{
+"cve_id": "CVE-2024-2961",
+"source": "et-open",
+"ref": "sid:2056446",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET EXPLOIT glibc iconv Abitrary File Read RCE (CVE-2024-2961)"
+},
+{
+"cve_id": "CVE-2024-2961",
+"source": "nuclei",
+"ref": "dast/cves/2024/CVE-2024-2961.yaml",
+"kind": "scanner",
+"deployed": false,
+"enabled": true,
+"title": "dast"
+},
+{
+"cve_id": "CVE-2024-3094",
+"source": "nuclei",
+"ref": "code/cves/2024/CVE-2024-3094.yaml",
+"kind": "scanner",
+"deployed": false,
+"enabled": true,
+"title": "code"
+},
+{
+"cve_id": "CVE-2024-3094",
+"source": "sigmahq",
+"ref": "9aa27839-e8ba-4d7a-ac1a-746c22c3d1e5",
+"kind": "host-log",
+"deployed": false,
+"enabled": true,
+"title": "Potential Exploitation of CVE-2024-3094 - Suspicious SSH Child Process"
+},
+{
+"cve_id": "CVE-2025-4598",
+"source": "sigmahq",
+"ref": "33b3cfb1-574e-44b9-b527-fbf9303b9d7b",
+"kind": "host-log",
+"deployed": false,
+"enabled": true,
+"title": "Potential Exploitation of CVE-2025-5054 or CVE-2025-4598"
+},
+{
+"cve_id": "CVE-2026-123158",
+"source": "et-open",
+"ref": "sid:2072752",
+"kind": "network",
+"deployed": false,
+"enabled": true,
+"title": "ET POLICY OpenSSH Vulnerable Version Banner Observed (CVE-2026-123158)"
+},
+{
+"cve_id": "CVE-2026-123158",
+"source": "nuclei",
+"ref": "code/cves/2026/CVE-2026-123158.yaml",
+"kind": "scanner",
+"deployed": false,
+"enabled": true,
+"title": "code"
+}
+]

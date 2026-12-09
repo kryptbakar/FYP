@@ -21,6 +21,7 @@ ALTER TABLE findings ADD COLUMN IF NOT EXISTS risk_components jsonb;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS risk_inapplicable jsonb;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS ml_risk_score   numeric;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS model_version   text;
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS runtime_tier    text;   -- A2, written by enrichment
 -- The score this finding had before the current scoring pass. Without it there is no
 -- way to tell "rose through the threshold" from "has been above it for a week", and the
 -- 180s scoring loop would re-request an investigation for the same finding forever.
@@ -84,7 +85,8 @@ def load_findings(pg: psycopg.Connection) -> list[dict]:
     with pg.cursor() as cur:
         cur.execute(
             """SELECT id, asset_id, domain, rule_id, severity, cve_id, cvss_score, epss, kev,
-                      first_seen, source_tool, dedup_key, observable_key, attack, threat_intel
+                      first_seen, source_tool, dedup_key, observable_key, attack, threat_intel,
+                      runtime_tier
                FROM findings"""
         )
         return cur.fetchall()

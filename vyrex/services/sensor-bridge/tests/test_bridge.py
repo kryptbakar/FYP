@@ -129,3 +129,36 @@ def test_broker_tls_verifies_against_the_platform_ca(tmp_path, monkeypatch):
     assert ctx.minimum_version >= ssl.TLSVersion.TLSv1_2
     monkeypatch.delenv("NATS_CA_FILE")
     assert B.nats_tls() == {}
+
+
+
+# ------------------------------------------------ review findings (2026-12-01) ----
+def test_a_new_line_after_copytruncate_does_not_reuse_an_old_id(eve):
+    """Same inode, offset back to 0: position alone used to give the new alert the old
+    alert's id, so the broker dropped it as a duplicate."""
+    _append(eve, 2)
+    old_ids = {e["event_id"] for e in _run()}
+    eve.write_text("")                                     # copytruncate keeps the inode
+    with eve.open("a") as fh:
+        fh.write(json.dumps({**ALERT, "flow_id": 777, "src_ip": "10.0.0.99"}) + "\n")
+    (new,) = _run()
+    assert new["event_id"] not in old_ids
+
+
+def test_a_re_read_line_keeps_the_same_id_and_timestamp(eve):
+    """Re-reading (lost state, or `--once` after the tailer) must give the SAME
+    (event_id, ingested_at) key, or TimescaleDB stores the line twice."""
+    with eve.open("a") as fh:
+        fh.write(json.dumps({**ALERT, "flow_id": 5, "timestamp": "2026-11-30T10:11:12.123456+0000"}) + "\n")
+    first = _run()
+    B.STATE_FILE.unlink()
+    again = _run()
+    assert [(e["event_id"], e["ingested_at"]) for e in first] == [(e["event_id"], e["ingested_at"]) for e in again]
+    assert first[0]["ingested_at"].startswith("2026-11-30T10:11:12.123456")
+
+
+def test_sensor_timestamps_are_parsed_from_each_tools_format():
+    assert B.event_time("2026-11-30T10:11:12.123456+0000") == "2026-11-30T10:11:12.123456+00:00"
+    assert B.event_time("2026-11-30T10:11:12.123456789Z") == "2026-11-30T10:11:12.123456+00:00"
+    assert B.event_time(1764497472.5).startswith("2025-")            # Zeek epoch seconds
+    assert B.event_time("not a time") is None and B.event_time(None) is None
