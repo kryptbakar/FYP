@@ -279,8 +279,10 @@ hadn't earned.)*
 **Q: Does the response actually do anything, or is it a button?**
 > "The governance is real: two-person approval state machine, Ed25519 signing, hash-chained audit with
 > a `/verify` endpoint that detects tampering. The destructive execution on a live endpoint is the one
-> part marked **'needs a Linux endpoint to verify'** — we don't claim what we didn't run. The second
-> approver in the demo is simulated so one person can show the two-person flow."
+> part marked **'needs a Linux endpoint to verify'** — we don't claim what we didn't run. The console
+> widget simulates the second approver so one person can show the flow; the API itself needs two real
+> approvers (`approver` and `approver2` in development), refuses administrators (separation of duties),
+> expires a request after 4 hours and re-checks the incident and the agent's credential before signing."
 
 **Q: Why vanilla JS and not React?**
 > "Air-gap integrity. No npm, no CDN, no build step means **nothing is fetched at runtime** — the

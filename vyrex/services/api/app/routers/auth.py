@@ -14,6 +14,14 @@ Hardening (review fix D1.4):
   known one, so response time no longer reveals which usernames exist.
 - **POST /auth/password** rotates a password (authenticated by the old one) and revokes the
   user's other sessions — the way off a first-boot or demo password.
+
+Leak resistance (FR-SEC-06):
+- **Sessions are stored as SHA-256 digests** (`auth_guard.session_key`); the table never holds
+  a token that can be presented. Rows from before (raw tokens) are deleted by the schema step.
+- **Password hashes record their algorithm and parameters**: `pbkdf2_sha256$600000$<hex>`
+  (OWASP's PBKDF2-HMAC-SHA256 minimum). Legacy bare-hex hashes are 120,000 iterations; they
+  still verify and are re-hashed at 600,000 the next time that user signs in.
+- The role is read from `users` on every request (auth_guard), not from the session.
 """
 from __future__ import annotations
 
@@ -32,13 +40,17 @@ from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel
 
 from .. import db, ratelimit
+from ..auth_guard import session_key
 from ..config import settings
 
 log = logging.getLogger("api.auth")
 router = APIRouter(tags=["auth"])
 
 # Development-only demo users (same password, different roles). Never seeded in production.
-SEED_USERS = [("admin", "vyrex", "admin"), ("analyst", "vyrex", "analyst"), ("viewer", "vyrex", "viewer")]
+# Two approvers, because approving containment is its own role (FR-SEC-05) and the
+# two-person rule needs two of them; administrators may not approve.
+SEED_USERS = [("admin", "vyrex", "admin"), ("analyst", "vyrex", "analyst"), ("viewer", "vyrex", "viewer"),
+              ("approver", "vyrex", "approver"), ("approver2", "vyrex", "approver")]
 DEMO_PASSWORDS = frozenset(pw for _, pw, _ in SEED_USERS)
 MIN_PASSWORD_LEN = 12
 
@@ -46,8 +58,32 @@ MIN_PASSWORD_LEN = 12
 _DUMMY_SALT = os.urandom(16).hex()
 
 
-def _hash(password: str, salt_hex: str) -> str:
-    return hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), 120_000).hex()
+PBKDF2_ITERATIONS = 600_000          # OWASP Password Storage Cheat Sheet, PBKDF2-HMAC-SHA256
+LEGACY_ITERATIONS = 120_000          # what bare-hex hashes (before FR-SEC-06) used
+HASH_ALG = "pbkdf2_sha256"
+
+
+def _hash(password: str, salt_hex: str, iterations: int = PBKDF2_ITERATIONS) -> str:
+    """A self-describing hash: algorithm, iterations and digest, so a weak setting is visible."""
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), iterations)
+    return f"{HASH_ALG}${iterations}${dk.hex()}"
+
+
+def hash_params(stored: str) -> tuple[str, int]:
+    """(algorithm, iterations) of a stored hash; bare hex is the legacy 120,000-iteration form."""
+    if "$" in stored:
+        alg, iters, _ = stored.split("$", 2)
+        return alg, int(iters)
+    return HASH_ALG, LEGACY_ITERATIONS
+
+
+def _check(password: str, salt_hex: str, stored: str) -> bool:
+    alg, iters = hash_params(stored)
+    if alg != HASH_ALG:
+        return False
+    candidate = _hash(password, salt_hex, iters)
+    expected = stored if "$" in stored else f"{HASH_ALG}${iters}${stored}"
+    return hmac.compare_digest(candidate, expected)
 
 
 _DUMMY_HASH = _hash("unused", _DUMMY_SALT)
@@ -66,6 +102,7 @@ def seed_users() -> None:
                 return
             for username, pw, role in SEED_USERS:
                 salt = os.urandom(16).hex()
+                # Demo configuration, not a grant: no cooling-off (role_granted_at NULL).
                 conn.execute(
                     "INSERT INTO users (username, password_hash, salt, role) VALUES (%s,%s,%s,%s) "
                     "ON CONFLICT (username) DO NOTHING",
@@ -166,9 +203,15 @@ async def _verify(username: str, password: str) -> dict | None:
     """The user row if the password matches, else None — in constant work either way."""
     u = await db.fetch_one(
         "SELECT username, password_hash, salt, role FROM users WHERE username=%(u)s", {"u": username})
-    candidate = _hash(password, u["salt"] if u else _DUMMY_SALT)
-    ok = hmac.compare_digest(candidate, u["password_hash"] if u else _DUMMY_HASH)
-    return u if (u and ok) else None
+    ok = _check(password, u["salt"] if u else _DUMMY_SALT, u["password_hash"] if u else _DUMMY_HASH)
+    if not (u and ok):
+        return None
+    if hash_params(u["password_hash"]) != (HASH_ALG, PBKDF2_ITERATIONS):
+        # The only moment the plaintext is available: upgrade a legacy or weaker hash now.
+        salt = os.urandom(16).hex()
+        await db.execute("UPDATE users SET password_hash=%(h)s, salt=%(s)s WHERE username=%(u)s",
+                         {"h": _hash(password, salt), "s": salt, "u": u["username"]})
+    return u
 
 
 class LoginIn(BaseModel):
@@ -200,7 +243,7 @@ async def login(c: LoginIn, request: Request = None) -> dict:  # type: ignore[as
     await db.execute(
         "INSERT INTO sessions (token, username, role, expires_at) "
         "VALUES (%(t)s,%(u)s,%(r)s, now() + make_interval(secs => %(ttl)s))",
-        {"t": token, "u": u["username"], "r": u["role"], "ttl": settings.session_ttl_s})
+        {"t": session_key(token), "u": u["username"], "r": u["role"], "ttl": settings.session_ttl_s})
     await db.execute("DELETE FROM sessions WHERE expires_at IS NULL OR expires_at < now()")
     return {"token": token, "user": u["username"], "role": u["role"],
             "expires_in": settings.session_ttl_s}
@@ -234,7 +277,8 @@ async def me(authorization: Annotated[str | None, Header()] = None) -> dict:
     if not token:
         return {"authenticated": False}
     s = await db.fetch_one(
-        "SELECT username, role FROM sessions WHERE token=%(t)s AND expires_at > now()", {"t": token})
+        "SELECT s.username, u.role FROM sessions s JOIN users u ON u.username = s.username "
+        "WHERE s.token=%(t)s AND s.expires_at > now()", {"t": session_key(token)})
     if not s:
         return {"authenticated": False}
     return {"authenticated": True, "user": s["username"], "role": s["role"]}
@@ -244,5 +288,5 @@ async def me(authorization: Annotated[str | None, Header()] = None) -> dict:
 async def logout(authorization: Annotated[str | None, Header()] = None) -> dict:
     token = _token(authorization)
     if token:
-        await db.execute("DELETE FROM sessions WHERE token=%(t)s", {"t": token})
+        await db.execute("DELETE FROM sessions WHERE token=%(t)s", {"t": session_key(token)})
     return {"ok": True}

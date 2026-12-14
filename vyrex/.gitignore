@@ -12,6 +12,9 @@ reference/
 certs/
 
 # Local data volumes / persisted state
+# Auditor-signed audit checkpoints are site data (FR-SEC-08), not source.
+anchors/checkpoint-*
+dist/checkpoints/
 data/
 volumes/
 *.db

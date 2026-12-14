@@ -101,3 +101,11 @@ exploitation model uses the trend, not only today's level.
   - The archive is parsed in memory, never extracted to disk.
   - Each sync replaces the table, so a deleted repository does not linger.
   - Which repositories count as evidence is decided by `ml/exploit_model.poc_filter`.
+
+## Carried caches are signed (FR-VIN-05)
+
+`--from-cache` imports only a cache whose `MANIFEST.json` is signed with the staging key
+pinned in `FEED_SIGNING_PUBKEY`, whose files all match the manifest and are allow-listed
+types, and whose feeds are not older than the last import. See `cache_auth.py` and
+docs/AIRGAP.md §3. `FEED_REQUIRE_SIGNATURE=0` turns this off for development only.
+

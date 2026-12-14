@@ -374,6 +374,8 @@ def test_a_missing_or_empty_poc_snapshot_never_aborts_the_sync_or_wipes_the_tabl
         db.replace_poc_refs(conn, [])
     monkeypatch.setattr(sync, "dsn", lambda: DSN)
     monkeypatch.setattr(sync, "CACHE_DIR", tmp_path)               # an old cache: no poc.json
+    # This test is about a missing feed file, not authenticity (tests/test_cache_import.py).
+    monkeypatch.setenv("FEED_REQUIRE_SIGNATURE", "0")
     monkeypatch.setattr(sys, "argv", ["sync.py", "--feeds", "poc", "--from-cache"])
     sync.main()                                                    # must not raise
     left = conn.execute("SELECT count(*) FROM poc_refs WHERE cve_id = 'CVE-TESTPOC-9'").fetchone()[0]

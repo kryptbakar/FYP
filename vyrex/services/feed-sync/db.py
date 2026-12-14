@@ -158,6 +158,14 @@ CREATE TABLE IF NOT EXISTS feed_sync_log (
     mode       text,
     synced_at  timestamptz DEFAULT now()
 );
+
+-- FR-VIN-05: the newest carried cache imported per feed (its as_of, from the signed
+-- manifest). A cache older than this is a rollback and is refused.
+CREATE TABLE IF NOT EXISTS feed_import_state (
+    feed        text PRIMARY KEY,
+    as_of       timestamptz NOT NULL,
+    imported_at timestamptz DEFAULT now()
+);
 """
 
 
@@ -429,6 +437,23 @@ def replace_detections(conn: psycopg.Connection, upstream: dict[str, list[dict[s
                     cp.write_row(tuple(r.get(c) for c in cols))
                     n += 1
     return n
+
+
+def import_state(conn: psycopg.Connection) -> dict[str, str]:
+    with conn.cursor() as cur:
+        cur.execute("SELECT feed, as_of FROM feed_import_state")
+        return {f: t.isoformat() for f, t in cur.fetchall()}
+
+
+def record_import_state(conn: psycopg.Connection, as_of: dict[str, str]) -> None:
+    """Remember the newest imported cache per feed; never moves backwards (GREATEST)."""
+    with conn.cursor() as cur:
+        for feed, t in as_of.items():
+            cur.execute(
+                """INSERT INTO feed_import_state (feed, as_of) VALUES (%s, %s)
+                   ON CONFLICT (feed) DO UPDATE
+                   SET as_of = GREATEST(feed_import_state.as_of, EXCLUDED.as_of), imported_at = now()""",
+                (feed, t))
 
 
 def record_sync(conn: psycopg.Connection, feed: str, rows: int, mode: str) -> None:

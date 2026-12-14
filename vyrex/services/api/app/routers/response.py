@@ -22,6 +22,17 @@ Identity and atomicity (review fix D1.1):
 - Dispatch is ONE `UPDATE ... RETURNING`, so two overlapping polls cannot both receive the
   same command, and a result is only accepted for an action that is actually dispatched.
 - The agent token check fails CLOSED: an empty configured token used to admit everyone.
+
+Expiry and re-check at signing (FR-RSP-07):
+- A request still pending after ``ACTION_EXPIRY_HOURS`` (default 4) is closed as ``expired``
+  with its reason, and can no longer be approved (409). Hours-old approvals were otherwise
+  still valid against a host whose situation had changed.
+- When the quorum is reached, and in the same transaction that signs, the API re-checks that
+  the incident is still open, that the target agent's credential is still valid and that
+  the action type is still allowed by this site. If not, nothing is signed (409), the
+  reason goes into the audit chain, and the action stays pending until it expires or is
+  rejected. The incident and credential rows are share-locked, so a revocation cannot slip
+  in between the check and the signature.
 """
 from __future__ import annotations
 
@@ -34,8 +45,8 @@ from typing import Annotated
 from fastapi import Depends, APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
-from .. import agent_auth, audit, db, signing
-from ..auth_guard import current_actor, current_actor_source
+from .. import agent_auth, anchors, audit, db, roles, signing
+from ..auth_guard import current_actor, current_actor_source, current_role
 from ..config import settings
 
 router = APIRouter(tags=["response"])
@@ -45,6 +56,54 @@ DESTRUCTIVE = {"process_kill", "network_isolate", "file_quarantine", "user_disab
 # library). The name is checked here AND against the agent's own allow-list: a unit name only,
 # never a path, flag or shell fragment.
 SERVICE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@._-]{0,63}$")
+OPEN_INCIDENT = {"open", "in_progress"}
+
+
+def allowed_actions() -> set[str]:
+    """The action types this site allows: RESPONSE_ALLOWED_ACTIONS, else every known type."""
+    configured = {t.strip() for t in settings.response_allowed_actions.split(",") if t.strip()}
+    return (configured & DESTRUCTIVE) if configured else set(DESTRUCTIVE)
+
+
+async def expire_stale() -> list[int]:
+    """Close every pending request older than the expiry, each with an audit record.
+
+    Called lazily (on approve, reject and list) rather than by a timer, so there is no
+    background job to fail silently: no pending action can be approved past its expiry.
+    """
+    hours = settings.action_expiry_hours
+    reason = f"expired: pending approval for more than {hours:g} h"
+    async with db.transaction() as conn:
+        rows = await db.tx_fetch(
+            conn,
+            """UPDATE response_actions SET status='expired', closed_reason=%(r)s, closed_at=now()
+                WHERE status='pending_approval'
+                  AND created_at < now() - make_interval(secs => %(s)s)
+            RETURNING id""",
+            {"r": reason, "s": hours * 3600.0})
+        for r in rows:
+            await audit.append_tx(conn, r["id"], "expired", "system", {"reason": reason})
+    return [r["id"] for r in rows]
+
+
+async def _signing_refusal(conn, action: dict) -> str | None:
+    """Why this action must not be signed now, or None. Runs inside the signing transaction;
+    FOR SHARE holds the incident and credential rows until it commits (FR-RSP-07)."""
+    if action["action_type"] not in allowed_actions():
+        return f"action type '{action['action_type']}' is no longer allowed on this site"
+    if action.get("incident_id") is not None:
+        inc = await db.tx_execute(
+            conn, "SELECT status FROM incidents WHERE id=%(i)s FOR SHARE", {"i": action["incident_id"]})
+        if inc is None or inc["status"] not in OPEN_INCIDENT:
+            return f"incident #{action['incident_id']} is {inc['status'] if inc else 'gone'}, not open"
+    cred = await db.tx_execute(
+        conn, "SELECT revoked_at FROM agent_credentials WHERE agent_id=%(a)s FOR SHARE",
+        {"a": action["agent_id"]})
+    if cred is not None and cred["revoked_at"] is not None:
+        return f"the credential of agent '{action['agent_id']}' was revoked"
+    if cred is None and not settings.shared_agent_token_allowed:
+        return f"agent '{action['agent_id']}' has no credential and the fleet token is not allowed"
+    return None
 
 
 class ActionIn(BaseModel):
@@ -90,11 +149,12 @@ async def _approval_refusal(action_id: int, approver: str) -> None:
     itself was already made by the UPDATE's WHERE clause, so this read cannot race it.
     """
     act = await db.fetch_one(
-        "SELECT status, requested_by FROM response_actions WHERE id=%(id)s", {"id": action_id})
+        "SELECT status, requested_by, closed_reason FROM response_actions WHERE id=%(id)s", {"id": action_id})
     if not act:
         raise HTTPException(404, "action not found")
     if act["status"] != "pending_approval":
-        raise HTTPException(409, f"action is '{act['status']}', not pending_approval")
+        why = f" ({act['closed_reason']})" if act.get("closed_reason") else ""
+        raise HTTPException(409, f"action is '{act['status']}', not pending_approval{why}")
     if approver == act["requested_by"]:
         raise HTTPException(403, "separation of duties: the requester cannot approve their own action")
     raise HTTPException(409, "this approver already approved")
@@ -106,6 +166,9 @@ async def request_action(incident_id: int, a: ActionIn,
                          who: Annotated[str, Depends(current_actor)] = "anonymous") -> dict:
     if a.action_type not in DESTRUCTIVE:
         raise HTTPException(400, f"unknown action_type; allowed: {sorted(DESTRUCTIVE)}")
+    if a.action_type not in allowed_actions():
+        raise HTTPException(403, f"action type '{a.action_type}' is not allowed on this site; "
+                                 f"allowed: {sorted(allowed_actions())}")
     if a.action_type == "service_restart" and not SERVICE_NAME.match(str(a.params.get("service") or "")):
         raise HTTPException(400, "service_restart needs params.service: a unit name (letters, digits, @ . _ -)")
     requester = who or "analyst"
@@ -128,8 +191,17 @@ async def request_action(incident_id: int, a: ActionIn,
 @router.post("/actions/{action_id}/approve", summary="Approve (two-person rule)")
 async def approve(action_id: int, ap: Approval | None = None,
                   who: Annotated[str, Depends(current_actor)] = "anonymous",
-                  src: Annotated[str, Depends(current_actor_source)] = "none") -> dict:
+                  src: Annotated[str, Depends(current_actor_source)] = "none",
+                  role: Annotated[str | None, Depends(current_role)] = None) -> dict:
     approver, how = _decider(who, src, ap.approver if ap else None)
+    # FR-SEC-05: only an approver may approve (never an administrator), and a newly granted
+    # approver role does not count until its cooling-off period has passed. Checked again
+    # here, not only in the middleware, because this is the decision that matters.
+    if how.startswith("authenticated"):
+        why_not = await roles.approver_standing(approver, role, how)
+        if why_not:
+            raise HTTPException(403, why_not)
+    await expire_stale()   # FR-RSP-07: an expired request is refused below with its reason
 
     # Signing must work BEFORE the approval that completes the quorum is recorded. It used
     # to be checked afterwards: the approval committed, signing failed (500), and the action
@@ -156,7 +228,7 @@ async def approve(action_id: int, ap: Approval | None = None,
               AND requested_by <> %(ap)s::text
               AND NOT COALESCE(approvals, '[]'::jsonb)
                       @> jsonb_build_array(jsonb_build_object('approver', %(ap)s::text))
-        RETURNING agent_id, action_type, params, nonce, approvals""",
+        RETURNING agent_id, action_type, params, nonce, approvals, incident_id""",
             {"ap": approver, "src": how, "id": action_id},
         )
         if row is not None:
@@ -166,7 +238,7 @@ async def approve(action_id: int, ap: Approval | None = None,
         # A quorum recorded before signing failed (an action stuck by the old ordering): one
         # of its approvers retrying signs it now, instead of being told "already approved".
         stuck = await db.fetch_one(
-            "SELECT agent_id, action_type, params, nonce, approvals, status FROM response_actions "
+            "SELECT agent_id, action_type, params, nonce, approvals, status, incident_id FROM response_actions "
             "WHERE id=%(id)s", {"id": action_id})
         if (stuck and stuck["status"] == "pending_approval"
                 and len(stuck["approvals"] or []) >= settings.two_person_min
@@ -195,16 +267,24 @@ async def approve(action_id: int, ap: Approval | None = None,
     # two-person rule can only be advisory, and the record should say so, not imply more.
     verified = all(str(a.get("source", "")).startswith("authenticated") for a in approvals)
     async with db.transaction() as conn:
-        won = await db.tx_execute(
-            conn,
-            """UPDATE response_actions SET status='approved', approved_at=now(),
-                   signed_payload=%(sp)s, signature=%(sig)s, signing_pubkey=%(pub)s
-                WHERE id=%(id)s AND status='pending_approval' RETURNING id""",
-            {"sp": signed_payload, "sig": sig, "pub": pub, "id": action_id},
-        )
+        refusal = await _signing_refusal(conn, row)
+        if refusal is not None:
+            await audit.append_tx(conn, action_id, "signing_refused", "system",
+                                  {"reason": refusal, "approvals": len(approvals)})
+            won = None
+        else:
+            won = await db.tx_execute(
+                conn,
+                """UPDATE response_actions SET status='approved', approved_at=now(),
+                       signed_payload=%(sp)s, signature=%(sig)s, signing_pubkey=%(pub)s
+                    WHERE id=%(id)s AND status='pending_approval' RETURNING id""",
+                {"sp": signed_payload, "sig": sig, "pub": pub, "id": action_id},
+            )
         if won is not None:
             await audit.append_tx(conn, action_id, "signed", "system",
                                   {"approvals": len(approvals), "pubkey": pub, "verified_identities": verified})
+    if refusal is not None:
+        raise HTTPException(409, f"quorum reached but not signed: {refusal}")
     if won is None:
         return {"id": action_id, "status": "approved", "approvals": len(approvals), "signed": False,
                 "note": "a concurrent approval reached quorum first; the command was signed once, by it"}
@@ -219,8 +299,12 @@ async def approve(action_id: int, ap: Approval | None = None,
 @router.post("/actions/{action_id}/reject", summary="Reject an action")
 async def reject(action_id: int, ap: Approval | None = None,
                  who: Annotated[str, Depends(current_actor)] = "anonymous",
-                 src: Annotated[str, Depends(current_actor_source)] = "none") -> dict:
+                 src: Annotated[str, Depends(current_actor_source)] = "none",
+                 role: Annotated[str | None, Depends(current_role)] = None) -> dict:
     by, how = _decider(who, src, ap.approver if ap else None)
+    if how.startswith("authenticated") and role not in ("approver", "admin"):
+        raise HTTPException(403, "approver or admin role required to reject containment")
+    await expire_stale()
     async with db.transaction() as conn:
         res = await db.tx_execute(
             conn,
@@ -238,6 +322,7 @@ async def reject(action_id: int, ap: Approval | None = None,
 
 @router.get("/actions", summary="List response actions")
 async def list_actions(status: str | None = None, agent_id: str | None = None) -> list[dict]:
+    await expire_stale()
     clauses, params = [], {}
     if status:
         clauses.append("status=%(s)s"); params["s"] = status
@@ -246,7 +331,7 @@ async def list_actions(status: str | None = None, agent_id: str | None = None) -
     where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
     return await db.fetch(
         f"SELECT id, incident_id, agent_id, action_type, params, status, requested_by, approvals, "
-        f"created_at, dispatched_at, completed_at, result FROM response_actions {where} ORDER BY created_at DESC",
+        f"created_at, dispatched_at, completed_at, result, closed_reason, closed_at FROM response_actions {where} ORDER BY created_at DESC",
         params,
     )
 
@@ -306,6 +391,18 @@ async def command_result(action_id: int, r: ResultIn,
     return {"id": action_id, "status": status}
 
 
-@router.get("/response/audit/verify", summary="Verify the action audit hash-chain")
+@router.get("/response/audit/verify", summary="Verify the action audit hash-chain (and its external anchors)")
 async def verify_audit() -> dict:
-    return audit.verify()
+    rows = audit.read_rows()
+    out = audit.verify_rows(rows)
+    anchors_, problems = anchors.load_anchors()
+    out["anchor"] = anchors.check("action_audit", rows, anchors_, problems)
+    if not out["anchor"]["ok"]:
+        out["ok"] = False
+        out.setdefault("reason", out["anchor"]["reason"])
+    return out
+
+
+@router.get("/audit/checkpoint", summary="Current heads of both audit chains, for the auditor to sign")
+async def audit_checkpoint() -> dict:
+    return anchors.checkpoint_from_heads(anchors.read_heads())

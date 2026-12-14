@@ -9,7 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from .. import audit, db
+from .. import anchors, audit, db
 from ..config import settings
 
 router = APIRouter(prefix="/compliance", tags=["compliance"])
@@ -68,9 +68,14 @@ async def verify() -> dict:
     # ignored the key entirely: it would have rejected every keyed record as tampered.
     rows = await db.fetch("SELECT seq, record, prev_hash, hash, COALESCE(alg, 'sha256') AS alg "
                           "FROM compliance_evidence ORDER BY seq")
-    return audit.verify_rows([(r["seq"], r["record"], r["prev_hash"], r["hash"], r["alg"])
-                              for r in rows],
-                             legacy_max_seq=settings.legacy_limit(settings.evidence_legacy_max_seq))
+    tuples = [(r["seq"], r["record"], r["prev_hash"], r["hash"], r["alg"]) for r in rows]
+    out = audit.verify_rows(tuples, legacy_max_seq=settings.legacy_limit(settings.evidence_legacy_max_seq))
+    found, problems = anchors.load_anchors()          # FR-SEC-08: external anchors too
+    out["anchor"] = anchors.check("compliance_evidence", tuples, found, problems)
+    if not out["anchor"]["ok"]:
+        out["ok"] = False
+        out.setdefault("reason", out["anchor"]["reason"])
+    return out
 
 
 @router.get("/evidence", summary="Recent evidence records (audit log tail)")

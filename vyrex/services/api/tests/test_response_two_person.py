@@ -70,7 +70,7 @@ def _row(action_id: int) -> dict:
 
 
 def _approve(action_id: int, who: str, src: str = AUTH, body: str | None = None):
-    return asyncio.run(R.approve(action_id, R.Approval(approver=body), who=who, src=src))
+    return asyncio.run(R.approve(action_id, R.Approval(approver=body), who=who, src=src, role="approver"))
 
 
 def _audit_events(action_id: int, event: str) -> int:
@@ -141,7 +141,7 @@ def test_dev_mode_quorum_is_recorded_as_unverified():
 @needs_db
 def test_reject_records_the_authenticated_identity_not_the_body():
     aid = _new_action()
-    asyncio.run(R.reject(aid, R.Approval(approver="someone-else", reason="no"), who="bob", src=AUTH))
+    asyncio.run(R.reject(aid, R.Approval(approver="someone-else", reason="no"), who="bob", src=AUTH, role="approver"))
     r = _row(aid)
     assert r["status"] == "rejected" and r["rejected_by"] == "bob"
 
@@ -157,7 +157,7 @@ def test_concurrent_approvals_sign_exactly_once():
     but only one may sign. Repeated, because a race that is lost once is not proof."""
     for _ in range(5):
         aid = _new_action()
-        results = asyncio.run(_race([R.approve(aid, R.Approval(), who=w, src=AUTH)
+        results = asyncio.run(_race([R.approve(aid, R.Approval(), who=w, src=AUTH, role="approver")
                                      for w in ("bob", "carol", "dave")]))
         signed = [r for r in results if isinstance(r, dict) and r.get("signed") is True]
         assert len(signed) == 1, results
@@ -169,7 +169,7 @@ def test_concurrent_approvals_sign_exactly_once():
 def test_concurrent_duplicate_approval_counts_once():
     """The old read-modify-write let the same approver land twice under a race."""
     aid = _new_action()
-    results = asyncio.run(_race([R.approve(aid, R.Approval(), who="bob", src=AUTH) for _ in range(6)]))
+    results = asyncio.run(_race([R.approve(aid, R.Approval(), who="bob", src=AUTH, role="approver") for _ in range(6)]))
     assert sum(isinstance(r, dict) for r in results) == 1
     assert all(isinstance(r, HTTPException) and r.status_code == 409 for r in results if not isinstance(r, dict))
     assert len(_row(aid)["approvals"]) == 1

@@ -168,7 +168,7 @@ public NVD/EPSS/KEV vulnerability feeds; in true air-gap mode even that is fed f
 - **Hash-chained, tamper-evident audit.** Both compliance evidence and the response-action lifecycle
   are recorded in append-only hash chains; a `/verify` endpoint detects any tampering.
 - **RBAC + login.** The console has a real login gate (pbkdf2-hashed passwords, bearer-token
-  sessions) and three roles — **admin / analyst / viewer** (viewer is read-only).
+  sessions) and four roles — **admin / approver / analyst / viewer** (viewer is read-only; only an approver may approve containment, and an admin may not, FR-SEC-05).
 - **Access auditing** — who logged in and what they viewed is recorded, not just what they changed.
 
 ---
@@ -304,7 +304,7 @@ pwsh scripts/dev.ps1 produce -N 500   # optional: push synthetic telemetry
 ```
 
 Then open:
-- **Console:** http://localhost:3001  (login `admin` / `vyrex`; roles: admin/analyst/viewer)
+- **Console:** http://localhost:3001  (login `admin` / `vyrex`; roles: admin/approver/analyst/viewer; approve containment as `approver` and `approver2`)
 - **Grafana:** http://localhost:3000  (`admin` / `change_me_grafana`)
 - **API docs (Swagger):** http://localhost:8000/docs
 

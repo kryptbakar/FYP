@@ -14,6 +14,7 @@ from app.auth_guard import (
 from app.config import Settings
 
 ADMIN = Principal("root", "admin", "session")
+APPROVER = Principal("appr", "approver", "session")
 ANALYST = Principal("ana", "analyst", "session")
 VIEWER = Principal("vue", "viewer", "header")
 
@@ -34,10 +35,11 @@ def test_agent_paths():
 
 
 def test_admin_paths():
-    for p in ("/actions/7/approve", "/defense/policy", "/defense/heal", "/agent/triage"):
+    for p in ("/defense/policy", "/defense/heal", "/agent/triage", "/users", "/role-requests/3/approve"):
         assert requires_admin(p), p
     assert not requires_admin("/findings")
     assert not requires_admin("/incidents/1/actions")  # requesting is analyst-level
+    assert not requires_admin("/actions/7/approve")    # approving is the approver's, not admin's
 
 
 def test_role_from_groups():
@@ -49,6 +51,9 @@ def test_role_from_groups():
     assert role_from_groups("vyrex-admin") == "admin"
     assert role_from_groups("soc-admin") == "admin"
     assert role_from_groups("soc-viewer,soc-analyst") == "analyst"   # most-privileged wins
+    assert role_from_groups("soc-approver") == "approver"
+    assert role_from_groups("soc-analyst,soc-approver") == "approver"
+    assert role_from_groups("soc-approver,soc-admin") == "admin"     # an admin never becomes an approver
     assert role_from_groups("/soc-admin") == "admin"                 # Keycloak full path
     assert role_from_groups("ADMIN") == "admin"                      # case-insensitive
     assert role_from_groups("") is None
@@ -80,11 +85,30 @@ def test_analyst_can_write_but_not_admin_routes():
     assert not allowed and status == 403
 
 
-def test_admin_can_do_everything():
-    for method, path in [("GET", "/findings"), ("POST", "/incidents/1/actions"),
-                         ("POST", "/actions/9/approve"), ("PUT", "/defense/policy"),
-                         ("POST", "/agent/triage")]:
+def test_admin_manages_but_cannot_approve_containment():
+    """FR-SEC-05 (a): separation of approval and administration."""
+    for method, path in [("GET", "/findings"), ("POST", "/incidents/1/actions"), ("PUT", "/defense/policy"),
+                         ("POST", "/agent/triage"), ("POST", "/users"), ("POST", "/role-requests/4/approve"),
+                         ("POST", "/actions/9/reject"), ("GET", "/actions")]:
         assert authorize(ADMIN, method, path)[0], (method, path)
+    allowed, status, reason = authorize(ADMIN, "POST", "/actions/9/approve")
+    assert not allowed and status == 403 and "administrators may not approve" in reason
+
+
+def test_approver_approves_but_cannot_manage():
+    assert authorize(APPROVER, "POST", "/actions/9/approve")[0]
+    assert authorize(APPROVER, "POST", "/actions/9/reject")[0]
+    assert authorize(APPROVER, "POST", "/incidents/1/actions")[0]     # analyst rights
+    for method, path in [("POST", "/users"), ("POST", "/role-requests/4/approve"), ("PUT", "/defense/policy")]:
+        allowed, status, _ = authorize(APPROVER, method, path)
+        assert not allowed and status == 403, (method, path)
+
+
+def test_analyst_can_neither_approve_nor_reject_containment():
+    for path in ("/actions/9/approve", "/actions/9/reject"):
+        allowed, status, _ = authorize(ANALYST, "POST", path)
+        assert not allowed and status == 403
+    assert authorize(ANALYST, "GET", "/actions")[0]
 
 
 # ---------------------------------------------------------------- enforcement flag

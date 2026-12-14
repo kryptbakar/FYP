@@ -68,7 +68,7 @@ def _approved_action(agent_id: str) -> int:
            VALUES (%(ag)s, 'process_kill', '{"pid": 4242}', 'alice', %(n)s) RETURNING id""",
         {"ag": agent_id, "n": uuid.uuid4().hex}))
     for who in ("bob", "carol"):
-        asyncio.run(R.approve(row["id"], R.Approval(), who=who, src=AUTH))
+        asyncio.run(R.approve(row["id"], R.Approval(), who=who, src=AUTH, role="approver"))
     return row["id"]
 
 

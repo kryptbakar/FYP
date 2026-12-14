@@ -48,3 +48,24 @@ def _one_audit_key(monkeypatch):
     # code default (development: allowed for unenrolled agents). Tests of the production
     # behaviour set it explicitly.
     monkeypatch.setattr(settings, "agent_shared_token_allowed", None)
+
+
+# The people the containment tests use as approvers. Approving now needs the approver
+# role, held for longer than the cooling-off period (FR-SEC-05), so they exist as such in
+# the throwaway test database. NULL role_granted_at = held since before the control.
+TEST_APPROVERS = ("bob", "carol", "dave", "mallory", "x", "erin", "frank")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _approver_users():
+    import asyncio
+    try:
+        from app import db, schema
+        schema.ensure_schema()
+        for name in TEST_APPROVERS:
+            asyncio.run(db.execute(
+                "INSERT INTO users (username, password_hash, salt, role) VALUES (%(u)s, 'x', 'x', 'approver') "
+                "ON CONFLICT (username) DO UPDATE SET role='approver', role_granted_at=NULL", {"u": name}))
+    except Exception:  # noqa: BLE001  (no Postgres: the DB-backed tests skip themselves)
+        pass
+    yield

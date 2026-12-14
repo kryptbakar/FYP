@@ -251,13 +251,15 @@ raising — can turn a missing import into a security property quietly switching
 | **R** | Analyst denies an action | Every response/approval written to hash-chained audit | In place |
 | **I** | IDOR across tenants | Single-tenant today; add row-level tenant scoping | **Gap** — multi-tenancy (roadmap B5) |
 | **D** | API flooding | k6-gated perf; add rate-limit middleware | Partial |
-| **E** | Analyst → admin | RBAC in `auth_guard.authorize`: viewer read-only, analyst read+write, admin for response/defense | In place (unit-tested) — extend per-route as needed |
+| **E** | Analyst → admin; admin → self-approved containment | RBAC in `auth_guard.authorize`: viewer read-only, analyst read+write, approver approves containment, admin manages users/roles/defense but may NOT approve (FR-SEC-05, `app/roles.py`); role changes need two other admins; a new approver waits 24 h; the role is re-read on every request | In place (unit- and DB-tested) |
 
 ### TB4 — feed-sync (the only egress)
 
 | Threat | Vector | Control | Status |
 |---|---|---|---|
-| **T** | Mirror poisoning (bad CVE/EPSS/KEV) | Feed cache is SHA-256-stamped on build and verified fail-closed on import (`integrity.py`); upstream signature-pinning is the further step | In place for the carried cache (unit-tested) |
+| **T** | Mirror poisoning (bad CVE/EPSS/KEV) in the carried cache | Signed manifest over every file (Ed25519, minisign format) checked against a pinned key; allow-listed file types only; read-only media (`cache_auth.py`, FR-VIN-05). The per-feed SHA-256 files (`integrity.py`) remain for accidental corruption | In place (unit + DB tests; verified on the real 773 MB cache) |
+| **T** | Rollback: replaying an older genuine cache to hide new KEV entries | Each feed's signed `as_of` must not be older than the last imported (`feed_import_state`) | In place |
+| **T** | Poisoning upstream of the staging host (a compromised feed source) | Not covered by the signature (it signs what was fetched). Sources are HTTPS; cross-checks such as KEV ⊆ NVD are future work | Open |
 | **I** | Egress used to exfiltrate | NetworkPolicy allows *only* feed-sync egress; `airgap-verify` proves it | In place (NFR1) |
 | **E** | feed-sync compromised → pivot | Runs isolated, write-only to the mirror volume | In place |
 
@@ -268,6 +270,7 @@ raising — can turn a missing import into a security property quietly switching
 | **S** | Forged command to an endpoint | Ed25519 signature; agent verifies before executing (fail-closed) | In place (D-028) |
 | **T** | Replay of an old command | Nonce/expiry in signed command; agent rejects stale | Verify nonce present (roadmap check) |
 | **R** | Who approved this containment? | Two-person approval + hash-chained audit | In place |
+| **T** | Insider with database superuser rights AND the audit HMAC key drops the triggers and rebuilds either audit chain | Daily checkpoints of both chain heads signed by the AUDITOR's key (never held by operators), kept as files on write-once media mounted read-only; both verifiers check every anchor (`app/anchors.py`, FR-SEC-08). Exposure window: records since the latest anchor | In place (tested with a key-holding rebuild); needs the site's auditor key and WORM media |
 | **E** | Response used for arbitrary exec | Commands are a fixed containment allow-list, not shell | In place |
 
 ### Supply chain (agent binary + images)

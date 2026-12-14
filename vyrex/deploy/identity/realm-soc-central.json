@@ -4,16 +4,18 @@
   "displayName": "SOC Central",
   "sslRequired": "external",
   "loginWithEmailAllowed": true,
-  "comment": "Imported by Keycloak (kc.sh import / operator realmImport). Clients + RBAC roles for the SOC Central platform. Secrets are placeholders — real client secrets come from Vault.",
+  "comment": "Imported by Keycloak (kc.sh import / operator realmImport). Clients + RBAC roles for the SOC Central platform. Secrets are placeholders — real client secrets come from Vault. Separation of duties (FR-SEC-05): never put one person in both SOC Admins and SOC Approvers; VYREX treats such a person as an admin, who cannot approve. Keycloak role changes bypass VYREX's two-person grant, so require a second Keycloak admin for them (Keycloak fine-grained admin permissions); VYREX still applies the 24 h cooling-off from when it first sees a new approver.",
   "roles": {
     "realm": [
-      { "name": "soc-admin",   "description": "Full platform admin: response approval, config, user mgmt" },
+      { "name": "soc-admin",   "description": "Platform admin: users, roles, agents, config. May NOT approve containment (FR-SEC-05)" },
+      { "name": "soc-approver", "description": "Approves or rejects containment (two-person rule); analyst rights; no user management" },
       { "name": "soc-analyst", "description": "Triage, incidents, feedback, request response actions" },
       { "name": "soc-viewer",  "description": "Read-only dashboards and findings" }
     ]
   },
   "groups": [
     { "name": "SOC Admins",   "realmRoles": ["soc-admin", "soc-analyst", "soc-viewer"] },
+    { "name": "SOC Approvers", "realmRoles": ["soc-approver", "soc-analyst", "soc-viewer"] },
     { "name": "SOC Analysts", "realmRoles": ["soc-analyst", "soc-viewer"] },
     { "name": "SOC Viewers",  "realmRoles": ["soc-viewer"] }
   ],

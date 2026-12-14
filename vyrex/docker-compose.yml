@@ -138,6 +138,14 @@ services:
       # Fleet token on the command/hunt channel, for agents with no credential of their own.
       # Blank = allowed in development, refused in production.
       AGENT_SHARED_TOKEN_ALLOWED: ${AGENT_SHARED_TOKEN_ALLOWED:-}
+      # FR-RSP-07: pending containment requests expire after this many hours; the action
+      # types this site allows (blank = all), re-checked when the quorum is reached.
+      ACTION_EXPIRY_HOURS: ${ACTION_EXPIRY_HOURS:-4}
+      RESPONSE_ALLOWED_ACTIONS: ${RESPONSE_ALLOWED_ACTIONS:-}
+      APPROVER_COOLING_OFF_H: ${APPROVER_COOLING_OFF_H:-24}   # FR-SEC-05 (c)
+      # FR-SEC-08: the AUDITOR's minisign public key; blank = chains reported as not anchored.
+      AUDIT_ANCHOR_PUBKEY: ${AUDIT_ANCHOR_PUBKEY:-}
+      AUDIT_ANCHOR_DIR: /anchors
       COMMAND_SIGNING_KEY: /keys/command_signing.key
       AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:-}   # keys the action-audit chain (D1.6); required in production
       # Last seq that may still be an unkeyed legacy record, per chain (downgrade defence).
@@ -165,6 +173,9 @@ services:
       # container yielded ca.key (mint fake agents) and command_signing.key (forge commands).
       # ca.key is mounted NOWHERE: it is only needed to issue certs, by gen-certs.sh on the host.
       - ./certs/command_signing.key:/keys/command_signing.key:ro   # the API is the ONLY signer
+      # FR-SEC-08: auditor-signed checkpoints of both audit chains, on write-once media,
+      # READ-ONLY here. Point AUDIT_ANCHOR_HOST_DIR at that media in production.
+      - ${AUDIT_ANCHOR_HOST_DIR:-./anchors}:/anchors:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -333,6 +344,13 @@ services:
       # Debian/Ubuntu releases whose fix verdicts are mirrored (services/feed-sync/distro.py).
       DISTRO_RELEASES: ${DISTRO_RELEASES:-debian:bookworm,debian:trixie,ubuntu:focal,ubuntu:jammy,ubuntu:noble}
       FEED_CACHE_DIR: /feeds-cache
+      # FR-VIN-05: --from-cache imports only a cache signed with the staging key this pins
+      # (minisign public key, cache_auth.py) and not older than what was imported before.
+      FEED_SIGNING_PUBKEY: ${FEED_SIGNING_PUBKEY:-}
+      FEED_REQUIRE_SIGNATURE: ${FEED_REQUIRE_SIGNATURE:-1}
+      FEED_CACHE_REQUIRE_READONLY: ${FEED_CACHE_REQUIRE_READONLY:-0}
+      # Staging host only (online): sign the manifest after a sync. Never set inside the gap.
+      FEED_SIGNING_KEY_FILE: ${FEED_SIGNING_KEY_FILE:-}
       DEPLOYED_RULES_DIR: /deployed      # D3: the rule folders our sensors actually load
     volumes:
       - feedscache:/feeds-cache

@@ -11,7 +11,12 @@ Design goals:
     (x-auth-request-user / -groups) used in K3s, or a local session bearer token
     (sessions table). Whichever is present wins.
   - **Least privilege by role.** viewer = read-only; analyst = read + write;
-    admin = everything including response/defense and the AI-analyst trigger.
+    approver = analyst + approving/rejecting containment; admin = users and roles,
+    defense, agents and the AI-analyst trigger, but NOT approving containment
+    (separation of duties, FR-SEC-05; see roles.py).
+  - **The current role, every request.** A session's role is read from `users` on each
+    request, not from the snapshot taken at login, so revoking a role takes effect at
+    once (FR-SEC-06 b).
   - **Agent routes use the agent token,** not a human session (the endpoint agent
     posts command results over mTLS + bearer). They are gated separately.
 
@@ -20,8 +25,10 @@ DB; the middleware only adds principal resolution (header or session lookup).
 """
 from __future__ import annotations
 
+import hashlib
 import hmac
 import logging
+import re
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -51,16 +58,20 @@ PUBLIC_PREFIXES = ("/docs", "/redoc")
 # allowed, the legacy fleet token), not a human session. See agent_auth.py.
 AGENT_PREFIXES = ("/v1/",)
 
-# Routes that require the admin role: active response (approve/reject/execute),
-# autonomous defense, and triggering the AI analyst. Requesting a containment action
-# (POST /incidents/{id}/actions) is analyst-level; approving it is admin.
-ADMIN_PREFIXES = ("/actions", "/defense", "/agent/triage", "/agents")
+# Routes that require the admin role: user and role management, autonomous defense,
+# agent credentials, and triggering the AI analyst. Containment is handled separately:
+# requesting it is analyst-level, approving it needs the approver role (which an admin
+# does not have), rejecting it needs approver or admin, listing it any signed-in user.
+ADMIN_PREFIXES = ("/defense", "/agent/triage", "/agents", "/users", "/role-requests")
+APPROVE_PATH = re.compile(r"^/actions/\d+/approve/?$")
+REJECT_PATH = re.compile(r"^/actions/\d+/reject/?$")
+WRITER_ROLES = ("admin", "approver", "analyst")
 
 
 @dataclass
 class Principal:
     user: str
-    role: str          # admin | analyst | viewer
+    role: str          # admin | approver | analyst | viewer
     source: str        # header | session
 
 
@@ -79,7 +90,9 @@ def role_from_groups(groups: str) -> str | None:
     """
     have = _group_set(groups)
     if have & _group_set(settings.admin_groups_raw):
-        return "admin"
+        return "admin"     # an admin who is also in an approver group still may not approve
+    if have & _group_set(settings.approver_groups_raw):
+        return "approver"
     if have & _group_set(settings.analyst_groups_raw):
         return "analyst"
     if have & _group_set(settings.viewer_groups_raw):
@@ -120,11 +133,32 @@ def authorize(principal: Principal | None, method: str, path: str) -> tuple[bool
     Assumes public and agent paths are handled by the caller (they never reach here)."""
     if principal is None:
         return False, 401, "authentication required"
+    if method in WRITE_METHODS and APPROVE_PATH.match(path):
+        if principal.role != "approver":
+            return False, 403, ("approver role required to approve containment"
+                                + ("; administrators may not approve" if principal.role == "admin" else ""))
+        return True, 200, "ok"
+    if method in WRITE_METHODS and REJECT_PATH.match(path):
+        if principal.role not in ("approver", "admin"):
+            return False, 403, "approver or admin role required to reject containment"
+        return True, 200, "ok"
+    if method in WRITE_METHODS and path.startswith("/actions"):
+        return False, 403, "containment is requested on an incident and decided by approvers"
     if requires_admin(path) and principal.role != "admin":
-        return False, 403, "admin role required for response/defense actions"
-    if method in WRITE_METHODS and principal.role not in ("admin", "analyst"):
+        return False, 403, "admin role required for user, role, agent and defense management"
+    if method in WRITE_METHODS and principal.role not in WRITER_ROLES:
         return False, 403, "viewer role is read-only"
     return True, 200, "ok"
+
+
+def session_key(token: str) -> str:
+    """What the sessions table stores for a bearer token: its SHA-256 (FR-SEC-06 a).
+
+    The token is 256 random bits, so a fast hash is the right tool (as for agent
+    credentials). A copy of the table, or a backup of it, then holds nothing a caller can
+    present: the digest is not a valid bearer token.
+    """
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def _bearer(request) -> str:
@@ -156,9 +190,11 @@ async def resolve_principal(request) -> Principal | None:
             return Principal(user=user, role=role, source="header")
     token = _bearer(request)
     if token:
+        # The user's CURRENT role, not the one copied into the session at login.
         s = await db.fetch_one(
-            "SELECT username, role FROM sessions WHERE token=%(t)s AND expires_at > now()",
-            {"t": token})
+            "SELECT s.username, u.role FROM sessions s JOIN users u ON u.username = s.username "
+            "WHERE s.token=%(t)s AND s.expires_at > now()",
+            {"t": session_key(token)})
         if s:
             return Principal(user=s["username"], role=s["role"], source="session")
     return None
@@ -207,6 +243,12 @@ async def current_actor(request: Request,
     """
     who, _ = actor(request, x_analyst)
     return who
+
+
+async def current_role(request: Request) -> str | None:
+    """FastAPI dependency: the authenticated principal's role, or None without one."""
+    principal = getattr(getattr(request, "state", None), "principal", None)
+    return principal.role if principal is not None else None
 
 
 async def current_actor_source(request: Request,

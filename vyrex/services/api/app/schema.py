@@ -57,6 +57,9 @@ CREATE TABLE IF NOT EXISTS response_actions (
     completed_at  timestamptz
 );
 CREATE INDEX IF NOT EXISTS response_actions_agent ON response_actions (agent_id, status);
+-- FR-RSP-07: why an action left the lifecycle without running (expired after N hours).
+ALTER TABLE response_actions ADD COLUMN IF NOT EXISTS closed_reason text;
+ALTER TABLE response_actions ADD COLUMN IF NOT EXISTS closed_at timestamptz;
 
 -- Append-only, hash-chained audit of every action lifecycle event (D-026).
 CREATE TABLE IF NOT EXISTS action_audit (
@@ -222,6 +225,37 @@ CREATE TABLE IF NOT EXISTS sessions (
 -- column have NULL and are treated as expired by every lookup (`expires_at > now()`).
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS expires_at timestamptz;
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions (username);
+-- FR-SEC-06 (a): sessions are stored as SHA-256 hex digests (64 characters). Rows from
+-- before hold the raw bearer token itself (43 characters): delete them, so no presentable
+-- token stays in the table. Their users simply sign in again.
+DELETE FROM sessions WHERE token !~ '^[0-9a-f]{64}$';
+
+-- FR-SEC-05: separation of approval and administration.
+-- When the user's CURRENT role was granted. NULL = before this control existed (counts as
+-- long held). A new approver role does not count towards a quorum for 24 h.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role_granted_at timestamptz;
+-- Every role change goes through a request that two administrators other than the
+-- requester and the target approve.
+CREATE TABLE IF NOT EXISTS role_grants (
+    id            bigserial PRIMARY KEY,
+    username      text NOT NULL,
+    role          text NOT NULL,
+    requested_by  text NOT NULL,
+    reason        text,
+    approvals     jsonb DEFAULT '[]',
+    status        text DEFAULT 'pending',   -- pending -> granted | rejected
+    rejected_by   text,
+    created_at    timestamptz DEFAULT now(),
+    granted_at    timestamptz
+);
+-- Identity-provider principals (header identity) have no users row: the first time one is
+-- seen holding the approver role starts its cooling-off period.
+CREATE TABLE IF NOT EXISTS idp_role_seen (
+    username   text NOT NULL,
+    role       text NOT NULL,
+    first_seen timestamptz DEFAULT now(),
+    PRIMARY KEY (username, role)
+);
 
 -- Alerting: notification channels (webhook/email/slack), routing rules, and a delivery log.
 -- Closes the "alerts exist in-app but never leave the building" gap. Webhook delivery is real

@@ -65,6 +65,32 @@ Air-gapped sites cannot pull live, so the mirror is refreshed out-of-band:
 Cadence: weekly for NVD/EPSS/KEV and Nuclei/ET rules; KEV on CISA's schedule. Every
 import is logged (`feed_sync_log`) so an auditor can see the mirror's age.
 
+### Authentic, rollback-protected import (FR-VIN-05)
+
+The feed cache is signed on the staging host and checked inside the gap
+(`services/feed-sync/cache_auth.py`). Per-file checksums alone stop accidents, not an
+attacker, who can recompute them; and an old, genuine cache could be replayed to hide
+everything added to KEV since.
+
+1. **Once, on the staging host:** `python cache_auth.py keygen staging.secret.json feed.pub`.
+   The secret never enters the gap. Put `feed.pub` into the site's `.env` as
+   `FEED_SIGNING_PUBKEY` (it is public). A key made with the real `minisign -G` works too.
+2. **Every sync, on the staging host:** `sync.py` writes `MANIFEST.json` (every file's
+   SHA-256 and size, and each feed's `as_of`) and signs it when `FEED_SIGNING_KEY_FILE`
+   points at the secret; otherwise `python cache_auth.py sign <cache> staging.secret.json`
+   (or `minisign -Sm MANIFEST.json`).
+3. **Media:** write the cache to dedicated, write-protected media, scanned on a separate
+   kiosk, or pass it through a one-way data diode. Mount it read-only and set
+   `FEED_CACHE_REQUIRE_READONLY=1`: a writable mount is refused.
+4. **Inside, `--from-cache`** verifies everything before parsing any of it, and refuses
+   (nothing is loaded) when: a file is not an allow-listed type (feed `.json`/`.sha256`, the
+   manifest, its signature; no other files, folders or links); the signature is missing,
+   wrong or by another key; a file is missing, unlisted or changed; or a feed is older than
+   the one already imported (`feed_import_state`), naming both dates.
+
+Measured on the real 773 MB cache (450 files): verification 2.5 s; a KEV entry removed with
+its checksum recomputed, and a planted `update.sh`, were both refused.
+
 ---
 
 ## 4. Enforcing & verifying the gap

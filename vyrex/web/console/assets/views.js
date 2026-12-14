@@ -517,8 +517,9 @@ function openIncident(inc, actions) {
     : h('div', { class: 'faint', style: 'font-size:var(--t-xs)' }, 'No findings linked to this case yet.')));
 
   b.append(block('Response & audit timeline (hash-chained)', acts.length ? h('div', {}, acts.map(a =>
-    h('div', { class: 'cf' }, h('span', {}, h('span', { class: 'mono' }, a.action), ` → ${a.target || ''}`),
-      h('span', { class: 'chip ' + (a.status && (a.status.includes('contain') || a.status.includes('complet')) ? 'ok' : 'warn') }, a.status || 'proposed'))))
+    h('div', { class: 'cf', title: a.closed_reason || '' }, h('span', {}, h('span', { class: 'mono' }, a.action_type || a.action), ` → ${a.agent_id || a.target || ''}`),
+      h('span', { class: 'chip ' + (/(complet|contain|approved|dispatched)/.test(a.status || '') ? 'ok' : /(expired|rejected|fail)/.test(a.status || '') ? 'kev' : 'warn') },
+        (a.status || 'proposed').replace('_', ' ') + (a.closed_reason ? ' · ' + a.closed_reason.replace(/^expired: /, '') : '')))))
     : h('div', { class: 'faint', style: 'font-size:var(--t-xs)' }, 'No actions recorded for this case.')));
 
   // case tasks + observables (TheHive)
@@ -996,8 +997,8 @@ function auditEventRow(e, actions) {
   const act = (actions || []).find(a => a.id === e.action_id);
   const rec = e.record || {};
   const detail = rec.target ? `${rec.action_type || ''} → ${rec.target}`
-    : (rec.output || (rec.approvals != null ? `${rec.approvals} approval(s)` : (rec.pubkey || '')));
-  const tone = /(completed|signed|contained)/.test(e.event) ? 'ok' : /reject|fail/.test(e.event) ? 'bad' : '';
+    : (rec.reason || rec.output || (rec.approvals != null ? `${rec.approvals} approval(s)` : (rec.pubkey || '')));
+  const tone = /(completed|signed|contained)/.test(e.event) ? 'ok' : /reject|fail|expired|refused/.test(e.event) ? 'bad' : '';
   return h('div', { class: 'tl-row' },
     h('span', { class: 'tl-dot ' + tone }),
     h('div', { style: 'flex:1;min-width:0' },
@@ -1519,7 +1520,7 @@ const COVERAGE_TONE = { deployed: 'ok', available: 'warn', 'probe-only': 'intel'
 const COVERAGE_TEXT = {
   deployed: 'deployed rule',
   available: 'rule exists upstream, not deployed',
-  'probe-only': 'probe only (D2 queue)',
+  'probe-only': 'probe only (rule queue)',
   blind: 'nothing references it',
 };
 async function viewBlindspots(root) {
@@ -1546,7 +1547,7 @@ async function viewBlindspots(root) {
         { label: 'Probe only', value: L['probe-only'], color: 'var(--accent)' },
         { label: 'Blind', value: L.blind, color: 'var(--critical)' }],
         { centerValue: String(s.likely), centerLabel: 'likely', size: 140 })),
-    statTile(2, 'D2 queue', String(s.d2_queue), null, 'probe, no rule'),
+    statTile(2, 'Rule queue', String(s.d2_queue), null, 'probe, no rule'),
     statTile(2, 'All CVEs on hosts', String(s.cves_on_hosts), null, `${A.blind} blind · ${A.deployed} covered`)));
   animateCounts(root);
   const rows = out.cves || [];
@@ -1556,7 +1557,7 @@ async function viewBlindspots(root) {
     h('td', { class: 'mono' }, String(r.hosts)),
     h('td', { class: 'mono' }, r.kev ? chip('KEV', 'kev') : (r.forecast_pct == null ? '—' : `top ${Math.max(0.01, (1 - r.forecast_pct) * 100).toFixed(2)}%`)),
     h('td', {}, chip(COVERAGE_TEXT[r.coverage] || r.coverage, COVERAGE_TONE[r.coverage] || ''),
-      r.generated_approved ? chip('generated rule approved', 'ok') : r.generated_offered ? chip('verified rule offered (D2)', 'warn') : null),
+      r.generated_approved ? chip('generated rule approved', 'ok') : r.generated_offered ? chip('verified rule offered', 'warn') : null),
     h('td', { class: 'mono faint', style: 'font-size:var(--t-3xs);max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis',
       title: (r.refs || []).join('\n') }, (r.refs || []).join(' · ') || (r.disabled_rules ? `${r.disabled_rules} rule(s) shipped disabled` : '—')))));
   root.append(h('div', { class: 'panel fade', style: 'margin-top:14px' },

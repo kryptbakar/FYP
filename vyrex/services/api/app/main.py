@@ -45,6 +45,7 @@ from .routers import (
     toolkit,
     triage,
     vex,
+    users,
 )
 
 
@@ -117,6 +118,7 @@ app.include_router(vex.router)
 app.include_router(generated_rules.router)
 app.include_router(alerts.router)
 app.include_router(auth.router)
+app.include_router(users.router)
 app.include_router(toolkit.router)
 app.include_router(automation.router)
 app.include_router(agent.router)

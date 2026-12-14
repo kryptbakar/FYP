@@ -89,6 +89,11 @@ class Settings(BaseSettings):
     # the Keycloak realm roles (deploy/identity/realm-soc-central.json).
     admin_groups_raw: str = "soc-admin,admin,vyrex-admin"
     analyst_groups_raw: str = "soc-analyst,analyst,vyrex-analyst"
+    # FR-SEC-05: approving containment is its own role, separate from administration.
+    approver_groups_raw: str = "soc-approver,approver,vyrex-approver"
+    # A newly granted approver role does not count towards a containment quorum for this
+    # long, so an administrator cannot grant a role and use it at once (FR-SEC-05 c).
+    approver_cooling_off_h: float = 24.0
     viewer_groups_raw: str = "soc-viewer,viewer,vyrex-viewer"
     session_ttl_s: int = 8 * 3600           # sessions used to live forever
     login_max_failures: int = 5             # per username AND per client IP...
@@ -100,6 +105,13 @@ class Settings(BaseSettings):
     # Key for the action-audit HMAC chain (review fix D1.6). Held OUTSIDE the database, so
     # write access to the DB alone cannot rewrite history undetected. Required in production.
     audit_hmac_key: str = ""
+    # FR-SEC-08: audit chains anchored outside the operators' reach (app/anchors.py). The
+    # AUDITOR's minisign public key, and the read-only folder of auditor-signed checkpoints
+    # (write-once media). With no key pinned the chains are reported as not anchored.
+    audit_anchor_pubkey: str = ""
+    audit_anchor_dir: str = "/anchors"
+    audit_anchor_max_age_h: float = 26.0     # daily checkpoints, with two hours' slack
+    site_name: str = "vyrex"
     # Highest seq that may still be an unkeyed (sha256) legacy record, per chain. Without a
     # pin, a forger with DB access could relabel EVERY record 'sha256', recompute plain hashes
     # from genesis, and verify passed: the key protected nothing. The pin lives outside the
@@ -133,6 +145,12 @@ class Settings(BaseSettings):
     agent_shared_token_allowed: bool | None = None
     command_signing_key: str = "/keys/command_signing.key"
     two_person_min: int = 2  # distinct approvers required for a destructive action
+    # FR-RSP-07: a containment request that has waited this long for approval is closed as
+    # expired; the situation it was raised for has probably changed.
+    action_expiry_hours: float = 4.0
+    # FR-RSP-07: the action types this site allows, comma-separated. Empty: every type the
+    # API knows. Re-checked when the quorum is reached, so narrowing it stops pending ones.
+    response_allowed_actions: str = ""
 
     def insecure_secrets(self) -> list[str]:
         """Names of secrets still on a placeholder, a known default, or too short (D1.5).

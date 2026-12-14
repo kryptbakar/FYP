@@ -9,7 +9,7 @@ COMPOSE_TOOLS = $(COMPOSE) -f docker-compose.yml -f docker-compose.tools.yml
 COMPOSE_AIRGAP = $(COMPOSE) -f docker-compose.yml -f docker-compose.airgap.yml
 
 .DEFAULT_GOAL := help
-.PHONY: demo forecast-weekly forecast-reveal d2-verify d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest k3d-smoke compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline
+.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest k3d-smoke compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -138,6 +138,14 @@ bundle: ## Build the offline installer bundle (run on a CONNECTED staging host) 
 
 install-offline: ## Install VYREX from a bundle INSIDE the air-gap (run from the bundle dir)
 	bash install.sh $(TARGET)
+
+audit-checkpoint: ## FR-SEC-08: write the audit-chain checkpoint the AUDITOR signs (daily) -> dist/checkpoints/
+	@mkdir -p dist/checkpoints
+	@f=$$($(COMPOSE) exec -T api python -m app.anchors checkpoint /tmp 2>/dev/null | head -1) && \
+	  $(COMPOSE) cp api:$$f dist/checkpoints/ >/dev/null && \
+	  echo "dist/checkpoints/$$(basename $$f): the auditor signs it on their own machine" && \
+	  echo "  (python3 tools/audit-anchor/anchor.py sign <file> <secret>, or minisign -Sm <file>);" && \
+	  echo "  then the pair goes to the write-once media mounted at AUDIT_ANCHOR_HOST_DIR"
 
 down: ## Stop the stack (keep data volumes)
 	$(COMPOSE) down

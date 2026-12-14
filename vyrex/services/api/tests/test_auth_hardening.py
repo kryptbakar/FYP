@@ -81,13 +81,14 @@ def test_unknown_username_costs_the_same_hashing_as_a_known_one(monkeypatch):
     """Otherwise response time tells an attacker which usernames exist."""
     calls = []
     real = auth._hash
-    monkeypatch.setattr(auth, "_hash", lambda pw, salt: calls.append(salt) or real(pw, salt))
+    monkeypatch.setattr(auth, "_hash", lambda pw, salt, iters=auth.PBKDF2_ITERATIONS:
+                        calls.append(iters) or real(pw, salt, iters))
 
     async def no_user(*a, **k):
         return None
     monkeypatch.setattr(auth.db, "fetch_one", no_user)
     assert asyncio.run(auth._verify("nobody", "x")) is None
-    assert len(calls) == 1, "a missing user must still pay for one pbkdf2"
+    assert calls == [auth.PBKDF2_ITERATIONS], "a missing user must still pay for one full-cost pbkdf2"
 
 
 # ------------------------------------------------------------------ DB-backed ---
@@ -167,7 +168,7 @@ def test_sessions_expire(user):
     req = _Req({"authorization": f"Bearer {tok}"})
     assert asyncio.run(auth_guard.resolve_principal(req)).user == user[0]
     asyncio.run(db.execute("UPDATE sessions SET expires_at = now() - interval '1 second' "
-                           "WHERE token=%(t)s", {"t": tok}))
+                           "WHERE token=%(t)s", {"t": auth_guard.session_key(tok)}))
     assert asyncio.run(auth_guard.resolve_principal(req)) is None
     assert asyncio.run(auth.me(authorization=f"Bearer {tok}")) == {"authenticated": False}
 

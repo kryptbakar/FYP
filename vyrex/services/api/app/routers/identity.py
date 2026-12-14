@@ -10,35 +10,33 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Header, Query
+from fastapi import APIRouter, Query, Request
 
 from .. import db
+from ..auth_guard import proxy_trusted, role_from_groups
 
 router = APIRouter(tags=["identity"])
 
 
 @router.get("/whoami", summary="Current authenticated user & roles (from SSO forward-auth)")
-async def whoami(
-    x_auth_request_user: Annotated[str | None, Header()] = None,
-    x_auth_request_email: Annotated[str | None, Header()] = None,
-    x_auth_request_groups: Annotated[str | None, Header()] = None,
-    x_forwarded_user: Annotated[str | None, Header()] = None,
-) -> dict:
-    user = x_auth_request_user or x_forwarded_user
-    groups = [g.strip() for g in (x_auth_request_groups or "").split(",") if g.strip()]
-    # Map Keycloak realm roles to a single primary role for the UI.
-    role = "viewer"
-    if any("admin" in g for g in groups):
-        role = "admin"
-    elif any("analyst" in g for g in groups):
-        role = "analyst"
+async def whoami(request: Request) -> dict:
+    # Same rules as the auth guard: identity headers count only from the trusted proxy, and
+    # roles come from EXACT group names. This used to believe the headers from any caller
+    # and match groups by substring ("not-an-admin" displayed as admin).
+    if not proxy_trusted(request.headers):
+        return {"authenticated": False, "user": None, "email": None, "roles": [], "role": None,
+                "sso": "none (forward-auth not in front of API)"}
+    hdr = request.headers
+    user = hdr.get("x-auth-request-user") or hdr.get("x-forwarded-user")
+    raw = hdr.get("x-auth-request-groups") or ""
+    role = role_from_groups(raw) if user else None
     return {
-        "authenticated": bool(user),
+        "authenticated": bool(user and role),
         "user": user,
-        "email": x_auth_request_email,
-        "roles": groups,
-        "role": role if user else None,
-        "sso": "keycloak / oauth2-proxy" if user else "none (forward-auth not in front of API)",
+        "email": hdr.get("x-auth-request-email"),
+        "roles": [g.strip() for g in raw.split(",") if g.strip()],
+        "role": role,
+        "sso": "keycloak / oauth2-proxy",
     }
 
 

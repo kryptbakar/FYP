@@ -7,7 +7,9 @@ Feeds: kev, epss, nvd, exploit, poc (GitHub PoC index), distro (Debian/Ubuntu fi
 
 Modes:
   (default, online)  fetch live, write the mirror, and cache normalized rows to disk
-  --from-cache       replay the on-disk cache (air-gapped sites ship the cache)
+  --from-cache       replay the on-disk cache (air-gapped sites ship the cache). The cache must be
+                     signed on the staging host and newer than what was imported (FR-VIN-05,
+                     cache_auth.py); FEED_SIGNING_PUBKEY pins the key.
   --seed             load the bundled fixtures (offline, deterministic; good for dev/CI)
 
 Examples:
@@ -22,10 +24,12 @@ import csv
 import json
 import logging
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 
+import cache_auth
 import db
 import detections
 import distro
@@ -90,7 +94,16 @@ def load_aliases() -> dict[str, str]:
     return json.loads((FIXTURES / "pkg_alias_seed.json").read_text())
 
 
+REFRESHED: dict[str, str] = {}      # feeds written to the cache this run -> as_of
+READ_FROM_CACHE: set[str] = set()    # feeds imported from a carried cache this run
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
 def cache_write(name: str, rows: list[dict]) -> None:
+    REFRESHED[name] = _now()
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     (CACHE_DIR / f"{name}.json").write_text(json.dumps(rows, default=str))
     # Stamp an integrity manifest so the cache can be verified after crossing the gap.
@@ -98,6 +111,7 @@ def cache_write(name: str, rows: list[dict]) -> None:
 
 
 def cache_read(name: str) -> list[dict]:
+    READ_FROM_CACHE.add(name)
     rows = json.loads((CACHE_DIR / f"{name}.json").read_text())
     # Fail closed on a tampered / unstamped cache (mirror-poisoning, THREAT-MODEL TB4).
     # Set FEED_VERIFY_CACHE=0 only to migrate a legacy cache built before manifests.
@@ -112,6 +126,7 @@ def nvd_full(conn, client, mode: str, resume: bool) -> int:
     cdir = CACHE_DIR / "nvd-full"
     n = 0
     if mode == "cache":
+        READ_FROM_CACHE.add("nvd-full")
         pages = sorted(cdir.glob("page-*.json"))
         if not pages:
             raise SystemExit(f"no NVD pages in {cdir}")
@@ -123,6 +138,7 @@ def nvd_full(conn, client, mode: str, resume: bool) -> int:
         log.info("NVD full mirror from cache: %d CVEs from %d pages", n, len(pages))
         return n
     cdir.mkdir(parents=True, exist_ok=True)
+    REFRESHED["nvd-full"] = _now()
     start = 0
     if resume:
         done = sorted(cdir.glob("page-*.json"))
@@ -178,6 +194,48 @@ def sync_detections(conn, client, mode: str) -> None:
         log.warning("detections feed skipped (%s): the blind-spot view keeps its previous data", e)
 
 
+# ------------------------------------------------- carried-cache authenticity ---
+def _pinned_key() -> str:
+    text = os.getenv("FEED_SIGNING_PUBKEY", "").strip()
+    path = os.getenv("FEED_SIGNING_PUBKEY_FILE", "").strip()
+    if not text and path and Path(path).is_file():
+        text = Path(path).read_text()
+    return text
+
+
+def authenticate_cache(conn) -> dict | None:
+    """FR-VIN-05: verify the whole carried cache BEFORE any of it is parsed. Fail closed."""
+    if os.getenv("FEED_REQUIRE_SIGNATURE", "1") == "0":
+        log.warning("FEED_REQUIRE_SIGNATURE=0: importing an UNAUTHENTICATED cache (development only)")
+        return None
+    if os.getenv("FEED_CACHE_REQUIRE_READONLY", "0") == "1" and os.access(CACHE_DIR, os.W_OK):
+        raise SystemExit(f"refused: {CACHE_DIR} is writable; mount the carried media read-only")
+    key = _pinned_key()
+    if not key:
+        raise SystemExit("refused: no pinned feed-signing key (FEED_SIGNING_PUBKEY or FEED_SIGNING_PUBKEY_FILE)")
+    try:
+        m = cache_auth.verify_cache(CACHE_DIR, key, db.import_state(conn))
+    except cache_auth.CacheRejected as e:
+        log.error("carried cache REJECTED: %s", e)
+        raise SystemExit(f"refused: {e}") from e
+    log.info("carried cache authentic: %d files, signed manifest of %s; feeds %s", len(m["files"]),
+             m["created_at"], ", ".join(f"{k}@{v['as_of']}" for k, v in sorted(m["feeds"].items())))
+    return m
+
+
+def seal_cache() -> None:
+    """Online (staging host): rewrite the manifest over the cache, and sign it when the
+    staging key is available here. Otherwise sign it with `python cache_auth.py sign`."""
+    cache_auth.write_manifest(CACHE_DIR, REFRESHED)
+    key = os.getenv("FEED_SIGNING_KEY_FILE", "").strip()
+    if key and Path(key).is_file():
+        cache_auth.sign_cache(CACHE_DIR, Path(key))
+        log.info("cache manifest written and signed (%s)", CACHE_DIR / cache_auth.SIGNATURE)
+    else:
+        log.warning("cache manifest written but NOT signed: sign it on the staging host "
+                    "(python cache_auth.py sign %s <secret>) before carrying it in", CACHE_DIR)
+
+
 # ----------------------------------------------------------------- main ------
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -197,6 +255,7 @@ def main() -> None:
 
     conn = db.connect(dsn())
     db.ensure_schema(conn)
+    manifest = authenticate_cache(conn) if mode == "cache" else None
 
     # Package->product aliases are our curated config, refreshed every run.
     n = db.upsert_aliases(conn, load_aliases())
@@ -273,6 +332,12 @@ def main() -> None:
     finally:
         if client:
             client.close()
+
+    if mode == "online" and REFRESHED:
+        seal_cache()
+    if manifest is not None:
+        db.record_import_state(conn, {f: m["as_of"] for f, m in manifest.get("feeds", {}).items()
+                                      if f in READ_FROM_CACHE or (f == "distro_bin" and "distro" in READ_FROM_CACHE)})
 
     with conn.cursor() as cur:
         cur.execute("SELECT feed, rows, mode, synced_at FROM feed_sync_log ORDER BY feed")

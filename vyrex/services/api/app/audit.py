@@ -109,13 +109,16 @@ async def append_tx(conn: psycopg.AsyncConnection, action_id: int, event: str,
     return h
 
 
-def verify() -> dict:
+def read_rows() -> list:
     with psycopg.connect(settings.postgres_dsn, autocommit=True) as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT seq, record, prev_hash, hash, COALESCE(alg, 'sha256') "
                         "FROM action_audit ORDER BY seq")
-            rows = cur.fetchall()
-    return verify_rows(rows)
+            return cur.fetchall()
+
+
+def verify() -> dict:
+    return verify_rows(read_rows())
 
 
 _UNSET = object()
