@@ -28,4 +28,50 @@ spec:
               service:
                 name: {{ include "soc.fullname" . }}-console
                 port: { number: {{ .Values.console.port }} }
+{{- if .Values.ingress.agents.enabled }}
+---
+# FR-AIR-03: the endpoint agents' command route. A separate Ingress (so the SSO
+# middleware above is NOT applied), on its own host, exposing ONLY the /v1/ agent channel:
+# command polls, results and hunts. Every /v1/ call is authenticated by the agent's own
+# credential in the API (app/agent_auth.py); human sessions and identity headers count for
+# nothing there. Point each agent's VYREX_API_URL at https://<agents.host>.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "soc.fullname" . }}-agents
+  labels: {{- include "soc.labels" . | nindent 4 }}
+  {{- if .Values.ingress.agents.clientCASecret }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.tls.options: "{{ .Release.Namespace }}-{{ include "soc.fullname" . }}-agent-mtls@kubernetescrd"
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  tls:
+    - hosts: [{{ .Values.ingress.agents.host | quote }}]
+      secretName: {{ .Values.ingress.agents.tlsSecretName }}
+  rules:
+    - host: {{ .Values.ingress.agents.host | quote }}
+      http:
+        paths:
+          - path: /v1/
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "soc.fullname" . }}-api
+                port: { number: {{ .Values.api.port }} }
+{{- if .Values.ingress.agents.clientCASecret }}
+---
+# Optional: agents must also present a client certificate from the site CA.
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata:
+  name: {{ include "soc.fullname" . }}-agent-mtls
+  labels: {{- include "soc.labels" . | nindent 4 }}
+spec:
+  minVersion: VersionTLS12
+  clientAuth:
+    secretNames: [{{ .Values.ingress.agents.clientCASecret | quote }}]
+    clientAuthType: RequireAndVerifyClientCert
+{{- end }}
+{{- end }}
 {{- end }}

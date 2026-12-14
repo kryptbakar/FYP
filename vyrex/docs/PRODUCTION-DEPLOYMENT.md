@@ -188,6 +188,13 @@ Validate the chart before a real cluster with `make k3d-smoke` (throwaway k3d).
    config-mgmt for Linux); the systemd unit template is in `deploy/agent-release`.
 4. Confirm telemetry lands (console Telemetry view / `/api/telemetry/recent`)
    before declaring an endpoint onboarded.
+5. **Command and hunt channel (FR-AIR-03).** Enrol each agent
+   (`python -m app.agent_auth enroll <agent-id> <host>` or `POST /agents/{id}/credentials`)
+   and set the agent's `API_URL=https://agents.soc.internal` (chart value `ingress.agents.host`).
+   That host carries ONLY `/v1/` and is not behind the analysts' SSO; every call needs
+   the agent's own credential (a client without one gets 401). Optionally require a
+   client certificate as well: `ingress.agents.clientCASecret`. The API itself accepts
+   connections only from the console and the ingress controller (FR-SEC-09).
 
 ---
 

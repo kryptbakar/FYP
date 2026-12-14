@@ -10,6 +10,9 @@ Workloads:
 Access (trusted LAN only — egress to the internet is DENIED by NetworkPolicy):
 {{- if .Values.ingress.enabled }}
   https://{{ .Values.ingress.host }}/   {{ if .Values.ingress.oidcProtected }}(behind Keycloak OIDC){{ end }}
+{{- if .Values.ingress.agents.enabled }}
+  https://{{ .Values.ingress.agents.host }}/v1/   (endpoint agents only: per-agent credential, no SSO)
+{{- end }}
 {{- end }}
 
 Prerequisites that must already be installed in the cluster (see deploy/README.md):

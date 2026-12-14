@@ -21,6 +21,23 @@ ingress:
     secretName: vyrex-tls      # provisioned by cert-manager / Vault PKI
   # When true, the console+API ingress sits behind oauth2-proxy (Keycloak OIDC).
   oidcProtected: true
+  # FR-AIR-03: the endpoint agents' route to the API, which must NOT sit behind the analysts'
+  # SSO (an agent cannot answer a Keycloak login page). Its own host, ONLY the /v1/ agent
+  # channel, authenticated by each agent's credential (and optionally a client certificate).
+  agents:
+    enabled: true
+    host: agents.soc.internal
+    tlsSecretName: vyrex-tls       # a certificate that covers this host
+    # Require a client certificate signed by this CA (Traefik TLSOption). Empty: off; the
+    # per-agent bearer credential is still required by the API on every /v1/ call.
+    clientCASecret: ""
+
+# FR-SEC-09: who may open a connection to the API pods. Everything else in the cluster is
+# refused. k3s runs Traefik in kube-system; adjust for another ingress controller.
+networkPolicy:
+  ingressController:
+    namespace: kube-system
+    podLabels: { app.kubernetes.io/name: traefik }
 
 # ---- product workloads ----------------------------------------------------
 api:
