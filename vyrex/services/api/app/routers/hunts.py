@@ -17,7 +17,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
-from .. import agent_auth, db, osquery_policy
+from .. import agent_auth, clock, db, osquery_policy
 from ..auth_guard import current_actor
 
 router = APIRouter(tags=["hunt"])
@@ -73,8 +73,10 @@ async def get_hunt(hunt_id: int) -> dict:
 
 # --------------------------------------------------------- agent hunt channel ---
 @router.get("/v1/agents/{agent_id}/hunts", summary="Agent polls for queued hunts addressed to it")
-async def poll_hunts(agent_id: str, authorization: Annotated[str | None, Header()] = None) -> list[dict]:
+async def poll_hunts(agent_id: str, authorization: Annotated[str | None, Header()] = None,
+                     x_agent_time: Annotated[str | None, Header()] = None) -> list[dict]:
     await agent_auth.require_agent_as(authorization, agent_id)
+    await clock.record(agent_id, x_agent_time)       # NFR-SEC-05
     # A fleet hunt stays open while agents check in (see submit_results), so an agent must
     # not be handed one it has already answered, or it would collect it on every poll.
     hunts = await db.fetch(

@@ -148,6 +148,8 @@ class Settings(BaseSettings):
     # FR-RSP-07: a containment request that has waited this long for approval is closed as
     # expired; the situation it was raised for has probably changed.
     action_expiry_hours: float = 4.0
+    # NFR-SEC-05: an agent whose clock is further than this from the server's is flagged.
+    clock_skew_flag_s: float = 60.0
     # FR-RSP-07: the action types this site allows, comma-separated. Empty: every type the
     # API knows. Re-checked when the quorum is reached, so narrowing it stops pending ones.
     response_allowed_actions: str = ""

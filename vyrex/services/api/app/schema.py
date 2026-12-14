@@ -57,6 +57,13 @@ CREATE TABLE IF NOT EXISTS response_actions (
     completed_at  timestamptz
 );
 CREATE INDEX IF NOT EXISTS response_actions_agent ON response_actions (agent_id, status);
+-- NFR-SEC-05: each agent's clock skew (agent minus server), measured on every poll.
+CREATE TABLE IF NOT EXISTS agent_clock (
+    agent_id text PRIMARY KEY,
+    skew_s   double precision NOT NULL,
+    flagged  boolean NOT NULL DEFAULT false,
+    seen_at  timestamptz DEFAULT now()
+);
 -- FR-RSP-07: why an action left the lifecycle without running (expired after N hours).
 ALTER TABLE response_actions ADD COLUMN IF NOT EXISTS closed_reason text;
 ALTER TABLE response_actions ADD COLUMN IF NOT EXISTS closed_at timestamptz;

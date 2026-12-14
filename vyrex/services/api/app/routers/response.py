@@ -45,7 +45,7 @@ from typing import Annotated
 from fastapi import Depends, APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
-from .. import agent_auth, anchors, audit, db, roles, signing
+from .. import agent_auth, anchors, audit, clock, db, roles, signing
 from ..auth_guard import current_actor, current_actor_source, current_role
 from ..config import settings
 
@@ -338,10 +338,12 @@ async def list_actions(status: str | None = None, agent_id: str | None = None) -
 
 # --------------------------------------------------- agent command channel ---
 @router.get("/v1/agents/{agent_id}/commands", summary="Agent polls for signed commands")
-async def poll_commands(agent_id: str, authorization: Annotated[str | None, Header()] = None) -> list[dict]:
+async def poll_commands(agent_id: str, authorization: Annotated[str | None, Header()] = None,
+                        x_agent_time: Annotated[str | None, Header()] = None) -> list[dict]:
     # The caller must BE this agent. With the shared fleet token, any holder could claim
     # another agent's signed commands (the victim never got them) — agent_auth.py.
     await agent_auth.require_agent_as(authorization, agent_id)
+    await clock.record(agent_id, x_agent_time)       # NFR-SEC-05: flag a drifting clock
     # Claim-and-read in ONE statement: a row moves approved -> dispatched exactly once, so
     # two overlapping polls can never both receive (and execute) the same command. Inside
     # an explicit transaction because db.fetch() never commits — an UPDATE through it
@@ -401,6 +403,11 @@ async def verify_audit() -> dict:
         out["ok"] = False
         out.setdefault("reason", out["anchor"]["reason"])
     return out
+
+
+@router.get("/fleet/clock", summary="Each agent's clock skew against the server, flagged beyond the limit")
+async def fleet_clock() -> dict:
+    return await clock.fleet()
 
 
 @router.get("/audit/checkpoint", summary="Current heads of both audit chains, for the auditor to sign")

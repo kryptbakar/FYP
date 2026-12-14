@@ -8,6 +8,7 @@ package main
 // therefore observed on disk, not inferred from a return value.
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
@@ -293,5 +294,54 @@ func TestServiceRestartRefusesNamesOffTheAllowList(t *testing.T) {
 	if ok, msg := r.execute(commandPayload{ActionType: "service_restart", Params: map[string]any{"service": "postgresql"}}); ok ||
 		!strings.Contains(msg, "allow-list") {
 		t.Fatalf("postgresql is not on the list: %v %s", ok, msg)
+	}
+}
+
+// ---------------------------------------------------------------- clock skew (NFR-SEC-05)
+
+func TestPollSendsTheAgentClock(t *testing.T) {
+	var got string
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		got = req.Header.Get(AgentTimeHeader)
+		_, _ = w.Write([]byte("[]"))
+	}))
+	defer api.Close()
+	h := newHarness(t)
+	h.r.cfg.APIURL = api.URL
+	fixed := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
+	h.r.now = func() time.Time { return fixed }
+	h.r.poll(context.Background())
+	if parsed, err := time.Parse(time.RFC3339Nano, got); err != nil || !parsed.Equal(fixed) {
+		t.Fatalf("poll sent %s=%q; want %s", AgentTimeHeader, got, fixed.Format(time.RFC3339Nano))
+	}
+}
+
+func TestSkewIsMeasuredAgainstTheServerDateHeader(t *testing.T) {
+	now := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
+	skew, ok := skewFromDate(now.Add(-90*time.Second).Format(http.TimeFormat), now)
+	if !ok || skew != 90*time.Second {
+		t.Fatalf("skew=%v ok=%v; want 90s", skew, ok)
+	}
+	if _, ok := skewFromDate("not a date", now); ok {
+		t.Fatal("an unparseable Date header must not produce a skew")
+	}
+}
+
+func TestAgentWarnsOnceWhenItsClockIsOff(t *testing.T) {
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		_, _ = w.Write([]byte("[]"))
+	}))
+	defer api.Close()
+	h := newHarness(t)
+	h.r.cfg.APIURL = api.URL
+	h.r.now = func() time.Time { return time.Now().Add(5 * time.Minute) } // agent clock 5 min fast
+	h.r.poll(context.Background())
+	if !h.r.skewWarned {
+		t.Fatal("a 5-minute skew must be flagged by the agent")
+	}
+	h.r.now = time.Now
+	h.r.poll(context.Background())
+	if h.r.skewWarned {
+		t.Fatal("the warning must clear once the clock is back within tolerance")
 	}
 }

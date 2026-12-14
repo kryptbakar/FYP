@@ -62,6 +62,7 @@ func (hn *Hunter) poll(ctx context.Context) {
 	url := fmt.Sprintf("%s/v1/agents/%s/hunts", hn.cfg.APIURL, hn.cfg.AgentID)
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	req.Header.Set("Authorization", "Bearer "+hn.cfg.APIToken)
+	req.Header.Set(AgentTimeHeader, time.Now().UTC().Format(time.RFC3339Nano))
 	resp, err := hn.client.Do(req)
 	if err != nil {
 		return // server unreachable this tick

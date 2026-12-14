@@ -257,6 +257,13 @@ async function boot() {
   const ok = ready.status === 'ready' || ready.status === 'ok';
   $('#store-dot').className = 'statdot ' + (ok ? 'active' : 'optional');
   $('#store-stat').textContent = ok ? 'stores healthy' : 'stores degraded';
+  // agent clocks (NFR-SEC-05): a skewed agent refuses signed commands, so say so here
+  try {
+    const ck = await API.fleetClock();
+    const el = $('#clock-stat'), bad = (ck.flagged || []).length;
+    el.textContent = !(ck.agents || []).length ? 'no agents' : bad ? `${bad} skewed` : 'in sync ✓';
+    if (bad) { el.style.color = 'var(--bad, #b42318)'; el.parentNode.title = `Clock more than ${ck.limit_s}s off: ${ck.flagged.join(', ')}. Point these hosts at the site NTP server.`; }
+  } catch {}
   // model version (best-effort from a finding explanation)
   try { const rk = await API.ranking(); if (rk[0]) { const ex = await API.explain(rk[0].id); $('#model-ver').textContent = ((ex.ml_explanation || {}).model_version || '—').replace('xgb-', ''); } } catch {}
 

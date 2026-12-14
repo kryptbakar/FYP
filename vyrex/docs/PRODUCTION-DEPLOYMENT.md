@@ -145,6 +145,12 @@ actually feed with data — an enabled sensor with no traffic is just overhead.
 - [ ] Configure Velero/`deploy/backup` for the stores; test a restore.
 - [ ] Run `make airgap-verify` and the security-review skill; fix findings.
 - [ ] Run one attack-simulation (VALIDATION-ATTACK-SIM.md) as an acceptance test.
+- [ ] **One time source (NFR-SEC-05).** Every server and monitored host follows the site's
+      internal NTP server (chrony/systemd-timesyncd; the air gap has no public pool) and
+      stays within 5 s of it. Signed commands carry an issue time and agents refuse them
+      outside a 2-minute skew window, so a drifting host cannot be contained. The agent
+      sends its clock on every poll; the console's sidebar shows "clocks N skewed" and
+      `GET /fleet/clock` lists any agent more than `CLOCK_SKEW_FLAG_S` (60 s) off.
 
 ---
 

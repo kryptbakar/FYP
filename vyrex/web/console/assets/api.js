@@ -95,6 +95,7 @@ const API = {
   incidents: () => API._get('/incidents?limit=200', () => FIX.incidents),
   actions: () => API._get('/actions', () => FIX.actions),
   auditVerify: () => API._get('/response/audit/verify', () => FIX.auditVerify),
+  fleetClock: () => API._get('/fleet/clock', () => ({ limit_s: 60, flagged: [], agents: [] })),
   // ---- Autonomous Defense (Sentinel · Decoy · Mend · Forge) ----
   defensePolicy: () => API._get('/defense/policy', () => ({ level: 'advisory' })),
   setDefensePolicy: (level) => API._send('PUT', '/defense/policy', { level }, { level }),

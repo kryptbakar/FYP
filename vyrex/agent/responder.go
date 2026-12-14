@@ -63,6 +63,8 @@ type Responder struct {
 	log    *slog.Logger
 	nonces *nonceStore
 	now    func() time.Time // injectable clock, so freshness is testable
+
+	skewWarned bool // already warned about this clock skew (log once per episode)
 }
 
 func newResponder(cfg Config, log *slog.Logger) (*Responder, error) {
@@ -161,15 +163,53 @@ func (r *Responder) Run(ctx context.Context) {
 	}
 }
 
+// AgentTimeHeader carries the agent's clock on every poll, so the server can flag a host
+// whose clock has drifted (NFR-SEC-05): signed commands carry an issue time and are
+// refused outside the freshness window, so a skewed clock silently blocks containment.
+const AgentTimeHeader = "X-Agent-Time"
+
+// ClockSkewWarn is the drift beyond which the agent warns about its own clock.
+const ClockSkewWarn = 60 * time.Second
+
+// skewFromDate is (agent clock - server clock) from the server's HTTP Date header, which
+// has one-second resolution; ok is false when the header is missing or unparseable.
+func skewFromDate(date string, now time.Time) (time.Duration, bool) {
+	if date == "" {
+		return 0, false
+	}
+	t, err := http.ParseTime(date)
+	if err != nil {
+		return 0, false
+	}
+	return now.Sub(t), true
+}
+
+func (r *Responder) checkClock(resp *http.Response) {
+	skew, ok := skewFromDate(resp.Header.Get("Date"), r.now())
+	if !ok {
+		return
+	}
+	bad := skew > ClockSkewWarn || -skew > ClockSkewWarn
+	if bad && !r.skewWarned {
+		r.log.Warn("CLOCK SKEW: this host's clock differs from the VYREX server's; signed commands may be refused. "+
+			"Point it at the site's NTP server.", "skew", skew.Round(time.Second).String())
+	} else if !bad && r.skewWarned {
+		r.log.Info("clock back within tolerance of the server", "skew", skew.Round(time.Second).String())
+	}
+	r.skewWarned = bad
+}
+
 func (r *Responder) poll(ctx context.Context) {
 	url := fmt.Sprintf("%s/v1/agents/%s/commands", r.cfg.APIURL, r.cfg.AgentID)
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	req.Header.Set("Authorization", "Bearer "+r.cfg.APIToken)
+	req.Header.Set(AgentTimeHeader, r.now().UTC().Format(time.RFC3339Nano))
 	resp, err := r.client.Do(req)
 	if err != nil {
 		return // server not reachable this tick; try again later
 	}
 	defer resp.Body.Close()
+	r.checkClock(resp)
 	if resp.StatusCode != http.StatusOK {
 		return
 	}
