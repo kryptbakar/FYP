@@ -37,6 +37,9 @@ class Settings:
         f"password={_env('POSTGRES_PASSWORD', 'soc')}"
     ))
     ollama_url: str = field(default_factory=lambda: _env("OLLAMA_URL", "http://ollama:11434"))
+    # "ollama" (/api/chat) or "openai" (/v1/chat/completions: llama.cpp server, vLLM,
+    # LM Studio). With "openai", OLLAMA_URL is that server's base URL.
+    llm_provider: str = field(default_factory=lambda: _env("ORCH_LLM_PROVIDER", "ollama").lower())
     ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL", "llama3.2:3b"))
 
     # Generous, because CPU-only inference on this hardware measured 98s for three
@@ -56,6 +59,10 @@ class Settings:
     # Set true in CI: swaps the Ollama client for a deterministic stub so the graph is
     # testable without a model.
     fake_llm: bool = field(default_factory=lambda: _env("ORCH_FAKE_LLM", "false").lower() == "true")
+    # Synthesis schema (orchestrator/schemas.py): "verdict-first" is the original;
+    # "evidence-first" orders claims before the verdict and limits citations to the case's
+    # evidence ids. Chosen by the benchmark, not by taste.
+    synth_schema: str = field(default_factory=lambda: _env("ORCH_SYNTH_SCHEMA", "verdict-first"))
 
     graph_version: str = GRAPH_VERSION
     prompt_version: str = PROMPT_VERSION

@@ -31,7 +31,7 @@ log = logging.getLogger("orchestrator.llm")
 class LLM(Protocol):
     name: str
 
-    def complete(self, system: str, user: str) -> str: ...
+    def complete(self, system: str, user: str, schema: dict | None = None) -> str: ...
 
 
 class LLMUnavailable(RuntimeError):
@@ -94,7 +94,7 @@ class OllamaClient:
                 self._consecutive_failures, self.breaker_cooldown_s, self.timeout_s,
             )
 
-    def complete(self, system: str, user: str) -> str:
+    def complete(self, system: str, user: str, schema: dict | None = None) -> str:
         if self._breaker_is_open():
             raise LLMUnavailable(
                 f"circuit breaker open after {self._consecutive_failures} consecutive "
@@ -107,7 +107,9 @@ class OllamaClient:
             # "json" only asks for *some* JSON; the schema constrains generation to the
             # shape we are about to validate, which is what makes one repair attempt
             # enough instead of a retry loop.
-            "format": SynthesisOutput.model_json_schema(),
+            # Per-case schema when given (orchestrator/schemas.py: evidence-first order,
+            # citations limited to this case's evidence ids); otherwise the base model's.
+            "format": schema or SynthesisOutput.model_json_schema(),
             "options": {"temperature": 0},   # deterministic: the same case must not drift
             "messages": [
                 {"role": "system", "content": system},
@@ -126,6 +128,51 @@ class OllamaClient:
         return content
 
 
+class OpenAICompatClient(OllamaClient):
+    """Any OpenAI-compatible local server: llama.cpp's `llama-server` / llama-cpp-python,
+    vLLM, LM Studio. Same breaker and timeout behaviour as OllamaClient (it inherits them).
+
+    Why a second client: Ollama is one way to serve a model inside the gap, not the only
+    one. A site with a GPU server typically runs vLLM; a Mac or a small box runs llama.cpp
+    with Metal/CUDA directly. All of them speak `/v1/chat/completions` and accept a JSON
+    schema to constrain generation, so the synthesis contract is unchanged.
+    """
+
+    def complete(self, system: str, user: str, schema: dict | None = None) -> str:
+        if self._breaker_is_open():
+            raise LLMUnavailable(
+                f"circuit breaker open after {self._consecutive_failures} consecutive "
+                f"failures; not calling {self.url}"
+            )
+        payload = {
+            "model": self.name,
+            "temperature": 0,
+            "seed": 0,
+            "messages": [{"role": "system", "content": system},
+                         {"role": "user", "content": user}],
+            # OpenAI's structured-output form; llama.cpp and vLLM both honour it.
+            "response_format": {"type": "json_schema", "json_schema": {
+                "name": "synthesis", "strict": True,
+                "schema": schema or SynthesisOutput.model_json_schema()}},
+        }
+        try:
+            with httpx.Client(timeout=self.timeout_s) as c:
+                r = c.post(f"{self.url}/v1/chat/completions", json=payload)
+                r.raise_for_status()
+                content = r.json()["choices"][0]["message"]["content"] or ""
+        except Exception as e:  # noqa: BLE001
+            self._record_failure()
+            raise LLMUnavailable(f"{type(e).__name__}: {e}") from e
+        self._record_success()
+        return content
+
+
+def client_for(settings, model: str | None = None) -> "OllamaClient":
+    """The real model client for the configured provider (ollama | openai)."""
+    cls = OpenAICompatClient if settings.llm_provider == "openai" else OllamaClient
+    return cls(settings.ollama_url, model or settings.ollama_model, settings.llm_timeout_s)
+
+
 class FakeLLM:
     """Deterministic stand-in. Derives a defensible verdict from the prompt text alone.
 
@@ -142,7 +189,7 @@ class FakeLLM:
         self.force_invalid = force_invalid
         self.calls = 0
 
-    def complete(self, system: str, user: str) -> str:
+    def complete(self, system: str, user: str, schema: dict | None = None) -> str:
         self.calls += 1
         if self.force_invalid:
             return "I think this looks quite bad, honestly."   # not JSON at all
@@ -170,7 +217,7 @@ def build(settings) -> LLM:
     if settings.fake_llm:
         log.info("using FakeLLM (ORCH_FAKE_LLM=true)")
         return FakeLLM()
-    return OllamaClient(settings.ollama_url, settings.ollama_model, settings.llm_timeout_s)
+    return client_for(settings)
 
 
 REPAIR = (
@@ -179,14 +226,17 @@ REPAIR = (
 )
 
 
-def synthesize(llm: LLM, system: str, user: str) -> tuple[SynthesisOutput | None, str | None]:
+def synthesize(llm: LLM, system: str, user: str,
+               schema: dict | None = None) -> tuple[SynthesisOutput | None, str | None]:
     """Call the model and validate. Returns (output, error). One repair attempt.
 
     Never raises on a bad answer — a malformed reply is a normal operating condition for
     a 3B model, and the caller turns `None` into an abstained report.
     """
     try:
-        raw = llm.complete(system, user)
+        # Only pass a schema when there is one: clients written against the original
+        # two-argument interface keep working, and verdict-first sends what it always did.
+        raw = llm.complete(system, user, schema) if schema is not None else llm.complete(system, user)
     except LLMUnavailable as e:
         return None, f"model unavailable: {e}"
 
@@ -195,7 +245,8 @@ def synthesize(llm: LLM, system: str, user: str) -> tuple[SynthesisOutput | None
     except ValidationError as first:
         log.warning("synthesis output invalid; one repair attempt")
         try:
-            raw2 = llm.complete(system, user + "\n\n" + REPAIR.format(err=str(first)[:200]))
+            fixed = user + "\n\n" + REPAIR.format(err=str(first)[:200])
+            raw2 = llm.complete(system, fixed, schema) if schema is not None else llm.complete(system, fixed)
             return SynthesisOutput.model_validate_json(raw2), None
         except LLMUnavailable as e:
             return None, f"model unavailable during repair: {e}"

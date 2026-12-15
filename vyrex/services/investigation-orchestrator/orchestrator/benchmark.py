@@ -37,8 +37,8 @@ from datetime import datetime, timezone
 from . import llm as llm_mod
 from . import repository as repo
 from .config import settings
-from .graph import SYSTEM, _render
-from .llm import OllamaClient
+from . import schemas
+from .graph import _render, synthesis_inputs
 from .models import Disposition, Evidence, SourceType
 
 
@@ -130,13 +130,15 @@ def pick_cases(pg, limit: int) -> list[int]:
         return [r["id"] for r in cur.fetchall()]
 
 
-def run_case(llm, evidence: list[Evidence], subject_type: str = "finding") -> dict:
+def run_case(llm, evidence: list[Evidence], subject_type: str = "finding",
+             mode: str = schemas.VERDICT_FIRST) -> dict:
     prompt = (f"EVIDENCE:\n{_render(evidence)}\n\n"
               f"Assess this {subject_type} and return the JSON verdict.")
     known = {e.citation_id for e in evidence}
     t0 = time.time()
     calls_before = getattr(llm, "calls", None)
-    out, err = llm_mod.synthesize(llm, SYSTEM, prompt)
+    system, schema = synthesis_inputs(mode, evidence)
+    out, err = llm_mod.synthesize(llm, system, prompt, schema)
     elapsed = time.time() - t0
 
     rec = {"latency_s": round(elapsed, 1), "schema_valid": out is not None, "error": err}
@@ -188,37 +190,55 @@ def ablate(evidence: list, drop: str | None) -> list:
     return [e for e in evidence if not e.citation_id.startswith(prefix)]
 
 
-def benchmark(models: list[str], n_cases: int, repeats: int, drop: str | None = None) -> dict:
+def load_cases(n_cases: int, evidence_file: str | None = None) -> dict[int, list[Evidence]]:
+    """The cases' evidence: from the database, or from a file written by --dump-evidence.
+
+    The file makes comparisons exact (every model sees byte-identical evidence, even after
+    the demo data changes) and lets a large model run with the database stopped, when the
+    memory it frees is what makes the model fit.
+    """
+    if evidence_file:
+        with open(evidence_file, encoding="utf-8") as fh:
+            raw = json.load(fh)
+        return {int(k): [Evidence.model_validate(e) for e in v] for k, v in raw.items()}
     pg = repo.connect(settings.postgres_dsn)
     case_ids = pick_cases(pg, n_cases)
     evidence = {cid: collect_evidence(pg, cid) for cid in case_ids}
-    evidence = {k: ablate(v, drop) for k, v in evidence.items() if v}
+    pg.close()
+    return {k: v for k, v in evidence.items() if v}
+
+
+def benchmark(models: list[str], n_cases: int, repeats: int, drop: str | None = None,
+              modes: tuple[str, ...] = (schemas.VERDICT_FIRST,),
+              evidence_file: str | None = None) -> dict:
+    evidence = {k: ablate(v, drop) for k, v in load_cases(n_cases, evidence_file).items()}
     label = f" [ablation: -{drop}]" if drop else ""
     print(f"benchmark: {len(evidence)} case(s) x {len(models)} model(s) x {repeats} repeat(s){label}")
     print(f"evidence per case: {sorted({len(v) for v in evidence.values()})} records\n")
 
     results: dict[str, list[dict]] = {}
     for model in models:
-        llm = OllamaClient(settings.ollama_url, model, settings.llm_timeout_s)
+      for mode in modes:
+        llm = llm_mod.client_for(settings, model)
         rows: list[dict] = []
+        key = model if len(modes) == 1 else f"{model} [{mode}]"
         for cid, ev in evidence.items():
             for r in range(repeats):
-                rec = run_case(llm, ev)
-                rec.update(finding_id=cid, model=model, run=r + 1)
+                rec = run_case(llm, ev, mode=mode)
+                rec.update(finding_id=cid, model=model, mode=mode, run=r + 1)
                 rows.append(rec)
-                print(f"  {model:14} finding {cid:>5} run {r+1}: "
+                print(f"  {key:30} finding {cid:>5} run {r+1}: "
                       f"{rec.get('disposition', 'INVALID'):22} "
                       f"{rec['latency_s']:>6.1f}s "
                       f"cites={rec.get('cited', 0)} "
                       f"{'BAD-CITES' if rec.get('unresolved') else ''}")
-        results[model] = rows
-    pg.close()
+        results[key] = rows
     return results
 
 
 def summarise(results: dict[str, list[dict]]) -> str:
     lines = ["", "## Model benchmark — synthesis step", "",
-             f"_Measured {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}, CPU-only, "
+             f"_Measured {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}, {settings.ollama_url}, "
              "temperature 0._", "",
              "**Behaviour only — not accuracy.** Accuracy requires ground-truth labels "
              "(analyst_feedback is empty); scoring a model against another model's opinion "
@@ -265,12 +285,25 @@ def main() -> None:
     ap.add_argument("--repeats", type=int, default=1,
                     help="runs per case; >=2 measures determinism")
     ap.add_argument("--out", default=None, help="write the markdown report here")
+    ap.add_argument("--schemas", default=schemas.VERDICT_FIRST,
+                    help=f"comma-separated synthesis schema modes to compare: {', '.join(schemas.MODES)}")
+    ap.add_argument("--dump-evidence", default=None,
+                    help="write the selected cases' evidence to this JSON file and exit")
+    ap.add_argument("--evidence-file", default=None,
+                    help="benchmark on evidence saved by --dump-evidence (no database needed)")
     ap.add_argument("--drop", choices=sorted(ABLATIONS), default=None,
                     help="ablation: withhold one specialist's evidence from synthesis")
     a = ap.parse_args()
+    if a.dump_evidence:
+        cases = load_cases(a.cases)
+        with open(a.dump_evidence, "w", encoding="utf-8") as fh:
+            json.dump({str(k): [e.model_dump(mode="json") for e in v] for k, v in cases.items()}, fh, indent=1)
+        print(f"wrote {len(cases)} case(s) to {a.dump_evidence}")
+        return
 
     results = benchmark([m.strip() for m in a.models.split(",") if m.strip()],
-                        a.cases, a.repeats, a.drop)
+                        a.cases, a.repeats, a.drop,
+                        tuple(m.strip() for m in a.schemas.split(",") if m.strip()), a.evidence_file)
     report = summarise(results)
     print(report)
     if a.out:
