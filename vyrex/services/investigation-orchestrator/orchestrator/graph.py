@@ -100,12 +100,66 @@ SYSTEM = (
     "Reply with ONLY the JSON object."
 )
 
+def _truthy(v) -> bool:
+    return v is True or str(v).strip().lower() in ("true", "1", "yes")
+
+
+def dismissal_blockers(evidence: list) -> list[str]:
+    """Evidence that a model may never DISMISS on its own: ranks 1 and 2 of the labelling
+    rubric's signal precedence (docs/LABELLING-RUBRIC.md §9). Rank 1, confirmed malicious
+    activity, is "IOC hit, C2, attack-technique detection": a matched indicator (threat intel
+    exists only when an IOC matched) or an ATT&CK technique mapped to the finding. Rank 2 is
+    known exploitation: a CVE in CISA KEV. Dismissing any of these is an analyst's call.
+    Measured: the technique rule is what catches the 7B's dismissals of Sigma reverse-shell
+    detections (T1571), which carry no threat-intel record of their own."""
+    out = []
+    for e in evidence:
+        p = e.structured_payload or {}
+        if e.source_type == SourceType.ATTACK_MAPPING and p.get("technique"):
+            out.append(f"{e.citation_id}: attack-technique detection {p['technique']}")
+        if e.source_type == SourceType.THREAT_INTEL and p.get("indicator"):
+            out.append(f"{e.citation_id}: matched indicator {p.get('indicator')}"
+                       + (f" ({p['misp_event']})" if p.get("misp_event") else ""))
+        if e.source_type == SourceType.FINDING and _truthy(p.get("kev")):
+            out.append(f"{e.citation_id}: {p.get('cve_id') or 'CVE'} is in CISA KEV")
+    return out
+
+
+def guard_dismissal(report: dict, evidence: list) -> dict:
+    """MEASURED 2026-12-15: with the evidence-first schema, qwen2.5:7b DISMISSed the Cobalt
+    Strike C2 IOC match and a reverse shell to it, with valid citations. A grounded wrong
+    answer looks more trustworthy than an abstention, which makes it the most dangerous
+    output this node can publish. So a DISMISS against a confirmed-malicious or
+    known-exploited signal is withheld for an analyst, keeping the model's cited claims.
+    MONITOR is not touched: it under-escalates but the finding stays in the queue."""
+    # (the blockers cover IOC matches, ATT&CK-mapped detections and KEV CVEs)
+    if report.get("recommended_disposition") != Disposition.DISMISS.value:
+        return report
+    blockers = dismissal_blockers(evidence)
+    if not blockers:
+        return report
+    out = dict(report)
+    out.update(
+        recommended_disposition=Disposition.INSUFFICIENT_EVIDENCE.value,
+        summary=("Verdict withheld for analyst review: the model proposed DISMISS, but the "
+                 "evidence contains " + "; ".join(blockers) + ". A confirmed-malicious or "
+                 "known-exploited signal is never dismissed automatically. Model summary was: "
+                 + str(report.get("summary", ""))),
+        completeness=Completeness.PARTIAL.value,
+    )
+    out["missing_evidence"] = list(report.get("missing_evidence", [])) + [
+        "analyst decision: the model dismissed a confirmed-malicious or known-exploited signal"]
+    log.warning("withheld DISMISS against %s", blockers)
+    return out
+
+
 def synthesis_inputs(mode: str, evidence: list) -> tuple[str, dict | None]:
     """System prompt and per-case JSON schema for the chosen synthesis mode. Verdict-first
     returns no schema: the client then sends the original one, byte for byte."""
     if mode == schemas.VERDICT_FIRST:
         return SYSTEM, None
-    return SYSTEM + schemas.EVIDENCE_FIRST_NOTE, schemas.synthesis_schema(mode, [e.citation_id for e in evidence])
+    system = SYSTEM + schemas.EVIDENCE_FIRST_NOTE + (schemas.RUBRIC_NOTE if mode == schemas.RUBRIC else "")
+    return system, schemas.synthesis_schema(mode, [e.citation_id for e in evidence])
 
 
 SPECIALISTS = ("asset_context", "attack_context", "intel_context",
@@ -557,6 +611,7 @@ def build_graph(deps: dict[str, Any], checkpointer=None):
                 report["missing_evidence"] = list(report["missing_evidence"]) + [
                     "a claim citing only evidence the system holds"]
                 log.warning("withheld unsupported verdict %s (0 claims survived)", withheld)
+            report = guard_dismissal(report, evidence)
 
         abstained = report["recommended_disposition"] == Disposition.INSUFFICIENT_EVIDENCE.value
         report["confidence"] = derive_confidence(

@@ -138,6 +138,19 @@ class OpenAICompatClient(OllamaClient):
     schema to constrain generation, so the synthesis contract is unchanged.
     """
 
+    def __init__(self, *a, schema_format: str = "json_schema", **kw) -> None:
+        super().__init__(*a, **kw)
+        self.schema_format = schema_format
+
+    def _response_format(self, schema: dict) -> dict:
+        """Servers disagree on how a JSON schema is passed. OpenAI's form ("json_schema") is
+        what vLLM, LM Studio and llama.cpp's llama-server take; llama-cpp-python's server
+        only reads {"type": "json_object", "schema": ...} and would otherwise generate
+        UNCONSTRAINED. Chosen per site with ORCH_LLM_SCHEMA_FORMAT."""
+        if self.schema_format == "json_object":
+            return {"type": "json_object", "schema": schema}
+        return {"type": "json_schema", "json_schema": {"name": "synthesis", "strict": True, "schema": schema}}
+
     def complete(self, system: str, user: str, schema: dict | None = None) -> str:
         if self._breaker_is_open():
             raise LLMUnavailable(
@@ -150,10 +163,7 @@ class OpenAICompatClient(OllamaClient):
             "seed": 0,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
-            # OpenAI's structured-output form; llama.cpp and vLLM both honour it.
-            "response_format": {"type": "json_schema", "json_schema": {
-                "name": "synthesis", "strict": True,
-                "schema": schema or SynthesisOutput.model_json_schema()}},
+            "response_format": self._response_format(schema or SynthesisOutput.model_json_schema()),
         }
         try:
             with httpx.Client(timeout=self.timeout_s) as c:
@@ -169,8 +179,10 @@ class OpenAICompatClient(OllamaClient):
 
 def client_for(settings, model: str | None = None) -> "OllamaClient":
     """The real model client for the configured provider (ollama | openai)."""
-    cls = OpenAICompatClient if settings.llm_provider == "openai" else OllamaClient
-    return cls(settings.ollama_url, model or settings.ollama_model, settings.llm_timeout_s)
+    if settings.llm_provider == "openai":
+        return OpenAICompatClient(settings.ollama_url, model or settings.ollama_model, settings.llm_timeout_s,
+                                  schema_format=getattr(settings, "llm_schema_format", "json_schema"))
+    return OllamaClient(settings.ollama_url, model or settings.ollama_model, settings.llm_timeout_s)
 
 
 class FakeLLM:

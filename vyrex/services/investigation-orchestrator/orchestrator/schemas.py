@@ -31,7 +31,8 @@ from .models import SynthesisOutput
 
 VERDICT_FIRST = "verdict-first"
 EVIDENCE_FIRST = "evidence-first"
-MODES = (VERDICT_FIRST, EVIDENCE_FIRST)
+RUBRIC = "evidence-first+rubric"
+MODES = (VERDICT_FIRST, EVIDENCE_FIRST, RUBRIC)
 
 _ORDER = ["rationale_claims", "missing_evidence", "recommended_disposition",
           "recommended_severity", "summary", "recommended_next_steps"]
@@ -45,11 +46,41 @@ EVIDENCE_FIRST_NOTE = (
 )
 
 
+# The decision procedure of the pre-registered labelling rubric (docs/LABELLING-RUBRIC.md
+# v2, sections 3-7), condensed but not reworded in substance. The model is otherwise never
+# told what ESCALATE / MONITOR / DISMISS mean; the human labellers are. Giving the model the
+# SAME task definition is not tuning it toward labels: the rubric was fixed before any
+# label existed and is not edited here. Measured 2026-12-15 (benchmark, 12 cases, two 3B
+# models): evidence-first alone fixed grounding (0/12 -> 12/12 cited) but both models still
+# abstained 12/12; this note tests whether the missing task definition is the cause.
+RUBRIC_VERSION = "labelling-rubric-v2"
+RUBRIC_NOTE = (
+    " Decide with this procedure, in order, stopping at the first rule that fires: "
+    "(1) If a competent analyst could not decide from the evidence (unknown asset, a rule "
+    "fired with no observable, contradictory evidence), INSUFFICIENT_EVIDENCE, and name the "
+    "missing evidence. A case that is merely hard is not insufficient. "
+    "(2) False positive, not applicable, accepted risk or known-good activity: DISMISS. "
+    "(3) ESCALATE when at least one holds: the CVE is in CISA KEV on a running, reachable "
+    "asset; confirmed malicious activity (an IOC match, a C2 indicator, or a detection of "
+    "activity malicious by nature such as a reverse shell or credential dumping); two or "
+    "more tools corroborate a serious event and at least one source asserts malicious "
+    "activity at better than low confidence; demonstrated access on an internet-exposed "
+    "asset; a critical internet-exposed asset with a remotely exploitable CVSS >= 7.0. "
+    "Do not escalate on severity alone. "
+    "(4) Real but not urgent (no exploitation signal, unreachable, low-value asset, "
+    "anomalous but not malicious): MONITOR. "
+    "Signal precedence: confirmed malicious activity, then known exploitation, then "
+    "reachability, then asset criticality, then corroboration, then intrinsic severity. "
+    "An indicator whose own record says low confidence does not by itself make an event "
+    "malicious."
+)
+
+
 def synthesis_schema(mode: str, evidence_ids: list[str] | None = None) -> dict:
     base = SynthesisOutput.model_json_schema()
     if mode == VERDICT_FIRST:
         return base
-    if mode != EVIDENCE_FIRST:
+    if mode not in (EVIDENCE_FIRST, RUBRIC):
         raise ValueError(f"unknown synthesis schema mode {mode!r}; one of {MODES}")
     s = copy.deepcopy(base)
     props = s["properties"]

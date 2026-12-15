@@ -431,6 +431,12 @@ services:
       POSTGRES_PASSWORD: ${ORCH_DB_POSTGRES_PASSWORD:-${POSTGRES_PASSWORD:-soc}}
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      # Model server: "ollama", or "openai" for llama.cpp / vLLM / LM Studio at OLLAMA_URL
+      # (then ORCH_LLM_SCHEMA_FORMAT: json_schema, or json_object for llama-cpp-python).
+      ORCH_LLM_PROVIDER: ${ORCH_LLM_PROVIDER:-ollama}
+      ORCH_LLM_SCHEMA_FORMAT: ${ORCH_LLM_SCHEMA_FORMAT:-json_schema}
+      # evidence-first (default) | evidence-first+rubric | verdict-first; see AGENT-ORCHESTRATION.md
+      ORCH_SYNTH_SCHEMA: ${ORCH_SYNTH_SCHEMA:-evidence-first}
       ORCH_POLL_INTERVAL_S: ${ORCH_POLL_INTERVAL_S:-5}
       ORCH_LLM_TIMEOUT_S: ${ORCH_LLM_TIMEOUT_S:-240}
       # Serial by default: two concurrent 3B generations is where this host swaps.

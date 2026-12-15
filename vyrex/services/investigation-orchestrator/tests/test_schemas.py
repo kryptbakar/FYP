@@ -65,3 +65,21 @@ def test_the_schema_reaches_the_model_client():
     _, sch = synthesis_inputs(schemas.EVIDENCE_FIRST, [_ev("F1")])
     out, err = llm_mod.synthesize(Spy(), SYSTEM, "EVIDENCE:\nF1: KEV\n", sch)
     assert err is None and out is not None and seen["schema"] is sch
+
+
+def test_openai_compatible_client_sends_the_schema_in_the_servers_form():
+    sch = {"type": "object"}
+    std = llm_mod.OpenAICompatClient("http://x", "m")._response_format(sch)
+    assert std == {"type": "json_schema", "json_schema": {"name": "synthesis", "strict": True, "schema": sch}}
+    lcp = llm_mod.OpenAICompatClient("http://x", "m", schema_format="json_object")._response_format(sch)
+    assert lcp == {"type": "json_object", "schema": sch}
+
+
+def test_rubric_mode_adds_the_decision_procedure_to_the_evidence_first_prompt():
+    system, sch = synthesis_inputs(schemas.RUBRIC, [_ev("F1")])
+    assert system == SYSTEM + schemas.EVIDENCE_FIRST_NOTE + schemas.RUBRIC_NOTE
+    assert list(sch["properties"])[0] == "rationale_claims"           # same schema as evidence-first
+    # the procedure's anchors, so an edit that drops one is caught
+    for anchor in ("INSUFFICIENT_EVIDENCE", "DISMISS", "ESCALATE", "MONITOR", "CISA KEV",
+                   "Do not escalate on severity alone", "merely hard"):
+        assert anchor in schemas.RUBRIC_NOTE

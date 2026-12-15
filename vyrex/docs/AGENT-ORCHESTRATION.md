@@ -320,6 +320,79 @@ end-to-end property is not.
 > honestly rather than presented as a normal-path success: the model still abstains on every
 > benign case measured.
 
+### Re-measured 2026-12-15: structure, not size, was blocking grounding
+
+Two things about the measurements above were worth testing before accepting "capacity ceiling"
+as the explanation.
+
+1. **The schema asked for the verdict first.** Under constrained decoding the model generates
+   fields in schema order, and `SynthesisOutput` lists `recommended_disposition` before
+   `rationale_claims`. The model had to commit to a verdict with nothing written; for a small
+   model the safe commitment is `INSUFFICIENT_EVIDENCE`, and having committed it has no reason
+   to cite anything. `orchestrator/schemas.py` adds an **evidence-first** schema: claims and
+   missing evidence first, the citation before the text inside each claim, every field required
+   (llama.cpp-style grammar builders emit required fields before optional ones, which would
+   silently restore the old order), and `citation_ids` limited to the case's own evidence ids,
+   so a fabricated citation cannot be generated at all.
+2. **The runs above were amd64 under emulation, CPU-only.** The same models on the M3's GPU via
+   llama.cpp with Metal (`OpenAICompatClient`, `ORCH_LLM_PROVIDER=openai`) run about 7x faster.
+
+A third question surfaced from the results: the model is never told what ESCALATE, MONITOR and
+DISMISS *mean*. The human labellers get the pre-registered rubric; the model got one line ("if
+insufficient, abstain"). The **evidence-first+rubric** mode adds the rubric's decision procedure
+(§3-§7, condensed, not reworded in substance; the rubric itself is unchanged).
+
+**Frozen case set:** 12 cases from the rebuilt corpus (IOC matches incl. Cobalt Strike C2,
+Metasploit handler, scanning host; Sigma reverse-shell detections), 6-8 evidence records each,
+saved with `--dump-evidence` so every configuration sees byte-identical evidence. Apple M3, 8 GB,
+llama.cpp 0.3.38 (Metal), Q4_K_M weights, temperature 0.
+
+| model | schema | n | schema valid | citations valid | abstained | p50 s | deterministic |
+|---|---|---|---|---|---|---|---|
+| `llama3.2:3b` | verdict-first | 12 | 12/12 | **0/12** | **12/12** | 7.0 | yes |
+| `llama3.2:3b` | evidence-first | 12 | 12/12 | **12/12** | 12/12 | 12.9 | yes |
+| `llama3.2:3b` | evidence-first+rubric | 24 (×2) | 24/24 | **24/24** | **0/24** | 10.1 | yes |
+| `qwen2.5:3b` | verdict-first | 12 | 12/12 | **0/12** | **12/12** | 5.8 | yes |
+| `qwen2.5:3b` | evidence-first | 12 | 12/12 | **12/12** | 12/12 | 13.8 | yes |
+| `qwen2.5:3b` | evidence-first+rubric | 12 | 12/12 | **12/12** | **0/12** | 13.8 | yes |
+| `qwen2.5:7b` | verdict-first | 12 | 12/12 | **0/12** | **12/12** | 18.1 | yes |
+| `qwen2.5:7b` | evidence-first | 12 | 12/12 | **12/12** | 5/12 | 39.4 | yes |
+| `qwen2.5:7b` | evidence-first+rubric | 12 | 12/12 | **12/12** | **0/12** | 26.4 | yes |
+
+What this shows, and what it does not:
+
+- **Verdict-first reproduces August exactly**, on new cases and a new runtime, for all three
+  models: 0/12 cited, 12/12 abstained. The original finding was real.
+- **The size ablation the August section could not run, now run.** qwen2.5:7b (all 29 layers on
+  the M3 GPU; it needed a 3,072-token context, flash attention and an 8-bit KV cache to fit in
+  8 GB) behaves exactly like the 3B models under verdict-first. Size did not fix it.
+- **Evidence-first fixes grounding for all three models (0/12 → 12/12 cases with valid
+  citations, none fabricated).** So the "capacity ceiling" was partly a structural artefact:
+  small models CAN bind claims to evidence ids when the task is ordered so that they do it first.
+- **The rubric removes abstention entirely**, with citations intact and answers identical across
+  repeats. Without a definition of the labels, a small model's safest answer was "insufficient".
+- **None of this shows the verdicts are right.** There are still no human labels (C1). With the
+  rubric, the three models agree on only 4/12 verdicts, and some disagree with a plain reading
+  of it: llama3.2 DISMISSes the Metasploit-handler IOC (9207); qwen2.5:3b and the 7B call the
+  Cobalt Strike case or reverse-shell detections MONITOR although the rubric says ESCALATE.
+- **A bigger model that commits can commit wrongly, with citations.** Under evidence-first the
+  7B DISMISSed five cases, including the Cobalt Strike C2 IOC match (9206) and a reverse shell to
+  it, each with valid citations. A grounded wrong answer looks more trustworthy than an
+  abstention, so it is the most dangerous thing the investigator can publish.
+
+**Guard added (`graph.guard_dismissal`, in the deterministic validator).** A DISMISS is withheld
+for an analyst whenever the evidence holds a rubric precedence rank-1 or rank-2 signal (§9): a
+matched indicator, an ATT&CK-mapped detection, or a KEV CVE. The model's cited claims are kept;
+MONITOR is untouched (it under-escalates, but the finding stays in the queue). Applied to the
+7B's five dismissals, it withholds all five.
+
+**Decision.** The default synthesis schema becomes `evidence-first` (`ORCH_SYNTH_SCHEMA`,
+`PROMPT_VERSION` 0.2.0): it dominates the old order on grounding for every model tested, and the
+guard covers the dismissals it can produce. `evidence-first+rubric` is available but NOT the
+default until the labelling study measures its verdicts. Raw results:
+`datasets/llm-bench/results/` in the project folder; reproduce with
+`python -m orchestrator.benchmark --evidence-file <cases.json> --schemas verdict-first,evidence-first,evidence-first+rubric`.
+
 ### The LLM is a trust boundary, and it was tested
 
 The synthesis step reads attacker-influenced text. That is now treated as a named trust
