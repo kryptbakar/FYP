@@ -223,7 +223,9 @@ async function viewCommandDeck(root) {
   // profiles (orchestrator, intel, defense, OpenSearch), and a wall board that
   // goes blank because one optional service is down is worse than one that
   // renders what it has and says what is missing.
-  const j = (p, f) => (p && p.catch ? p.catch(() => f) : Promise.resolve(f));
+  // A missing optional panel may fall back to empty, but an UNAVAILABLE API must not render as
+  // zeros (FR-WS-06): rethrow it so the whole view shows the unavailable state.
+  const j = (p, f) => (p && p.catch ? p.catch(e => { if (e && e.unavailable) throw e; return f; }) : Promise.resolve(f));
   const [ranking, stats, comp, incidents, chain, assets, invs, orch, agent,
          model, cov, recent, dets, clusters, dstats, ddec, decoys, attrib,
          actions, vitals, ready, audit, rules, trends] = await Promise.all([

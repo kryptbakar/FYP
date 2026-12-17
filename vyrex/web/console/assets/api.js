@@ -15,6 +15,20 @@ const API = {
 
   _h(base) { const h = Object.assign({}, base); if (this.token) h.Authorization = 'Bearer ' + this.token; return h; },
 
+  // FR-WS-06: bundled demonstration data is shown ONLY where it is the point: Storyline Mode,
+  // the static demo site (GitHub Pages / a file), or an explicit ?demo=1. A console served by
+  // VYREX whose API fails must say "unavailable", never show plausible numbers an analyst could
+  // act on. The read throws an error marked `unavailable`; the view renderer shows the state.
+  demoAllowed() {
+    return this._story || /[?&]demo=1\b/.test(location.search) || location.protocol === 'file:'
+      || /github\.io$/.test(location.hostname) || !!document.querySelector('meta[name="vyrex-demo"]');
+  },
+  _unavailable(path) {
+    const e = new Error('unavailable: the VYREX API did not answer (' + path + ')');
+    e.unavailable = true;
+    return e;
+  },
+
   async _get(path, fallback) {
     // Storyline Mode reads must be bit-for-bit identical every run — short-circuit to fixtures.
     if (this._story) { this._set('demo'); return typeof fallback === 'function' ? fallback() : fallback; }
@@ -24,6 +38,7 @@ const API = {
       this._set('live');
       return await r.json();
     } catch {
+      if (!this.demoAllowed()) { this._set('unavailable'); throw this._unavailable(path); }
       this._set('demo');
       return typeof fallback === 'function' ? fallback() : fallback;
     }
@@ -67,6 +82,7 @@ const API = {
       this._set('live');
       return await r.json();
     } catch {
+      if (!this.demoAllowed()) { this._set('unavailable'); return { error: 'the VYREX API is unavailable' }; }
       this._set('demo');
       return FIX.login(u, p);
     }

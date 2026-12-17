@@ -128,6 +128,9 @@ button { font: inherit; }
 .live { display: inline-flex; align-items: center; gap: 7px; font-size: var(--t-micro); font-weight: 500; padding: 5px 10px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); color: var(--muted); white-space: nowrap; }
 .live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
 .live.demo { color: var(--warning); } .live.demo .dot { background: var(--warning); }
+/* FR-WS-06: the API is down and nothing is shown instead of sample data */
+.live.down { color: var(--critical, #b42318); } .live.down .dot { background: var(--critical, #b42318); }
+.empty.unavailable { border: 1px dashed var(--critical, #b42318); border-radius: 8px; padding: 22px; }
 .live.live .dot { animation: pulse 2.4s ease-in-out infinite; }
 .scroll { overflow-y: auto; padding: 20px 22px 56px; flex: 1; min-height: 0; }
 /* full-bleed up to a generous cap, then centred — kills the left-pinned right-side void on

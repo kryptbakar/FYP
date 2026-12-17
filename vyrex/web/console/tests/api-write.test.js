@@ -23,12 +23,15 @@ const vm = require('vm');
 const API_JS = path.join(__dirname, '..', 'assets', 'api.js');
 const src = fs.readFileSync(API_JS, 'utf8');
 
-function makeCtx(fetchImpl) {
+function makeCtx(fetchImpl, where) {
   const ctx = {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     FIX: {},
     fetch: fetchImpl,
     console,
+    // Served by VYREX's own nginx unless a test says otherwise (FR-WS-06 depends on where).
+    location: Object.assign({ search: '', protocol: 'http:', hostname: 'soc.internal' }, where || {}),
+    document: { querySelector: () => null },
   };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -120,6 +123,24 @@ const check = (name, ok, detail) => {
     }));
     const r = await ctx.API._write('PATCH', '/tasks/1', {}, SIM);
     check('204 returns the simulated shape', r === SIM);
+  }
+
+  // FR-WS-06: a console served by VYREX shows "unavailable", never sample data.
+  {
+    const down = async () => { throw new Error('ECONNREFUSED'); };
+    const ctx = makeCtx(down);
+    let err = null;
+    try { await ctx.API._get('/findings', [{ id: 1, title: 'sample' }]); } catch (e) { err = e; }
+    check('a read on the VYREX-served console throws an unavailable error, no fixture',
+      err && err.unavailable === true && ctx.API.mode === 'unavailable');
+    const demo = makeCtx(down, { search: '?demo=1' });
+    const r = await demo.API._get('/findings', ['sample']);
+    check('?demo=1 still falls back to the bundled demo data', Array.isArray(r) && r[0] === 'sample' && demo.API.mode === 'demo');
+    const pages = makeCtx(down, { hostname: 'kryptbakar.github.io' });
+    check('the static demo site falls back to demo data', (await pages.API._get('/x', 7)) === 7);
+    const login = await makeCtx(down).API.login('admin', 'pw');
+    check('sign-in with the API down says unavailable instead of a demo session',
+      login && !login.token && /unavailable/.test(login.error));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

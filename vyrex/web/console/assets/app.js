@@ -157,7 +157,13 @@ function go(route) {
   closeDrawer();
   const root = $('#view'); root.innerHTML = '';
   $('#scroll').scrollTop = 0;
-  r.view(root).catch(e => { root.innerHTML = ''; root.append(h('div', { class: 'empty' }, 'Error: ' + e.message)); });
+  r.view(root).catch(e => {
+    root.innerHTML = '';
+    root.append(e && e.unavailable
+      ? h('div', { class: 'empty unavailable', 'data-state': 'unavailable' }, h('strong', {}, 'Unavailable'),
+          h('div', { class: 'faint', style: 'margin-top:6px' }, 'The VYREX API did not answer, so nothing is shown rather than numbers that could be wrong. Retry once the API is back.'))
+      : h('div', { class: 'empty' }, 'Error: ' + e.message));
+  });
 }
 
 /* keyboard list selection (cards in Triage, rows elsewhere) */
@@ -179,10 +185,11 @@ window.pivot = function (val) {
 
 function updateLive(mode) {
   const el = $('#live'), lbl = $('#live-label');
-  el.className = 'live ' + (mode === 'live' ? 'live' : mode === 'demo' ? 'demo' : '');
-  lbl.textContent = mode === 'live' ? 'LIVE /api' : mode === 'demo' ? 'DEMO DATA' : 'connecting…';
+  el.className = 'live ' + (mode === 'live' ? 'live' : mode === 'demo' ? 'demo' : mode === 'unavailable' ? 'down' : '');
+  lbl.textContent = mode === 'live' ? 'LIVE /api' : mode === 'demo' ? 'DEMO DATA' : mode === 'unavailable' ? 'API UNAVAILABLE' : 'connecting…';
   // make the offline/demo state self-explanatory rather than silently swapping data
   el.title = mode === 'live' ? 'Connected to /api — live data'
+    : mode === 'unavailable' ? 'The VYREX API is not answering: panels show "unavailable", never sample data'
     : mode === 'demo' ? (API._story ? 'Storyline Mode — showing scripted demo data' : 'API unreachable — showing bundled offline demo data')
     : 'Connecting to /api…';
 }
@@ -251,7 +258,15 @@ async function boot() {
   });
 
   // footer / status
-  const [ver, ready, chain] = await Promise.all([API.version(), API.ready(), API.chain()]);
+  let ver, ready, chain;
+  try {
+    [ver, ready, chain] = await Promise.all([API.version(), API.ready(), API.chain()]);
+  } catch (e) {
+    $('#store-dot').className = 'statdot optional'; $('#store-stat').textContent = 'API unavailable';
+    $('#chain-stat').textContent = 'unavailable'; $('#api-ver').textContent = '—';
+    if (window._vaultReady) window._vaultReady();
+    return;
+  }
   $('#api-ver').textContent = (ver.version || '—');
   $('#chain-stat').innerHTML = chain.ok ? 'intact ✓' : 'check';
   const ok = ready.status === 'ready' || ready.status === 'ok';
