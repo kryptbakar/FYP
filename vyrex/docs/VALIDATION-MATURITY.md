@@ -23,11 +23,11 @@ element, because "partly V4" means nothing without saying which part.
 | Exploitation model (v3) | **V3** | none measured yet (ECE now reported by the harness) | calibration of v3 measured; negative controls |
 | Composite risk score | **V3** for its CVE-level factors only; **V2** for host context | weight-perturbation stability | blind labels for the host-context factors (exposure, criticality, fusion, intel) |
 | Package matcher | **V2**, partly V3 | none | an outcome the reference scanners do not share |
-| Fusion (correlation) | **V2** | negative controls; reliability-weighted consensus | FDR under a permutation null (plan item 17); labelled clusters from real hosts |
+| Fusion (correlation) | **V2** | negative controls; reliability-weighted consensus; FDR under a permutation null (no live cluster validates on 7 hosts) | labelled clusters from real hosts; an estate large enough for the FDR test to have power |
 
-No output is at V4. The investigator and fusion each have two of the four V4 elements; what
-they lack is either the null model (fusion) or independent labels to measure calibration
-against (investigator).
+No output is at V4. The investigator has two of the four V4 elements and fusion three; what
+they lack is independent labels to measure calibration against (investigator) and an estate
+large enough for the null model to have power (fusion).
 
 ## Per output
 
@@ -81,7 +81,7 @@ against (investigator).
 | V3 | Labelled clusters from real hosts | not met |
 | V4 | Negative controls (`ml/negative_controls.py`): coincidental 0/3 and near-miss 0/4 spurious incidents; adversarial spurious corroboration 1/2 (was 2/2 before reliability-weighted consensus) | met |
 | V4 | Reliability-weighted, dependence-discounted consensus (FUSION.md §2) | met; reliabilities at defaults until analysts triage |
-| V4 | Permutation null model with FDR control on clusters | **not built** (plan item 17) |
+| V4 | Permutation null model with FDR control on clusters (`ml/fusion_fdr.py`, FUSION.md) | built and run: on the 7-host lab **0 of 4** corroborated clusters validate at 5% (estimated false share 0.30–0.65); on a synthetic estate the null predicts the chance clusters exactly (4.1 vs 4). BH over the claimed clusters alone (Eq. 11 as written) is anti-conservative here and is not used |
 | V4 | ψ(I) for clusters | not built |
 
 ## What V4 still needs, in order of leverage
@@ -89,8 +89,9 @@ against (investigator).
 1. **Blind labels for the 67-case corpus (C1).** This one step moves the investigator to V3,
    moves the host-context half of the risk score to V3, and turns the tested calibration code
    into measured ECE and Brier for both. Nothing else on this list does as much.
-2. **FDR under a permutation null for fusion clusters** (plan item 17): the one V4 element
-   fusion lacks that needs no labels.
+2. **A larger estate for the fusion FDR test.** The test exists (`ml/fusion_fdr.py`); on 7
+   lab hosts no corroborated cluster beats chance. The lab server's estate (or a replayed
+   enterprise dataset) is where corroboration can become statistically meaningful.
 3. **ψ(I) of the model's verdict**, not only the rules': re-run synthesis with each evidence
    item removed. That needs a model server (lab machine), about 6 runs per case.
 4. **Calibration and negative controls for the exploitation model**: ECE is now in the

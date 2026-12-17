@@ -174,6 +174,36 @@ now the agent's egress row inherits the MISP intel flag and the Sigma ATT&CK tec
 
 ---
 
+### Is a corroborated cluster more than chance? (permutation null, FDR; 2026-12-18)
+
+`fusion_fdr.py` applies the survey's validity test (Eq. 10-11). The null permutes each
+tool's host labels among that tool's own findings (every tool keeps its hosts and
+observables; any real cross-tool link is broken) and counts the independent sources that
+land on each cluster's key. Timestamp permutation, the survey's other null, cannot change
+an exact-key cluster and would validate everything vacuously, so it is not used.
+
+**BH over the claimed clusters' p-values (Eq. 11 as written) does not control the false
+share here.** On a synthetic estate with a known answer (200 hosts, 400 peers, 30 planted
+two-source incidents, 300 unrelated reports per tool), 4 of the 34 claimed clusters are
+chance coincidences, and BH validates all 34: each tested key was *selected* by forming a
+cluster, and the per-key p ignores that. The permutation null itself predicts the chance
+count accurately (4.1 expected, 4 actual), so VYREX uses the selection-aware estimate:
+false share among clusters with ≥ T sources = expected null clusters / observed clusters,
+validated when ≤ 5%.
+
+| estate | claimed clusters | validated (selection-aware) | BH as written | estimated false share |
+|---|---|---|---|---|
+| synthetic, known answer | 34 (4 chance) | 1 (the 3-source cluster) | 34, 4 of them false | 0.12 for 2-source clusters, true 0.12 |
+| live lab, 7 hosts | 4 | **0** | 1 | 0.30 for the 3-source C2 cluster, 0.65 for the 2-source ones |
+
+**Reading:** on the lab estate no corroborated cluster is statistically distinguishable from
+chance. That is a property of the estate, not a fault in fusion: with 7 hosts, a second tool
+landing on the same host and peer is likely by chance. The two-source clusters are MISP and
+Sigma matching the same lab flows (p ≈ 0.55). Exact-key fusion produces few claims and no
+false merges in the negative controls, but *corroboration* only becomes evidence on an estate
+large enough for chance matches to be rare, which this test now measures instead of assuming.
+Report: `eval/lab-runs/20261218-laptop-negctl67/fusion-fdr.md`.
+
 ## 3. From fusion to score
 
 The consensus weight and the inherited threat-intel / ATT&CK context become three new
