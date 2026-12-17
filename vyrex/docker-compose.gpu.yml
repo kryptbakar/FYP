@@ -1,0 +1,16 @@
+# GPU override for the lab server (docs/LAB-SERVER-RUNBOOK.md). Gives the model server the
+# NVIDIA GPU(s); needs the NVIDIA Container Toolkit on the host.
+#   docker compose -f docker-compose.yml -f docker-compose.n8n.yml -f docker-compose.gpu.yml up -d ollama
+# Combine with docker-compose.airgap.n8n.yml inside the gap, as usual.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      OLLAMA_KEEP_ALIVE: "30m"          # keep the model loaded between benchmark cases
+      OLLAMA_NUM_PARALLEL: "1"          # the benchmark is serial; avoid splitting the GPU

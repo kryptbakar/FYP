@@ -1,0 +1,97 @@
+# Lab-server runbook: from the laptop to the heavy machine
+
+Everything so far was built and measured on an 8 GB Apple-Silicon laptop running amd64 images
+under emulation. That machine could not run the whole stack at once, could not run the heavy
+tool platforms, and could only run language models up to 7B (and only with Docker quit). This
+runbook is what to do on the first day on a real server so every claim gets re-measured on
+hardware that matches a deployment, and the investigator's model-size question gets answered.
+
+## 1. What the machine should have
+
+| | Minimum | Better |
+|---|---|---|
+| CPU | 8 x86-64 cores | 16+ |
+| RAM | 32 GB | 64 GB (14B-32B models + the full tool stack) |
+| GPU | none (CPU inference is slow) | NVIDIA, 24 GB+ VRAM (32B at 4-bit fits in ~20 GB) |
+| Disk | 200 GB SSD | 500 GB (NVD mirror, images, model weights, PCAPs) |
+| OS | Ubuntu 22.04/24.04 or Debian 12 | same, with the NVIDIA Container Toolkit |
+
+x86-64 matters: the images are amd64, so on this machine nothing runs under emulation and every
+performance figure stops understating (NFR-VAL-03).
+
+## 2. Bring-up (about an hour)
+
+```bash
+git clone <repo> && cd vyrex && git checkout term3/agreed-to-security
+cp .env.example .env              # set every secret (docs/PRODUCTION-DEPLOYMENT.md §4)
+bash scripts/gen-certs.sh         # dev PKI for mTLS / NATS TLS
+docker compose build              # native amd64 builds
+docker compose up -d && make demo # health proof: should print DEMO READY
+# model server with the GPU
+docker compose -f docker-compose.yml -f docker-compose.n8n.yml -f docker-compose.gpu.yml up -d ollama
+```
+
+Seed the same data the laptop measured: `make feeds-sync` (the live mirror, on the connected
+host) or carry the signed cache in (docs/AIRGAP.md §3).
+
+## 3. One command for everything
+
+```bash
+pip install -r services/investigation-orchestrator/requirements.txt   # for the LLM ladder
+bash scripts/lab/run-all.sh
+```
+
+It records the machine (CPU, RAM, GPU, git commit), then runs each step into its own log under
+`eval/lab-runs/<time>/` and writes `SUMMARY.md`. A failing step never stops the next.
+
+| Step | What it re-measures | Laptop result to compare with |
+|---|---|---|
+| `tests` | every suite (API, workers, enrichment, feeds, NATS, bridges, orchestrator, Go agent and edge) | all green, 2026-12-17 |
+| `demo` | `make demo` end to end | DEMO READY in ~114 s |
+| `perf` | B1 ingest throughput, B2 end-to-end latency, B3 API load (k6), B5 scoring | docs/BENCHMARKS.md, run of record 2026-11-30 |
+| `matcher` | VYREX vs Trivy vs Grype on real images | identical fixable sets on 8 images |
+| `ghost` | running-but-patched CVEs scanners cannot see | 166 running CVEs, Trivy/Grype 0 |
+| `isolate` | real-kernel host isolation and release (FR-RSP-06/08) | 3/3 cut, API reachable, ruleset restored |
+| `llm` | the investigator ladder (below) | docs/AGENT-ORCHESTRATION.md "Re-measured 2026-12-15" |
+
+Run a subset with `ONLY="llm"` or `SKIP="perf matcher"`; preview with `DRY_RUN=1`.
+
+## 4. The investigator ladder (the novelty experiment)
+
+```bash
+MODELS="llama3.2:3b qwen2.5:3b qwen2.5:7b llama3.1:8b qwen2.5:14b qwen2.5:32b" \
+  bash scripts/lab/llm-ladder.sh
+# vLLM instead of Ollama:
+PROVIDER=openai URL=http://localhost:8000 SCHEMA_FORMAT=json_schema \
+  MODELS="Qwen/Qwen2.5-32B-Instruct" bash scripts/lab/llm-ladder.sh
+```
+
+Every model runs on the SAME frozen evidence (`eval/llm-bench/cases-12-20261215.json`) in the
+three schema modes. What the laptop established, and what the ladder decides:
+
+- verdict-first: 0/12 cited, 12/12 abstained for 3B AND 7B. Does any size escape it?
+- evidence-first: 12/12 cited for all three. Does grounding stay perfect as models grow?
+- evidence-first+rubric: 0 abstentions, but three models agreed on only 4/12 verdicts, and the 7B
+  without the rubric DISMISSED a Cobalt Strike C2 match (now caught by `guard_dismissal`).
+  **Do bigger models agree with each other, and with the rubric, more often?**
+
+Then the full corpus (67 cases) once the demo database holds it:
+
+```bash
+cd services/investigation-orchestrator
+python -m orchestrator.benchmark --cases 67 --dump-evidence ../../eval/llm-bench/cases-67.json
+cd ../.. && CASES=eval/llm-bench/cases-67.json bash scripts/lab/llm-ladder.sh
+```
+
+**Accuracy needs the human labels (study C1).** Agreement between models is not correctness.
+When the labellers finish (`eval/labelling/`), score each ladder run against them with
+`eval/score_labels.py`; that is the result the thesis needs, and the lab server makes it cheap
+to repeat for every model.
+
+## 5. Bring back
+
+- `eval/lab-runs/<time>/` (commit it: it is the evidence).
+- Update docs/BENCHMARKS.md (new run of record, native hardware), docs/AGENT-ORCHESTRATION.md (the
+  ladder table) and the PRDS measured values (NFR-VAL-03, NFR-PERF-*).
+- If a model of some size clearly beats the rest on grounding AND agreement, set it as
+  `OLLAMA_MODEL` and decide (with the labels) whether the rubric mode becomes the default.

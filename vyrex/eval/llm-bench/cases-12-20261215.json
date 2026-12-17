@@ -1,0 +1,1873 @@
+{
+ "9206": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9206",
+   "structured_payload": {
+    "id": "9206",
+    "asset_id": "lab-vm-01",
+    "title": "IOC match: 203.0.113.45 (ip-dst) \u2014 Cobalt Strike C2 infrastructure",
+    "description": "Indicator 203.0.113.45 from MISP event 'Cobalt Strike C2 infrastructure' observed in network_flow telemetry.",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "78.5",
+    "source_tool": "misp",
+    "exploit_available": "False",
+    "attack": "T1071.001",
+    "triage_status": "open"
+   },
+   "content_hash": "c262d01fce800ad63add3dc7dd5b3ff36d207d83a0bfdf3aecf3990017bb8eb0",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.319142Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9206",
+   "structured_payload": {
+    "ml_risk_score": "91.36",
+    "top_factors": [
+     {
+      "feature": "consensus",
+      "direction": "increases",
+      "contribution": 19.133
+     },
+     {
+      "feature": "threat_intel",
+      "direction": "increases",
+      "contribution": 14.608
+     },
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 8.823
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 8.649
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -5.322
+     }
+    ]
+   },
+   "content_hash": "2f49a099b844028c1e177efc4488c4ea7ea550630c1dcca97a050627966b4702",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.325198Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:lab-vm-01",
+   "structured_payload": {
+    "host_id": "lab-vm-01",
+    "hostname": "lab-vm-01",
+    "os": "Debian GNU/Linux",
+    "owner_team": "Platform Engineering",
+    "environment": "prod",
+    "business_service": "Customer-facing API",
+    "data_sensitivity": "confidential",
+    "internet_exposed": "True",
+    "criticality_rationale": "Internet-facing production service holding customer data. Reachable from outside and valuable inside, which is the combination the rubric escalates on.",
+    "criticality": "0.8"
+   },
+   "content_hash": "02e0c313658195ddee20ae04a199526013b0879d0476e45b9557906f2b27e3da",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.328476Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:lab-vm-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.337381Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1071.001",
+   "structured_payload": {
+    "technique": "T1071.001",
+    "findings_with_technique": 8,
+    "assets_affected": 3
+   },
+   "content_hash": "283df3c8941fa8d3363be41b5de10b93852247715b4451db1b8170192306a6ea",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.345527Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "I1",
+   "source_type": "threat_intel",
+   "source_reference": "findings:9206:threat_intel",
+   "structured_payload": {
+    "tags": [
+     "tlp:amber",
+     "type:OSINT",
+     "malware:CobaltStrike"
+    ],
+    "type": "ip-dst",
+    "indicator": "203.0.113.45",
+    "misp_event": "Cobalt Strike C2 infrastructure",
+    "observed_in": "network_flow"
+   },
+   "content_hash": "6df985ba7e4301c8d37420f60afdfe1eb45e3a4b432c5290415182d3ecddeab3",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.345585Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "C1",
+   "source_type": "fusion_cluster",
+   "source_reference": "fusion:9206",
+   "structured_payload": {
+    "corroborating_tools": [
+     "agent",
+     "sigma"
+    ],
+    "distinct_tools": 2
+   },
+   "content_hash": "b3a3cef28f24a59e36c89f473f531fea49ef872ddbc0e17076838566c6f86572",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.363174Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9206",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.366500Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9209": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9209",
+   "structured_payload": {
+    "id": "9209",
+    "asset_id": "host-lab-01",
+    "title": "IOC match: 203.0.113.16 (ip-dst) \u2014 LAB FIXTURE - second-stage payload retrieval",
+    "description": "Indicator 203.0.113.16 from MISP event 'LAB FIXTURE - second-stage payload retrieval' observed in network_flow telemetry.",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "68.79",
+    "source_tool": "misp",
+    "exploit_available": "False",
+    "attack": "T1071.001",
+    "triage_status": "open"
+   },
+   "content_hash": "b79e7ac50bba1ba599a8b7837ef2c6444115854ea2153c313278e7e9ca4f7226",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.367148Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9209",
+   "structured_payload": {
+    "ml_risk_score": "83.31",
+    "top_factors": [
+     {
+      "feature": "threat_intel",
+      "direction": "increases",
+      "contribution": 17.764
+     },
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 9.548
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 8.248
+     },
+     {
+      "feature": "consensus",
+      "direction": "increases",
+      "contribution": 7.391
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -4.524
+     }
+    ]
+   },
+   "content_hash": "91c970e3f71b6352d1f3d19afc824fada9ee8c69fa470434999adb33c7f08d78",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.368150Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:host-lab-01",
+   "structured_payload": {
+    "host_id": "host-lab-01",
+    "hostname": "lab-ubuntu-01",
+    "os": "Ubuntu",
+    "owner_team": "Security Operations",
+    "environment": "lab",
+    "business_service": "Analyst workstation (lab)",
+    "data_sensitivity": "internal",
+    "internet_exposed": "False",
+    "criticality_rationale": "Disposable lab workstation, rebuilt from image. Low business impact, and the deliberate low end of the scale so 'critical CVE on an unimportant host' is a case the corpus actually contains.",
+    "criticality": "0.25"
+   },
+   "content_hash": "d8d11329af98609aecef7e005e9e1d667e32a01dcf4f95aa2dae33c5a536da3e",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.368480Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:host-lab-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.368772Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1071.001",
+   "structured_payload": {
+    "technique": "T1071.001",
+    "findings_with_technique": 8,
+    "assets_affected": 3
+   },
+   "content_hash": "283df3c8941fa8d3363be41b5de10b93852247715b4451db1b8170192306a6ea",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.369043Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "I1",
+   "source_type": "threat_intel",
+   "source_reference": "findings:9209:threat_intel",
+   "structured_payload": {
+    "tags": [
+     "tlp:amber",
+     "lab:synthetic",
+     "malware:generic"
+    ],
+    "type": "ip-dst",
+    "indicator": "203.0.113.16",
+    "misp_event": "LAB FIXTURE - second-stage payload retrieval",
+    "observed_in": "network_flow"
+   },
+   "content_hash": "f40f043e4c6faf8b882660c018149fa88d51e8677a2083f4e75904547a5c64e6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.369066Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "C1",
+   "source_type": "fusion_cluster",
+   "source_reference": "fusion:9209",
+   "structured_payload": {
+    "corroborating_tools": [
+     "sigma"
+    ],
+    "distinct_tools": 1
+   },
+   "content_hash": "4e4cd418a6503fba37611aac1d2f51803878e68373a49c93dc7006284d310f90",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.369895Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9209",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.373154Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9207": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9207",
+   "structured_payload": {
+    "id": "9207",
+    "asset_id": "host-lab-01",
+    "title": "IOC match: 203.0.113.149 (ip-dst) \u2014 LAB FIXTURE - Metasploit handler observed on 4444",
+    "description": "Indicator 203.0.113.149 from MISP event 'LAB FIXTURE - Metasploit handler observed on 4444' observed in network_flow telemetry.",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "68.79",
+    "source_tool": "misp",
+    "exploit_available": "False",
+    "attack": "T1071.001",
+    "triage_status": "open"
+   },
+   "content_hash": "9578730729779127df8cbc16fde403ccfaf053aecbb80ee6ddd0f0ddc7fbe041",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.373632Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9207",
+   "structured_payload": {
+    "ml_risk_score": "83.31",
+    "top_factors": [
+     {
+      "feature": "threat_intel",
+      "direction": "increases",
+      "contribution": 17.764
+     },
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 9.548
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 8.248
+     },
+     {
+      "feature": "consensus",
+      "direction": "increases",
+      "contribution": 7.391
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -4.524
+     }
+    ]
+   },
+   "content_hash": "91c970e3f71b6352d1f3d19afc824fada9ee8c69fa470434999adb33c7f08d78",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.373963Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:host-lab-01",
+   "structured_payload": {
+    "host_id": "host-lab-01",
+    "hostname": "lab-ubuntu-01",
+    "os": "Ubuntu",
+    "owner_team": "Security Operations",
+    "environment": "lab",
+    "business_service": "Analyst workstation (lab)",
+    "data_sensitivity": "internal",
+    "internet_exposed": "False",
+    "criticality_rationale": "Disposable lab workstation, rebuilt from image. Low business impact, and the deliberate low end of the scale so 'critical CVE on an unimportant host' is a case the corpus actually contains.",
+    "criticality": "0.25"
+   },
+   "content_hash": "d8d11329af98609aecef7e005e9e1d667e32a01dcf4f95aa2dae33c5a536da3e",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.374162Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:host-lab-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.374359Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1071.001",
+   "structured_payload": {
+    "technique": "T1071.001",
+    "findings_with_technique": 8,
+    "assets_affected": 3
+   },
+   "content_hash": "283df3c8941fa8d3363be41b5de10b93852247715b4451db1b8170192306a6ea",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.374590Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "I1",
+   "source_type": "threat_intel",
+   "source_reference": "findings:9207:threat_intel",
+   "structured_payload": {
+    "tags": [
+     "tlp:amber",
+     "lab:synthetic",
+     "malware:MeterpreterHandler"
+    ],
+    "type": "ip-dst",
+    "indicator": "203.0.113.149",
+    "misp_event": "LAB FIXTURE - Metasploit handler observed on 4444",
+    "observed_in": "network_flow"
+   },
+   "content_hash": "edadb4297aa6a3c3bd8de1081aaa93c34a97bf0cd09a4ec322936f79377d1fa3",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.374617Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "C1",
+   "source_type": "fusion_cluster",
+   "source_reference": "fusion:9207",
+   "structured_payload": {
+    "corroborating_tools": [
+     "sigma"
+    ],
+    "distinct_tools": 1
+   },
+   "content_hash": "4e4cd418a6503fba37611aac1d2f51803878e68373a49c93dc7006284d310f90",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.375580Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9207",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.376828Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9210": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9210",
+   "structured_payload": {
+    "id": "9210",
+    "asset_id": "host-lab-01",
+    "title": "IOC match: 203.0.113.9 (ip-dst) \u2014 Known scanning/bruteforce host",
+    "description": "Indicator 203.0.113.9 from MISP event 'Known scanning/bruteforce host' observed in network_flow telemetry.",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "51022",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "62.27",
+    "source_tool": "misp",
+    "exploit_available": "False",
+    "attack": "T1071.001",
+    "triage_status": "open"
+   },
+   "content_hash": "0415675d2f17cefd848b6c0314ca70e1d144732c7122112a7c296db3d4273f8f",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.377224Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9210",
+   "structured_payload": {
+    "ml_risk_score": "62.85",
+    "top_factors": [
+     {
+      "feature": "threat_intel",
+      "direction": "increases",
+      "contribution": 17.126
+     },
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 9.452
+     },
+     {
+      "feature": "consensus",
+      "direction": "decreases",
+      "contribution": -9.178
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 7.465
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -4.635
+     }
+    ]
+   },
+   "content_hash": "cc521fcb0c477703db0dd7001215a89c3d941a5cf722b93d884c4620dc812942",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.377914Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:host-lab-01",
+   "structured_payload": {
+    "host_id": "host-lab-01",
+    "hostname": "lab-ubuntu-01",
+    "os": "Ubuntu",
+    "owner_team": "Security Operations",
+    "environment": "lab",
+    "business_service": "Analyst workstation (lab)",
+    "data_sensitivity": "internal",
+    "internet_exposed": "False",
+    "criticality_rationale": "Disposable lab workstation, rebuilt from image. Low business impact, and the deliberate low end of the scale so 'critical CVE on an unimportant host' is a case the corpus actually contains.",
+    "criticality": "0.25"
+   },
+   "content_hash": "d8d11329af98609aecef7e005e9e1d667e32a01dcf4f95aa2dae33c5a536da3e",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.378118Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:host-lab-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.378302Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1071.001",
+   "structured_payload": {
+    "technique": "T1071.001",
+    "findings_with_technique": 8,
+    "assets_affected": 3
+   },
+   "content_hash": "283df3c8941fa8d3363be41b5de10b93852247715b4451db1b8170192306a6ea",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.378510Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "I1",
+   "source_type": "threat_intel",
+   "source_reference": "findings:9210:threat_intel",
+   "structured_payload": {
+    "tags": [
+     "tlp:white",
+     "ddos"
+    ],
+    "type": "ip-dst",
+    "indicator": "203.0.113.9",
+    "misp_event": "Known scanning/bruteforce host",
+    "observed_in": "network_flow"
+   },
+   "content_hash": "321caedebae42b4b6e5992b1ad20b3b7bd20043d71f3a87b6c02be32e6abd5d4",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.378541Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9210",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.380693Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9208": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9208",
+   "structured_payload": {
+    "id": "9208",
+    "asset_id": "host-lab-01",
+    "title": "IOC match: 203.0.113.7 (ip-dst) \u2014 LAB FIXTURE - staging host, low-confidence attribution",
+    "description": "Indicator 203.0.113.7 from MISP event 'LAB FIXTURE - staging host, low-confidence attribution' observed in network_flow telemetry.",
+    "severity": "MEDIUM",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "62.27",
+    "source_tool": "misp",
+    "exploit_available": "False",
+    "attack": "T1071.001",
+    "triage_status": "open"
+   },
+   "content_hash": "95695ddc398e35bd9db90b1713cc7de8c51e3bf5728277e5fde0a38477049625",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.381339Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9208",
+   "structured_payload": {
+    "ml_risk_score": "77.98",
+    "top_factors": [
+     {
+      "feature": "threat_intel",
+      "direction": "increases",
+      "contribution": 18.439
+     },
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 8.984
+     },
+     {
+      "feature": "consensus",
+      "direction": "increases",
+      "contribution": 6.959
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -3.748
+     },
+     {
+      "feature": "attack_ctx",
+      "direction": "increases",
+      "contribution": 3.591
+     }
+    ]
+   },
+   "content_hash": "5badfbc7ca0deb23cf87520b5c1f3f489662b2d6551887fc45bc793cbb75679c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.382272Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:host-lab-01",
+   "structured_payload": {
+    "host_id": "host-lab-01",
+    "hostname": "lab-ubuntu-01",
+    "os": "Ubuntu",
+    "owner_team": "Security Operations",
+    "environment": "lab",
+    "business_service": "Analyst workstation (lab)",
+    "data_sensitivity": "internal",
+    "internet_exposed": "False",
+    "criticality_rationale": "Disposable lab workstation, rebuilt from image. Low business impact, and the deliberate low end of the scale so 'critical CVE on an unimportant host' is a case the corpus actually contains.",
+    "criticality": "0.25"
+   },
+   "content_hash": "d8d11329af98609aecef7e005e9e1d667e32a01dcf4f95aa2dae33c5a536da3e",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.382712Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:host-lab-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.383083Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1071.001",
+   "structured_payload": {
+    "technique": "T1071.001",
+    "findings_with_technique": 8,
+    "assets_affected": 3
+   },
+   "content_hash": "283df3c8941fa8d3363be41b5de10b93852247715b4451db1b8170192306a6ea",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.383547Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "I1",
+   "source_type": "threat_intel",
+   "source_reference": "findings:9208:threat_intel",
+   "structured_payload": {
+    "tags": [
+     "tlp:green",
+     "lab:synthetic",
+     "confidence:low"
+    ],
+    "type": "ip-dst",
+    "indicator": "203.0.113.7",
+    "misp_event": "LAB FIXTURE - staging host, low-confidence attribution",
+    "observed_in": "network_flow"
+   },
+   "content_hash": "b35a854f114dc914b6bbb8835d1f9ae9b60e6aae063e5068c67cb769a0f309b0",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.383586Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "C1",
+   "source_type": "fusion_cluster",
+   "source_reference": "fusion:9208",
+   "structured_payload": {
+    "corroborating_tools": [
+     "sigma"
+    ],
+    "distinct_tools": 1
+   },
+   "content_hash": "4e4cd418a6503fba37611aac1d2f51803878e68373a49c93dc7006284d310f90",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.384630Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9208",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.386546Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9205": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9205",
+   "structured_payload": {
+    "id": "9205",
+    "asset_id": "lab-vm-01",
+    "title": "Suspicious outbound traffic to port 4444",
+    "description": "Outbound connections to port 4444 (commonly C2 / reverse shells).",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "64.01",
+    "source_tool": "agent",
+    "exploit_available": "False",
+    "attack": "T1071.001",
+    "triage_status": "open"
+   },
+   "content_hash": "19325875c130c7ca449691a0e797ff642167ee60453e4c09807d7bf0ac98a7af",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.388436Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9205",
+   "structured_payload": {
+    "ml_risk_score": "91.85",
+    "top_factors": [
+     {
+      "feature": "consensus",
+      "direction": "increases",
+      "contribution": 21.463
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 10.681
+     },
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 8.449
+     },
+     {
+      "feature": "attack_ctx",
+      "direction": "increases",
+      "contribution": 4.477
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "increases",
+      "contribution": 3.323
+     }
+    ]
+   },
+   "content_hash": "9d57d2d9976269063b36b30ac34ebf674c2b8512081f10e3f5c8dd7f9f2ff269",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.388757Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:lab-vm-01",
+   "structured_payload": {
+    "host_id": "lab-vm-01",
+    "hostname": "lab-vm-01",
+    "os": "Debian GNU/Linux",
+    "owner_team": "Platform Engineering",
+    "environment": "prod",
+    "business_service": "Customer-facing API",
+    "data_sensitivity": "confidential",
+    "internet_exposed": "True",
+    "criticality_rationale": "Internet-facing production service holding customer data. Reachable from outside and valuable inside, which is the combination the rubric escalates on.",
+    "criticality": "0.8"
+   },
+   "content_hash": "02e0c313658195ddee20ae04a199526013b0879d0476e45b9557906f2b27e3da",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.389022Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:lab-vm-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.389252Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1071.001",
+   "structured_payload": {
+    "technique": "T1071.001",
+    "findings_with_technique": 8,
+    "assets_affected": 3
+   },
+   "content_hash": "283df3c8941fa8d3363be41b5de10b93852247715b4451db1b8170192306a6ea",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.389500Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "C1",
+   "source_type": "fusion_cluster",
+   "source_reference": "fusion:9205",
+   "structured_payload": {
+    "corroborating_tools": [
+     "misp",
+     "sigma"
+    ],
+    "distinct_tools": 2
+   },
+   "content_hash": "ba9aa69a25f87e14175d89ce85afcd0df7b87b04d31bef888bbc33c1fda0df0f",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.390617Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9205",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.391381Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9220": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9220",
+   "structured_payload": {
+    "id": "9220",
+    "asset_id": "lab-vm-01",
+    "title": "Sigma: Suspicious Outbound Connection to Common Reverse-Shell Port 4444 (203.0.113.45:4444)",
+    "description": "Detects outbound network flows to TCP/4444, the Metasploit/Meterpreter and reverse-shell default \u2014 a strong command-and-control indicator.",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "64.01",
+    "source_tool": "sigma",
+    "exploit_available": "False",
+    "attack": "T1571",
+    "triage_status": "open"
+   },
+   "content_hash": "2a2a06d3f0708db38c6ef199304cfb1f005b3f8fd3ff9ceef454421724766e79",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.391732Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9220",
+   "structured_payload": {
+    "ml_risk_score": "80.58",
+    "top_factors": [
+     {
+      "feature": "consensus",
+      "direction": "increases",
+      "contribution": 21.182
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 9.748
+     },
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 8.79
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -5.147
+     },
+     {
+      "feature": "attack_ctx",
+      "direction": "increases",
+      "contribution": 3.918
+     }
+    ]
+   },
+   "content_hash": "6dac2a76fcec5f4ab08de276be68beeda8cb89a1bc1a7220a98a456fc2737953",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.392029Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:lab-vm-01",
+   "structured_payload": {
+    "host_id": "lab-vm-01",
+    "hostname": "lab-vm-01",
+    "os": "Debian GNU/Linux",
+    "owner_team": "Platform Engineering",
+    "environment": "prod",
+    "business_service": "Customer-facing API",
+    "data_sensitivity": "confidential",
+    "internet_exposed": "True",
+    "criticality_rationale": "Internet-facing production service holding customer data. Reachable from outside and valuable inside, which is the combination the rubric escalates on.",
+    "criticality": "0.8"
+   },
+   "content_hash": "02e0c313658195ddee20ae04a199526013b0879d0476e45b9557906f2b27e3da",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.392197Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:lab-vm-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.392365Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1571",
+   "structured_payload": {
+    "technique": "T1571",
+    "findings_with_technique": 13,
+    "assets_affected": 3
+   },
+   "content_hash": "94134441d71faa3d9ef65a48c0d6b4addb29844fe379b2aa26df0658c48a75b4",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.392565Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "C1",
+   "source_type": "fusion_cluster",
+   "source_reference": "fusion:9220",
+   "structured_payload": {
+    "corroborating_tools": [
+     "agent",
+     "misp"
+    ],
+    "distinct_tools": 2
+   },
+   "content_hash": "45ebd0d121c3b7acbcddb2e8d5f26091aef2010ad3aa0ef2fc3284973ed7787a",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.394043Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9220",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.394681Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9219": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9219",
+   "structured_payload": {
+    "id": "9219",
+    "asset_id": "host-lab-01",
+    "title": "Sigma: Suspicious Outbound Connection to Common Reverse-Shell Port 4444 (203.0.113.7:4444)",
+    "description": "Detects outbound network flows to TCP/4444, the Metasploit/Meterpreter and reverse-shell default \u2014 a strong command-and-control indicator.",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "54.3",
+    "source_tool": "sigma",
+    "exploit_available": "False",
+    "attack": "T1571",
+    "triage_status": "open"
+   },
+   "content_hash": "c55386c5d6637ee26edad32251cda3c83a3a58497d37de5cf4183aa0ee135e82",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.395023Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9219",
+   "structured_payload": {
+    "ml_risk_score": "63.56",
+    "top_factors": [
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 9.604
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 8.477
+     },
+     {
+      "feature": "consensus",
+      "direction": "increases",
+      "contribution": 6.357
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -4.614
+     },
+     {
+      "feature": "attack_ctx",
+      "direction": "increases",
+      "contribution": 2.894
+     }
+    ]
+   },
+   "content_hash": "86507cc5369db96157b83ec3abe9537afe6eb677d4b778a9d01d80e3998f1e1c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.395933Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:host-lab-01",
+   "structured_payload": {
+    "host_id": "host-lab-01",
+    "hostname": "lab-ubuntu-01",
+    "os": "Ubuntu",
+    "owner_team": "Security Operations",
+    "environment": "lab",
+    "business_service": "Analyst workstation (lab)",
+    "data_sensitivity": "internal",
+    "internet_exposed": "False",
+    "criticality_rationale": "Disposable lab workstation, rebuilt from image. Low business impact, and the deliberate low end of the scale so 'critical CVE on an unimportant host' is a case the corpus actually contains.",
+    "criticality": "0.25"
+   },
+   "content_hash": "d8d11329af98609aecef7e005e9e1d667e32a01dcf4f95aa2dae33c5a536da3e",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.396093Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:host-lab-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.396239Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1571",
+   "structured_payload": {
+    "technique": "T1571",
+    "findings_with_technique": 13,
+    "assets_affected": 3
+   },
+   "content_hash": "94134441d71faa3d9ef65a48c0d6b4addb29844fe379b2aa26df0658c48a75b4",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.396412Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "C1",
+   "source_type": "fusion_cluster",
+   "source_reference": "fusion:9219",
+   "structured_payload": {
+    "corroborating_tools": [
+     "misp"
+    ],
+    "distinct_tools": 1
+   },
+   "content_hash": "fb2723b8f6ef41c6e4d86f8454c53c6642c30a6c3dadab01018b1d4176e635ae",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.397318Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9219",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.398518Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9218": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9218",
+   "structured_payload": {
+    "id": "9218",
+    "asset_id": "host-lab-01",
+    "title": "Sigma: Suspicious Outbound Connection to Common Reverse-Shell Port 4444 (203.0.113.16:4444)",
+    "description": "Detects outbound network flows to TCP/4444, the Metasploit/Meterpreter and reverse-shell default \u2014 a strong command-and-control indicator.",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "54.3",
+    "source_tool": "sigma",
+    "exploit_available": "False",
+    "attack": "T1571",
+    "triage_status": "open"
+   },
+   "content_hash": "23b5ce518bf9d8da016a7bbaa6b184c62acdac1034cb3755e28ed6132571d7fd",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.398862Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9218",
+   "structured_payload": {
+    "ml_risk_score": "63.56",
+    "top_factors": [
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 9.604
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 8.477
+     },
+     {
+      "feature": "consensus",
+      "direction": "increases",
+      "contribution": 6.357
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -4.614
+     },
+     {
+      "feature": "attack_ctx",
+      "direction": "increases",
+      "contribution": 2.894
+     }
+    ]
+   },
+   "content_hash": "86507cc5369db96157b83ec3abe9537afe6eb677d4b778a9d01d80e3998f1e1c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.399115Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:host-lab-01",
+   "structured_payload": {
+    "host_id": "host-lab-01",
+    "hostname": "lab-ubuntu-01",
+    "os": "Ubuntu",
+    "owner_team": "Security Operations",
+    "environment": "lab",
+    "business_service": "Analyst workstation (lab)",
+    "data_sensitivity": "internal",
+    "internet_exposed": "False",
+    "criticality_rationale": "Disposable lab workstation, rebuilt from image. Low business impact, and the deliberate low end of the scale so 'critical CVE on an unimportant host' is a case the corpus actually contains.",
+    "criticality": "0.25"
+   },
+   "content_hash": "d8d11329af98609aecef7e005e9e1d667e32a01dcf4f95aa2dae33c5a536da3e",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.399273Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:host-lab-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.399422Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1571",
+   "structured_payload": {
+    "technique": "T1571",
+    "findings_with_technique": 13,
+    "assets_affected": 3
+   },
+   "content_hash": "94134441d71faa3d9ef65a48c0d6b4addb29844fe379b2aa26df0658c48a75b4",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.399593Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "C1",
+   "source_type": "fusion_cluster",
+   "source_reference": "fusion:9218",
+   "structured_payload": {
+    "corroborating_tools": [
+     "misp"
+    ],
+    "distinct_tools": 1
+   },
+   "content_hash": "fb2723b8f6ef41c6e4d86f8454c53c6642c30a6c3dadab01018b1d4176e635ae",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.400096Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9218",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.401165Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9211": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9211",
+   "structured_payload": {
+    "id": "9211",
+    "asset_id": "host-lab-01",
+    "title": "Sigma: Suspicious Outbound Connection to Common Reverse-Shell Port 4444 (203.0.113.149:4444)",
+    "description": "Detects outbound network flows to TCP/4444, the Metasploit/Meterpreter and reverse-shell default \u2014 a strong command-and-control indicator.",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "54.3",
+    "source_tool": "sigma",
+    "exploit_available": "False",
+    "attack": "T1571",
+    "triage_status": "open"
+   },
+   "content_hash": "9126b56f7dc8e5aa4dbe0fca7ef9836687f488d0eccc8750447b21dfdd85d9ec",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.401493Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9211",
+   "structured_payload": {
+    "ml_risk_score": "63.56",
+    "top_factors": [
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 9.604
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 8.477
+     },
+     {
+      "feature": "consensus",
+      "direction": "increases",
+      "contribution": 6.357
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -4.614
+     },
+     {
+      "feature": "attack_ctx",
+      "direction": "increases",
+      "contribution": 2.894
+     }
+    ]
+   },
+   "content_hash": "86507cc5369db96157b83ec3abe9537afe6eb677d4b778a9d01d80e3998f1e1c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.401715Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:host-lab-01",
+   "structured_payload": {
+    "host_id": "host-lab-01",
+    "hostname": "lab-ubuntu-01",
+    "os": "Ubuntu",
+    "owner_team": "Security Operations",
+    "environment": "lab",
+    "business_service": "Analyst workstation (lab)",
+    "data_sensitivity": "internal",
+    "internet_exposed": "False",
+    "criticality_rationale": "Disposable lab workstation, rebuilt from image. Low business impact, and the deliberate low end of the scale so 'critical CVE on an unimportant host' is a case the corpus actually contains.",
+    "criticality": "0.25"
+   },
+   "content_hash": "d8d11329af98609aecef7e005e9e1d667e32a01dcf4f95aa2dae33c5a536da3e",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.401865Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:host-lab-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.402022Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1571",
+   "structured_payload": {
+    "technique": "T1571",
+    "findings_with_technique": 13,
+    "assets_affected": 3
+   },
+   "content_hash": "94134441d71faa3d9ef65a48c0d6b4addb29844fe379b2aa26df0658c48a75b4",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.402188Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "C1",
+   "source_type": "fusion_cluster",
+   "source_reference": "fusion:9211",
+   "structured_payload": {
+    "corroborating_tools": [
+     "misp"
+    ],
+    "distinct_tools": 1
+   },
+   "content_hash": "fb2723b8f6ef41c6e4d86f8454c53c6642c30a6c3dadab01018b1d4176e635ae",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.402702Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9211",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.403770Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9221": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9221",
+   "structured_payload": {
+    "id": "9221",
+    "asset_id": "wazuh-monitored-01",
+    "title": "Sigma: Suspicious Outbound Connection to Common Reverse-Shell Port 4444 (198.51.100.150:4444)",
+    "description": "Detects outbound network flows to TCP/4444, the Metasploit/Meterpreter and reverse-shell default \u2014 a strong command-and-control indicator.",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "50.38",
+    "source_tool": "sigma",
+    "exploit_available": "False",
+    "attack": "T1571",
+    "triage_status": "open"
+   },
+   "content_hash": "37fda663a82e74f9da9c326d5d5ac7de1ca6f1ec00dbf787410debcf7181b63f",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.404261Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9221",
+   "structured_payload": {
+    "ml_risk_score": "45.69",
+    "top_factors": [
+     {
+      "feature": "consensus",
+      "direction": "decreases",
+      "contribution": -9.563
+     },
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 9.493
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 8.23
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -4.741
+     },
+     {
+      "feature": "attack_ctx",
+      "direction": "increases",
+      "contribution": 2.219
+     }
+    ]
+   },
+   "content_hash": "78d265d0a9d486ae11ebe509832520d1f4848d4ecef116ab70e2bf5e38efa7ba",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.404500Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:wazuh-monitored-01",
+   "structured_payload": {
+    "host_id": "wazuh-monitored-01",
+    "hostname": "wazuh-monitored-01",
+    "os": "Debian GNU/Linux",
+    "owner_team": "Infrastructure",
+    "environment": "prod",
+    "business_service": "Internal file and identity services",
+    "data_sensitivity": "confidential",
+    "internet_exposed": "False",
+    "criticality_rationale": "Production, holds confidential data, but is not reachable from the internet - so intrinsic value is high while the attack path is longer.",
+    "criticality": "0.7"
+   },
+   "content_hash": "8ae8255f9480cb97c88c9734edcd31827bd0afb1294b14a96dab650d8212ce45",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.404661Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:wazuh-monitored-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.404799Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1571",
+   "structured_payload": {
+    "technique": "T1571",
+    "findings_with_technique": 13,
+    "assets_affected": 3
+   },
+   "content_hash": "94134441d71faa3d9ef65a48c0d6b4addb29844fe379b2aa26df0658c48a75b4",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.404973Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9221",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.406139Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ],
+ "9222": [
+  {
+   "citation_id": "F1",
+   "source_type": "finding",
+   "source_reference": "findings:9222",
+   "structured_payload": {
+    "id": "9222",
+    "asset_id": "wazuh-monitored-01",
+    "title": "Sigma: Suspicious Outbound Connection to Common Reverse-Shell Port 4444 (198.51.100.151:4444)",
+    "description": "Detects outbound network flows to TCP/4444, the Metasploit/Meterpreter and reverse-shell default \u2014 a strong command-and-control indicator.",
+    "severity": "HIGH",
+    "cve_id": null,
+    "port": "4444",
+    "cvss_score": null,
+    "epss": null,
+    "kev": "False",
+    "risk_score": "50.38",
+    "source_tool": "sigma",
+    "exploit_available": "False",
+    "attack": "T1571",
+    "triage_status": "open"
+   },
+   "content_hash": "143a75bffbde072893eb208543c1794907646d8423ef4da359e0b009d29a03bd",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.406801Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "X1",
+   "source_type": "explanation",
+   "source_reference": "finding_explanations:9222",
+   "structured_payload": {
+    "ml_risk_score": "45.69",
+    "top_factors": [
+     {
+      "feature": "consensus",
+      "direction": "decreases",
+      "contribution": -9.563
+     },
+     {
+      "feature": "exposure",
+      "direction": "increases",
+      "contribution": 9.493
+     },
+     {
+      "feature": "cvss",
+      "direction": "increases",
+      "contribution": 8.23
+     },
+     {
+      "feature": "attack_phase",
+      "direction": "decreases",
+      "contribution": -4.741
+     },
+     {
+      "feature": "attack_ctx",
+      "direction": "increases",
+      "contribution": 2.219
+     }
+    ]
+   },
+   "content_hash": "78d265d0a9d486ae11ebe509832520d1f4848d4ecef116ab70e2bf5e38efa7ba",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.407084Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A1",
+   "source_type": "asset",
+   "source_reference": "assets:wazuh-monitored-01",
+   "structured_payload": {
+    "host_id": "wazuh-monitored-01",
+    "hostname": "wazuh-monitored-01",
+    "os": "Debian GNU/Linux",
+    "owner_team": "Infrastructure",
+    "environment": "prod",
+    "business_service": "Internal file and identity services",
+    "data_sensitivity": "confidential",
+    "internet_exposed": "False",
+    "criticality_rationale": "Production, holds confidential data, but is not reachable from the internet - so intrinsic value is high while the attack path is longer.",
+    "criticality": "0.7"
+   },
+   "content_hash": "8ae8255f9480cb97c88c9734edcd31827bd0afb1294b14a96dab650d8212ce45",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.407267Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "A2",
+   "source_type": "compliance",
+   "source_reference": "compliance_results:wazuh-monitored-01",
+   "structured_payload": {
+    "failed": 0,
+    "passed": 3,
+    "total": 11
+   },
+   "content_hash": "2ba1c8a67c8e0f909bf17973e09a8b2b41f339be391eca837b1a2d641f50e51c",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.407423Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "T1",
+   "source_type": "attack_mapping",
+   "source_reference": "attack:T1571",
+   "structured_payload": {
+    "technique": "T1571",
+    "findings_with_technique": 13,
+    "assets_affected": 3
+   },
+   "content_hash": "94134441d71faa3d9ef65a48c0d6b4addb29844fe379b2aa26df0658c48a75b4",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.407586Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  },
+  {
+   "citation_id": "H1",
+   "source_type": "historical_finding",
+   "source_reference": "historical:9222",
+   "structured_payload": {
+    "similar_findings": 10,
+    "previously_triaged": 10
+   },
+   "content_hash": "b779afb38416ad13982fd6802089767817ce6515ca6078dd4917a89ac9751ab6",
+   "observed_at": null,
+   "collected_at": "2026-12-15T08:35:52.408354Z",
+   "source_tool": null,
+   "tlp": "TLP:AMBER"
+  }
+ ]
+}
