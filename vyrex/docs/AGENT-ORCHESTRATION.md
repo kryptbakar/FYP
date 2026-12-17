@@ -393,6 +393,58 @@ default until the labelling study measures its verdicts. Raw results:
 `datasets/llm-bench/results/` in the project folder; reproduce with
 `python -m orchestrator.benchmark --evidence-file <cases.json> --schemas verdict-first,evidence-first,evidence-first+rubric`.
 
+### Re-measured 2026-12-17 on the whole corpus: the rules become a floor
+
+**Cases:** all 67 findings of the rebuilt corpus (`eval/llm-bench/corpus-67-20261129T142532Z.json`,
+evidence frozen with `--corpus --dump-evidence`). **Reference:** the rubric's decision procedure
+run as deterministic rules (`orchestrator/rubric_rules.py`): 31 ESCALATE, 34 MONITOR,
+2 INSUFFICIENT_EVIDENCE, each naming the rule and evidence ids it rests on. The rules are not
+ground truth (they cannot judge a false positive from detection text); they are what the rubric
+says when read literally. Apple M3 (Metal), llama.cpp, temperature 0, one pass.
+
+| model | schema | schema valid | cited | abstained | agrees with rules | p50 s |
+|---|---|---|---|---|---|---|
+| `llama3.2:3b` | verdict-first | 65/67 | 0/65 | 65/65 | 2/65 | 6.2 |
+| `llama3.2:3b` | evidence-first | 67/67 | **67/67** | 50/67 | 4/67 | 10.2 |
+| `llama3.2:3b` | evidence-first+rubric | 67/67 | **67/67** | **0/67** | 34/67 | 12.9 |
+| `qwen2.5:3b` | verdict-first | 66/67 | 1/66 | 65/66 | 3/66 | 4.7 |
+| `qwen2.5:3b` | evidence-first | 67/67 | **67/67** | 67/67 | 2/67 | 15.0 |
+| `qwen2.5:3b` | evidence-first+rubric | 67/67 | **67/67** | 3/67 | 33/67 | 15.2 |
+
+The 12-case results hold at 67: verdict-first does not ground, evidence-first grounds every case
+with no fabricated citation, and the rubric stops abstention. The new information is in *where*
+the rubric-mode verdicts disagree with the rules:
+
+| rules say | `llama3.2:3b` +rubric | `qwen2.5:3b` +rubric |
+|---|---|---|
+| ESCALATE (31) | 7 ESCALATE, 20 MONITOR, **4 DISMISS** | 3 ESCALATE, 28 MONITOR |
+| MONITOR (34) | 27 MONITOR, 7 ESCALATE | 30 MONITOR, 3 INSUFFICIENT, 1 DISMISS |
+| INSUFFICIENT (2) | 1 ESCALATE, 1 MONITOR | 2 MONITOR |
+
+The two models agree with each other on 44/67 and all three (both models and the rules) on 25/67.
+**The dominant error is under-escalation**: of the 31 cases whose evidence meets a rubric §4
+trigger (KEV on a reachable asset, a confident indicator match, a malicious-by-nature detection,
+a critical internet-exposed asset with CVSS ≥ 7), the models escalate 7 and 3. The dismissal
+guard catches llama's four DISMISSes, but nothing caught MONITOR, which leaves a known-exploited
+finding sitting in the queue looking reviewed.
+
+**Change (`graph.guard_rubric`, `ORCH_RUBRIC_FLOOR`, on by default).** Every report now carries a
+`rubric_check` (rules verdict, rule, evidence ids, the model's proposal, agreement), stored in
+`triage_reports.rubric_check` and shown on the investigation page: quietly when they agree, as a
+warning when they disagree. When the rules say ESCALATE and the model said anything else, the
+published verdict is ESCALATE, with the rule's own cited claim appended and the model's claims
+and summary kept. The floor only raises; a model ESCALATE the rules would MONITOR stands, marked
+as a disagreement. It also applies when synthesis failed, so a KEV on a reachable host
+escalates with the model down. On this corpus that makes §4 recall 31/31 by construction and
+raises 24 (llama) / 28 (qwen) model verdicts.
+
+**What this does and does not claim.** The rules decide the cases the rubric makes mechanical;
+the model's job becomes what it measurably does well: reading the evidence and citing it. Whether
+the remaining MONITOR/ESCALATE calls are *right* is still the labelling study's question (C1),
+and the 7B and larger models should be re-run on the heavy machine with
+`scripts/lab/llm-ladder.sh` (the 67-case file is in `eval/llm-bench/`). Raw outputs:
+`eval/lab-runs/20261217-laptop-corpus67/llm/`.
+
 ### The LLM is a trust boundary, and it was tested
 
 The synthesis step reads attacker-influenced text. That is now treated as a named trust

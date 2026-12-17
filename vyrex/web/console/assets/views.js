@@ -2785,6 +2785,8 @@ function invReportPanel(iv, report, evidence) {
       chip(report.completeness || 'complete', report.completeness === 'partial' ? 'warn' : 'ok')),
     report.summary ? h('div', { class: 'prose', style: 'font-size:var(--t-sm);line-height:var(--lh-base)' }, report.summary) : null,
 
+    invRubricCheck(report.rubric_check, citeLink),
+
     claims.length
       ? h('div', { style: 'margin-top:var(--s-3)' },
           h('div', { class: 'sec-label' }, 'Reasoning - every claim cites its evidence'),
@@ -2818,6 +2820,27 @@ function invReportPanel(iv, report, evidence) {
       : null,
 
     invReviewRow(iv, report));
+}
+
+// Hybrid adjudication (orchestrator graph.guard_rubric): the labelling rubric's decision
+// procedure, run as deterministic rules over the same evidence. Agreement is shown quietly;
+// disagreement is shown loudly, because that is where an analyst's judgement is needed.
+function invRubricCheck(rc, citeLink) {
+  if (!rc || !rc.disposition) return null;
+  const tone = rc.floor_applied ? 'exploit' : rc.agrees ? 'ok' : 'warn';
+  const head = rc.floor_applied
+    ? 'Escalated by the rubric rules - the model proposed ' + (rc.model_disposition || 'nothing')
+    : rc.agrees ? 'Rubric rules agree' : 'Rubric rules disagree - an analyst should decide';
+  return h('div', { class: 'callout', style: 'margin-top:var(--s-3)'
+      + (rc.agrees ? '' : ';border-color:var(--' + (rc.floor_applied ? 'critical' : 'warning') + ')') },
+    h('div', { class: 'row', style: 'gap:var(--s-2);flex-wrap:wrap;align-items:center' },
+      h('span', { style: 'font-weight:560' }, head),
+      chip('rules: ' + rc.disposition, tone),
+      rc.model_disposition && !rc.agrees ? chip('model: ' + rc.model_disposition, 'mono') : null),
+    h('div', { class: 'row', style: 'gap:var(--s-2);margin-top:var(--s-1);align-items:flex-start' },
+      h('div', { style: 'flex:none' }, (rc.citation_ids || []).map(citeLink)),
+      h('div', { class: 'prose', style: 'font-size:var(--t-xs);flex:1' },
+        (rc.rule || '') + (rc.reason ? ': ' + rc.reason : ''))));
 }
 
 function invReviewRow(iv, report) {

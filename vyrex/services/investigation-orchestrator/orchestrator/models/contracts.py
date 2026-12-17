@@ -280,6 +280,9 @@ class TriageReport(BaseModel):
     recommended_next_steps: list[str] = Field(default_factory=list)
     missing_evidence: list[str] = Field(default_factory=list)
     completeness: Completeness = Completeness.COMPLETE
+    # Hybrid adjudication (graph.guard_rubric): the rubric rules' verdict, rule, evidence ids,
+    # the model's own proposal, agreement, and whether the escalation floor raised it.
+    rubric_check: dict | None = None
 
     graph_version: str
     prompt_version: str

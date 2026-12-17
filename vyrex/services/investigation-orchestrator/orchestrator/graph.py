@@ -47,6 +47,7 @@ from typing import Annotated, Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from . import llm as llm_mod
+from . import rubric_rules
 from . import schemas
 from .models import (
     CONTRACT_VERSION,
@@ -150,6 +151,42 @@ def guard_dismissal(report: dict, evidence: list) -> dict:
     out["missing_evidence"] = list(report.get("missing_evidence", [])) + [
         "analyst decision: the model dismissed a confirmed-malicious or known-exploited signal"]
     log.warning("withheld DISMISS against %s", blockers)
+    return out
+
+
+def guard_rubric(report: dict, evidence: list, floor: bool = True) -> dict:
+    """Hybrid adjudication (orchestrator/rubric_rules.py). Every report records the rubric
+    rules' verdict, the rule that fired, the evidence it rests on, and whether the model
+    agreed, so an analyst sees disagreement instead of one opinion.
+
+    The rules are also a FLOOR for escalation. MEASURED 2026-12-17 (67-case corpus,
+    docs/AGENT-ORCHESTRATION.md section 7): with the rubric in the prompt, llama3.2:3b
+    escalated 7 and qwen2.5:3b 3 of the 31 cases whose evidence meets a rubric section 4
+    trigger (KEV on a reachable asset, a confident indicator match, a malicious-by-nature
+    detection, a critical exposed asset). Under-escalation was the commonest error and the
+    dismissal guard does not see it. So when the rules say ESCALATE, the report says ESCALATE,
+    with the rule's own cited claim added and the model's claims kept. The floor only raises:
+    a model ESCALATE the rules would MONITOR stands, recorded as a disagreement. It also works
+    when synthesis failed, so a KEV on a reachable host still escalates with the model down."""
+    rules = rubric_rules.decide(evidence)
+    proposed = report.get("recommended_disposition")
+    check = rubric_rules.adjudicate(proposed, rules)
+    out = dict(report)
+    out["rubric_check"] = {"rubric": rules["rubric"], "disposition": rules["disposition"],
+                           "rule": rules["rule"], "reason": rules["reason"],
+                           "citation_ids": rules["citations"], "model_disposition": proposed,
+                           "agrees": check["agrees"], "floor_applied": False}
+    if (floor and rules["disposition"] == Disposition.ESCALATE.value
+            and proposed != Disposition.ESCALATE.value and rules["citations"]):
+        out["recommended_disposition"] = Disposition.ESCALATE.value
+        out["rationale_claims"] = list(report.get("rationale_claims", [])) + [
+            {"text": f"[rubric rules] {rules['rule']}: {rules['reason']}",
+             "citation_ids": list(rules["citations"])}]
+        out["summary"] = (f"Escalated by the rubric rules ({rules['rule']}: {rules['reason']}); "
+                          f"the model proposed {proposed}. Model summary was: "
+                          + str(report.get("summary", "")))
+        out["rubric_check"]["floor_applied"] = True
+        log.warning("rubric floor: %s -> ESCALATE (%s)", proposed, rules["rule"])
     return out
 
 
@@ -612,6 +649,7 @@ def build_graph(deps: dict[str, Any], checkpointer=None):
                     "a claim citing only evidence the system holds"]
                 log.warning("withheld unsupported verdict %s (0 claims survived)", withheld)
             report = guard_dismissal(report, evidence)
+        report = guard_rubric(report, evidence, getattr(settings, "rubric_floor", True))
 
         abstained = report["recommended_disposition"] == Disposition.INSUFFICIENT_EVIDENCE.value
         report["confidence"] = derive_confidence(

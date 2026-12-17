@@ -67,6 +67,10 @@ class Settings:
     # cited cases with no verdict changed. "evidence-first+rubric" also stops abstention but
     # its verdicts are unmeasured until the labelling study, so it is opt-in.
     synth_schema: str = field(default_factory=lambda: _env("ORCH_SYNTH_SCHEMA", "evidence-first"))
+    # Rubric floor (graph.guard_rubric). Measured 2026-12-17 on the 67-case corpus: with the
+    # rubric in the prompt, llama3.2:3b escalated 7 and qwen2.5:3b 3 of the 31 cases the rules
+    # escalate. A rules ESCALATE is therefore never published as less. On by default.
+    rubric_floor: bool = field(default_factory=lambda: _env("ORCH_RUBRIC_FLOOR", "true").lower() != "false")
 
     graph_version: str = GRAPH_VERSION
     prompt_version: str = PROMPT_VERSION
