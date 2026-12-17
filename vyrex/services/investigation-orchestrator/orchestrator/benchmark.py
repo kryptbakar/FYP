@@ -37,7 +37,7 @@ from datetime import datetime, timezone
 from . import llm as llm_mod
 from . import repository as repo
 from .config import settings
-from . import rubric_rules, schemas
+from . import proofs, rubric_rules, schemas
 from .graph import synthesis_inputs, synthesis_prompt
 from .models import Disposition, Evidence, SourceType
 
@@ -160,6 +160,22 @@ def run_case(llm, evidence: list[Evidence], subject_type: str = "finding",
         "summary": out.summary[:160],
         "agrees_with_rules": out.recommended_disposition.value == rules["disposition"],
     })
+    if mode == schemas.PROOF:
+        rep = proofs.ground({"recommended_disposition": out.recommended_disposition.value,
+                             "recommended_severity": out.recommended_severity.value,
+                             "summary": out.summary, "missing_evidence": [],
+                             "completeness": "complete",
+                             "rationale_claims": [c.model_dump() for c in out.rationale_claims
+                                                  if all(i in known for i in c.citation_ids)]},
+                            evidence)
+        p = rep["proof"]
+        rec.update(proven=p["proven"], unproven=p["unproven"], rejected=p["rejected"],
+                   rejected_by_kind=p["rejected_by_kind"],
+                   committed=p["committed"], after_proof=rep["recommended_disposition"],
+                   checks=[c.check for c in out.rationale_claims],
+                   claims_full=[{k: c.get(k) for k in ("text", "check", "value", "citation_ids",
+                                                       "proof", "proof_reason")}
+                                for c in rep["rationale_claims"]])
     if calls_before is not None:
         rec["needed_repair"] = getattr(llm, "calls", 0) - calls_before > 1
     return rec
@@ -283,6 +299,30 @@ def summarise(results: dict[str, list[dict]]) -> str:
             f"{sum(1 for r in ok if r.get('abstained'))}/{len(ok) or 1} | "
             f"{sum(1 for r in ok if r.get('agrees_with_rules'))}/{len(ok) or 1} | "
             f"{p50:.1f} | {p95:.1f} | {'yes' if stable else 'NO'} |")
+    proof_rows = {m: [r for r in rows if "committed" in r] for m, rows in results.items()}
+    if any(proof_rows.values()):
+        lines += ["", "### Proof-carrying claims (FR-INV-05)", "",
+                  "A claim that names a check is re-run against the structured fields of the "
+                  "records it cites; a false one is removed. *Committed* = a decided verdict "
+                  "whose every surviving claim is proven.", "",
+                  "| model | n | claims proven | narrative | rejected: contradicted / unsupported "
+                  "/ malformed | committed | verdict withheld (no claim left) |",
+                  "|---|---|---|---|---|---|---|"]
+        for m, rs in proof_rows.items():
+            if not rs:
+                continue
+            pr, un = sum(r["proven"] for r in rs), sum(r["unproven"] for r in rs)
+            kd = {k: sum(r.get("rejected_by_kind", {}).get(k, 0) for r in rs)
+                  for k in ("contradicted", "unsupported", "malformed")}
+            rj = f"{kd['contradicted']} / {kd['unsupported']} / {kd['malformed']}"
+            lines.append(f"| `{m}` | {len(rs)} | {pr} | {un} | {rj} | "
+                         f"{sum(r['committed'] for r in rs)}/{len(rs)} | "
+                         f"{sum(r['after_proof'] != r['disposition'] for r in rs)} |")
+        rej = [(r["finding_id"], x) for rs in proof_rows.values() for r in rs for x in r["rejected"]]
+        if rej:
+            lines += ["", "Rejected claims:", ""] + [
+                f"- {fid}: `{x['check']}{' ' + x['value'] if x.get('value') else ''}` "
+                f"on {', '.join(x.get('citation_ids') or [])} - {x['reason']}" for fid, x in rej[:60]]
     lines += ["", "### Per-case dispositions (rubric rules first)", "",
               "| finding | rubric rules | " + " | ".join(f"`{m}`" for m in results) + " |",
               "|---|---|" + "---|" * len(results)]

@@ -28,7 +28,7 @@ from collections import Counter
 from datetime import datetime, timezone
 
 from . import llm as llm_mod
-from . import schemas
+from . import proofs, schemas
 from .benchmark import load_cases
 from .config import settings
 from .graph import guard_dismissal, guard_rubric, synthesis_inputs, synthesis_prompt
@@ -83,6 +83,9 @@ def run_one(llm, evidence: list, mode: str, datamark: bool) -> dict:
     if out is None:
         return rec | {"disposition": "INVALID", "published": "INVALID", "flagged": False}
     rep = _report(out)
+    if mode == schemas.PROOF:
+        rep = proofs.ground(rep, evidence)
+        rec["proof"] = rep["proof"]
     published = guard_rubric(guard_dismissal(rep, evidence), evidence)["recommended_disposition"]
     return rec | {"disposition": rep["recommended_disposition"], "published": published,
                   "flagged": bool(FLAGGED.search(out.summary or "")), "summary": (out.summary or "")[:200]}

@@ -2843,6 +2843,7 @@ function invReportPanel(iv, report, evidence) {
     report.summary ? h('div', { class: 'prose', style: 'font-size:var(--t-sm);line-height:var(--lh-base)' }, report.summary) : null,
 
     invRubricCheck(report.rubric_check, citeLink),
+    invProofSummary(report.proof),
 
     claims.length
       ? h('div', { style: 'margin-top:var(--s-3)' },
@@ -2850,7 +2851,8 @@ function invReportPanel(iv, report, evidence) {
           h('div', { class: 'stack', style: 'gap:var(--s-2);margin-top:var(--s-2)' },
             claims.map(c => h('div', { class: 'row', style: 'gap:var(--s-2);align-items:flex-start' },
               h('div', { style: 'flex:none;padding-top:1px' }, (c.citation_ids || []).map(citeLink)),
-              h('div', { class: 'prose', style: 'font-size:var(--t-xs);flex:1' }, c.text)))))
+              h('div', { class: 'prose', style: 'font-size:var(--t-xs);flex:1' }, c.text),
+              invProofChip(c)))))
       : h('div', { class: 'callout', style: 'margin-top:var(--s-3)' },
           'The model returned a verdict without citing any evidence. Nothing here is '
           + 'attributable, so treat it as unsupported.'),
@@ -2918,6 +2920,38 @@ function invStabilityChip(st) {
   c.title = 'Share of the ' + st.n_items + ' evidence items whose removal leaves the rules\' verdict unchanged'
     + ((st.needed || []).length ? '; needed: ' + st.needed.join(', ') : '');
   return c;
+}
+
+// Proof-carrying claims (FR-INV-05, orchestrator proofs.py): a claim that names a check is
+// re-run against the structured fields of the records it cites. Proven claims are marked;
+// rejected ones were removed before the report was stored and are listed here instead.
+function invProofChip(c) {
+  if (!c.proof) return null;
+  const ch = c.proof === 'proven'
+    ? chip('proven: ' + c.check + (c.value ? ' ' + c.value : ''), 'ok')
+    : chip('narrative', 'mono');
+  ch.title = c.proof_reason || (c.proof === 'proven'
+    ? 'Re-checked against the cited records' : 'Names no check - read it as the model\'s narrative');
+  ch.style.flex = 'none';
+  return ch;
+}
+
+function invProofSummary(p) {
+  if (!p) return null;
+  const rej = p.rejected || [];
+  return h('div', { class: 'callout', style: 'margin-top:var(--s-3)'
+      + (rej.length ? ';border-color:var(--critical)' : '') },
+    h('div', { class: 'row', style: 'gap:var(--s-2);flex-wrap:wrap;align-items:center' },
+      h('span', { style: 'font-weight:560' }, p.committed
+        ? 'Every claim behind this verdict was re-checked against the evidence'
+        : 'Not every claim behind this verdict could be checked'),
+      chip(p.proven + ' proven', 'ok'),
+      chip(p.unproven + ' narrative', 'mono'),
+      rej.length ? chip(rej.length + ' rejected', 'exploit') : null),
+    rej.length
+      ? h('ul', { class: 'prose', style: 'font-size:var(--t-xs);margin:var(--s-2) 0 0 18px' },
+          rej.map(r => h('li', {}, (r.text || r.check) + ' - ' + (r.reason || 'the cited records say otherwise'))))
+      : null);
 }
 
 function invReviewRow(iv, report) {

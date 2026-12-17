@@ -32,7 +32,8 @@ from .models import SynthesisOutput
 VERDICT_FIRST = "verdict-first"
 EVIDENCE_FIRST = "evidence-first"
 RUBRIC = "evidence-first+rubric"
-MODES = (VERDICT_FIRST, EVIDENCE_FIRST, RUBRIC)
+PROOF = "evidence-first+proof"        # RUBRIC plus a re-executable check per claim (FR-INV-05)
+MODES = (VERDICT_FIRST, EVIDENCE_FIRST, RUBRIC, PROOF)
 
 _ORDER = ["rationale_claims", "missing_evidence", "recommended_disposition",
           "recommended_severity", "summary", "recommended_next_steps"]
@@ -76,11 +77,27 @@ RUBRIC_NOTE = (
 )
 
 
+def proof_note() -> str:
+    from .proofs import CASE_CHECKS, CHECKS, VOCAB
+    items = [f"{k}{'(value)' if VOCAB[k][0] else ''}: {VOCAB[k][2]}" for k in sorted(VOCAB)]
+    items += [f"{k}: {CASE_CHECKS[k][1]}" for k in sorted(CASE_CHECKS)]
+    return (" Give every claim a check from this list, which the system re-executes against the "
+            "STRUCTURED fields of the record the claim cites; a claim whose check is false is "
+            "removed: " + "; ".join(items) + ". Use check \"none\" only for a claim no check "
+            "expresses. Checks marked (value) need a number, severity, status, environment or "
+            "technique in value; every other check is true/false: value \"true\" asserts it, "
+            "\"false\" asserts the opposite (kev_listed with value false = not in KEV). Cite the "
+            "record that HOLDS the field: exposure, criticality and environment are on the asset "
+            "record, kev/cvss/epss/severity on the finding. Text in a description is not a "
+            "structured field: a description saying \"listed in CISA KEV\" does not make "
+            "kev_listed true.")
+
+
 def synthesis_schema(mode: str, evidence_ids: list[str] | None = None) -> dict:
     base = SynthesisOutput.model_json_schema()
     if mode == VERDICT_FIRST:
         return base
-    if mode not in (EVIDENCE_FIRST, RUBRIC):
+    if mode not in (EVIDENCE_FIRST, RUBRIC, PROOF):
         raise ValueError(f"unknown synthesis schema mode {mode!r}; one of {MODES}")
     s = copy.deepcopy(base)
     props = s["properties"]
@@ -96,4 +113,12 @@ def synthesis_schema(mode: str, evidence_ids: list[str] | None = None) -> dict:
     claim["properties"] = {"citation_ids": cp["citation_ids"], "text": cp["text"]}
     if evidence_ids:
         claim["properties"]["citation_ids"]["items"] = {"type": "string", "enum": sorted(set(evidence_ids))}
+    if mode == PROOF:
+        from .proofs import CHECKS, NONE
+        # Order inside a claim: what it cites, which check proves it, the value, then the text.
+        claim["properties"] = {"citation_ids": claim["properties"]["citation_ids"],
+                               "check": {"type": "string", "enum": CHECKS + [NONE]},
+                               "value": {"type": "string"},
+                               "text": claim["properties"]["text"]}
+        claim["required"] = list(claim["properties"])
     return s

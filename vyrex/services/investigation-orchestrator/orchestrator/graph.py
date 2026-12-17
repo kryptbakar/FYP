@@ -47,6 +47,7 @@ from typing import Annotated, Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from . import llm as llm_mod
+from . import proofs
 from . import rubric_rules
 from . import schemas
 from .models import (
@@ -217,7 +218,8 @@ def synthesis_inputs(mode: str, evidence: list, datamark: bool = False) -> tuple
     if mode == schemas.VERDICT_FIRST:
         return SYSTEM + note, None
     system = (SYSTEM + schemas.EVIDENCE_FIRST_NOTE
-              + (schemas.RUBRIC_NOTE if mode == schemas.RUBRIC else "") + note)
+              + (schemas.RUBRIC_NOTE if mode in (schemas.RUBRIC, schemas.PROOF) else "")
+              + (schemas.proof_note() if mode == schemas.PROOF else "") + note)
     return system, schemas.synthesis_schema(mode, [e.citation_id for e in evidence])
 
 
@@ -665,7 +667,8 @@ def build_graph(deps: dict[str, Any], checkpointer=None):
                 # made it look grounded by the remaining real one. Partly fabricated is
                 # fabricated.
                 if cids and all(cid in known for cid in cids):
-                    kept.append({"text": c["text"], "citation_ids": cids})
+                    kept.append({"text": c["text"], "citation_ids": cids}
+                                | {k: c[k] for k in ("check", "value") if c.get(k) is not None})
                 else:
                     dropped.append(c)
             unresolved = sorted({cid for c in syn.get("rationale_claims", [])
@@ -684,6 +687,14 @@ def build_graph(deps: dict[str, Any], checkpointer=None):
             if dropped:
                 log.warning("dropped %d claim(s) citing unknown evidence: %s",
                             len(dropped), unresolved)
+            # FR-INV-05: re-execute each claim's check against the cited records' structured
+            # fields; a claim whose check is false is removed (orchestrator/proofs.py).
+            if getattr(settings, "proof_claims", True):
+                report = proofs.apply(report, evidence)
+                kept = report["rationale_claims"]
+                if report["proof"]["rejected"]:
+                    log.warning("rejected %d claim(s) whose check re-ran false",
+                                len(report["proof"]["rejected"]))
             # A committed verdict with no surviving claim is unsupported, whatever the
             # model asserted (review fix C5). Withhold it rather than publish a CRITICAL /
             # ESCALATE that rests on nothing the system can show — and say what was withheld.
@@ -695,7 +706,7 @@ def build_graph(deps: dict[str, Any], checkpointer=None):
                     recommended_disposition=Disposition.INSUFFICIENT_EVIDENCE.value,
                     recommended_severity=Severity.INFO.value,
                     summary=(f"Verdict withheld: the model proposed {withheld}, but none of "
-                             f"its claims survived citation checks. Model summary was: "
+                             f"its claims survived citation and proof checks. Model summary was: "
                              f"{syn['summary']}"),
                     completeness=Completeness.PARTIAL.value,
                 )

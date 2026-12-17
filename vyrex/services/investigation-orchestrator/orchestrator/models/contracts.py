@@ -32,6 +32,7 @@ from datetime import datetime, timezone
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 # Bump on any breaking change to the shapes below. Persisted on every report so a stored
 # investigation can always be read back by the contract that produced it.
@@ -215,6 +216,12 @@ class Claim(BaseModel):
 
     text: str = Field(min_length=1)
     citation_ids: list[str] = Field(min_length=1)
+    # FR-INV-05 proof-carrying claims (orchestrator/proofs.py): a check from a closed
+    # vocabulary that the validator re-executes against the cited evidence. Hidden from the
+    # JSON schema (SkipJsonSchema) so the verdict-first and evidence-first schemas stay
+    # byte-identical; the proof schema mode adds them explicitly.
+    check: SkipJsonSchema[str | None] = None
+    value: SkipJsonSchema[str | None] = None
 
     @field_validator("citation_ids")
     @classmethod
@@ -283,6 +290,7 @@ class TriageReport(BaseModel):
     # Hybrid adjudication (graph.guard_rubric): the rubric rules' verdict, rule, evidence ids,
     # the model's own proposal, agreement, and whether the escalation floor raised it.
     rubric_check: dict | None = None
+    proof: dict | None = None          # FR-INV-05 (orchestrator/proofs.py)
 
     graph_version: str
     prompt_version: str

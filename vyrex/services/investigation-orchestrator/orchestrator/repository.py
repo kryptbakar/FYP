@@ -365,8 +365,8 @@ def save_report(pg: psycopg.Connection, inv_id: str, report: dict,
                  (investigation_id, recommended_severity, recommended_disposition, confidence,
                   summary, rationale_claims, recommended_next_steps, missing_evidence,
                   completeness, unresolved_citations, graph_version, prompt_version,
-                  model_name, contract_version, rubric_check)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                  model_name, contract_version, rubric_check, proof)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                ON CONFLICT (investigation_id) DO UPDATE SET
                  recommended_severity=EXCLUDED.recommended_severity,
                  recommended_disposition=EXCLUDED.recommended_disposition,
@@ -376,7 +376,7 @@ def save_report(pg: psycopg.Connection, inv_id: str, report: dict,
                  missing_evidence=EXCLUDED.missing_evidence,
                  completeness=EXCLUDED.completeness,
                  unresolved_citations=EXCLUDED.unresolved_citations,
-                 rubric_check=EXCLUDED.rubric_check""",
+                 rubric_check=EXCLUDED.rubric_check, proof=EXCLUDED.proof""",
             (inv_id, report["recommended_severity"], report["recommended_disposition"],
              report["confidence"], report["summary"],
              Jsonb(report.get("rationale_claims", [])),
@@ -386,5 +386,6 @@ def save_report(pg: psycopg.Connection, inv_id: str, report: dict,
              Jsonb(unresolved or []),
              report.get("graph_version"), report.get("prompt_version"),
              report.get("model_name"), report.get("contract_version"),
-             Jsonb(report["rubric_check"]) if report.get("rubric_check") else None),
+             Jsonb(report["rubric_check"]) if report.get("rubric_check") else None,
+             Jsonb(report["proof"]) if report.get("proof") else None),
         )

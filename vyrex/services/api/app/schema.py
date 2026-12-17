@@ -437,6 +437,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS triage_reports_inv ON triage_reports (investig
 -- Hybrid adjudication (orchestrator graph.guard_rubric): the rubric rules' verdict, the rule,
 -- its evidence ids, whether the model agreed, and whether the escalation floor raised it.
 ALTER TABLE triage_reports ADD COLUMN IF NOT EXISTS rubric_check jsonb;
+-- FR-INV-05: which claims were proven by re-execution, rejected, or left unproven.
+ALTER TABLE triage_reports ADD COLUMN IF NOT EXISTS proof jsonb;
 
 -- Transactional outbox. The risk engine writes the score change and the request to
 -- investigate in ONE transaction, so an event can never announce work that rolled back,

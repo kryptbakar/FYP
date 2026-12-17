@@ -76,6 +76,8 @@ class Settings:
     # A model DISMISS stands only when an analyst decision is recorded (graph.guard_rubric).
     dismiss_needs_record: bool = field(default_factory=lambda: _env("ORCH_DISMISS_NEEDS_RECORD", "true").lower() != "false")
     rubric_floor: bool = field(default_factory=lambda: _env("ORCH_RUBRIC_FLOOR", "true").lower() != "false")
+    # FR-INV-05: re-execute each claim's check; remove claims whose check is false.
+    proof_claims: bool = field(default_factory=lambda: _env("ORCH_PROOF_CLAIMS", "true").lower() != "false")
 
     graph_version: str = GRAPH_VERSION
     prompt_version: str = PROMPT_VERSION
