@@ -689,6 +689,10 @@ ALTER TABLE findings ADD COLUMN IF NOT EXISTS ml_risk_score numeric;
 -- exploitation prediction (ml/exploit_score.py): rank among not-yet-exploited CVEs, 0..1
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS exploit_pred_pct numeric;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS exploit_pred_basis text;
+-- FR-RSK-04 (b): patch-by deadline from the time-to-exploitation curve (ml/patch_by.py)
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS patch_by date;
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS patch_by_basis text;
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS exploit_curve jsonb;
 -- A2 (enrichment writes it): installed | loaded | listening; NULL = not observed.
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS runtime_tier text;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS risk_components jsonb;

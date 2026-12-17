@@ -107,7 +107,7 @@ async def list_findings(
                kev, kev_due_date, risk_score, ml_risk_score, risk_rank, status, first_seen, last_seen,
                COALESCE(triage_status,'open') AS triage_status,
                COALESCE(exploit_available, kev OR source_tool = 'nuclei') AS exploit_available,
-               exploit_pred_pct, exploit_pred_basis, runtime_tier
+               exploit_pred_pct, exploit_pred_basis, runtime_tier, patch_by, patch_by_basis
         FROM findings {where}
         ORDER BY risk_score DESC NULLS LAST, (cvss_score IS NULL), cvss_score DESC
         LIMIT %(limit)s OFFSET %(offset)s

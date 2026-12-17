@@ -461,6 +461,100 @@ date's 30-day trend feature needs. The snapshot is skipped, not filled from a ne
 
 Results: `eval/results/staleness-20261201/` (`staleness.json`, `staleness.log`).
 
+## Patch-by dates from time-to-exploitation curves (FR-RSK-04 b, `ml/patch_by.py`)
+
+The v3 model ranks CVEs for one window, 90 days. A remediation deadline needs more: **how
+soon** exploitation is likely.
+
+**The curve.** `patch_by.py` fits one classifier per horizon h ∈ {7, 30, 90, 180} days on the
+same point-in-time features as v3 (`exploit_model.snapshot`, the same feature code, with the
+leaky description keyword excluded). Details:
+- negatives are subsampled at 5% per horizon and weighted back up;
+- each model is calibrated with Platt scaling on a later year;
+- the four outputs are read as a cumulative curve P(exploited within h days), forced monotone.
+
+**Data and splits.** Monthly snapshots, 2021-07 to 2026-08. Every label window ends before
+the period it is used on.
+- Fold A: train to 2022, calibrate on 2023, test every month of 2024.
+- Fold B: train to 2023, calibrate on 2024, test 2025.
+- Production: train to 2025-08, calibrate on the last 12 months whose labels have ended.
+
+**Calibration (fit criterion: ECE ≤ 0.05 per horizon, held-out year).** ECE is reported three
+ways:
+- ten equal-width bins: tiny by construction, because exploitation is rare (base rate 10⁻⁵ to
+  10⁻⁴);
+- twenty equal-count bins;
+- only among the CVEs the rule acts on (p ≥ 0.01). This is the stringent one.
+
+| ECE among p ≥ 0.01 (n) | 7 d | 30 d | 90 d | 180 d |
+|---|---|---|---|---|
+| 2024 (fold A) | 0.017 (6) | 0.018 (755) | 0.007 (2,274) | 0.007 (6,183) |
+| 2025 (fold B) | 0.027 (191) | 0.040 (3,009) | 0.030 (6,631) | 0.029 (8,924) |
+
+All eight cells are ≤ 0.05; equal-width and equal-count ECE are ≤ 0.0002 everywhere. Caveats:
+- the 7-day 2024 cell rests on 6 CVEs;
+- in 2025 the 30-day model over-predicts on average (mean p 0.00009 against an observed
+  0.00004), within the criterion but worth watching.
+
+**The deadline rule.** A fixed probability tolerance does not work at these base rates. "Patch
+within h days once P ≥ 10%" gave only 2 of 426 exploited CVEs (2024) a deadline before their
+exploitation, because almost no CVE ever reaches 10%. Calibrated, honest probabilities are
+small.
+
+So the rule spends a fixed **patch budget**:
+- per-horizon thresholds τ_h are fitted on the calibration year so that a chosen share of open
+  CVEs falls due within 7, 30 and 90 days; the rest fall to the 180-day cycle;
+- the patch-by date is the first horizon whose P reaches its τ_h;
+- the production budget is 0.5% / 2% / 10%;
+- a CVE already in KEV is due within 7 days, or by CISA's due date if that is sooner (an
+  overdue date stays overdue);
+- deadlines are sticky: a daily re-score can only move a deadline earlier.
+
+**Does the curve put deadlines before exploitation?** Every CVE in every monthly snapshot gets
+a deadline (2.75 M CVE-snapshots in 2024, 3.56 M in 2025). "In time" means the deadline falls
+on or before the day CISA listed the CVE. The table is at **exactly equal workload**: the
+thresholds are set on the test year to the same shares, so only the allocation differs.
+
+| Workload | Rule | 2024 in time (of 426) | 2025 in time (of 601) |
+|---|---|---|---|
+| as the CVSS SLA (≈13% / 47% / 90% due within 7 / 30 / 90 d) | CVSS severity SLA (9+/7+/4+ → 7/30/90 d) | 356 (84%) | 472 (79%) |
+| same | EPSS alone | 326 (77%) | 433 (72%) |
+| same | **VYREX curve** | **395 (93%)** | **522 (87%)** |
+| realistic (0.5% / 2% / 10%) | EPSS alone | 123 (29%) | 190 (32%) |
+| realistic | **VYREX curve** | **244 (57%)** | **345 (57%)** |
+
+In words:
+- For the same work as the common CVSS SLA, the curve puts the deadline before exploitation
+  for 9 more exploited CVEs in 100 in 2024 and 8 more in 2025.
+- At a budget a team can actually meet (2% of CVEs due within a month, against the SLA's 47%),
+  it still catches 57%, about twice what EPSS alone catches with the same budget.
+
+**With the thresholds fitted a year earlier** (what production does), the workload drifts:
+- 2024 stays close to budget, at 93% / 92% / 92% of the CVSS SLA's per-tier load: 92% in time
+  at the CVSS-matched budget, 59% at the realistic one.
+- 2025 overspends: 4.0% of CVEs due within 30 days against a 2% budget, and 18.6% due within
+  7 days against the CVSS SLA's 12.3%. That bought 88% / 64% in time.
+
+The serving job reports the actual shares (`patch_by` in `exploit-predict`'s output), so drift
+is visible. Re-fit the thresholds when the shares move by more than half the budget.
+
+**Where it shows.**
+- `exploit-predict` writes `findings.patch_by`, `patch_by_basis` (model | known_exploited) and
+  `exploit_curve` (the four probabilities).
+- The console shows a "patch by" chip on every open CVE finding in lists and the drawer: red
+  when due within 7 days or overdue, amber within 30.
+- The finding drawer adds a "Patch by" row with the curve.
+
+**Limits.**
+- KEV is the outcome, so "exploited" means "listed by CISA"; its lag behind real exploitation
+  makes "in time" optimistic by that lag, for every rule alike.
+- The leakage notes of v2/v3 (today's NVD vectors and descriptions) apply unchanged.
+- A CVE counts once per monthly snapshot, as a live finding is re-scored; the counts are not
+  independent CVEs.
+
+Results: `eval/results/patch-by-20261218/` (`patch-by.md`, `patch-by.json`, `run.log`);
+production models `ml/models/patch-by/` (four boosters, Platt parameters, budget thresholds).
+
 ## Threats to validity
 
 - **Few positives** (dozens per year), hence wide intervals. Read the intervals, not the

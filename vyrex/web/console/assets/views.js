@@ -115,6 +115,7 @@ function decisionCard(r) {
     consensusChip(r.consensus),
     r.kev ? chip('KEV', 'kev') : null,
     exploitChip(r),
+    patchByChip(r),
     cweChip(r),
     r.epss ? chip('EPSS ' + pct(r.epss), '') : null,
     predictedChip(r),
@@ -153,7 +154,7 @@ async function openFinding(id) {
   inner.append(h('div', { class: 'drawer-h' },
     h('div', { style: 'min-width:0' },
       h('div', { class: 'wrap', style: 'margin-bottom:9px' }, severity(f.severity), chip(f.source_tool || 'agent', 'tool'), consensusChip(con),
-        f.kev ? chip('KEV', 'kev') : null, exploitChip(f), runtimeChip(f), f.threat_intel ? chip('live IOC', 'intel') : null, triageChip(f.triage_status)),
+        f.kev ? chip('KEV', 'kev') : null, exploitChip(f), patchByChip(f), runtimeChip(f), f.threat_intel ? chip('live IOC', 'intel') : null, triageChip(f.triage_status)),
       h('div', { style: 'font-size:17px;font-weight:600;line-height:1.35' }, f.title),
       h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:5px' }, `${f.domain} · ${assetMeta(f.asset_id).hostname || f.asset_id} · finding #${f.id}`)),
     h('div', { class: 'x', html: ic('x'), onclick: closeDrawer })));
@@ -235,6 +236,13 @@ async function openFinding(id) {
   if (f.cvss_score) ctx.append(h('div', { class: 'k' }, 'CVSS'), h('div', { class: 'mono' }, n1(f.cvss_score)));
   else if (f.cvss_predicted) ctx.append(h('div', { class: 'k' }, 'CVSS'), h('div', {}, chip('predicted', 'warn'), ' severity estimated from description'));
   if (f.epss) ctx.append(h('div', { class: 'k' }, 'EPSS'), h('div', {}, h('span', { class: 'mono' }, pct(f.epss)), ' exploitation probability'));
+  if (f.patch_by) {
+    const cv = f.exploit_curve || {};
+    const curve = Object.keys(cv).length
+      ? ' · P(exploited within) ' + ['7', '30', '90', '180'].filter(k => cv[k] != null).map(k => `${k}d ${pct(cv[k])}`).join(' · ')
+      : (f.patch_by_basis === 'known_exploited' ? ' · already exploited (KEV)' : '');
+    ctx.append(h('div', { class: 'k' }, 'Patch by'), h('div', {}, h('span', { class: 'mono' }, f.patch_by), curve));
+  }
   if (f.exploit_refs && f.exploit_refs.length) ctx.append(h('div', { class: 'k' }, 'Public exploit'),
     h('div', { class: 'wrap' }, f.exploit_refs.slice(0, 4).map(r => chip(`${r.source}: ${r.ref}`, 'mono'))));
   if (f.threat_intel) { const ti = f.threat_intel; ctx.append(h('div', { class: 'k' }, 'MISP IOC'), h('div', {}, eNet(ti.indicator || 'indicator'), ti.type ? ` · ${ti.type}` : '', ti.confidence ? ` · confidence ${ti.confidence}` : '')); }

@@ -112,6 +112,22 @@ function runtimeChip(f) {
   if (f.runtime_tier === 'installed') return chip('not loaded', 'mono');
   return null;
 }
+/* FR-RSK-04 (b): remediation deadline from the time-to-exploitation curve (ml/patch_by.py).
+   Only open findings carry a deadline worth showing; overdue and <= 7 days are emphasised. */
+function patchByDays(f) {
+  if (!f || !f.patch_by) return null;
+  const d = new Date(f.patch_by + 'T00:00:00'), t = new Date(); t.setHours(0, 0, 0, 0);
+  return Math.round((d - t) / 86400000);
+}
+function patchByChip(f) {
+  const n = patchByDays(f);
+  if (n == null || ['resolved', 'mitigated', 'false_positive', 'risk_accepted'].includes(f.triage_status)) return null;
+  const label = n < 0 ? `patch overdue ${-n}d` : n === 0 ? 'patch today' : `patch by ${f.patch_by}`;
+  const c = chip(label, n <= 7 ? 'kev' : n <= 30 ? 'warn' : 'mono');
+  c.title = f.patch_by_basis === 'known_exploited' ? 'Already exploited (CISA KEV): due now or by the CISA due date'
+    : 'Earliest horizon whose predicted exploitation probability reaches the tolerance (7/30/90/180 days)';
+  return c;
+}
 function exploitChip(f) { return f && f.exploit_available ? chip('exploit', 'exploit') : null; }
 /* finding lifecycle state, only when it has left the default 'open' (DefectDojo pattern) */
 const TRIAGE_LABEL = { triaged: 'triaged', investigating: 'investigating', false_positive: 'false positive',

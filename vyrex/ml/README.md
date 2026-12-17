@@ -18,6 +18,7 @@ modules by name), grouped here by role:
 | **Exploitation model** | `exploit_model.py` | Point-in-time feature code shared by training and serving (v2 trainer) |
 | | `exploit_model_v3.py` | The v3 trainer: monthly purged snapshots, search, ensemble, two held-out test years |
 | | `exploit_score.py` | Serving: ranks every CVE not yet in KEV and writes `exploit_pred_pct` to findings |
+| | `patch_by.py` | FR-RSK-04 (b): time-to-exploitation curves (7/30/90/180 d) and budgeted patch-by dates; `exploit-predict` writes `findings.patch_by` |
 | **Validation and audits** (read-only) | `kev_forecast.py` | The non-circular test: do the risk factors predict a KEV listing? |
 | | `weight_sensitivity.py`, `shap_faithfulness.py` | C4 (how much the weights matter) and C3 (do the explanations match the score) |
 | | `evaluate.py`, `eval_fusion.py`, `attack_scenario.py` | The original evaluation harnesses (the ranking one is circular: see docs/METHODOLOGY.md §4.1) |
@@ -140,7 +141,9 @@ Both are read-only. The results are in docs/RISK-VALIDATION.md; the raw outputs 
 ## Exploitation model (v3, in production)
 
 `exploit_model_v3.py` trains it. `exploit_score.py` serves it (`run.py exploit-predict`,
-`make exploit-predict`).
+`make exploit-predict`). The same job gives every CVE finding a patch-by date from the curves in
+`models/patch-by/` (train: `python ml/patch_by.py --epss-dir D --exploitdb F --poc F --model-out
+ml/models/patch-by`; results in docs/RISK-VALIDATION.md).
 
 **Artefacts:**
 - `models/exploit-model-v3/`: 9 xgboost 2.1 boosters (`.ubj`, 15 MB) and `meta.json`, which
