@@ -51,6 +51,15 @@ reports:
   credentialSecret: soc-reporter
   storage: 1Gi
 
+# NFR-SEC-04: raw telemetry retention (templates/retention.yaml). Encryption at rest is a
+# volume property: see PRODUCTION-DEPLOYMENT.md "Encryption at rest".
+retention:
+  enabled: true
+  schedule: "30 3 * * *"             # 03:30 daily
+  days: 90
+  index: telemetry-v1
+  timescale: { host: timescaledb, port: 5432, database: soc_telemetry, user: soc }
+
 api:
   replicas: 2
   image: vyrex-api

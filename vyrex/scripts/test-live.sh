@@ -62,9 +62,14 @@ run_api() {
     "DROP TABLE IF EXISTS action_audit CASCADE" >/dev/null 2>&1 || true
   docker exec "$P-postgres-1" sh -c \
     "pg_dump -U soc -d soc_central -t findings -t finding_explanations --no-owner | psql -q -U soc -d vyrex_test" >/dev/null 2>&1 || true
+  # NFR-SEC-04 retention tests purge telemetry: give them the throwaway TimescaleDB only.
+  docker exec "$P-timescaledb-1" psql -U soc -d soc_telemetry -tAc \
+    "SELECT 1 FROM pg_database WHERE datname='vyrex_ts_test'" | grep -q 1 \
+    || docker exec "$P-timescaledb-1" psql -U soc -d soc_telemetry -qc "CREATE DATABASE vyrex_ts_test" >/dev/null
   # The API container's own environment, minus image-level variables.
   svc_env api > "$TMP/api.env"
   docker run --rm --network "$NET" --env-file "$TMP/api.env" \
+    -e TS_TEST_DSN="host=timescaledb port=5432 dbname=vyrex_ts_test user=soc password=$(svc_var workers TIMESCALE_PASSWORD)" \
     -e POSTGRES_DB=vyrex_test -e ORCH_DB_PASSWORD= -e PYTHONDONTWRITEBYTECODE=1 \
     -e ORCH_ROLE_TEST_PASSWORD="$(svc_var api ORCH_DB_PASSWORD)" \
     -v "$ROOT:/repo" -v "$ROOT/certs/command_signing.key:/keys/command_signing.key:ro" \

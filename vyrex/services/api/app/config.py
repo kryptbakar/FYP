@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     opensearch_ca_file: str = ""              # PEM of the CA that signed OpenSearch's cert
     opensearch_user: str = ""
     opensearch_password: str = ""
+    # NFR-SEC-04 (app/retention.py): raw telemetry older than this is purged; the telemetry
+    # store's DSN and the workers' index name. Findings and audit chains are kept.
+    telemetry_retention_days: int = 90
+    timescale_dsn: str = ""
+    telemetry_index: str = "telemetry-v1"
 
     # NATS JetStream (broker). Readiness probe does a TCP connect in Phase 0.
     nats_host: str = "nats"

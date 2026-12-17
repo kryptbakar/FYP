@@ -220,6 +220,33 @@ the analyst's browser (put the TLS reverse proxy in front of the console: checkl
 the agents (mTLS to ingest-edge). A site that splits services across machines should use the
 K3s chart, which encrypts every hop above.
 
+### Retention and encryption at rest (NFR-SEC-04)
+
+**Retention.** Raw telemetry is kept for `retention.days` (default 90) and then purged by the
+chart's `retention` CronJob (03:30 daily; `services/api/app/retention.py`). It drops whole
+TimescaleDB chunks of `telemetry_raw` older than the cut-off, deletes the old rows left in the
+chunk that straddles it, and deletes the matching documents from the OpenSearch telemetry
+index. Findings, investigations, both audit chains and compliance evidence are not telemetry
+and are never touched. Each run, including one that fails, appends a `retention_purge` (or
+`retention_purge_failed`) record to the action-audit chain with the cut-off and the counts
+removed, so purging is in the same tamper-evident history as every action. Preview without
+deleting: `python -m app.retention --dry-run` (also audited). On the Compose footprint run it
+in the API image with `TIMESCALE_DSN` set to the telemetry database.
+
+**Encryption at rest is a property of the volume, not of VYREX.** No database here encrypts
+its own files, so encrypt the disks underneath them:
+
+| Footprint | How |
+|---|---|
+| Compose, one host | LUKS2 on the partition that holds Docker's data root (`/var/lib/docker`), unlocked at boot by TPM2 (`systemd-cryptenroll --tpm2-device=auto`) or a passphrase at the console |
+| K3s, `local-path` volumes | the same LUKS2 partition under `/var/lib/rancher/k3s/storage` on every node that holds data |
+| K3s, a CSI driver | a StorageClass with encryption on (e.g. Longhorn `encrypted: "true"` with a per-volume key Secret); set `global.storageClass` and the `storageClass` lines in `deploy/databases/*.yaml` to it |
+| Backups | MinIO server-side encryption (`MINIO_KMS_SECRET_KEY`), or encrypt the bucket's disk as above |
+
+Verify after install: `lsblk -f` shows `crypto_LUKS` under the data path, or the PVs' StorageClass
+has encryption enabled. Vault holds the secrets (passwords, signing and HMAC keys) in its own
+encrypted storage; they are not on these volumes in clear.
+
 ---
 
 ## 6. Agent rollout across the estate
@@ -254,6 +281,7 @@ K3s chart, which encrypts every hop above.
 | Capacity watch | BENCHMARKS harnesses periodically; watch worker lag + disk growth |
 | Incident response | analyst-driven, signed containment with two-person approval (D-028) |
 | Audit integrity | verify the hash-chained audit + compliance evidence chain |
+| Telemetry retention | chart `retention.*` (on by default): raw telemetry older than 90 days purged daily from TimescaleDB and OpenSearch, each run on the audit chain; findings and audit records kept (§5 "Retention and encryption at rest") |
 | Weekly posture report | chart `reports.*` (on by default): Mondays 06:00, `findings.csv` + `report.html` per date on the `<release>-vyrex-reports` PVC. Create the `soc-reporter` Secret for a **viewer** account first (command in `values.yaml`); without it the job fails at sign-in. The API's NetworkPolicy admits the job's `reporter` pods; the job verifies the API's certificate against the internal CA |
 
 ---

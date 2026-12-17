@@ -1,0 +1,50 @@
+{{- /* NFR-SEC-04: purge raw telemetry older than retention.days from TimescaleDB and the
+       OpenSearch telemetry index (services/api/app/retention.py). Findings, investigations,
+       audit chains and compliance evidence are never touched. Every run, including a failed
+       one, is appended to the action-audit chain, so the job gets the audit HMAC key alone
+       (soc-audit), never the command-signing key. */ -}}
+{{- if .Values.retention.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "soc.fullname" . }}-retention
+  labels: {{- include "soc.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.retention.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels: {{- include "soc.podLabels" (dict "root" . "component" "retention") | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext: {{- include "soc.podSecurity" . | nindent 12 }}
+          containers:
+            - name: retention
+              image: {{ include "soc.image" (dict "root" . "name" .Values.api.image) }}
+              imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+              securityContext: {{- include "soc.containerSecurity" . | nindent 16 }}
+              command: ["python", "-m", "app.retention"]
+              envFrom:
+                - configMapRef: { name: {{ include "soc.fullname" . }}-config }
+                - secretRef: { name: soc-db }
+                - secretRef: { name: soc-opensearch }
+                - secretRef: { name: soc-audit }
+              env:
+                - { name: TELEMETRY_RETENTION_DAYS, value: {{ .Values.retention.days | quote }} }
+                - { name: TELEMETRY_INDEX, value: {{ .Values.retention.index | quote }} }
+                # No password in the DSN: libpq takes it from PGPASSWORD (soc-db).
+                - name: TIMESCALE_DSN
+                  value: "host={{ .Values.retention.timescale.host }} port={{ .Values.retention.timescale.port }} dbname={{ .Values.retention.timescale.database }} user={{ .Values.retention.timescale.user }}"
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: soc-db, key: password } }
+              volumeMounts:
+                {{- include "soc.caMount" . | nindent 16 }}
+          volumes:
+            {{- include "soc.caVolume" . | nindent 12 }}
+{{- end }}
