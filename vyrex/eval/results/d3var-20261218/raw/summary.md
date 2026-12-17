@@ -1,0 +1,111 @@
+# FR-DET-03: verified rules against equivalent rewrites of their attack
+
+186 rules, 948 requests, Suricata 7 replay. Every testable rule got at least 3 variants.
+
+| status | rules |
+|---|---|
+| robust | 0 |
+| partial | 83 |
+| unproven | 80 |
+| too-few-variants | 23 |
+| untestable | 0 |
+
+| variant | testable rules tried | still fired |
+|---|---|---|
+| pct-encode | 154 | 0 (0%) |
+| dot-segment | 141 | 0 (0%) |
+| double-slash | 140 | 0 (0%) |
+| param-first | 48 | 0 (0%) |
+| param-swap | 23 | 0 (0%) |
+| hex-case | 22 | 0 (0%) |
+| plus-space | 7 | 0 (0%) |
+| chunked | 77 | 77 (100%) |
+| form-encode | 28 | 0 (0%) |
+| xml-space | 31 | 0 (0%) |
+| xml-quote | 10 | 0 (0%) |
+| json-space | 8 | 0 (0%) |
+| header-case | 19 | 0 (0%) |
+| header-ows | 20 | 20 (100%) |
+
+## Unproven rules (fire on no variant)
+
+- sid 9100000 CVE-2007-3010
+- sid 9100202 CVE-2010-1428
+- sid 9100203 CVE-2010-1428
+- sid 9100300 CVE-2010-1871
+- sid 9100301 CVE-2010-1871
+- sid 9100302 CVE-2010-1871
+- sid 9100600 CVE-2015-3035
+- sid 9100900 CVE-2016-3081
+- sid 9101300 CVE-2017-15944
+- sid 9101900 CVE-2018-6882
+- sid 9102500 CVE-2019-19006
+- sid 9102502 CVE-2019-19006
+- sid 9103800 CVE-2020-10199
+- sid 9104100 CVE-2020-11738
+- sid 9104101 CVE-2020-11738
+- sid 9104300 CVE-2020-14864
+- sid 9104301 CVE-2020-14864
+- sid 9104400 CVE-2020-17463
+- sid 9104600 CVE-2020-1956
+- sid 9104700 CVE-2020-25078
+- sid 9105100 CVE-2020-2883
+- sid 9105200 CVE-2020-29583
+- sid 9105201 CVE-2020-29583
+- sid 9105400 CVE-2020-4427
+- sid 9105600 CVE-2020-5847
+- sid 9105700 CVE-2020-7796
+- sid 9105800 CVE-2020-8644
+- sid 9106400 CVE-2021-26086
+- sid 9106500 CVE-2021-26855
+- sid 9107400 CVE-2022-24682
+- sid 9107600 CVE-2022-26143
+- sid 9107700 CVE-2022-27593
+- sid 9107800 CVE-2022-27924
+- sid 9107900 CVE-2022-27926
+- sid 9108500 CVE-2023-27524
+- sid 9108600 CVE-2023-29298
+- sid 9108700 CVE-2023-34048
+- sid 9108801 CVE-2023-34192
+- sid 9108901 CVE-2023-37580
+- sid 9109000 CVE-2023-38035
+- sid 9109200 CVE-2023-38950
+- sid 9109800 CVE-2024-20353
+- sid 9109900 CVE-2024-21410
+- sid 9110000 CVE-2024-27443
+- sid 9110100 CVE-2024-28986
+- sid 9110200 CVE-2024-3272
+- sid 9110900 CVE-2025-22457
+- sid 9110901 CVE-2025-22457
+- sid 9111000 CVE-2025-24893
+- sid 9111001 CVE-2025-24893
+- sid 9111100 CVE-2025-27915
+- sid 9111300 CVE-2025-31125
+- sid 9111301 CVE-2025-31125
+- sid 9111302 CVE-2025-31125
+- sid 9111303 CVE-2025-31125
+- sid 9111400 CVE-2025-34026
+- sid 9111600 CVE-2025-4632
+- sid 9112300 CVE-2025-68645
+- sid 9112400 CVE-2025-8110
+- sid 9112600 CVE-2026-0770
+- sid 9112800 CVE-2026-102764
+- sid 9113000 CVE-2026-105133
+- sid 9113200 CVE-2026-110447
+- sid 9113202 CVE-2026-110447
+- sid 9113703 CVE-2026-129243
+- sid 9114400 CVE-2026-20045
+- sid 9114500 CVE-2026-20131
+- sid 9115200 CVE-2026-35616
+- sid 9115600 CVE-2026-42016
+- sid 9115700 CVE-2026-42018
+- sid 9115801 CVE-2026-42208
+- sid 9115900 CVE-2026-42271
+- sid 9116700 CVE-2026-5430
+- sid 9116701 CVE-2026-5430
+- sid 9117001 CVE-2026-56291
+- sid 9117300 CVE-2026-71362
+- sid 9117400 CVE-2026-73570
+- sid 9117700 CVE-2026-90436
+- sid 9117900 CVE-2026-9082
+- sid 9118100 CVE-2026-97229

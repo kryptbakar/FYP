@@ -80,6 +80,47 @@ traffic. One candidate rule alerted on benign traffic, and the harness removed i
 first run also misreported one invalid rule because of the stale-log bug. The split between
 Nuclei and the renderer moves by a few templates between runs (22 and 25 rendered).
 
+## Rule robustness: the same attack, written differently (FR-DET-03, 2026-12-18)
+
+Firing on its own template's probe is necessary, not sufficient. `variants.py` rebuilds each
+verified rule's attack request from the rule's own literals (a **baseline** that must fire, as
+a control) and sends rewrites that a web server treats as the **same request** but that change
+bytes *inside* a literal the rule matches: a percent-encoded character, `/./`, a doubled slash,
+an extra parameter put first, two parameters swapped, `%xx` hex case, `+` for `%20`, a chunked
+body split inside the literal, form-encoding, XML/JSON whitespace and quoting, lower-cased
+header names, no space after a header colon. A rewrite that leaves every literal on the wire
+unchanged is dropped: it would pass without testing anything (an earlier draft had two such
+families, HTTP/1.0 and a leading `/./`, and every rule "passed" them). A testable rule that
+fires on **none** of its ≥ 3 variants is **unproven**.
+
+Same 728 requests against both rule sets (`variants.py --plan-rules`; `eval/results/d3var-20261218/`):
+
+| | rules as shipped (`http.uri.raw`, whole literals) | rules recompiled (normalised URI, split query) |
+|---|---|---|
+| variants that still fired | 97 / 728 (**13%**) | 563 / 728 (**77%**) |
+| unproven rules (of 163 testable) | **80** | **9** |
+| robust (every variant fired) | 0 | 67 |
+| percent-encoding / dot-segment / double-slash | 0% / 0% / 0% | 91% / 91% / 93% |
+| parameter put first / swapped | 0% / 0% | 83% / 70% |
+| chunked body / header whitespace | 100% / 100% | 100% / 100% (Suricata normalises both) |
+| form / XML / JSON body rewrites, header-name case | 0% | 0% |
+
+**What changed in the compiler (`compile.uri_buffer`, `uri_fragments`).** A URI literal is matched
+in Suricata's normalised `http.uri` buffer in its decoded form, and a query is split into the
+path and one content per parameter, so order and padding no longer matter. Traversal literals
+(dot segments, `//`, non-ASCII after decoding) keep the raw buffer: normalising would erase what
+they detect. `renormalize.py` re-ran both D2 tests on the recompiled rules without re-firing
+Nuclei: 164 of 166 still fire on their template's recorded traffic, and **0 alerts on the 1.15 GB
+benign corpus**; the 2 that did not fire keep their raw form (`eval/results/d2-20261218/`).
+
+**Still open.** 23 rules have fewer than 3 applicable rewrites (a single short path such as
+`/boot.ini`: only percent-encoding applies) and are reported as `too-few-variants`. Body rules
+match raw bytes; Suricata has no form-, XML- or JSON-decoded buffer, so those rewrites evade
+every body rule, recompiled or not. And these variants are rewrites of the probe, not
+independent exploits: replaying Metasploit/ExploitDB PoC traffic for the same CVEs is the lab
+part of FR-DET-03 that is not done. To offer the recompiled set: `make d2-offer` with stamp
+`20261218` (two-person approval as before).
+
 ## Honest limits
 
 - **Probe, not every variant.** A rule catches the probe pattern, not every exploit variant. 89 of

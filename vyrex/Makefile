@@ -9,7 +9,7 @@ COMPOSE_TOOLS = $(COMPOSE) -f docker-compose.yml -f docker-compose.tools.yml
 COMPOSE_AIRGAP = $(COMPOSE) -f docker-compose.yml -f docker-compose.airgap.yml
 
 .DEFAULT_GOAL := help
-.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest k3d-smoke compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline
+.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest k3d-smoke compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -65,6 +65,10 @@ D2_DATA ?= $(CURDIR)/../../datasets/d2
 D2_STAMP ?= $(shell date +%Y%m%d)
 d2-verify: ## D2: compile the D3 queue's Nuclei templates; keep rules that alert on the attack and not on benign
 	bash tools/nuclei2suricata/run.sh verify "$(D2_DATA)" "$(D2_STAMP)"
+
+d3-variants: ## FR-DET-03: replay equivalent rewrites of each verified rule's attack (D2_STAMP's rules)
+	python3 -I tools/nuclei2suricata/variants.py --rules eval/results/d2-$(D2_STAMP)/verified.rules \
+	  --run "$(D2_DATA)/variants-$(D2_STAMP)" --out eval/results/d3var-$(D2_STAMP)
 
 d2-offer: ## D2: offer the verified rules for two-person approval (API /detections/generated)
 	bash tools/nuclei2suricata/run.sh offer "$(D2_DATA)" "$(D2_STAMP)"

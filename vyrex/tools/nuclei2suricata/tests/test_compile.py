@@ -40,7 +40,8 @@ def test_raw_request_compiles_to_literal_contents_only():
     assert r["status"] == "compiled" and len(r["rules"]) == 1
     rule = r["rules"][0]["rule"]
     assert 'http.method; content:"POST"' in rule
-    assert 'http.uri.raw; content:"/cgi-bin/vuln.cgi?cmd="' in rule
+    assert 'http.uri; content:"/cgi-bin/vuln.cgi?"' in rule          # normalised buffer, path and
+    assert 'http.uri; content:"cmd="' in rule                        # each parameter apart (FR-DET-03)
     assert 'http.request_body; content:"action=run&payload=|3B|cat /etc/passwd|3B|&tok="' in rule
     assert "randstr" not in rule and "interactsh" not in rule, "variable parts are never matched"
     assert "root:x:0:0" not in rule, "matchers are response-side and not compiled"
@@ -62,3 +63,19 @@ def test_long_literals_are_capped():
     doc = {"id": "x", "http": [{"method": "POST", "path": ["{{BaseURL}}/upload.do"], "body": "A" * 5000}]}
     rule = C.compile_template(doc, "CVE-2099-0004", "p", 1)["rules"][0]
     assert all(len(c["literal"]) <= C.MAX_LITERAL for c in rule["contents"])
+
+
+def test_uri_literals_go_to_the_normalised_buffer_decoded_except_traversal():
+    assert C.uri_buffer("/a/b.php?x=1") == ("http.uri", "/a/b.php?x=1")
+    assert C.uri_buffer("/index.action?%23a%3d1") == ("http.uri", "/index.action?#a=1")
+    # traversal: normalisation would erase what is being detected, so the raw buffer stays
+    assert C.uri_buffer("/..%2F..%2Fetc/passwd") == ("http.uri.raw", "/..%2F..%2Fetc/passwd")
+    assert C.uri_buffer("/a/../b")[0] == "http.uri.raw" and C.uri_buffer("/a//b")[0] == "http.uri.raw"
+    assert C.uri_buffer("/x%C3%A9")[0] == "http.uri.raw"                      # non-ASCII once decoded
+
+
+def test_a_query_is_split_into_order_free_parameters():
+    assert C.uri_fragments("/admin/a.php?x=1&yy=22") == [("http.uri", "/admin/a.php?"), ("http.uri", "x=1"),
+                                                     ("http.uri", "yy=22")]
+    assert C.uri_fragments("/?a=1&b=2") == [("http.uri", "/?a=1&b=2")]    # nothing distinctive alone: whole
+    assert C.uri_fragments("/..%2Fetc?x=1") == [("http.uri.raw", "/..%2Fetc?x=1")]   # traversal stays whole

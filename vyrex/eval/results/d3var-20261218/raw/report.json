@@ -1,0 +1,2694 @@
+{
+ "rules": 186,
+ "requests": 948,
+ "status": {
+  "robust": 0,
+  "partial": 83,
+  "unproven": 80,
+  "too-few-variants": 23,
+  "untestable": 0
+ },
+ "by_family": {
+  "pct-encode": {
+   "tried": 154,
+   "caught": 0
+  },
+  "dot-segment": {
+   "tried": 141,
+   "caught": 0
+  },
+  "double-slash": {
+   "tried": 140,
+   "caught": 0
+  },
+  "param-first": {
+   "tried": 48,
+   "caught": 0
+  },
+  "param-swap": {
+   "tried": 23,
+   "caught": 0
+  },
+  "hex-case": {
+   "tried": 22,
+   "caught": 0
+  },
+  "plus-space": {
+   "tried": 7,
+   "caught": 0
+  },
+  "chunked": {
+   "tried": 77,
+   "caught": 77
+  },
+  "form-encode": {
+   "tried": 28,
+   "caught": 0
+  },
+  "xml-space": {
+   "tried": 31,
+   "caught": 0
+  },
+  "xml-quote": {
+   "tried": 10,
+   "caught": 0
+  },
+  "json-space": {
+   "tried": 8,
+   "caught": 0
+  },
+  "header-case": {
+   "tried": 19,
+   "caught": 0
+  },
+  "header-ows": {
+   "tried": 20,
+   "caught": 20
+  }
+ },
+ "min_variants_per_testable_rule": 3,
+ "per_rule": [
+  {
+   "sid": 9100000,
+   "cve": "CVE-2007-3010",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9100100,
+   "cve": "CVE-2009-1151",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9100200,
+   "cve": "CVE-2010-1428",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9100201,
+   "cve": "CVE-2010-1428",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9100202,
+   "cve": "CVE-2010-1428",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9100203,
+   "cve": "CVE-2010-1428",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9100300,
+   "cve": "CVE-2010-1871",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "hex-case": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9100301,
+   "cve": "CVE-2010-1871",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "hex-case": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9100302,
+   "cve": "CVE-2010-1871",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "hex-case": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9100400,
+   "cve": "CVE-2013-2251",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "hex-case": false
+   },
+   "caught": 0,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9100401,
+   "cve": "CVE-2013-2251",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "hex-case": false
+   },
+   "caught": 0,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9100402,
+   "cve": "CVE-2013-2251",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "hex-case": false
+   },
+   "caught": 0,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9100500,
+   "cve": "CVE-2014-0780",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9100600,
+   "cve": "CVE-2015-3035",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9100800,
+   "cve": "CVE-2016-1555",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "chunked": true,
+    "form-encode": false,
+    "hex-case": false
+   },
+   "caught": 1,
+   "tried": 4,
+   "status": "partial"
+  },
+  {
+   "sid": 9100900,
+   "cve": "CVE-2016-3081",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "param-first": false,
+    "hex-case": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9101200,
+   "cve": "CVE-2017-1000486",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false,
+    "hex-case": false
+   },
+   "caught": 1,
+   "tried": 6,
+   "status": "partial"
+  },
+  {
+   "sid": 9101300,
+   "cve": "CVE-2017-15944",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 4,
+   "status": "unproven"
+  },
+  {
+   "sid": 9101400,
+   "cve": "CVE-2017-17562",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9101500,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101501,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101502,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101503,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101504,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101505,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101506,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101507,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101508,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101509,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101510,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101511,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101512,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101513,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101514,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101515,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101516,
+   "cve": "CVE-2017-9841",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9101700,
+   "cve": "CVE-2018-1273",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "chunked": true
+   },
+   "caught": 1,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9101900,
+   "cve": "CVE-2018-6882",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9102100,
+   "cve": "CVE-2019-10068",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false,
+    "plus-space": false,
+    "hex-case": false
+   },
+   "caught": 1,
+   "tried": 7,
+   "status": "partial"
+  },
+  {
+   "sid": 9102200,
+   "cve": "CVE-2019-12989",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "chunked": true,
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 7,
+   "status": "partial"
+  },
+  {
+   "sid": 9102300,
+   "cve": "CVE-2019-13608",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "xml-space": false,
+    "xml-quote": false
+   },
+   "caught": 1,
+   "tried": 3,
+   "status": "partial"
+  },
+  {
+   "sid": 9102400,
+   "cve": "CVE-2019-16278",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "hex-case": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9102500,
+   "cve": "CVE-2019-19006",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9102502,
+   "cve": "CVE-2019-19006",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9102600,
+   "cve": "CVE-2019-20085",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "hex-case": false
+   },
+   "caught": 0,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9102700,
+   "cve": "CVE-2019-2616",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9102800,
+   "cve": "CVE-2019-2725",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false,
+    "xml-quote": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 7,
+   "status": "partial"
+  },
+  {
+   "sid": 9102801,
+   "cve": "CVE-2019-2725",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "xml-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9103300,
+   "cve": "CVE-2019-6340",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "chunked": true
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9103400,
+   "cve": "CVE-2019-7192",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9103500,
+   "cve": "CVE-2019-7194",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9103600,
+   "cve": "CVE-2019-7238",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 6,
+   "status": "partial"
+  },
+  {
+   "sid": 9103800,
+   "cve": "CVE-2020-10199",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9103801,
+   "cve": "CVE-2020-10199",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 6,
+   "status": "partial"
+  },
+  {
+   "sid": 9104100,
+   "cve": "CVE-2020-11738",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "hex-case": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 6,
+   "status": "unproven"
+  },
+  {
+   "sid": 9104101,
+   "cve": "CVE-2020-11738",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "hex-case": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 6,
+   "status": "unproven"
+  },
+  {
+   "sid": 9104200,
+   "cve": "CVE-2020-12641",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9104201,
+   "cve": "CVE-2020-12641",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9104300,
+   "cve": "CVE-2020-14864",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9104301,
+   "cve": "CVE-2020-14864",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9104400,
+   "cve": "CVE-2020-17463",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9104401,
+   "cve": "CVE-2020-17463",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9104500,
+   "cve": "CVE-2020-17496",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9104600,
+   "cve": "CVE-2020-1956",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9104700,
+   "cve": "CVE-2020-25078",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 4,
+   "status": "unproven"
+  },
+  {
+   "sid": 9104800,
+   "cve": "CVE-2020-25213",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9104900,
+   "cve": "CVE-2020-25223",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 3,
+   "status": "partial"
+  },
+  {
+   "sid": 9105000,
+   "cve": "CVE-2020-25506",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9105100,
+   "cve": "CVE-2020-2883",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9105200,
+   "cve": "CVE-2020-29583",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9105201,
+   "cve": "CVE-2020-29583",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9105300,
+   "cve": "CVE-2020-3952",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "xml-space": false,
+    "xml-quote": false
+   },
+   "caught": 1,
+   "tried": 3,
+   "status": "partial"
+  },
+  {
+   "sid": 9105400,
+   "cve": "CVE-2020-4427",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9105500,
+   "cve": "CVE-2020-5722",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9105600,
+   "cve": "CVE-2020-5847",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "hex-case": false,
+    "plus-space": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 7,
+   "status": "unproven"
+  },
+  {
+   "sid": 9105700,
+   "cve": "CVE-2020-7796",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 4,
+   "status": "unproven"
+  },
+  {
+   "sid": 9105800,
+   "cve": "CVE-2020-8644",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9105900,
+   "cve": "CVE-2021-21311",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9106000,
+   "cve": "CVE-2021-21973",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9106100,
+   "cve": "CVE-2021-22017",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "chunked": true,
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 7,
+   "status": "partial"
+  },
+  {
+   "sid": 9106200,
+   "cve": "CVE-2021-22175",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "json-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9106300,
+   "cve": "CVE-2021-22502",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "json-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9106400,
+   "cve": "CVE-2021-26086",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9106500,
+   "cve": "CVE-2021-26855",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9106700,
+   "cve": "CVE-2021-28799",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "json-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9106800,
+   "cve": "CVE-2021-30116",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9107000,
+   "cve": "CVE-2021-3199",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "chunked": true
+   },
+   "caught": 1,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9107200,
+   "cve": "CVE-2021-45046",
+   "baseline": true,
+   "variants": {
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 1,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9107301,
+   "cve": "CVE-2022-23134",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9107400,
+   "cve": "CVE-2022-24682",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9107500,
+   "cve": "CVE-2022-26138",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "chunked": true,
+    "form-encode": false,
+    "hex-case": false
+   },
+   "caught": 1,
+   "tried": 4,
+   "status": "partial"
+  },
+  {
+   "sid": 9107600,
+   "cve": "CVE-2022-26143",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9107700,
+   "cve": "CVE-2022-27593",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9107800,
+   "cve": "CVE-2022-27924",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9107900,
+   "cve": "CVE-2022-27926",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "hex-case": false,
+    "plus-space": false
+   },
+   "caught": 0,
+   "tried": 6,
+   "status": "unproven"
+  },
+  {
+   "sid": 9108100,
+   "cve": "CVE-2022-3236",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false,
+    "header-case": false,
+    "plus-space": false,
+    "hex-case": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 9,
+   "status": "partial"
+  },
+  {
+   "sid": 9108101,
+   "cve": "CVE-2022-3236",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false,
+    "header-case": false,
+    "plus-space": false,
+    "hex-case": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 9,
+   "status": "partial"
+  },
+  {
+   "sid": 9108200,
+   "cve": "CVE-2022-35405",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "chunked": true,
+    "xml-space": false,
+    "xml-quote": false
+   },
+   "caught": 1,
+   "tried": 4,
+   "status": "partial"
+  },
+  {
+   "sid": 9108300,
+   "cve": "CVE-2022-36537",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9108400,
+   "cve": "CVE-2023-27351",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true
+   },
+   "caught": 1,
+   "tried": 4,
+   "status": "partial"
+  },
+  {
+   "sid": 9108500,
+   "cve": "CVE-2023-27524",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9108600,
+   "cve": "CVE-2023-29298",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 4,
+   "status": "unproven"
+  },
+  {
+   "sid": 9108700,
+   "cve": "CVE-2023-34048",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9108701,
+   "cve": "CVE-2023-34048",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "xml-space": false,
+    "xml-quote": false
+   },
+   "caught": 1,
+   "tried": 3,
+   "status": "partial"
+  },
+  {
+   "sid": 9108800,
+   "cve": "CVE-2023-34192",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 3,
+   "status": "partial"
+  },
+  {
+   "sid": 9108801,
+   "cve": "CVE-2023-34192",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "hex-case": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9108900,
+   "cve": "CVE-2023-37580",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 3,
+   "status": "partial"
+  },
+  {
+   "sid": 9108901,
+   "cve": "CVE-2023-37580",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "plus-space": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9109000,
+   "cve": "CVE-2023-38035",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9109100,
+   "cve": "CVE-2023-38203",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "chunked": true,
+    "form-encode": false,
+    "hex-case": false
+   },
+   "caught": 1,
+   "tried": 7,
+   "status": "partial"
+  },
+  {
+   "sid": 9109200,
+   "cve": "CVE-2023-38950",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 4,
+   "status": "unproven"
+  },
+  {
+   "sid": 9109600,
+   "cve": "CVE-2024-13160",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "header-case": false,
+    "xml-space": false,
+    "xml-quote": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 8,
+   "status": "partial"
+  },
+  {
+   "sid": 9109700,
+   "cve": "CVE-2024-13161",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "header-case": false,
+    "xml-space": false,
+    "xml-quote": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 8,
+   "status": "partial"
+  },
+  {
+   "sid": 9109800,
+   "cve": "CVE-2024-20353",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9109900,
+   "cve": "CVE-2024-21410",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9110000,
+   "cve": "CVE-2024-27443",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9110100,
+   "cve": "CVE-2024-28986",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9110200,
+   "cve": "CVE-2024-3272",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9110300,
+   "cve": "CVE-2024-40711",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9110400,
+   "cve": "CVE-2024-4358",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9110401,
+   "cve": "CVE-2024-4358",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 3,
+   "status": "partial"
+  },
+  {
+   "sid": 9110500,
+   "cve": "CVE-2024-57726",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9110600,
+   "cve": "CVE-2024-57728",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9110900,
+   "cve": "CVE-2025-22457",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 4,
+   "status": "unproven"
+  },
+  {
+   "sid": 9110901,
+   "cve": "CVE-2025-22457",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9111000,
+   "cve": "CVE-2025-24893",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "hex-case": false,
+    "plus-space": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 7,
+   "status": "unproven"
+  },
+  {
+   "sid": 9111001,
+   "cve": "CVE-2025-24893",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "hex-case": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 6,
+   "status": "unproven"
+  },
+  {
+   "sid": 9111100,
+   "cve": "CVE-2025-27915",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9111300,
+   "cve": "CVE-2025-31125",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9111301,
+   "cve": "CVE-2025-31125",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9111302,
+   "cve": "CVE-2025-31125",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9111303,
+   "cve": "CVE-2025-31125",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9111400,
+   "cve": "CVE-2025-34026",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9111600,
+   "cve": "CVE-2025-4632",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9111700,
+   "cve": "CVE-2025-5086",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "header-case": false,
+    "xml-space": false,
+    "xml-quote": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9111900,
+   "cve": "CVE-2025-6204",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "header-case": false,
+    "xml-space": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 4,
+   "status": "partial"
+  },
+  {
+   "sid": 9112000,
+   "cve": "CVE-2025-6205",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "header-case": false,
+    "xml-space": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 4,
+   "status": "partial"
+  },
+  {
+   "sid": 9112300,
+   "cve": "CVE-2025-68645",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 4,
+   "status": "unproven"
+  },
+  {
+   "sid": 9112400,
+   "cve": "CVE-2025-8110",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9112501,
+   "cve": "CVE-2026-0257",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9112600,
+   "cve": "CVE-2026-0770",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9112800,
+   "cve": "CVE-2026-102764",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9113000,
+   "cve": "CVE-2026-105133",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9113100,
+   "cve": "CVE-2026-105134",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "json-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9113200,
+   "cve": "CVE-2026-110447",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 4,
+   "status": "unproven"
+  },
+  {
+   "sid": 9113202,
+   "cve": "CVE-2026-110447",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 4,
+   "status": "unproven"
+  },
+  {
+   "sid": 9113500,
+   "cve": "CVE-2026-116606",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9113700,
+   "cve": "CVE-2026-129243",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "xml-space": false,
+    "xml-quote": false
+   },
+   "caught": 1,
+   "tried": 3,
+   "status": "partial"
+  },
+  {
+   "sid": 9113703,
+   "cve": "CVE-2026-129243",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 5,
+   "status": "unproven"
+  },
+  {
+   "sid": 9113800,
+   "cve": "CVE-2026-129448",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9113801,
+   "cve": "CVE-2026-129448",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9114000,
+   "cve": "CVE-2026-133968",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9114100,
+   "cve": "CVE-2026-1731",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 2,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9114300,
+   "cve": "CVE-2026-19490",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false,
+    "hex-case": false
+   },
+   "caught": 1,
+   "tried": 6,
+   "status": "partial"
+  },
+  {
+   "sid": 9114301,
+   "cve": "CVE-2026-19490",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false,
+    "hex-case": false
+   },
+   "caught": 1,
+   "tried": 6,
+   "status": "partial"
+  },
+  {
+   "sid": 9114400,
+   "cve": "CVE-2026-20045",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9114500,
+   "cve": "CVE-2026-20131",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9115100,
+   "cve": "CVE-2026-35273",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9115200,
+   "cve": "CVE-2026-35616",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9115201,
+   "cve": "CVE-2026-35616",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9115400,
+   "cve": "CVE-2026-40217",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true
+   },
+   "caught": 1,
+   "tried": 4,
+   "status": "partial"
+  },
+  {
+   "sid": 9115500,
+   "cve": "CVE-2026-41940",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "chunked": true,
+    "form-encode": false
+   },
+   "caught": 1,
+   "tried": 6,
+   "status": "partial"
+  },
+  {
+   "sid": 9115600,
+   "cve": "CVE-2026-42016",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9115700,
+   "cve": "CVE-2026-42018",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9115801,
+   "cve": "CVE-2026-42208",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9115900,
+   "cve": "CVE-2026-42271",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9116000,
+   "cve": "CVE-2026-48282",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "chunked": true
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9116100,
+   "cve": "CVE-2026-48356",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "chunked": true,
+    "json-space": false
+   },
+   "caught": 1,
+   "tried": 3,
+   "status": "partial"
+  },
+  {
+   "sid": 9116200,
+   "cve": "CVE-2026-48558",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9116300,
+   "cve": "CVE-2026-48710",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "json-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9116301,
+   "cve": "CVE-2026-48710",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "chunked": true,
+    "json-space": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9116500,
+   "cve": "CVE-2026-48939",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false
+   },
+   "caught": 0,
+   "tried": 1,
+   "status": "too-few-variants"
+  },
+  {
+   "sid": 9116700,
+   "cve": "CVE-2026-5430",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9116701,
+   "cve": "CVE-2026-5430",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9117000,
+   "cve": "CVE-2026-56291",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "param-first": false,
+    "chunked": true,
+    "form-encode": false,
+    "param-swap": false
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9117001,
+   "cve": "CVE-2026-56291",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9117100,
+   "cve": "CVE-2026-59310",
+   "baseline": true,
+   "variants": {
+    "chunked": true,
+    "header-case": false,
+    "xml-space": false,
+    "xml-quote": false,
+    "header-ows": true
+   },
+   "caught": 2,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9117300,
+   "cve": "CVE-2026-71362",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9117400,
+   "cve": "CVE-2026-73570",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9117700,
+   "cve": "CVE-2026-90436",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false
+   },
+   "caught": 0,
+   "tried": 4,
+   "status": "unproven"
+  },
+  {
+   "sid": 9117900,
+   "cve": "CVE-2026-9082",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "param-first": false,
+    "param-swap": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  },
+  {
+   "sid": 9117901,
+   "cve": "CVE-2026-9082",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "chunked": true,
+    "json-space": false
+   },
+   "caught": 1,
+   "tried": 6,
+   "status": "partial"
+  },
+  {
+   "sid": 9118000,
+   "cve": "CVE-2026-96656",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "header-case": false,
+    "hex-case": false,
+    "header-ows": true
+   },
+   "caught": 1,
+   "tried": 7,
+   "status": "partial"
+  },
+  {
+   "sid": 9118001,
+   "cve": "CVE-2026-96656",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 1,
+   "tried": 5,
+   "status": "partial"
+  },
+  {
+   "sid": 9118002,
+   "cve": "CVE-2026-96656",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false,
+    "param-first": false,
+    "header-case": false,
+    "header-ows": true
+   },
+   "caught": 1,
+   "tried": 6,
+   "status": "partial"
+  },
+  {
+   "sid": 9118100,
+   "cve": "CVE-2026-97229",
+   "baseline": true,
+   "variants": {
+    "pct-encode": false,
+    "dot-segment": false,
+    "double-slash": false
+   },
+   "caught": 0,
+   "tried": 3,
+   "status": "unproven"
+  }
+ ]
+}

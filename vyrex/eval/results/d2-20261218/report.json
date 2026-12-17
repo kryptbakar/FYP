@@ -1,0 +1,14 @@
+{
+ "rules": 186,
+ "uri_literals_moved": 166,
+ "still_fire_on_own_traffic": 164,
+ "invalid": 0,
+ "benign_bytes": 1145349078,
+ "alerted_on_benign": {},
+ "now_normalised": 164,
+ "kept_raw_after_failing": [
+  9104101,
+  9114301
+ ],
+ "kept_raw_by_design": 20
+}

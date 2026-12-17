@@ -27,6 +27,7 @@ import io
 import json
 import pathlib
 import re
+import urllib.parse
 import tarfile
 from typing import Any, Iterable
 
@@ -108,12 +109,52 @@ def requests_of(block: dict) -> Iterable[dict[str, Any]]:
                "headers": block.get("headers") or {}, "body": block.get("body") or ""}
 
 
+_DOT_SEGMENT = re.compile(r"(^|/)\.\.?(/|$|\?)")
+
+
+def uri_buffer(lit: str) -> tuple[str, str]:
+    """FR-DET-03: which URI buffer a literal is matched in, and in what form.
+
+    Matching the RAW URI byte for byte (http.uri.raw) let one percent-encoded character, a
+    "/./" or a doubled slash slip an attack past the rule: measured on the 186 verified rules,
+    every URI rewrite evaded every rule (eval/results/d3var-20261218). Suricata's http.uri is
+    the URI after libhtp has decoded %xx and removed dot segments, so a literal is matched
+    there in its DECODED form. Two exceptions keep the raw buffer: a literal whose decoded form
+    has dot segments or doubled slashes (path traversal: normalisation would erase the very
+    thing being detected) and one that decodes to non-ASCII bytes."""
+    raw = urllib.parse.unquote_to_bytes(lit)
+    try:
+        dec = raw.decode("ascii")
+    except UnicodeDecodeError:
+        return "http.uri.raw", lit
+    if _DOT_SEGMENT.search(dec) or "//" in dec or "\\" in dec:
+        return "http.uri.raw", lit
+    return "http.uri", dec
+
+
+def uri_fragments(lit: str) -> list[tuple[str, str]]:
+    """A URI literal as one or more contents. In the normalised buffer the query is split into
+    its path and one content per parameter, so the rule no longer depends on parameter order
+    or on what else is in the query string (an extra parameter put first, or two swapped, beat
+    every rule that matched the whole query as one literal: eval/results/d3var-20261218)."""
+    buf, dec = uri_buffer(lit)
+    if buf != "http.uri" or "?" not in dec:
+        return [(buf, dec)]
+    path, _, query = dec.partition("?")
+    pieces = ([path + "?"] if path else []) + [p for p in query.split("&") if len(p) >= 2]
+    # Split only if a piece is still distinctive on its own; else the whole literal is the
+    # signature and splitting would weaken the rule.
+    if not any(not is_generic(p) for p in pieces):
+        return [(buf, dec)]
+    return [(buf, p) for p in pieces]
+
+
 def fragments(req: dict) -> list[tuple[str, str]]:
     """(buffer, literal) candidates for one request, generic ones dropped."""
     out: list[tuple[str, str]] = []
     for lit in literals(req["path"]):
         if not is_generic(lit):
-            out.append(("http.uri.raw", lit))
+            out.extend(uri_fragments(lit))
     for k, v in (req.get("headers") or {}).items():
         if k.lower() in SKIP_HEADERS or TEMPLATE_VAR.search(k):
             continue
