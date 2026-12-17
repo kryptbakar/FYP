@@ -48,7 +48,7 @@ async def ranking(
 async def explain(finding_id: int) -> dict:
     finding = await db.fetch_one(
         "SELECT id, title, domain, severity, risk_score, ml_risk_score, risk_components, "
-        "risk_inapplicable, model_version, source_tool, attack, threat_intel, consensus "
+        "risk_inapplicable, risk_confidence, model_version, source_tool, attack, threat_intel, consensus "
         "FROM findings WHERE id = %(id)s",
         {"id": finding_id},
     )
@@ -68,6 +68,8 @@ async def explain(finding_id: int) -> dict:
         # weight (D-063). Without the reason the console can render the distinction
         # but not explain it, and FR5 is "explain every score", not "most of it".
         "composite_inapplicable": finding.get("risk_inapplicable") or {},
+        # FR-RSK-07: whether the score is low-confidence, and why (scorer-owned, like the above).
+        "composite_confidence": finding.get("risk_confidence") or {},
         "consensus": finding.get("consensus"),
         "ml_explanation": explanation or {"note": "no ML explanation yet — run the risk-engine `train` then `score`"},
     }

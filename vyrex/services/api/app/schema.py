@@ -688,6 +688,7 @@ ALTER TABLE findings ADD COLUMN IF NOT EXISTS exploit_pred_basis text;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS runtime_tier text;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS risk_components jsonb;
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS risk_inapplicable jsonb;
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS risk_confidence jsonb;   -- FR-RSK-07 (written by the risk engine)
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS model_version text;
 """
 

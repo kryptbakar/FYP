@@ -314,6 +314,31 @@ exposure moves it most (τ 0.74).
 
 **What it cannot say:** whether any ranking is *right*. That needs the human labels.
 
+### Which scores are weakly supported? (FR-RSK-07)
+
+*Run 2026-12-17 over the live database (1,068 findings), `ml/scoring.confidence` and
+`ml/features.missing_data`, stored per finding in `findings.risk_confidence`.*
+
+A composite is flagged **low-confidence** when under 60% of the core weight can apply to the
+finding (the rest is undefined for its kind and renormalised away), or when a factor that DOES
+apply had no data and was defaulted. The flag changes no score (bands identical: 14 high, 50
+medium, 1,004 low); it tells the analyst how far to trust one.
+
+| Reason a score is low-confidence | Findings |
+|---|---|
+| CVE with no EPSS score in the mirror | 335 |
+| CVE with no CVSS (severity label used) | 40 |
+| No compliance results for the asset | 27 |
+| Asset exposure unknown (not in inventory) | 20 |
+| Under 60% of the weight applicable (and nothing missing) | 10 |
+| Asset criticality unknown | 1 |
+| **Any reason** | **371 of 1,068** |
+
+Each finding also stores the single factor its score hangs on most (`max_swing`): the largest
+anywhere in the set is **-23.56 points, removing CVSS from finding 9272**. The EPSS gap is a
+data-quality finding in its own right: those CVEs are absent from the EPSS file in the mirror,
+which the console now says instead of silently scoring them 0.
+
 ## Do the explanations explain the score that is shown? (plan item C3)
 
 *Run 2026-11-30: `ml/shap_faithfulness.py`, read-only over the same 1,068 findings. Full

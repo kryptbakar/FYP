@@ -102,6 +102,45 @@ def composite(features: dict[str, float],
     return round(min(100.0, total / live_weight), 2), components
 
 
+# FR-RSK-07: a score is LOW-CONFIDENCE when less than this share of the ten core weights could
+# be applied (the rest undefined for this kind of finding, renormalised away) or when any
+# applicable factor had no data and was defaulted.
+LOW_CONFIDENCE_WEIGHT = 0.6
+
+
+def max_swing(features: dict[str, float], applicable: dict[str, bool] | None = None) -> dict | None:
+    """The factor whose removal moves this finding's score the most, and by how many points
+    (renormalisation included). Tells an analyst which single input the score hangs on."""
+    applicable = dict(applicable or {})
+    base, _ = composite(features, applicable)
+    best = None
+    for k in list(WEIGHTS) + [f for f in OPTIONAL_WEIGHTS if f in features]:
+        if applicable.get(k, True) is False:
+            continue
+        s, _ = composite(features, {**applicable, k: False})
+        d = round(s - base, 2)
+        if best is None or abs(d) > abs(best["points"]):
+            best = {"factor": k, "points": d}
+    return best
+
+
+def confidence(applicable: dict[str, bool] | None, missing: dict[str, str] | None,
+               weights: dict[str, float] | None = None, features: dict[str, float] | None = None) -> dict:
+    """How much the composite score can be trusted, and why (stored beside the score)."""
+    weights = WEIGHTS if weights is None else weights
+    applicable = applicable or {}
+    missing = {k: v for k, v in (missing or {}).items() if applicable.get(k, True) is not False}
+    applied = round(sum(w for k, w in weights.items() if applicable.get(k, True) is not False), 4)
+    reasons = []
+    if applied < LOW_CONFIDENCE_WEIGHT:
+        reasons.append(f"only {applied:.0%} of the factor weight applies to this kind of finding")
+    reasons += [f"{k}: {why}" for k, why in sorted(missing.items())]
+    out = {"low": bool(reasons), "applicable_weight": applied, "missing": sorted(missing), "reasons": reasons}
+    if features is not None:
+        out["max_swing"] = max_swing(features, applicable)
+    return out
+
+
 def band(score: float) -> str:
     if score >= 80:
         return "critical"

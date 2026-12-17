@@ -184,6 +184,16 @@ async function openFinding(id) {
     h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-bottom:11px' },
       'Points each weighted factor contributes; they sum to the score above. ',
       h('span', { class: 'linklike', onclick: () => go('model') }, 'Model card ›')));
+  // FR-RSK-07: say when the score itself is weakly supported, and which input it hangs on.
+  const conf = data.composite_confidence || {};
+  if (conf.low) {
+    left.append(h('div', { class: 'chip warn', style: 'display:block;white-space:normal;margin-bottom:10px;font-size:var(--t-2xs)', title: (conf.reasons || []).join('\n') },
+      '⚠ Low-confidence score: ' + (conf.reasons || []).slice(0, 2).join('; ') + ((conf.reasons || []).length > 2 ? '; …' : '')));
+  }
+  if (conf.max_swing && Math.abs(conf.max_swing.points) >= 1) {
+    left.append(h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-bottom:8px' },
+      `Hangs most on ${conf.max_swing.factor}: removing it would move the score ${conf.max_swing.points > 0 ? '+' : ''}${conf.max_swing.points} points.`));
+  }
   if (Object.keys(comp).length) {
     left.append(factorBars(comp, data.composite_inapplicable),
       h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:var(--s-2)' },

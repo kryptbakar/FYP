@@ -100,6 +100,7 @@ def do_score_once(pg, ctx, explainer, mver, policy=None) -> int:
     band_counts: dict[str, int] = {}
     crossings: list[tuple[dict, trigger.Decision]] = []
     enqueued = 0
+    low_conf, largest = 0, None          # FR-RSK-07 summary
     for fr in findings:
         con = clusters.get(fr["id"])
         if con:
@@ -112,6 +113,12 @@ def do_score_once(pg, ctx, explainer, mver, policy=None) -> int:
         # (KEV/EPSS on a non-CVE, threat-intel on a package) consume no weight
         # instead of scoring a silent zero. See features.applicability.
         comp, components = scoring.composite(fd, features.applicability(fr))
+        # FR-RSK-07: is this score trustworthy? (too little applicable weight, or defaults)
+        conf = scoring.confidence(features.applicability(fr), features.missing_data(fr, ctx), features=fd)
+        low_conf += conf["low"]
+        sw = conf.get("max_swing")
+        if sw and (largest is None or abs(sw["points"]) > abs(largest[1]["points"])):
+            largest = (fr["id"], sw)
         ml_score = None
         if explainer is not None:
             exp = explainer.explain(features.to_vector(fd))
@@ -128,7 +135,7 @@ def do_score_once(pg, ctx, explainer, mver, policy=None) -> int:
                 # recomputed in the API or the console, because the rule already exists
                 # in three places for the fusion key and that has bitten us once — the
                 # scorer is the only component that should own this judgement.
-                features.inapplicable_reasons(fr))
+                features.inapplicable_reasons(fr), conf)
             decision = trigger.evaluate(previous, current, policy)
             if decision.action == "publish":
                 enqueued += db.enqueue_investigation(
@@ -152,6 +159,10 @@ def do_score_once(pg, ctx, explainer, mver, policy=None) -> int:
     db.recompute_ranks(pg)
     log.info("scored %d findings; %d corroborated by >1 tool; composite bands=%s; model=%s",
              len(findings), corroborated, band_counts, mver or "none")
+    if largest:
+        log.info("confidence: %d/%d scores low-confidence; largest single-factor swing %+.2f points "
+                 "(removing %s from finding %s)", low_conf, len(findings), largest[1]["points"],
+                 largest[1]["factor"], largest[0])
     for fr, d in crossings:
         log.info("trigger[%s] finding=%s asset=%s %s -> %s (%s)",
                  d.action, fr["id"], fr.get("asset_id"), d.previous, d.current, d.reason)

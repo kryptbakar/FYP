@@ -190,6 +190,33 @@ def inapplicable_reasons(finding: dict) -> dict[str, str]:
             if not ok and k in _WHY_UNDEFINED}
 
 
+def missing_data(finding: dict, ctx: "Context") -> dict[str, str]:
+    """Factors that APPLY to this finding but had no data, so `build()` used a default.
+
+    The other half of the distinction `applicability()` draws: there, "this question cannot
+    be asked" (excluded from the weight); here, "it can be asked and we do not know the
+    answer" (still weighted, scored with a default). The second lowers confidence in the
+    score without changing it, and an analyst should see it (FR-RSK-07). Boolean evidence
+    (KEV, threat intel, consensus, ATT&CK) is not listed: its absence is a real "no".
+    """
+    has_cve = bool(finding.get("cve_id"))
+    asset = finding.get("asset_id")
+    out: dict[str, str] = {}
+    if has_cve and finding.get("cvss_score") is None:
+        out["cvss"] = "no CVSS for this CVE: severity label used instead"
+    if has_cve and finding.get("epss") is None:
+        out["epss"] = "no EPSS score for this CVE in the mirror"
+    if asset not in ctx.exposure:
+        out["exposure"] = "asset exposure unknown (not in inventory): default used"
+    if asset not in ctx.compliance_impact:
+        out["compliance_impact"] = "no compliance results for this asset: default used"
+    if asset not in ctx.criticality:
+        out["criticality"] = "asset criticality unknown: default used"
+    if has_cve and not ctx.cve_published.get(finding.get("cve_id")) and not finding.get("first_seen"):
+        out["age"] = "no publication or first-seen date: default used"
+    return out
+
+
 def to_vector(fd: dict[str, float]) -> list[float]:
     return [fd[f] for f in FEATURES]
 
