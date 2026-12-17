@@ -137,7 +137,7 @@ log record counted as two witnesses, and a noisy rule counted as much as a preci
 multi-tool clusters stay corroborated (MISP + Sigma ×3: 0.5 → 0.4; agent + MISP + Sigma:
 1.0 → 0.67); none of them pairs two tools on one source. The live database has **no analyst
 outcomes yet** (only enrichment's auto-`resolved`), so the reliability part is at its
-defaults until analysts triage; the dependence discount is active now.
+defaults until analysts triage; the dependence discount is active now. **Effect on the score (re-scored with `make demo`):** the composite gives consensus 0.09 of its weight, so 1.0 → 0.67 costs about 3 points. The agent and Sigma rows of the 3-source Cobalt Strike cluster moved from high to medium (59.7, the high band starts at 60); the cluster's MISP row, its primary, stays high (74.2). High band 14 → 12. The band thresholds were not retuned to undo this: the old weight overstated three-tool agreement, and the drop is the correction.
 
 **Negative controls** (`python negative_controls.py`): coincidental 0/3 and near-miss 0/4
 spurious incidents, before and after. Adversarial spurious corroboration **2/2 → 1/2**: "two
