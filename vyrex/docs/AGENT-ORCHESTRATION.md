@@ -476,6 +476,34 @@ is published. Analysis: THREAT-MODEL.md §3.1 "Measured at scale".
 
 ---
 
+### Leave-one-out stability: which verdicts rest on one item (2026-12-18)
+
+The Group-29 survey's ψ(I) (Eq. 13) asks how much a conclusion depends on any single piece of
+evidence. `rubric_rules.stability()` removes each evidence item except the subject finding,
+re-runs the rules, and records in every report's `rubric_check.stability`:
+`psi` (share of removals that leave the verdict unchanged), `needed` (removals that change
+it, including to INSUFFICIENT_EVIDENCE), `flips` (removals that change the *decision*
+between ESCALATE, MONITOR and DISMISS) and `single_point` (exactly one item flips it). The
+console shows "rests on a single piece of evidence: T1" on those reports. Removing the asset
+record always makes the rules abstain (§7: exposure is unknowable), so ψ is below 1 almost
+everywhere; `flips` is the signal that matters.
+
+On the 67-case corpus (`python -m orchestrator.stability_report`,
+`eval/lab-runs/20261218-laptop-negctl67/stability-corpus67.md`):
+
+| rule that fired | cases | median ψ | rests on a single item |
+|---|---|---|---|
+| §4 malicious-by-nature detection | 16 | 0.60 | 16/16, the ATT&CK mapping (T1) |
+| §4 confirmed malicious (indicator) | 4 | 0.71 | 4/4, the indicator match (I1) |
+| §4 known exploited | 11 | 0.75 | 0/11 (KEV is a field of the finding itself) |
+| §5 real, not urgent | 34 | 0.75 | 0/34 |
+| §7 unknown asset | 2 | 1.00 | 0/2 |
+
+**20 of the 31 rule escalations rest on one item**, and for 16 of them that item is the
+technique a detection rule was mapped to. The mapping is set by whoever wrote the rule, not
+observed, so it is the weakest link in the escalation floor: a mis-mapped rule escalates on
+its own. The chip puts it in front of the analyst; it does not change any verdict.
+
 ## 8. Compatibility
 
 `/agent/triage` and `/agent/investigate` still work, marked `deprecated=True` in OpenAPI

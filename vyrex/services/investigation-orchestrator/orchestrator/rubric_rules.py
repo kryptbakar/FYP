@@ -120,3 +120,33 @@ def adjudicate(model_disposition: str | None, rules: dict) -> dict:
             "verdict": model_disposition if agrees else "NEEDS_ANALYST",
             "note": None if agrees else (f"the model says {model_disposition}, the rubric rules say "
                                           f"{rules['disposition']} ({rules['rule']}: {rules['reason']})")}
+
+
+def stability(evidence: list, rules: dict | None = None) -> dict:
+    """Leave-one-out stability psi(I) (Group-29 survey, Eq. 13) of the rules' verdict.
+
+    Each evidence item except the subject finding is removed in turn and the rules re-run.
+      psi           share of removals that leave the disposition unchanged (1.0 = no single
+                    item matters)
+      needed        items whose removal changes the disposition in any way, including to
+                    INSUFFICIENT_EVIDENCE (e.g. the asset record: without it exposure is unknown)
+      flips         items whose removal changes the DECISION (ESCALATE/MONITOR/DISMISS to another
+                    of those): the conclusion itself rests on them
+      single_point  exactly one item flips the decision: the verdict rests on a single piece of
+                    evidence, which an analyst should check before acting on it
+    Deterministic and cheap (one rules pass per item); no model involved.
+    """
+    rules = rules or decide(evidence)
+    base = rules["disposition"]
+    decisions = {Disposition.ESCALATE.value, Disposition.MONITOR.value, Disposition.DISMISS.value}
+    items = [e for e in evidence if e.source_type != SourceType.FINDING]
+    needed, flips = [], []
+    for e in items:
+        d = decide([x for x in evidence if x is not e])["disposition"]
+        if d != base:
+            needed.append(e.citation_id)
+            if base in decisions and d in decisions:
+                flips.append({"citation_id": e.citation_id, "to": d})
+    n = len(items)
+    return {"psi": round(1 - len(needed) / n, 3) if n else 1.0, "n_items": n,
+            "needed": needed, "flips": flips, "single_point": len(flips) == 1}

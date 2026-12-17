@@ -176,7 +176,8 @@ def guard_rubric(report: dict, evidence: list, floor: bool = True,
     out["rubric_check"] = {"rubric": rules["rubric"], "disposition": rules["disposition"],
                            "rule": rules["rule"], "reason": rules["reason"],
                            "citation_ids": rules["citations"], "model_disposition": proposed,
-                           "agrees": check["agrees"], "floor_applied": False}
+                           "agrees": check["agrees"], "floor_applied": False,
+                           "stability": rubric_rules.stability(evidence, rules)}
     if (floor and rules["disposition"] == Disposition.ESCALATE.value
             and proposed != Disposition.ESCALATE.value and rules["citations"]):
         out["recommended_disposition"] = Disposition.ESCALATE.value

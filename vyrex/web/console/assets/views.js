@@ -2838,11 +2838,29 @@ function invRubricCheck(rc, citeLink) {
     h('div', { class: 'row', style: 'gap:var(--s-2);flex-wrap:wrap;align-items:center' },
       h('span', { style: 'font-weight:560' }, head),
       chip('rules: ' + rc.disposition, tone),
-      rc.model_disposition && !rc.agrees ? chip('model: ' + rc.model_disposition, 'mono') : null),
+      rc.model_disposition && !rc.agrees ? chip('model: ' + rc.model_disposition, 'mono') : null,
+      invStabilityChip(rc.stability)),
     h('div', { class: 'row', style: 'gap:var(--s-2);margin-top:var(--s-1);align-items:flex-start' },
       h('div', { style: 'flex:none' }, (rc.citation_ids || []).map(citeLink)),
       h('div', { class: 'prose', style: 'font-size:var(--t-xs);flex:1' },
         (rc.rule || '') + (rc.reason ? ': ' + rc.reason : ''))));
+}
+
+// Leave-one-out stability (survey Eq. 13): psi = share of evidence items whose removal leaves
+// the rules' verdict unchanged. A verdict one item can flip is worth checking before acting on.
+function invStabilityChip(st) {
+  if (!st || typeof st.psi !== 'number') return null;
+  const flip = (st.flips || [])[0];
+  if (st.single_point && flip) {
+    const c = chip('rests on a single piece of evidence: ' + flip.citation_id, 'warn');
+    c.title = 'Without ' + flip.citation_id + ' the rubric rules would say ' + flip.to
+      + ' (stability psi ' + st.psi.toFixed(2) + ' over ' + st.n_items + ' items). Check it before acting.';
+    return c;
+  }
+  const c = chip('stability psi ' + st.psi.toFixed(2), (st.flips || []).length ? 'warn' : 'mono');
+  c.title = 'Share of the ' + st.n_items + ' evidence items whose removal leaves the rules\' verdict unchanged'
+    + ((st.needed || []).length ? '; needed: ' + st.needed.join(', ') : '');
+  return c;
 }
 
 function invReviewRow(iv, report) {
