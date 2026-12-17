@@ -254,6 +254,7 @@ K3s chart, which encrypts every hop above.
 | Capacity watch | BENCHMARKS harnesses periodically; watch worker lag + disk growth |
 | Incident response | analyst-driven, signed containment with two-person approval (D-028) |
 | Audit integrity | verify the hash-chained audit + compliance evidence chain |
+| Weekly posture report | chart `reports.*` (on by default): Mondays 06:00, `findings.csv` + `report.html` per date on the `<release>-vyrex-reports` PVC. Create the `soc-reporter` Secret for a **viewer** account first (command in `values.yaml`); without it the job fails at sign-in. The API's NetworkPolicy admits the job's `reporter` pods; the job verifies the API's certificate against the internal CA |
 
 ---
 

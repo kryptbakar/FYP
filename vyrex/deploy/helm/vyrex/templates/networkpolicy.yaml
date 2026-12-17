@@ -99,5 +99,10 @@ spec:
             matchLabels: { kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressController.namespace }} }
           podSelector:
             matchLabels: {{- toYaml .Values.networkPolicy.ingressController.podLabels | nindent 14 }}
+        {{- if .Values.reports.enabled }}
+        # The weekly report job (templates/reports.yaml): signs in as a viewer, reads only.
+        - podSelector:
+            matchLabels: {{- include "soc.selector" (dict "root" . "component" "reporter") | nindent 14 }}
+        {{- end }}
       ports:
         - { protocol: TCP, port: {{ .Values.api.port }} }

@@ -40,6 +40,17 @@ networkPolicy:
     podLabels: { app.kubernetes.io/name: traefik }
 
 # ---- product workloads ----------------------------------------------------
+# Weekly posture report (templates/reports.yaml): findings.csv + report.html on a PVC.
+# Create the credential first, for a VIEWER account (read-only role):
+#   kubectl -n vyrex create secret generic soc-reporter --from-literal=username=reporter \
+#     --from-literal=password='<a password of 12+ characters>'
+reports:
+  enabled: true
+  schedule: "0 6 * * 1"              # 06:00 every Monday
+  topN: 50
+  credentialSecret: soc-reporter
+  storage: 1Gi
+
 api:
   replicas: 2
   image: vyrex-api
