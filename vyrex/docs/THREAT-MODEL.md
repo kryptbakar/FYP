@@ -410,7 +410,10 @@ A structured code review of the uncommitted work, then project-wide scanners. Ra
 **Accepted risks.**
 - **The endpoint agent runs as root.** It executes signed containment and runs osquery,
   which need host privileges; its commands are Ed25519-verified, replay-protected and bound
-  to the agent.
+  to the agent. Since 2026-12-18 (FR-AGT-02, `agent/packaging/`) root is bounded: eight
+  listed capabilities, no new privileges, a syscall filter, a read-only system outside the
+  responders' paths (`systemd-analyze security` 3.3), and the installer refuses a binary
+  whose signature does not verify against the pinned release key.
 - **Trivy's "trusted registry" checks** (44 mediums) demand Azure, GCR or ECR registries; an
   air-gapped site uses its own (`registry.soc.local`).
 - **The cert-rotation job** may update secrets and restart deployments; that is its purpose.

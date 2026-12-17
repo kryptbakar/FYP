@@ -184,26 +184,15 @@ AGENT_BATCH_SIZE=50
 AGENT_FLUSH_SEC=10
 ```
 
-systemd unit `/etc/systemd/system/vyrex-agent.service`:
+systemd unit: use the hardened one in `agent/packaging/vyrex-agent.service` (bounded
+capabilities, read-only system; `systemd-analyze security` 3.3), installed with the binary by
+the verifying installer, which refuses an unsigned or altered binary (`agent/packaging/README.md`):
 
-```ini
-[Unit]
-Description=VYREX endpoint agent
-After=network-online.target
-
-[Service]
-EnvironmentFile=/etc/vyrex/agent.env
-ExecStart=/usr/local/bin/vyrex-agent
-Restart=always
-RestartSec=5
-# The agent only reads /proc and hashes files — it needs no privilege beyond that.
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
+```bash
+# once, out of band: the release public key
+sudo install -m644 agent-release.pub /etc/vyrex/agent-release.pub
+sudo NO_SYSTEMCTL=1 agent/packaging/install-agent.sh vyrex-agent vyrex-agent.sig
+echo QUARANTINE_DIR=/var/lib/vyrex-agent/quarantine | sudo tee -a /etc/vyrex/agent.env
 ```
 
 ```bash
