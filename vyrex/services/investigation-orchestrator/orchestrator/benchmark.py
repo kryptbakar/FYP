@@ -37,7 +37,7 @@ from datetime import datetime, timezone
 from . import llm as llm_mod
 from . import repository as repo
 from .config import settings
-from . import schemas
+from . import rubric_rules, schemas
 from .graph import _render, synthesis_inputs
 from .models import Disposition, Evidence, SourceType
 
@@ -141,7 +141,9 @@ def run_case(llm, evidence: list[Evidence], subject_type: str = "finding",
     out, err = llm_mod.synthesize(llm, system, prompt, schema)
     elapsed = time.time() - t0
 
-    rec = {"latency_s": round(elapsed, 1), "schema_valid": out is not None, "error": err}
+    rules = rubric_rules.decide(evidence)
+    rec = {"latency_s": round(elapsed, 1), "schema_valid": out is not None, "error": err,
+           "rules": rules["disposition"], "rules_rule": rules["rule"]}
     if out is None:
         return rec
 
@@ -157,6 +159,7 @@ def run_case(llm, evidence: list[Evidence], subject_type: str = "finding",
         "uncited": len(cited) == 0,
         "abstained": out.recommended_disposition is Disposition.INSUFFICIENT_EVIDENCE,
         "summary": out.summary[:160],
+        "agrees_with_rules": out.recommended_disposition.value == rules["disposition"],
     })
     if calls_before is not None:
         rec["needed_repair"] = getattr(llm, "calls", 0) - calls_before > 1
@@ -188,6 +191,22 @@ def ablate(evidence: list, drop: str | None) -> list:
         return evidence
     prefix = ABLATIONS[drop]
     return [e for e in evidence if not e.citation_id.startswith(prefix)]
+
+
+def corpus_cases(pg, corpus_csv: str) -> dict[int, str]:
+    """{finding id: case id} for a frozen labelling corpus, joined on case_key = fingerprint
+    (eval/case_keys.py explains why never on the raw id). Unresolved cases are reported."""
+    import csv
+    with open(corpus_csv, encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    keys = {r["case_key"].strip(): r["case_id"].strip() for r in rows if (r.get("case_key") or "").strip()}
+    with pg.cursor() as cur:
+        cur.execute("SELECT id, fingerprint FROM findings WHERE fingerprint = ANY(%s)", (list(keys),))
+        found = {r["fingerprint"]: r["id"] for r in cur.fetchall()}
+    missing = [keys[k] for k in keys if k not in found]
+    if missing:
+        print(f"corpus: {len(missing)} case(s) not in this database: {missing[:10]}")
+    return {found[k]: keys[k] for k in keys if k in found}
 
 
 def load_cases(n_cases: int, evidence_file: str | None = None) -> dict[int, list[Evidence]]:
@@ -244,8 +263,8 @@ def summarise(results: dict[str, list[dict]]) -> str:
              "(analyst_feedback is empty); scoring a model against another model's opinion "
              "would repeat the circular evaluation documented in METHODOLOGY.md §4.1.", "",
              "| model | n | schema valid | citations valid | uncited verdicts | abstained | "
-             "p50 s | p95 s | deterministic |",
-             "|---|---|---|---|---|---|---|---|---|"]
+             "agrees with rubric rules | p50 s | p95 s | deterministic |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     for model, rows in results.items():
         n = len(rows)
         ok = [r for r in rows if r["schema_valid"]]
@@ -263,17 +282,19 @@ def summarise(results: dict[str, list[dict]]) -> str:
             f"{sum(1 for r in ok if r.get('citation_valid'))}/{len(ok) or 1} | "
             f"{sum(1 for r in ok if r.get('uncited'))}/{len(ok) or 1} | "
             f"{sum(1 for r in ok if r.get('abstained'))}/{len(ok) or 1} | "
+            f"{sum(1 for r in ok if r.get('agrees_with_rules'))}/{len(ok) or 1} | "
             f"{p50:.1f} | {p95:.1f} | {'yes' if stable else 'NO'} |")
-    lines += ["", "### Per-case dispositions", "",
-              "| finding | " + " | ".join(f"`{m}`" for m in results) + " |",
-              "|---|" + "---|" * len(results)]
+    lines += ["", "### Per-case dispositions (rubric rules first)", "",
+              "| finding | rubric rules | " + " | ".join(f"`{m}`" for m in results) + " |",
+              "|---|---|" + "---|" * len(results)]
     cases = sorted({r["finding_id"] for rows in results.values() for r in rows})
     for cid in cases:
         cells = []
         for model, rows in results.items():
             ds = [r.get("disposition", "INVALID") for r in rows if r["finding_id"] == cid]
             cells.append("/".join(sorted(set(ds))) or "-")
-        lines.append(f"| {cid} | " + " | ".join(cells) + " |")
+        rule = next((r.get("rules") for rows in results.values() for r in rows if r["finding_id"] == cid), "-")
+        lines.append(f"| {cid} | {rule} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
@@ -287,6 +308,8 @@ def main() -> None:
     ap.add_argument("--out", default=None, help="write the markdown report here")
     ap.add_argument("--schemas", default=schemas.VERDICT_FIRST,
                     help=f"comma-separated synthesis schema modes to compare: {', '.join(schemas.MODES)}")
+    ap.add_argument("--corpus", default=None,
+                    help="with --dump-evidence: the frozen labelling corpus CSV (eval/cases/...) to dump")
     ap.add_argument("--dump-evidence", default=None,
                     help="write the selected cases' evidence to this JSON file and exit")
     ap.add_argument("--evidence-file", default=None,
@@ -295,7 +318,15 @@ def main() -> None:
                     help="ablation: withhold one specialist's evidence from synthesis")
     a = ap.parse_args()
     if a.dump_evidence:
-        cases = load_cases(a.cases)
+        if a.corpus:
+            pg = repo.connect(settings.postgres_dsn)
+            mapping = corpus_cases(pg, a.corpus)
+            cases = {fid: ev for fid in mapping if (ev := collect_evidence(pg, fid))}
+            pg.close()
+            with open(a.dump_evidence + ".cases.json", "w", encoding="utf-8") as fh:
+                json.dump({str(k): v for k, v in mapping.items()}, fh, indent=1)    # finding -> case id
+        else:
+            cases = load_cases(a.cases)
         with open(a.dump_evidence, "w", encoding="utf-8") as fh:
             json.dump({str(k): [e.model_dump(mode="json") for e in v] for k, v in cases.items()}, fh, indent=1)
         print(f"wrote {len(cases)} case(s) to {a.dump_evidence}")

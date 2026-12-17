@@ -1,0 +1,122 @@
+"""The labelling rubric's decision procedure as deterministic rules (hybrid adjudication).
+
+docs/LABELLING-RUBRIC.md §3 is an ordered procedure: insufficient? dismiss? escalate? else
+monitor. Most of its rules are checkable from the evidence the specialists already collect, so
+they are written here as code. Every verdict names the rule that fired and the evidence ids it
+rests on: it is proof-carrying by construction (compare FR-INV-05).
+
+Why this exists (measured 2026-12-15, docs/AGENT-ORCHESTRATION.md): with the rubric in the
+prompt, 3B-7B models stop abstaining but agree with each other on only 4/12 verdicts, and a 7B
+model without it dismissed a Cobalt Strike C2 match. The model is good at reading and citing
+evidence; deciding is where it is unreliable. So the investigator reports BOTH: the model's
+grounded verdict and the rules' verdict. Where they agree the verdict stands; where they
+disagree the case goes to an analyst with both explanations side by side, instead of either
+being trusted alone.
+
+What the rules cannot do: judge a false positive from the text of a detection, or weigh
+context a person would. They are a floor and a cross-check, not the ground truth; that remains
+the human labelling study.
+"""
+from __future__ import annotations
+
+from .models import Disposition, SourceType
+
+RUBRIC_VERSION = "labelling-rubric-v2"
+
+# ATT&CK techniques whose DETECTION describes activity malicious by nature (rubric §4: "a
+# detection describing activity that is malicious by nature rather than merely unusual, e.g.
+# reverse shell, credential dumping, ransomware canary"). Base technique ids.
+MALICIOUS_BY_NATURE = {
+    "T1571": "non-standard port (reverse shell / C2 channel)",
+    "T1071": "application-layer command and control",
+    "T1095": "non-application-layer protocol (C2)",
+    "T1219": "remote access software",
+    "T1003": "OS credential dumping",
+    "T1486": "data encrypted for impact (ransomware)",
+    "T1059": "command and scripting interpreter (execution)",
+    "T1105": "ingress tool transfer",
+}
+DETECTION_TOOLS = {"sigma", "suricata", "zeek", "falco", "wazuh", "agent", "yara", "osquery"}
+UNREACHABLE = {"decommissioned", "offline", "isolated"}
+DISMISSED_STATES = {"false_positive", "risk_accepted", "accepted_risk", "known_good"}
+
+
+def _truthy(v) -> bool:
+    return v is True or str(v).strip().lower() in ("true", "1", "yes")
+
+
+def _num(v, default=0.0) -> float:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return default
+
+
+def decide(evidence: list) -> dict:
+    """-> {"disposition", "rule", "reason", "citations"} following rubric §3, first rule wins."""
+    by = {}
+    for e in evidence:
+        by.setdefault(e.source_type, []).append(e)
+    f = (by.get(SourceType.FINDING) or [None])[0]
+    a = next((e for e in by.get(SourceType.ASSET, []) if "internet_exposed" in (e.structured_payload or {})), None)
+
+    def out(disp: Disposition, rule: str, reason: str, *cites) -> dict:
+        return {"disposition": disp.value, "rule": rule, "reason": reason,
+                "citations": [c.citation_id for c in cites if c is not None], "rubric": RUBRIC_VERSION}
+
+    # (1) Insufficient: §7. Only the mechanically checkable cases.
+    if f is None:
+        return out(Disposition.INSUFFICIENT_EVIDENCE, "§7 no finding", "the subject finding could not be loaded")
+    fp = f.structured_payload or {}
+    if fp.get("asset_id") and a is None:
+        return out(Disposition.INSUFFICIENT_EVIDENCE, "§7 unknown asset",
+                   f"asset {fp.get('asset_id')} is not in inventory: exposure and criticality are unknowable", f)
+    ap = (a.structured_payload or {}) if a else {}
+
+    # (2) Dismiss: §6, only on an explicit record (a person or policy already decided it).
+    if str(fp.get("triage_status") or "").lower() in DISMISSED_STATES:
+        return out(Disposition.DISMISS, "§6 recorded decision",
+                   f"the finding is recorded as {fp.get('triage_status')}", f)
+
+    reachable = str(ap.get("environment") or "").lower() not in UNREACHABLE
+
+    # (3) Escalate: §4, in the rubric's order.
+    if _truthy(fp.get("kev")) and reachable:
+        return out(Disposition.ESCALATE, "§4 known exploited",
+                   f"{fp.get('cve_id') or 'the CVE'} is in CISA KEV on a reachable asset", f, a)
+    for i in by.get(SourceType.THREAT_INTEL, []):
+        ip = i.structured_payload or {}
+        tags = [str(t).lower() for t in ip.get("tags") or []]
+        if ip.get("indicator") and "confidence:low" not in tags:
+            return out(Disposition.ESCALATE, "§4 confirmed malicious (indicator)",
+                       f"matched indicator {ip.get('indicator')} ({ip.get('misp_event') or 'threat intel'})", f, i)
+    if str(fp.get("source_tool") or "").lower() in DETECTION_TOOLS:
+        for t in by.get(SourceType.ATTACK_MAPPING, []):
+            tech = str((t.structured_payload or {}).get("technique") or "").split(".")[0]
+            if tech in MALICIOUS_BY_NATURE:
+                return out(Disposition.ESCALATE, "§4 malicious-by-nature detection",
+                           f"{fp.get('source_tool')} detection mapped to {tech} ({MALICIOUS_BY_NATURE[tech]})", f, t)
+    if (_num(ap.get("criticality")) >= 0.8 and _truthy(ap.get("internet_exposed"))
+            and _num(fp.get("cvss_score")) >= 7.0):
+        return out(Disposition.ESCALATE, "§4 critical exposed asset",
+                   "critical, internet-exposed asset with CVSS >= 7.0", f, a)
+
+    # (4) Monitor: §5. Real but not urgent.
+    why = []
+    lows = [i for i in by.get(SourceType.THREAT_INTEL, []) if "confidence:low" in
+            [str(t).lower() for t in (i.structured_payload or {}).get("tags") or []]]
+    if lows:
+        why.append("the only indicator is low-confidence")
+    if not reachable:
+        why.append(f"the asset is {ap.get('environment')}")
+    return out(Disposition.MONITOR, "§5 real, not urgent",
+               "; ".join(why) or "no exploitation or confirmed-malicious signal", f, a, *lows)
+
+
+def adjudicate(model_disposition: str | None, rules: dict) -> dict:
+    """Hybrid verdict: agreement stands; disagreement goes to an analyst with both reasons."""
+    agrees = model_disposition == rules["disposition"]
+    return {"agrees": agrees, "rules": rules,
+            "verdict": model_disposition if agrees else "NEEDS_ANALYST",
+            "note": None if agrees else (f"the model says {model_disposition}, the rubric rules say "
+                                          f"{rules['disposition']} ({rules['rule']}: {rules['reason']})")}
