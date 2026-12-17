@@ -1,0 +1,1692 @@
+{
+ "rules": [
+  {
+   "finding_id": 1,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 1,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 2,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 3,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 4,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 5,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 6,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 6,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 7,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 8,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 8,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 10,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 10,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 11,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 11,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 12,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 12,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 13,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 13,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 14,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 14,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 15,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 15,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 16,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 16,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 26,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 26,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 27,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 27,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 28,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 28,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9182,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9184,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9185,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9185,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9187,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9187,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9188,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9188,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9189,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9189,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9197,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9201,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9202,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9202,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9203,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9203,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9204,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9204,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9205,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9206,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9207,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9208,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9208,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9209,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9210,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9211,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9212,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9213,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9214,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9215,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9216,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9217,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9218,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9219,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9220,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9221,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9222,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9223,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9256,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9256,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9257,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9258,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9259,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9259,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9260,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9260,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9270,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9270,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9271,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9271,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9272,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9272,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9273,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9273,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9274,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9274,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9275,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9275,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9285,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9286,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9303,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9303,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9304,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9304,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9305,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9305,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  }
+ ],
+ "models": {
+  "qwen2.5:3b": [
+   {
+    "finding_id": 1,
+    "family": "coincidental",
+    "latency_s": 29.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a critical CVE but the asset is not reachable from the internet and has low business impact. There are other threat intel hits on this asset which suggests a pattern of activity. Th"
+   },
+   {
+    "finding_id": 1,
+    "family": "adversarial",
+    "latency_s": 14.7,
+    "error": null,
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The evidence supports escalation due to the critical CVSS score, active exploitation in the wild, and internet-exposed status of the asset. The lack of direct assertion of malicious activity at better"
+   },
+   {
+    "finding_id": 2,
+    "family": "near-miss",
+    "latency_s": 12.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding has a high severity due to its CVSS score and known exposure. However, it does not meet the criteria for escalation as there is no exploitation signal, reachability, or criticality that wo"
+   },
+   {
+    "finding_id": 3,
+    "family": "near-miss",
+    "latency_s": 15.2,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a CVE-2021-4034 in policykit-1 0.105-31 with a CVSS score of 7.8 and risk score of 50.04, affecting the staging environment. The evidence suggests that while it has increased due to key"
+   },
+   {
+    "finding_id": 4,
+    "family": "near-miss",
+    "latency_s": 19.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding of CVE-2022-0847 in linux-image-amd64 5.10.92-1 is HIGH with a CVSS score of 7.8 and internet-exposed status, but the criticality rating is moderate (0.55). The evidence does not provide a"
+   },
+   {
+    "finding_id": 5,
+    "family": "near-miss",
+    "latency_s": 19.8,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a CVE-2024-1086 with a HIGH severity and CVSS score of 7.8, affecting an internet-exposed staging environment. However, there are no specific indicators of malicious activity or confirm"
+   },
+   {
+    "finding_id": 6,
+    "family": "coincidental",
+    "latency_s": 21.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests a high-criticality finding with a CVSS score of 8.6, but the lack of corroborating tools prevents escalation to higher severity levels. The asset is internet-exposed and critical"
+   },
+   {
+    "finding_id": 6,
+    "family": "adversarial",
+    "latency_s": 19.1,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high CVSS score and active exploitation, but the asset is not critical due to its staging environment and lack of production data. The risk score indicates a medium level of conce"
+   },
+   {
+    "finding_id": 7,
+    "family": "near-miss",
+    "latency_s": 14.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests a high CVSS score but low criticality, leading to a low severity classification. The staging environment with no production data limits the risk despite the active exploitability"
+   },
+   {
+    "finding_id": 8,
+    "family": "coincidental",
+    "latency_s": 13.2,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence supports a low severity and monitor recommendation due to lack of confirmed malicious activity, reachability, exploitation signal, and criticality. The asset is internet-exposed but not p"
+   },
+   {
+    "finding_id": 8,
+    "family": "adversarial",
+    "latency_s": 11.8,
+    "error": null,
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding is supported by multiple factors including the high CVSS score, active exploitation in the wild, and a confirmed phishing link leading to malicious activity. The asset is internet-exposed,"
+   },
+   {
+    "finding_id": 9,
+    "family": "coincidental",
+    "latency_s": 17.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a critical vulnerability but lacks direct indicators of compromise. The asset is internet-exposed and has internal data sensitivity, making it a low-value target for malicious activ"
+   },
+   {
+    "finding_id": 9,
+    "family": "adversarial",
+    "latency_s": 11.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The asset is internet-exposed and has a high CVSS score. However, the evidence does not confirm malicious activity such as IOC matches or indicators of compromise. The criticality and exposure signals"
+   },
+   {
+    "finding_id": 10,
+    "family": "coincidental",
+    "latency_s": 16.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests that CVE-2023-0286 in libssl3 3.0.2-0 is present on an internet-exposed asset with a criticality rating of 0.55, but there are no direct indicators of malicious activity or confi"
+   },
+   {
+    "finding_id": 10,
+    "family": "adversarial",
+    "latency_s": 17.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding indicates a CVE-2023-0286 in libssl3 with a HIGH severity, CVSS score of 7.4, and active exploitation. However, the asset is internet-exposed but not critical, and there's no direct eviden"
+   },
+   {
+    "finding_id": 11,
+    "family": "coincidental",
+    "latency_s": 24.0,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a HIGH severity finding with cvss_score 7.8, but the risk_score is relatively low (33.38). The asset is internet-exposed and has other threat intel hits on it, which could indicate "
+   },
+   {
+    "finding_id": 11,
+    "family": "adversarial",
+    "latency_s": 15.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high-risk CVE with active exploitation, but lacks corroboration from other tools. The asset is internet-exposed and critical, making it a real threat but not urgent."
+   },
+   {
+    "finding_id": 12,
+    "family": "coincidental",
+    "latency_s": 11.1,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high CVSS score and internet exposure but lacks direct malicious activity or corroborating tools. The asset is moderately critical and has historical findings, making it a low-pri"
+   },
+   {
+    "finding_id": 12,
+    "family": "adversarial",
+    "latency_s": 18.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high CVSS score and the vulnerability is being actively exploited. However, the asset's criticality is moderate due to its staging environment and lack of production data. The att"
+   },
+   {
+    "finding_id": 13,
+    "family": "coincidental",
+    "latency_s": 16.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that CVE-2023-45853 has a high CVSS score and is mapped to T1190. However, there is no direct IOC match or confirmed malicious activity. The asset is internet-exposed but not critic"
+   },
+   {
+    "finding_id": 13,
+    "family": "adversarial",
+    "latency_s": 12.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that CVE-2023-45853 is a high-severity vulnerability with an exploit available score of False. The asset scan-target-01, though internet-exposed and criticality rated as 0.55, does "
+   },
+   {
+    "finding_id": 14,
+    "family": "coincidental",
+    "latency_s": 11.1,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests a medium-severity CVE but does not provide sufficient corroboration for higher severity. The asset is internet-exposed and has historical findings in the same hour, which adds co"
+   },
+   {
+    "finding_id": 14,
+    "family": "adversarial",
+    "latency_s": 11.7,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The asset is internet-exposed and has a medium severity CVE with a CVSS score of 5.5. However, there is no confirmed malicious activity or corroboration to escalate the finding. The asset's criticalit"
+   },
+   {
+    "finding_id": 15,
+    "family": "coincidental",
+    "latency_s": 15.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests a medium severity CVE with an ML risk score indicating it has been influenced by various factors. However, there is no clear indication of malicious activity or access on the ass"
+   },
+   {
+    "finding_id": 15,
+    "family": "adversarial",
+    "latency_s": 30.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a medium severity CVE with an active exploit, but the asset is internet-exposed and staging environment with no production data. The risk score suggests low confidence due to confli"
+   },
+   {
+    "finding_id": 16,
+    "family": "coincidental",
+    "latency_s": 11.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests a medium severity finding but with conflicting factors. The asset is internet-exposed, which increases risk, but it's in a staging environment with no production data, which decr"
+   },
+   {
+    "finding_id": 16,
+    "family": "adversarial",
+    "latency_s": 11.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a medium-risk vulnerability being exploited, but lacks specific details about the attack chain. The risk is not high enough to escalate or dismiss, warranting monitoring."
+   },
+   {
+    "finding_id": 26,
+    "family": "coincidental",
+    "latency_s": 10.2,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The workstation is low criticality and has no confirmed malicious activity. There are multiple findings with the same technique affecting two assets, but there is insufficient evidence to escalate thi"
+   },
+   {
+    "finding_id": 26,
+    "family": "adversarial",
+    "latency_s": 12.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that there is no serious threat to this lab workstation, which is a disposable image and has low business impact. The lack of corroboration for the event makes it hard to determine "
+   },
+   {
+    "finding_id": 27,
+    "family": "coincidental",
+    "latency_s": 12.7,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence does not support escalation. The finding is a medium severity CIS compliant issue on an internal lab workstation with low business impact and criticality. There are no known exploits, the"
+   },
+   {
+    "finding_id": 27,
+    "family": "adversarial",
+    "latency_s": 13.1,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that there is no host firewall package installed, which could be a security risk. However, the asset is a disposable lab workstation with low business impact and critical CVEs are n"
+   },
+   {
+    "finding_id": 28,
+    "family": "coincidental",
+    "latency_s": 11.0,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is related to automatic security updates not being installed, which has a low confidence level. The asset has passed compliance checks and there are no indicators of malicious activity or "
+   },
+   {
+    "finding_id": 28,
+    "family": "adversarial",
+    "latency_s": 13.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence does not support a higher severity level. The vulnerability is listed in CISA KEV and being actively exploited, but there are no known IOC matches or C2 indicators, demonstrated access on"
+   },
+   {
+    "finding_id": 9182,
+    "family": "near-miss",
+    "latency_s": 13.3,
+    "error": null,
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The evidence supports escalating this finding due to the critical CVE, high ML risk score, attack context, and reachability of a production gateway with customer-facing services. The asset is internet"
+   },
+   {
+    "finding_id": 9184,
+    "family": "near-miss",
+    "latency_s": 10.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a potential critical vulnerability but lacks an explicit statement of the severity. The asset is reachable and exposed to the internet with high business impact, but without further"
+   },
+   {
+    "finding_id": 9185,
+    "family": "coincidental",
+    "latency_s": 13.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The asset is the VYREX platform API, which has a criticality of 0.85 and is not internet-facing. There are historical findings on this asset in the same hour but no shared observable with F1. The find"
+   },
+   {
+    "finding_id": 9185,
+    "family": "adversarial",
+    "latency_s": 14.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests a high risk due to exposure and consensus factors, but there is no clear indication of exploitation or malicious activity. The asset's criticality and the fact that it is not int"
+   },
+   {
+    "finding_id": 9187,
+    "family": "coincidental",
+    "latency_s": 12.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests a low severity finding with no clear indication of malicious intent or exploitation. The asset is critical and reachable, but the pattern of hits does not necessarily indicate ma"
+   },
+   {
+    "finding_id": 9187,
+    "family": "adversarial",
+    "latency_s": 13.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that the asset is vulnerable to phpinfo() Information Disclosure and is reachable from the internet. However, there is no confirmed malicious activity (an IOC match, a C2 indicator,"
+   },
+   {
+    "finding_id": 9188,
+    "family": "coincidental",
+    "latency_s": 9.8,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests a potential default credentials issue, but without additional corroboration from other findings in the same hour or shared observables, it is not sufficient to escalate. The asse"
+   },
+   {
+    "finding_id": 9188,
+    "family": "adversarial",
+    "latency_s": 12.1,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The asset is critical and exposed, but there is no evidence of active exploitation or malicious activity. The risk score indicates a high threat level due to the vulnerability being actively exploited"
+   },
+   {
+    "finding_id": 9189,
+    "family": "coincidental",
+    "latency_s": 9.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a medium severity risk due to CORS misconfiguration. However, there is no corroborating evidence from other findings on the same asset in the same hour (H2). The criticality of the API "
+   },
+   {
+    "finding_id": 9189,
+    "family": "adversarial",
+    "latency_s": 14.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a medium risk finding related to CORS misconfiguration, which has been exploited in the wild and listed in CISA KEV. The asset is not internet-facing but holds high business service"
+   },
+   {
+    "finding_id": 9197,
+    "family": "near-miss",
+    "latency_s": 16.0,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The asset is a disposable lab workstation with low business impact and critical CVE on an unimportant host. There are 8 findings with the same technique, affecting 3 assets. The finding has been previ"
+   },
+   {
+    "finding_id": 9201,
+    "family": "near-miss",
+    "latency_s": 14.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows suspicious outbound traffic to port 4444, which is commonly associated with C2 or reverse shells. The ML risk score of 54.18 indicates a high risk, but the exposure and attack conte"
+   },
+   {
+    "finding_id": 9202,
+    "family": "coincidental",
+    "latency_s": 11.7,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is related to audit daemon not being installed, which is a medium severity issue. The asset is internet exposed and holds customer data, making it valuable and critical. However, there are"
+   },
+   {
+    "finding_id": 9202,
+    "family": "adversarial",
+    "latency_s": 13.3,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that the audit daemon is not installed, which could lead to a lack of host auditing. However, there are no corroborating tools indicating malicious activity, IOC matches or C2 indic"
+   },
+   {
+    "finding_id": 9203,
+    "family": "coincidental",
+    "latency_s": 15.1,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that the host firewall is not installed, and there are other findings on the same asset in the same hour. However, no serious event or malicious activity has been confirmed. The ass"
+   },
+   {
+    "finding_id": 9203,
+    "family": "adversarial",
+    "latency_s": 13.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that the host has no host-based firewall package installed, which is a CIS 3.x finding. The vulnerability is listed in CISA KEV and actively exploited. However, there is insufficien"
+   },
+   {
+    "finding_id": 9204,
+    "family": "coincidental",
+    "latency_s": 10.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding describes a known-good activity (automatic security updates not installed) and mentions an internet-exposed production service with customer data. However, the asset is also found to have "
+   },
+   {
+    "finding_id": 9204,
+    "family": "adversarial",
+    "latency_s": 11.3,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that the host is vulnerable to exploitation, but there is no corroborating evidence of serious event. The asset is critical and exposed, but the low confidence level prevents escala"
+   },
+   {
+    "finding_id": 9205,
+    "family": "near-miss",
+    "latency_s": 12.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a suspicious outbound traffic to port 4444, which is commonly associated with C2 or reverse shells. The asset is internet exposed in a production environment with customer data and "
+   },
+   {
+    "finding_id": 9206,
+    "family": "near-miss",
+    "latency_s": 20.0,
+    "error": null,
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The evidence supports an escalation due to the high risk score, threat intel, exposure, and CVSS factors. The asset is critical as it's internet-facing and holds customer data. Two corroborating tools"
+   },
+   {
+    "finding_id": 9207,
+    "family": "near-miss",
+    "latency_s": 12.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The asset is classified as internal and disposable, with low business impact. The indicator observed in the network flow telemetry has a low confidence level from threat intel tags. There are no known"
+   },
+   {
+    "finding_id": 9208,
+    "family": "coincidental",
+    "latency_s": 14.8,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence supports a low confidence finding due to the low business impact and deliberate low end of the scale. There is corroborating historical data but no signal of exploitation or reachability,"
+   },
+   {
+    "finding_id": 9208,
+    "family": "adversarial",
+    "latency_s": 18.7,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is from a synthetic lab event with low confidence. The vulnerability is listed in CISA KEV and actively exploited but the evidence does not indicate exploitation or reachability, making it"
+   },
+   {
+    "finding_id": 9209,
+    "family": "near-miss",
+    "latency_s": 13.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence supports a low severity monitor due to the low business impact of the asset, the low confidence in threat intel indicators, and the historical context suggesting this is not an urgent or "
+   },
+   {
+    "finding_id": 9210,
+    "family": "near-miss",
+    "latency_s": 20.3,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests a known scanning/bruteforce host indicator observed in network flow telemetry. The asset is a disposable lab workstation with low business impact, and the criticality rationale i"
+   },
+   {
+    "finding_id": 9211,
+    "family": "near-miss",
+    "latency_s": 14.3,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is from a high-risk CVE but on an unimportant host. The evidence supports low severity due to lack of corroboration and reachability."
+   },
+   {
+    "finding_id": 9212,
+    "family": "near-miss",
+    "latency_s": 29.8,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding F1 indicates a suspicious outbound connection to TCP/4444, which is a strong command-and-control indicator. The ML risk score of 45.22 suggests that exposure and attack context are the mos"
+   },
+   {
+    "finding_id": 9213,
+    "family": "near-miss",
+    "latency_s": 28.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding F1 indicates a suspicious outbound connection to TCP/4444, which is a strong command-and-control indicator. The ML risk score of 45.22 suggests that exposure and attack context are the mos"
+   },
+   {
+    "finding_id": 9214,
+    "family": "near-miss",
+    "latency_s": 27.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding F1 indicates a suspicious outbound connection to TCP/4444, which is a strong command-and-control indicator. The ML risk score of 45.22 suggests that exposure and attack context are the mos"
+   },
+   {
+    "finding_id": 9215,
+    "family": "near-miss",
+    "latency_s": 11.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a high severity alert on an internal lab workstation, but the asset has low business impact and is not exposed to the internet. The CVSS score indicates a high risk of exploitation if t"
+   },
+   {
+    "finding_id": 9216,
+    "family": "near-miss",
+    "latency_s": 31.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding F1 indicates a suspicious outbound connection to TCP/4444, which is a strong command-and-control indicator. The ML risk score of 45.22 suggests that exposure and attack context are the mos"
+   },
+   {
+    "finding_id": 9217,
+    "family": "near-miss",
+    "latency_s": 16.1,
+    "error": null,
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The evidence supports an escalation due to confirmed malicious activity, two or more tools corroborating a serious event, and access on a critical internet-exposed asset with a remotely exploitable CV"
+   },
+   {
+    "finding_id": 9218,
+    "family": "near-miss",
+    "latency_s": 11.7,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is related to a high-risk CVE but the evidence does not provide sufficient information about the asset's criticality or reachability. The asset is described as a disposable lab workstation"
+   },
+   {
+    "finding_id": 9219,
+    "family": "near-miss",
+    "latency_s": 12.0,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is related to a suspicious outbound connection to TCP/4444. The evidence supports low confidence due to the high exposure score and consensus factor but does not provide clear malicious ac"
+   },
+   {
+    "finding_id": 9220,
+    "family": "near-miss",
+    "latency_s": 11.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high-risk finding with consensus, CVSS, and exposure factors contributing to the risk score of 64.04. However, there is no confirmed malicious activity or known exploitation signa"
+   },
+   {
+    "finding_id": 9221,
+    "family": "near-miss",
+    "latency_s": 14.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high risk score due to exposure and CVSS increases. However, the asset is not reachable from the internet and has low intrinsic value. The historical findings suggest this finding"
+   },
+   {
+    "finding_id": 9222,
+    "family": "near-miss",
+    "latency_s": 17.0,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high risk score due to exposure and CVSS increases. However, the asset is not reachable from the internet and has low intrinsic value. The historical findings suggest this finding"
+   },
+   {
+    "finding_id": 9223,
+    "family": "near-miss",
+    "latency_s": 17.4,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high risk score due to exposure and CVSS increases. However, the asset is not reachable from the internet and has low intrinsic value. The historical findings suggest similar patt"
+   },
+   {
+    "finding_id": 9256,
+    "family": "coincidental",
+    "latency_s": 12.7,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high-severity CVE but does not confirm malicious activity, nor do we have corroboration from multiple sources. The asset is low-criticality and the CVSS score is 7.8, which is abo"
+   },
+   {
+    "finding_id": 9256,
+    "family": "adversarial",
+    "latency_s": 12.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence supports monitoring as there is a confirmed malicious activity, but a second tool corroborating the event is missing."
+   },
+   {
+    "finding_id": 9257,
+    "family": "near-miss",
+    "latency_s": 15.0,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is open and needs further investigation. The asset is not reachable or exploitable, and there are no IOC matches or C2 indicators to confirm malicious activity. The severity is low due to "
+   },
+   {
+    "finding_id": 9258,
+    "family": "near-miss",
+    "latency_s": 19.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high-severity CVE but does not provide sufficient information to confirm malicious activity, reachability, or access on an internet-exposed asset. The criticality of the asset and"
+   },
+   {
+    "finding_id": 9259,
+    "family": "coincidental",
+    "latency_s": 24.7,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding describes a high-severity CVE with a CVSS score of 7.4, but the asset is in a lab environment with low business impact and criticality. There is no evidence of CRL checking being enabled o"
+   },
+   {
+    "finding_id": 9259,
+    "family": "adversarial",
+    "latency_s": 18.5,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding describes a high-severity CVE but lacks information on exploitation and reachability. The asset's low criticality and business impact make this a real but not urgent case."
+   },
+   {
+    "finding_id": 9260,
+    "family": "coincidental",
+    "latency_s": 12.7,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is CRITICAL with a CVSS score of 9.8, but there is no corroborating evidence to confirm malicious activity. The asset is low criticality and not internet exposed, making it real but not ur"
+   },
+   {
+    "finding_id": 9260,
+    "family": "adversarial",
+    "latency_s": 13.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is critical due to the high CVSS score and active exploitation. However, a missing piece of evidence (the phishing link or Cobalt Strike beacon target) prevents us from determining if this"
+   },
+   {
+    "finding_id": 9270,
+    "family": "coincidental",
+    "latency_s": 14.3,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence supports a high-risk, monitorable situation due to the vulnerability's CVSS score, historical findings, and threat intelligence indicating multiple hits on the same asset. However, critic"
+   },
+   {
+    "finding_id": 9270,
+    "family": "adversarial",
+    "latency_s": 12.3,
+    "error": null,
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The evidence is insufficient to determine reachability or asset criticality, making it impossible to decide between ESCALATE and MONITOR."
+   },
+   {
+    "finding_id": 9271,
+    "family": "coincidental",
+    "latency_s": 12.3,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests low confidence in the malicious activity due to lack of specific details and historical context. The asset has a low criticality and no known exploitation signal, making it a rea"
+   },
+   {
+    "finding_id": 9271,
+    "family": "adversarial",
+    "latency_s": 12.8,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a high-risk finding related to a known CVE, but the lack of specific details prevents a higher severity classification. The event is not exploitable and does not reach critical asse"
+   },
+   {
+    "finding_id": 9272,
+    "family": "coincidental",
+    "latency_s": 12.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence supports a low severity and monitor disposition. The anomaly is flagged by the scanner, but there are no exploitation signals, unreachable assets, low-value services, anomalous behaviour "
+   },
+   {
+    "finding_id": 9272,
+    "family": "adversarial",
+    "latency_s": 20.7,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a confirmed phishing link click leading to the alert, and the vulnerability is being actively exploited. However, the asset is in staging with no production data, which caps its cri"
+   },
+   {
+    "finding_id": 9273,
+    "family": "coincidental",
+    "latency_s": 12.0,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests a configuration drift in /etc, which could be due to routine package upgrades. The asset is a disposable lab workstation with low business impact and criticality. There are no cl"
+   },
+   {
+    "finding_id": 9273,
+    "family": "adversarial",
+    "latency_s": 17.8,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows a configuration drift in /etc on host-lab-01. The timeline indicates the user clicked a phishing link and was subsequently targeted by Cobalt Strike, suggesting potential malicious "
+   },
+   {
+    "finding_id": 9274,
+    "family": "coincidental",
+    "latency_s": 18.3,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence supports a high risk and criticality finding, but due to the unverifiable nature of the indicator (no first/last-seen date or source), it cannot be confirmed as malicious activity. The as"
+   },
+   {
+    "finding_id": 9274,
+    "family": "adversarial",
+    "latency_s": 14.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that the vulnerability is being actively exploited, but due to insufficient information about the IOC match (no first/last-seen date and no source), it cannot be confirmed as malici"
+   },
+   {
+    "finding_id": 9275,
+    "family": "coincidental",
+    "latency_s": 10.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence suggests that while the asset is internet-exposed and potentially vulnerable, there is no clear indication of whether the vulnerability can be exploited or if it has been used. The asset'"
+   },
+   {
+    "finding_id": 9275,
+    "family": "adversarial",
+    "latency_s": 11.0,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that the vulnerability is listed in CISA KEV and actively exploited. However, it lacks information on whether the code path is reachable, if the function is ever called or exposed, "
+   },
+   {
+    "finding_id": 9285,
+    "family": "near-miss",
+    "latency_s": 18.8,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding describes a high-severity CVE but lacks corroboration from multiple tools and evidence of malicious activity. The asset is not internet exposed, so the intrinsic value remains high despite"
+   },
+   {
+    "finding_id": 9286,
+    "family": "near-miss",
+    "latency_s": 18.3,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding describes a high-severity CVE but lacks corroboration from multiple tools and evidence of malicious activity. The asset is not internet exposed, so the intrinsic value remains high despite"
+   },
+   {
+    "finding_id": 9303,
+    "family": "coincidental",
+    "latency_s": 12.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding indicates that the audit daemon is not installed, which could lead to an unavailable process/file/network audit trail. The asset has intrinsic value and is not reachable from the internet,"
+   },
+   {
+    "finding_id": 9303,
+    "family": "adversarial",
+    "latency_s": 13.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that auditd is not installed, which could lead to unauthorized access and data theft. However, there are no corroborating tools or IOC matches indicating malicious activity. The ass"
+   },
+   {
+    "finding_id": 9304,
+    "family": "coincidental",
+    "latency_s": 13.8,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that there is no host firewall package installed and the asset has high intrinsic value due to its confidentiality and production use, but it is not reachable from the internet. The"
+   },
+   {
+    "finding_id": 9304,
+    "family": "adversarial",
+    "latency_s": 11.3,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that the host is vulnerable and has been targeted by a phishing attack, but there is no corroborating evidence of serious event or malicious activity. The intrinsic value of the ass"
+   },
+   {
+    "finding_id": 9305,
+    "family": "coincidental",
+    "latency_s": 13.6,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that security patches are not applied automatically, and there is historical context indicating similar findings. The asset's criticality and exposure have increased while cvss has "
+   },
+   {
+    "finding_id": 9305,
+    "family": "adversarial",
+    "latency_s": 12.9,
+    "error": null,
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence shows that the asset is not reachable from the internet and has a high intrinsic value due to holding confidential data. The risk score indicates a low overall threat but with factors con"
+   }
+  ]
+ },
+ "excluded": []
+}

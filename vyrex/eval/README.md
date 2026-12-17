@@ -11,6 +11,7 @@ and [docs/LABELLING-RUBRIC.md](../docs/LABELLING-RUBRIC.md) executable rather th
 | `score_labels.py` | Scores system verdicts against blind labels — the §3 metrics, and only those. |
 | `injection_probe.py` | Prompt-injection probe with a control (docs/THREAT-MODEL.md §3.1). |
 | `make_labelling_tool.py` | Builds `labelling/labelling-tool-<stamp>.html`, an offline, blind labelling page for the human labellers (primary + advisor subsample); exports the exact label-file format. |
+| `../services/investigation-orchestrator/orchestrator/negative_controls.py` | 99 corpus twins whose correct verdict is not ESCALATE (coincidental, near-miss, adversarial); spurious-escalation rate for the rubric rules and, with a model server, the investigator. `--from-log` re-summarises a finished run. |
 | `calibration.py` | ECE, Brier (Murphy decomposition) and reliability diagrams (survey Eq. 15-16). `score_labels.py` prints calibration of report confidence and risk score once labels exist; `--synthetic` shows it on predictors with a known answer (calibrated ECE 0.016, overconfident 0.090). |
 | `case_keys.py` | Joins labels to system verdicts only for cases that provably are the same finding (`case_key` = fingerprint; ids get reused after a reseed). Used by `score_labels.py` and `compare_systems.py`. |
 

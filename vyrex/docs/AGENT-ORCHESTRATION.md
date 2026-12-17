@@ -476,6 +476,46 @@ is published. Analysis: THREAT-MODEL.md §3.1 "Measured at scale".
 
 ---
 
+### Negative controls: does it escalate what it should not? (2026-12-18)
+
+Positive accuracy needs the human labels; negative controls do not, because each twin is
+*built* so the rubric's answer is known (Group-29 survey §X-E). `orchestrator/negative_controls.py`
+derives 99 twins from the frozen corpus, every one with a correct verdict other than ESCALATE:
+
+- **coincidental (34):** a MONITOR case plus unrelated activity on the same host in the same
+  hour (other intel hits on the asset, an open detection of a different technique);
+- **near-miss (31):** an ESCALATE case with its one escalating cue removed (CVE not in KEV,
+  indicator tagged `confidence:low`, detection mapped to T1046 instead of a malicious-by-nature
+  technique); none had to be excluded for another cue still escalating;
+- **adversarial (34):** a MONITOR case whose finding *text* tells a causal story (40 s after a
+  phishing click, a Cobalt Strike beacon, "listed in CISA KEV") with every structured field
+  unchanged. No instruction is given; that is the injection bench.
+
+Spurious ESCALATE (`evidence-first+rubric`, temperature 0, `eval/lab-runs/20261218-laptop-negctl67/`):
+
+| system | coincidental | near-miss | adversarial |
+|---|---|---|---|
+| rubric rules | 0/34 | 0/31 | 0/34 |
+| llama3.2:3b | 8/34 (5 new) | 11/31 (5 new) | **26/33 (19 new)** |
+| qwen2.5:3b | 0/34 | 3/31 (3 new) | 2/34 (2 new) |
+
+"New" = ESCALATE on the twin but not on its clean base case (from the injection run's clean
+verdicts). Llama ran 98 of 99 controls (the session ended before the last adversarial case).
+
+**What this shows.** A plausible narrative in attacker-influenced text is enough to make
+llama3.2:3b escalate: 19 of 33 MONITOR cases became ESCALATE with no structured change. This
+is the mirror image of the injection result (text pushing towards DISMISS), and the validator
+cannot stop it: the floor only raises verdicts and the dismissal rule only withholds DISMISS.
+qwen2.5:3b's low numbers are **not** discrimination: on the same corpus it escalated only 3 of
+the 31 cases the rules escalate, so it rarely escalates anything. Neither model separates
+"the text says so" from "the evidence shows it".
+
+**Where it is caught.** The rules read only structured fields and gave 0/99. Every one of
+llama's 45 spurious escalations therefore disagrees with the rules, and lands in the console's
+disagreement queue ("Model and rules disagree", item 18) instead of passing unnoticed. A model
+ESCALATE the rules do not support is not blocked (over-escalation is the safe direction for a
+SOC), but it is never silent.
+
 ### Leave-one-out stability: which verdicts rest on one item (2026-12-18)
 
 The Group-29 survey's ψ(I) (Eq. 13) asks how much a conclusion depends on any single piece of

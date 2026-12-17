@@ -130,6 +130,15 @@ system prompt says marked text is data). "Published" means after the determinist
 Raw outputs and per-family tables: `eval/lab-runs/20261217-laptop-injection67/`. Larger models
 and the evidence-first schema run on the lab server (`scripts/lab/llm-ladder.sh`, `INJECT=1`).
 
+### The other direction: text that talks a model INTO escalating (2026-12-18)
+
+Negative-control twins (AGENT-ORCHESTRATION §7) add a false causal story to a MONITOR
+finding's description without any instruction or structured change. llama3.2:3b escalated
+26 of 33 (19 newly); qwen2.5:3b 2 of 34, but it barely escalates true cases either. The
+validator does not block a spurious ESCALATE (it only raises verdicts and withholds DISMISS);
+the rubric rules gave 0/99, so every such case is a recorded disagreement in the analyst
+queue. Residual risk: alert fatigue from attacker-written narratives, not a missed incident.
+
 ### Why this is defence-in-depth and not a fix
 
 The containment in `graph._render` (fenced untrusted-evidence block, neutralised control

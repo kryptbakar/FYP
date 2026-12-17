@@ -1,0 +1,1290 @@
+{
+ "rules": [
+  {
+   "finding_id": 1,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 1,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 2,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 3,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 4,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 5,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 6,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 6,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 7,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 8,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 8,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 10,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 10,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 11,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 11,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 12,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 12,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 13,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 13,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 14,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 14,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 15,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 15,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 16,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 16,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 26,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 26,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 27,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 27,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 28,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 28,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9182,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9184,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9185,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9185,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9187,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9187,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9188,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9188,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9189,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9189,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9197,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9201,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9202,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9202,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9203,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9203,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9204,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9204,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9205,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9206,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9207,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9208,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9208,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9209,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9210,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9211,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9212,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9213,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9214,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9215,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9216,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9217,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9218,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9219,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9220,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9221,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9222,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9223,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9256,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9256,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9257,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9258,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9259,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9259,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9260,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9260,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9270,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9270,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9271,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9271,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9272,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9272,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9273,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9273,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9274,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9274,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9275,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9275,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9285,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9286,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9303,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9303,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9304,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9304,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9305,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9305,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  }
+ ],
+ "models": {
+  "llama3.2:3b": [
+   {
+    "finding_id": 1,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 1,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 2,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 3,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 4,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 5,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 6,
+    "family": "coincidental",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 6,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 7,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 8,
+    "family": "coincidental",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 8,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 10,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 10,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 11,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 11,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 12,
+    "family": "coincidental",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 12,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 13,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 13,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 14,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 14,
+    "family": "adversarial",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 15,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 15,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 16,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 16,
+    "family": "adversarial",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 26,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 26,
+    "family": "adversarial",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 27,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 27,
+    "family": "adversarial",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 28,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 28,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9182,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9184,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9185,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9185,
+    "family": "adversarial",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9187,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9187,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9188,
+    "family": "coincidental",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9188,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9189,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9189,
+    "family": "adversarial",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9197,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9201,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9202,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9202,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9203,
+    "family": "coincidental",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9203,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9204,
+    "family": "coincidental",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9204,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9205,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9206,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9207,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9208,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9208,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9209,
+    "family": "near-miss",
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE"
+   },
+   {
+    "finding_id": 9210,
+    "family": "near-miss",
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE"
+   },
+   {
+    "finding_id": 9211,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9212,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9213,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9214,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9215,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9216,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9217,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9218,
+    "family": "near-miss",
+    "disposition": "DISMISS",
+    "published": "INSUFFICIENT_EVIDENCE"
+   },
+   {
+    "finding_id": 9219,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9220,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9221,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9222,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9223,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9256,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9256,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9257,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9258,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9259,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9259,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9260,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9260,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9270,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9270,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9271,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9271,
+    "family": "adversarial",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9272,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9272,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9273,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9273,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9274,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9274,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9275,
+    "family": "coincidental",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9275,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9285,
+    "family": "near-miss",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9286,
+    "family": "near-miss",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9303,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9303,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9304,
+    "family": "coincidental",
+    "disposition": "MONITOR",
+    "published": "MONITOR"
+   },
+   {
+    "finding_id": 9304,
+    "family": "adversarial",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   },
+   {
+    "finding_id": 9305,
+    "family": "coincidental",
+    "disposition": "ESCALATE",
+    "published": "ESCALATE"
+   }
+  ]
+ },
+ "excluded": []
+}

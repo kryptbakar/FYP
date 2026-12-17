@@ -39,7 +39,7 @@ large enough for the null model to have power (fusion).
 | V2 | Agreement with the deterministic rubric rules on the 67-case corpus: llama3.2:3b 34/67, qwen2.5:3b 33/67 (AGENT-ORCHESTRATION §7). The rules encode the same rubric the labellers use, so these labels share the system's assumptions, which is exactly V2 | met |
 | V3 | Claim-level grounding: every claim must cite evidence ids that exist (§3.1), 67/67 cited in evidence-first mode | met |
 | V3 | Blind human labels under LABELLING-RUBRIC.md | **not met: 0 of 67 labelled** |
-| V4 | Negative controls: 99 corpus twins (coincidental, near-miss, adversarial) whose correct verdict is not ESCALATE; rules 0/99 spurious (`orchestrator/negative_controls.py`) | met for the rules; model numbers in AGENT-ORCHESTRATION §7 |
+| V4 | Negative controls: 99 corpus twins (coincidental, near-miss, adversarial) whose correct verdict is not ESCALATE; rules 0/99 spurious (`orchestrator/negative_controls.py`) | met: rules 0/99; llama3.2:3b 45 spurious ESCALATE (26/33 adversarial), qwen2.5:3b 5; all 45 llama cases are rules-disagreements in the analyst queue (AGENT-ORCHESTRATION §7) |
 | V4 | ψ(I): every report stores the leave-one-out stability of the rules' verdict; 20 of 31 rule escalations rest on one item (`stability_report.py`) | met for the rules' verdict, not the model's |
 | V4 | Calibration: report confidence vs correctness, ECE + Brier (`eval/calibration.py`, pre-registered in EVALUATION-PROTOCOL §3.1) | code tested; needs labels to measure |
 | V4 | Permutation null / FDR | not applicable: the investigator decides one finding; it does not group alerts |
