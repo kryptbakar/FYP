@@ -32,6 +32,7 @@ from collections import Counter, defaultdict
 import psycopg
 from psycopg.rows import dict_row
 
+import calibration
 import case_keys
 
 DISPOSITIONS = ["ESCALATE", "MONITOR", "DISMISS", "INSUFFICIENT_EVIDENCE"]
@@ -141,6 +142,8 @@ def load_system_verdicts(conn) -> dict[str, dict]:
                r.recommended_disposition              AS disposition,
                r.recommended_severity                 AS severity,
                r.confidence,
+               (SELECT f.risk_score FROM findings f
+                 WHERE f.id::text = i.subject_id::text) AS risk_score,
                COALESCE(jsonb_array_length(r.rationale_claims), 0) AS n_claims,
                r.rationale_claims,
                i.duration_ms,
@@ -259,6 +262,28 @@ def decision_section(labels: dict, verdicts: dict) -> bool:
     return True
 
 
+def calibration_section(labels: dict, verdicts: dict) -> None:
+    """Protocol 3.1 (amended 2026-12-18): do stated numbers mean what they say?"""
+    print("\n== 3.1 Calibration (needs labels) ==")
+    overlap = [c for c in labels if c in verdicts]
+    conf = [(float(verdicts[c]["confidence"]),
+             int(labels[c]["disposition"].strip().upper() == (verdicts[c]["disposition"] or "").strip().upper()))
+            for c in overlap if verdicts[c].get("confidence") is not None]
+    risk = [(min(1.0, max(0.0, float(verdicts[c]["risk_score"]) / 100)),
+             int(labels[c]["disposition"].strip().upper() == "ESCALATE"))
+            for c in overlap if verdicts[c].get("risk_score") is not None]
+    for name, pairs in (("report confidence vs verdict correct", conf),
+                        ("risk_score/100 vs labelled ESCALATE", risk)):
+        if len(pairs) < 10:
+            print(f"  {name}: {len(pairs)} labelled pair(s); at least 10 are needed, not computed")
+            continue
+        p, y = [a for a, _ in pairs], [b for _, b in pairs]
+        m = calibration.murphy(p, y)
+        print(f"  {name}: n {len(p)}  ECE {calibration.ece(p, y):.3f}  Brier {m['brier']:.4f} "
+              f"(reliability {m['reliability']:.4f}, resolution {m['resolution']:.4f}, "
+              f"constant guess {m['uncertainty']:.4f})")
+
+
 def adjudication_section(labels: dict, adj_path: pathlib.Path | None) -> None:
     print("\n== Inter-rater agreement (advisor subsample) ==")
     if not adj_path:
@@ -322,6 +347,8 @@ def main() -> int:
             case_keys.report(unresolved, len(corpus))
             by_case = case_keys.remap(verdicts, mapping)
         scored = decision_section(labels, by_case)
+        if scored:
+            calibration_section(labels, by_case)
         grounding_section(verdicts, conn)
         operational_section(verdicts)
         adjudication_section(labels, args.adjudicator)

@@ -59,3 +59,23 @@ def test_point_in_time_rules():
     vp = K.FEATURES.index("vendor_kev_prior")
     assert X[0, vp] == 1.0, "only CVE-C (added before T) counts; CVE-Z is in the future"
     assert X[0, K.FEATURES.index("epss")] == 0.4 and np.isnan(X[1, K.FEATURES.index("epss")])
+
+
+def test_ece_matches_the_stdlib_implementation():
+    """Same quantity, two implementations (numpy here, stdlib in eval/calibration.py)."""
+    import pathlib
+    import sys
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "eval"))
+    import calibration as cal
+    rng = np.random.default_rng(3)
+    p = rng.random(2000) ** 3                       # crowded near 0, like KEV probabilities
+    y = (rng.random(2000) < p * 0.7).astype(int)    # over-stated by design
+    assert K.ece(y, p) == pytest.approx(cal.ece(list(p), list(y), 10, "quantile"), abs=1e-9)
+    assert K.ece(y, p) > 0.02
+
+
+def test_ece_zero_when_rate_matches():
+    # Two deciles of identical p, observed rate equal to p in each: ECE 0.
+    p = np.array([0.25] * 4 + [0.75] * 4)
+    y = np.array([1, 0, 0, 0, 1, 1, 1, 0])
+    assert K.ece(y, p, bins=2) == pytest.approx(0.0)

@@ -84,6 +84,12 @@ first, because no amount of effort later compresses it.
 | Confusion matrix | *Which* errors matter — a missed ESCALATE is not a wrongly-dismissed MONITOR |
 | Weighted agreement on severity | Ordinal: HIGH-vs-CRITICAL is a smaller error than LOW-vs-CRITICAL |
 | Abstention quality | Of the INSUFFICIENT_EVIDENCE answers, how many were cases a human also could not call? Abstaining correctly is a **success** |
+| Calibration of report confidence | ECE (10 uniform bins) and Brier with Murphy's decomposition of `confidence` against "the verdict matched the label", plus a reliability diagram. A confidence of 0.9 that is right half the time misleads more than no number |
+| Calibration of the risk score | The same, for `risk_score/100` against "the human labelled it ESCALATE" |
+
+_Amended 2026-12-18, before any case was labelled (0 of 67 in `labels-20261129T142532Z.csv`):
+the two calibration rows were added from the Group-29 survey (Eq. 15-16). Implemented in
+`eval/calibration.py`, pinned by hand-computed tests in `eval/tests/test_calibration.py`._
 
 ### 3.2 Grounding quality (no labels needed — measurable today)
 
