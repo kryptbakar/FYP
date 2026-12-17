@@ -32,8 +32,10 @@ spec:
             - { name: NATS_CA_FILE, value: /nats-ca/ca.crt }
           volumeMounts:
             - { name: nats-ca, mountPath: /nats-ca, readOnly: true }
+            {{- include "soc.caMount" . | nindent 12 }}
           resources: {{- toYaml .Values.workers.resources | nindent 12 }}
       volumes:
         # The broker's CA certificate ONLY (not its key): projected from soc-nats-tls.
         - name: nats-ca
           secret: { secretName: soc-nats-tls, items: [{ key: ca.crt, path: ca.crt }] }
+        {{- include "soc.caVolume" . | nindent 8 }}

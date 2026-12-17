@@ -1,6 +1,11 @@
 # Weekly scheduled posture report (CSV + HTML) written to a shared PVC.
 # A downstream step (email relay / object-store sync) can ship the artifacts; kept
 # decoupled so the air-gapped site chooses its own delivery.
+#
+# NOT YET RUNNABLE: the soc-report-scripts ConfigMap (generate-report.sh) is not in this repo,
+# and the API's NetworkPolicy (<release>-vyrex-api-proxies-only) admits only the console and
+# the ingress controller, so this pod would also need an allowance there plus an API
+# credential. Kept as the shape of the job.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -15,7 +20,7 @@ spec:
       template:
         spec:
           restartPolicy: Never
-          automountServiceAccountToken: false   # calls the API over HTTP; no Kubernetes access
+          automountServiceAccountToken: false   # calls the API over HTTPS; no Kubernetes access
           securityContext:
             runAsNonRoot: true
             runAsUser: 10001
@@ -31,14 +36,20 @@ spec:
               image: registry.soc.local/vyrex/toolbox:1.0.0 # has curl + jq + bash
               command: ["/bin/bash", "/scripts/generate-report.sh"]
               env:
-                - { name: API, value: "http://soc-api.vyrex.svc:8000" }
+                # The chart names the Service <release>-vyrex-api (release `soc`). NFR-SEC-06:
+                # HTTPS, verified by curl against the internal CA.
+                - { name: API, value: "https://soc-vyrex-api.vyrex.svc:8000" }
+                - { name: CURL_CA_BUNDLE, value: /etc/vyrex/ca/ca.crt }
                 - { name: OUT, value: "/reports" }
                 - { name: HOME, value: "/tmp" }
               volumeMounts:
                 - { name: scripts, mountPath: /scripts, readOnly: true }
                 - { name: reports, mountPath: /reports }
                 - { name: tmp, mountPath: /tmp }
+                - { name: internal-ca, mountPath: /etc/vyrex/ca, readOnly: true }
           volumes:
+            - name: internal-ca
+              secret: { secretName: soc-internal-ca, items: [{ key: ca.crt, path: ca.crt }] }
             - name: tmp
               emptyDir: {}
             - name: scripts

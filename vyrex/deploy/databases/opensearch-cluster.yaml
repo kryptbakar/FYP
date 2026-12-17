@@ -18,6 +18,9 @@ spec:
   security:
     tls:
       transport: { generate: true }
+      # NFR-SEC-06: HTTPS on 9200. The operator's generated CA must be in the soc-internal-ca
+      # bundle (the API and workers verify against it: OPENSEARCH_CA_FILE), or issue the
+      # node certificate from the internal CA: http: { generate: false, secret: {...}, caSecret: { name: soc-internal-ca } }
       http: { generate: true }
     config:
       adminCredentialsSecret: { name: soc-opensearch }   # from Vault

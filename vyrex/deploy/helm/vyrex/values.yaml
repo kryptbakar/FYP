@@ -117,6 +117,24 @@ opensearch:
   host: soc-opensearch
   port: 9200
   scheme: https
+
+# NFR-SEC-06: every hop carrying telemetry, commands, credentials or queries is encrypted.
+# Browser/agents -> ingress: ingress.tls. Agents -> ingest-edge: mTLS. Services -> NATS: TLS
+# (deploy/nats). The rest is here.
+tls:
+  # One secret holding the CA bundle that signed the internal servers (CloudNativePG,
+  # OpenSearch, the API's own certificate). Mounted read-only at /etc/vyrex/ca/ca.crt in every
+  # pod that opens a database, OpenSearch or API connection.
+  internalCA:
+    enabled: true
+    secretName: soc-internal-ca
+  # Clients verify the database server's certificate and hostname (libpq PGSSLMODE).
+  postgresSslMode: verify-full
+  # The API serves HTTPS itself, so console -> API and ingress -> API are encrypted inside the
+  # cluster too. Certificate (tls.crt / tls.key) from cert-manager or Vault PKI.
+  api:
+    enabled: true
+    secretName: soc-api-tls
 nats:
   url: nats://soc-nats:4222
 

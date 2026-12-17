@@ -24,9 +24,16 @@ spec:
             - { name: nginx-conf, mountPath: /etc/nginx/conf.d }
             - { name: nginx-cache, mountPath: /var/cache/nginx }
             - { name: tmp, mountPath: /tmp }
+            {{- include "soc.caMount" . | nindent 12 }}
           # nginx proxies /api -> the API service; inject its address.
           env:
             - { name: API_UPSTREAM, value: "{{ include "soc.fullname" . }}-api:{{ .Values.api.port }}" }
+            {{- if .Values.tls.api.enabled }}
+            # NFR-SEC-06: proxy to the API over HTTPS, verifying it against the internal CA.
+            - { name: API_SCHEME, value: "https" }
+            - { name: API_SSL_VERIFY, value: "on" }
+            - { name: API_CA_FILE, value: "/etc/vyrex/ca/ca.crt" }
+            {{- end }}
             # Trusted-proxy marker for the API (D1.4); safe here because Traefik forward-auth
             # overwrites X-Auth-Request-* before requests reach this console.
             - name: PROXY_SHARED_SECRET
@@ -39,6 +46,7 @@ spec:
         - { name: nginx-conf, emptyDir: {} }
         - { name: nginx-cache, emptyDir: {} }
         - { name: tmp, emptyDir: {} }
+        {{- include "soc.caVolume" . | nindent 8 }}
 ---
 apiVersion: v1
 kind: Service

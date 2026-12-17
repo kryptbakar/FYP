@@ -141,6 +141,7 @@ actually feed with data — an enabled sensor with no traffic is just overhead.
       principal (Keycloak/oauth2-proxy header or a local session token) + RBAC on every
       non-public route. Verify: an unauthenticated `GET /findings` returns 401.
 - [ ] TLS on the console/API ingress (not plain :3001/:8000).
+- [ ] K3s: `soc-internal-ca`, `soc-api-tls` created; K3s installed with `--flannel-backend=wireguard-native` (NFR-SEC-06 table in §5).
 - [ ] Set TimescaleDB/OpenSearch retention to fit disk (BENCHMARKS §3).
 - [ ] Configure Velero/`deploy/backup` for the stores; test a restore.
 - [ ] Run `make airgap-verify` and the security-review skill; fix findings.
@@ -179,6 +180,45 @@ What K3s adds over Compose (see deploy/ and PHASE-8-NOTES):
 - Horizontal scale-out of stateless workers — the throughput lever for large estates.
 
 Validate the chart before a real cluster with `make k3d-smoke` (throwaway k3d).
+
+### Encryption in transit, hop by hop (NFR-SEC-06)
+
+Every hop that carries telemetry, commands, credentials or queries is encrypted in the K3s
+footprint. One secret, `soc-internal-ca` (key `ca.crt`), holds the CA bundle that verifies
+the internal servers; the chart mounts it at `/etc/vyrex/ca/ca.crt` in every pod that opens
+a connection (`tls.internalCA` in `values.yaml`).
+
+| # | Hop | Carries | Protection | Where it is set |
+|---|-----|---------|-----------|-----------------|
+| 1 | Analyst browser → Traefik | sessions, everything on screen | HTTPS (+ OIDC forward-auth) | `ingress.tls`, `deploy/identity/` |
+| 2 | Agent → Traefik (agents host) | command polls, results, hunts | HTTPS, optional client-cert mTLS | `ingress.agents` |
+| 3 | Agent → ingest-edge | telemetry | mTLS + bearer token | `make certs`, `ingest-edge.yaml` |
+| 4 | ingest-edge / workers → NATS | telemetry | TLS, broker CA verified | `deploy/nats/nats.conf`, `NATS_CA_FILE` |
+| 5 | Console nginx → API | every API call | HTTPS, verified against the internal CA | `tls.api`, `API_SCHEME`/`API_SSL_VERIFY`/`API_CA_FILE` |
+| 6 | Traefik → API (`/v1/` agent route) | agent commands and results | HTTPS, verified (`ServersTransport`) | `templates/api.yaml` |
+| 7 | API, workers, jobs, orchestrator → Postgres | all case data, credentials | TLS `verify-full`; the server rejects non-TLS logins | `tls.postgresSslMode` (libpq `PGSSLMODE`), CNPG `pg_hba` |
+| 8 | API, workers → OpenSearch | events, queries | HTTPS, CA verified, basic auth | `OPENSEARCH_SCHEME/CA_FILE/USER/PASSWORD` |
+| 9 | Postgres replicas, OpenSearch nodes | replication | TLS (operator-issued certs) | CNPG, `security.tls.transport` |
+| 10 | Postgres → MinIO, Velero → MinIO | backups (every row, secrets) | HTTPS, CA verified | `postgres-cnpg.yaml` `endpointCA`, `velero-schedule.yaml` |
+| 11 | feed-sync → mirror | public feed data in | HTTPS (the one egress) | `services/feed-sync` |
+| 12 | Traefik → console, Traefik → oauth2-proxy, orchestrator → Ollama | pages, auth checks, LLM prompts | pod network; see below | CNI |
+
+Row 12 are plain HTTP between pods: nginx on the console, oauth2-proxy and Ollama have no
+TLS listener in this setup. Install K3s with `--flannel-backend=wireguard-native` so that
+**all** pod traffic between nodes is encrypted by WireGuard; traffic between pods on the same
+node never leaves the host. With that flag no hop on this table crosses a wire in clear text.
+
+Certificates the internal CA must issue: the API (`tls.api.secretName`, SANs
+`<release>-vyrex-api` and `<release>-vyrex-api.<ns>.svc`), Postgres if you do not use CNPG's own CA
+(`soc-pg-rw`, `soc-pg-rw.<ns>.svc`), OpenSearch if not operator-generated, MinIO. If a
+server keeps an operator-generated CA, append that CA's `ca.crt` to the `soc-internal-ca`
+bundle.
+
+**Compose footprint (one host).** Container-to-container traffic stays on one host's Docker
+bridge and never crosses a wire, so it is not given TLS. The hops that do leave the host are
+the analyst's browser (put the TLS reverse proxy in front of the console: checklist in §4) and
+the agents (mTLS to ingest-edge). A site that splits services across machines should use the
+K3s chart, which encrypts every hop above.
 
 ---
 

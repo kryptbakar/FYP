@@ -96,9 +96,19 @@ _OS_INDEX_BODY = {
 
 
 class Storage:
-    def __init__(self, pg_dsn: str, os_url: str, os_index: str):
+    def __init__(self, pg_dsn: str, os_url: str, os_index: str, ca_file: str = "",
+                 auth: tuple[str, str] | None = None):
         self._pg_dsn = pg_dsn
         self._os_url = os_url.rstrip("/")
+        # Never off: an SSL context trusting the cluster CA, else the system store. (httpx 0.28
+        # deprecates a CA path string for verify=, hence the context.)
+        if ca_file:
+            import ssl
+            self._verify = ssl.create_default_context(cafile=ca_file)
+            self._verify.minimum_version = ssl.TLSVersion.TLSv1_2
+        else:
+            self._verify = True
+        self._auth = auth
         self._os_index = os_index
         self._conn: psycopg.AsyncConnection | None = None
         self._http: httpx.AsyncClient | None = None
@@ -125,7 +135,7 @@ class Storage:
         log.info("timescaledb ready (telemetry_raw hypertable, idempotent on event_id)")
 
         # OpenSearch: ensure the index exists.
-        self._http = httpx.AsyncClient(timeout=10.0)
+        self._http = httpx.AsyncClient(timeout=10.0, verify=self._verify, auth=self._auth)
         resp = await self._http.put(f"{self._os_url}/{self._os_index}", json=_OS_INDEX_BODY)
         if resp.status_code in (200, 201):
             log.info("opensearch index %s created", self._os_index)

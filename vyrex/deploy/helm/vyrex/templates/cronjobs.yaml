@@ -41,6 +41,10 @@ spec:
                 # Only AUDIT_HMAC_KEY (compliance evidence chain), not the command-signing key.
                 - secretRef: { name: soc-audit, optional: true }
                 {{- end }}
+              volumeMounts:
+                {{- include "soc.caMount" .root | nindent 16 }}
+          volumes:
+            {{- include "soc.caVolume" .root | nindent 12 }}
 {{- end -}}
 
 {{- /* feed-sync: the AIR-GAPPED UPDATE CHANNEL (the only egress-allowed workload) */ -}}

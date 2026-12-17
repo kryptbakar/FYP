@@ -3,8 +3,10 @@
 # with whole-namespace recovery (manifests, secrets-as-projected, PVCs).
 #
 # velero install --provider aws --bucket soc-backups --use-node-agent \
-#   --backup-location-config region=minio,s3ForcePathStyle=true,s3Url=http://minio.minio.svc:9000 \
+#   --backup-location-config region=minio,s3ForcePathStyle=true,s3Url=https://minio.minio.svc:9000 \
+#   --cacert ./internal-ca.crt \
 #   --secret-file ./minio-creds   (image from registry.soc.local)
+# NFR-SEC-06: backups carry secrets and volume data, so MinIO is reached over TLS only.
 apiVersion: velero.io/v1
 kind: BackupStorageLocation
 metadata:
@@ -16,7 +18,9 @@ spec:
   config:
     region: minio
     s3ForcePathStyle: "true"
-    s3Url: http://minio.minio.svc:9000
+    s3Url: https://minio.minio.svc:9000
+  # The internal CA that signed MinIO's certificate (base64 PEM; the `--cacert` above sets it).
+  # caCert: <base64 of soc-internal-ca ca.crt>
 ---
 apiVersion: velero.io/v1
 kind: Schedule

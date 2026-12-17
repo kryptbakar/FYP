@@ -38,6 +38,13 @@ class Settings(BaseSettings):
     opensearch_host: str = "opensearch"
     opensearch_port: int = 9200
     opensearch_scheme: str = "http"
+    # NFR-SEC-06: in production OpenSearch speaks TLS with the cluster's own CA and requires
+    # credentials (the soc-opensearch secret). These were never read, so with the chart's
+    # `scheme: https` every client would have rejected the internal CA, and with security on
+    # every request would have been refused.
+    opensearch_ca_file: str = ""              # PEM of the CA that signed OpenSearch's cert
+    opensearch_user: str = ""
+    opensearch_password: str = ""
 
     # NATS JetStream (broker). Readiness probe does a TCP connect in Phase 0.
     nats_host: str = "nats"
@@ -215,6 +222,30 @@ class Settings(BaseSettings):
     @property
     def opensearch_url(self) -> str:
         return f"{self.opensearch_scheme}://{self.opensearch_host}:{self.opensearch_port}"
+
+    @property
+    def opensearch_verify(self):
+        """httpx `verify=`: an SSL context trusting the cluster CA when given, else the system
+        store; never off. (httpx 0.28 deprecates a CA path string here, hence the context.)"""
+        return self.opensearch_ssl_context() if self.opensearch_ca_file else True
+
+    @property
+    def opensearch_auth(self) -> tuple[str, str] | None:
+        return (self.opensearch_user, self.opensearch_password) if self.opensearch_user else None
+
+    def opensearch_ssl_context(self):
+        """ssl context for urllib callers (verifies against the cluster CA when given)."""
+        import ssl
+        ctx = ssl.create_default_context(cafile=self.opensearch_ca_file or None)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        return ctx
+
+    def opensearch_headers(self) -> dict:
+        if not self.opensearch_user:
+            return {}
+        import base64
+        tok = base64.b64encode(f"{self.opensearch_user}:{self.opensearch_password}".encode()).decode()
+        return {"Authorization": f"Basic {tok}"}
 
 
 settings = Settings()

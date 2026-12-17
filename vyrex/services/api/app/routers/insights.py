@@ -62,9 +62,10 @@ def _os_search(query: str, kind: str | None, minutes: int, size: int) -> dict:
     url = f"{settings.opensearch_url}/telemetry-v1/_search"
     req = urllib.request.Request(
         url, data=json.dumps(body).encode(), method="POST",
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **settings.opensearch_headers()},
     )
-    with urllib.request.urlopen(req, timeout=5) as resp:  # noqa: S310 (internal, air-gapped)
+    ctx = settings.opensearch_ssl_context() if url.startswith("https") else None
+    with urllib.request.urlopen(req, timeout=5, context=ctx) as resp:  # noqa: S310 (internal, air-gapped)
         return json.loads(resp.read().decode())
 
 

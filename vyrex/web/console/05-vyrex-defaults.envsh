@@ -3,3 +3,9 @@
 # envsubst substitutes only variables that are SET, so give the proxy secret an empty
 # default here, at start, instead of as an ENV in the image (see the Dockerfile).
 export PROXY_SHARED_SECRET="${PROXY_SHARED_SECRET:-}"
+# NFR-SEC-06: how nginx reaches the API. Compose keeps plain HTTP on the private Docker
+# network; the Helm chart sets https + verification against the mounted internal CA. The CA
+# path must name a readable file even when verification is off (nginx loads it at start).
+export API_SCHEME="${API_SCHEME:-http}"
+export API_SSL_VERIFY="${API_SSL_VERIFY:-off}"
+export API_CA_FILE="${API_CA_FILE:-/etc/ssl/certs/ca-certificates.crt}"

@@ -1,3 +1,16 @@
+{{/* NFR-SEC-06: the internal CA bundle, mounted read-only where TLS connections start. */}}
+{{- define "soc.caVolume" -}}
+{{- if .Values.tls.internalCA.enabled }}
+- name: internal-ca
+  secret: { secretName: {{ .Values.tls.internalCA.secretName }}, items: [{ key: ca.crt, path: ca.crt }] }
+{{- end }}
+{{- end -}}
+{{- define "soc.caMount" -}}
+{{- if .Values.tls.internalCA.enabled }}
+- { name: internal-ca, mountPath: /etc/vyrex/ca, readOnly: true }
+{{- end }}
+{{- end -}}
+
 {{/* Common naming + labels */}}
 {{- define "soc.name" -}}vyrex{{- end -}}
 

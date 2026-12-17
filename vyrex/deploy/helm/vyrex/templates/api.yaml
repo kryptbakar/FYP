@@ -18,7 +18,8 @@ spec:
           image: {{ include "soc.image" (dict "root" . "name" .Values.api.image) }}
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           securityContext: {{- include "soc.containerSecurity" . | nindent 12 }}
-          command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "{{ .Values.api.port }}"]
+          command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "{{ .Values.api.port }}"
+                    {{- if .Values.tls.api.enabled }}, "--ssl-keyfile", "/etc/vyrex/api-tls/tls.key", "--ssl-certfile", "/etc/vyrex/api-tls/tls.crt"{{ end }}]
           ports: [{ containerPort: {{ .Values.api.port }} }]
           envFrom:
             - configMapRef: { name: {{ include "soc.fullname" . }}-config }
@@ -27,22 +28,55 @@ spec:
             - secretRef: { name: soc-command-signing }
             - secretRef: { name: soc-proxy, optional: true }   # PROXY_SHARED_SECRET (D1.4)
           livenessProbe:
-            httpGet: { path: /health, port: {{ .Values.api.port }} }
+            httpGet: { path: /health, port: {{ .Values.api.port }}{{ if .Values.tls.api.enabled }}, scheme: HTTPS{{ end }} }
             initialDelaySeconds: 10
           readinessProbe:
-            httpGet: { path: /health/ready, port: {{ .Values.api.port }} }
+            httpGet: { path: /health/ready, port: {{ .Values.api.port }}{{ if .Values.tls.api.enabled }}, scheme: HTTPS{{ end }} }
             initialDelaySeconds: 8
             periodSeconds: 10
+          volumeMounts:
+            {{- include "soc.caMount" . | nindent 12 }}
+            {{- if .Values.tls.api.enabled }}
+            - { name: api-tls, mountPath: /etc/vyrex/api-tls, readOnly: true }
+            {{- end }}
           resources: {{- toYaml .Values.api.resources | nindent 12 }}
+      volumes:
+        {{- include "soc.caVolume" . | nindent 8 }}
+        {{- if .Values.tls.api.enabled }}
+        - name: api-tls
+          secret: { secretName: {{ .Values.tls.api.secretName }} }
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: {{ include "soc.fullname" . }}-api
   labels: {{- include "soc.labels" . | nindent 4 }}
+  {{- if .Values.tls.api.enabled }}
+  annotations:
+    # Traefik must speak HTTPS to the API (the agents' /v1/ route goes straight to it), and
+    # verify it against the internal CA through the ServersTransport below.
+    traefik.ingress.kubernetes.io/service.serversscheme: https
+    traefik.ingress.kubernetes.io/service.serverstransport: "{{ .Release.Namespace }}-{{ include "soc.fullname" . }}-api-transport@kubernetescrd"
+  {{- end }}
 spec:
   selector: {{- include "soc.selector" (dict "root" . "component" "api") | nindent 4 }}
   ports:
-    - name: http
+    - name: {{ if .Values.tls.api.enabled }}https{{ else }}http{{ end }}
       port: {{ .Values.api.port }}
       targetPort: {{ .Values.api.port }}
+{{- if .Values.tls.api.enabled }}
+---
+# NFR-SEC-06: Traefik -> API is TLS and VERIFIED. Traefik dials pod IPs, so the name to check
+# is pinned here; the API certificate must carry it (and <release>-api, which the console's
+# nginx uses) as a SAN.
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: {{ include "soc.fullname" . }}-api-transport
+  labels: {{- include "soc.labels" . | nindent 4 }}
+spec:
+  serverName: "{{ include "soc.fullname" . }}-api.{{ .Release.Namespace }}.svc"
+  rootCAs:
+    - secret: {{ .Values.tls.internalCA.secretName }}
+{{- end }}

@@ -57,8 +57,8 @@ async def _check_postgres() -> tuple[bool, str]:
 
 async def _check_opensearch() -> tuple[bool, str]:
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            resp = await client.get(settings.opensearch_url, auth=None)
+        async with httpx.AsyncClient(timeout=3.0, verify=settings.opensearch_verify) as client:
+            resp = await client.get(settings.opensearch_url, auth=settings.opensearch_auth)
         # 200 (no security) or 401 (security on but reachable) both mean "up".
         if resp.status_code in (200, 401):
             return True, f"http {resp.status_code}"

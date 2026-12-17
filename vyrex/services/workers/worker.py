@@ -77,7 +77,13 @@ PG_DSN = (
     f"dbname={env('TIMESCALE_DB', 'soc_telemetry')} user={env('TIMESCALE_USER', 'soc')} "
     f"password={env('TIMESCALE_PASSWORD', 'soc')}"
 )
-OS_URL = f"http://{env('OPENSEARCH_HOST', 'opensearch')}:{env('OPENSEARCH_PORT_INTERNAL', '9200')}"
+# NFR-SEC-06: scheme, CA and credentials from the environment (production: https + cluster CA +
+# the soc-opensearch secret). It was hard-coded to http with no auth, so the chart's https
+# OpenSearch could never have been written to.
+OS_URL = (f"{env('OPENSEARCH_SCHEME', 'http')}://{env('OPENSEARCH_HOST', 'opensearch')}:"
+          f"{env('OPENSEARCH_PORT_INTERNAL', env('OPENSEARCH_PORT', '9200'))}")
+OS_CA_FILE = env("OPENSEARCH_CA_FILE", "")
+OS_AUTH = (env("OPENSEARCH_USER", ""), env("OPENSEARCH_PASSWORD", "")) if env("OPENSEARCH_USER", "") else None
 OS_INDEX = env("OPENSEARCH_INDEX", "telemetry-v1")
 
 # Defense-in-depth: re-validate against the same schema ingest-edge uses.
@@ -168,7 +174,7 @@ async def run() -> None:
         # The workers read EVERY source's telemetry: never over a plaintext broker link.
         raise SystemExit("refusing to start in production: NATS_CA_FILE is empty, so the "
                          "broker connection would not be TLS")
-    storage = Storage(PG_DSN, OS_URL, OS_INDEX)
+    storage = Storage(PG_DSN, OS_URL, OS_INDEX, ca_file=OS_CA_FILE, auth=OS_AUTH)
     await storage.init()
 
     nc = await nats.connect(NATS_URL, name="telemetry-worker", reconnect_time_wait=1, max_reconnect_attempts=-1,

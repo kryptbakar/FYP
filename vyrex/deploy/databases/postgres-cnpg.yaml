@@ -26,6 +26,21 @@ spec:
     parameters:
       max_connections: "200"
       shared_buffers: 256MB
+    # NFR-SEC-06: refuse every non-TLS client connection. CNPG always serves TLS (its own CA,
+    # secret soc-pg-ca, unless `certificates` below points it at the internal CA); these lines
+    # come before the operator's defaults, so a plaintext login never reaches them. The
+    # application connects with sslmode=verify-full (chart: tls.postgresSslMode).
+    pg_hba:
+      - hostnossl all all all reject
+      - hostssl all all all scram-sha-256
+
+  # Optional: serve a certificate issued by the site's internal CA (cert-manager / Vault PKI)
+  # so ONE bundle (secret soc-internal-ca) verifies Postgres, OpenSearch and the API. Without
+  # this, put soc-pg-ca's ca.crt into the soc-internal-ca bundle instead. The certificate's
+  # SANs must include soc-pg-rw and soc-pg-rw.vyrex.svc (verify-full checks the host name).
+  # certificates:
+  #   serverCASecret: soc-internal-ca
+  #   serverTLSSecret: soc-pg-server-tls
 
   bootstrap:
     initdb:
@@ -38,7 +53,9 @@ spec:
   backup:
     barmanObjectStore:
       destinationPath: s3://soc-backups/pg
-      endpointURL: http://minio.minio.svc:9000
+      # NFR-SEC-06: WAL and base backups hold every row in the database; ship them over TLS.
+      endpointURL: https://minio.minio.svc:9000
+      endpointCA: { name: soc-internal-ca, key: ca.crt }
       s3Credentials:
         accessKeyId:     { name: soc-minio, key: access-key }
         secretAccessKey: { name: soc-minio, key: secret-key }

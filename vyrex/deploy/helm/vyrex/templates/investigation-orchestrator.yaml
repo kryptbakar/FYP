@@ -69,6 +69,8 @@ spec:
               value: {{ .Values.orchestrator.pollIntervalSeconds | quote }}
             - name: ORCH_CONCURRENCY
               value: "1"
+          volumeMounts:
+            {{- include "soc.caMount" . | nindent 12 }}
           resources: {{- toYaml .Values.orchestrator.resources | nindent 12 }}
           # No probes. There is no HTTP surface — it is a Postgres poll loop, so a
           # liveness probe would need an exec, and an exec probe that cannot distinguish
@@ -76,4 +78,6 @@ spec:
           # idle worker on every quiet period. Progress is observable through
           # GET /orchestrator/status (pending_outbox, oldest_pending), which is where an
           # alert belongs.
+      volumes:
+        {{- include "soc.caVolume" . | nindent 8 }}
 {{- end }}

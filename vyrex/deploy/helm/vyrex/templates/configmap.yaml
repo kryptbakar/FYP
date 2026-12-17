@@ -12,6 +12,13 @@ data:
   OPENSEARCH_HOST: {{ .Values.opensearch.host | quote }}
   OPENSEARCH_PORT: {{ .Values.opensearch.port | quote }}
   OPENSEARCH_SCHEME: {{ .Values.opensearch.scheme | quote }}
+  {{- if .Values.tls.internalCA.enabled }}
+  # NFR-SEC-06: libpq (every Postgres/TimescaleDB client) verifies the server cert + hostname;
+  # OpenSearch clients verify against the same internal CA.
+  PGSSLMODE: {{ .Values.tls.postgresSslMode | quote }}
+  PGSSLROOTCERT: /etc/vyrex/ca/ca.crt
+  OPENSEARCH_CA_FILE: /etc/vyrex/ca/ca.crt
+  {{- end }}
   NATS_URL: {{ .Values.nats.url | quote }}
   API_LOG_LEVEL: "info"
   # Whose X-Real-IP the login throttle believes: the pod network (the API's ingress is

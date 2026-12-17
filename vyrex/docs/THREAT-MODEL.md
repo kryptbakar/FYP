@@ -34,7 +34,11 @@ own vulnerabilities (that is VYREX's *job*, not its threat model).
 
 - **TB1** agent ↔ ingest-edge: mutual TLS + bearer token.
 - **TB2** analyst ↔ console/API: OIDC (Keycloak, K3s) + TLS.
-- **TB3** API ↔ data stores: internal network, least-privilege DB roles.
+- **TB3** API ↔ data stores: internal network, least-privilege DB roles; in K3s every hop is TLS
+  with the server certificate verified (Postgres `verify-full`, non-TLS logins rejected;
+  OpenSearch HTTPS + CA; API HTTPS behind the console and Traefik; backups to MinIO over
+  HTTPS), and pod traffic between nodes is WireGuard-encrypted. Hop table:
+  PRODUCTION-DEPLOYMENT.md §5 (NFR-SEC-06).
 - **TB4** feed-sync ↔ internet: the sole egress point, NetworkPolicy-enforced.
 - **TB5** API ↔ agent responder: Ed25519-signed commands, two-person approval.
 - **TB6** evidence → LLM (§3.1): the synthesis step reads attacker-influenced text.
