@@ -145,6 +145,11 @@ actually feed with data — an enabled sensor with no traffic is just overhead.
 - [ ] Configure Velero/`deploy/backup` for the stores; test a restore.
 - [ ] Run `make airgap-verify` and the security-review skill; fix findings.
 - [ ] Run one attack-simulation (VALIDATION-ATTACK-SIM.md) as an acceptance test.
+- [ ] **Second factor for admins and approvers (FR-SEC-04).** Set `MFA_KEY` (`openssl rand
+      -hex 32`); each admin/approver enrols with `POST /auth/mfa/enroll` + `/auth/mfa/confirm`
+      (any authenticator app, works offline) and signs in with the code. Approvals from a
+      session without a second factor are refused. For Keycloak users, require OTP for the
+      SOC Admins and SOC Approvers groups in the realm.
 - [ ] **One time source (NFR-SEC-05).** Every server and monitored host follows the site's
       internal NTP server (chrony/systemd-timesyncd; the air gap has no public pool) and
       stays within 5 s of it. Signed commands carry an issue time and agents refuse them

@@ -52,10 +52,17 @@ const API = {
   _set(m) { if (this.mode !== m) { this.mode = m; this._onmode && this._onmode(m); } },
 
   // --- auth (console login gate) ---
-  async login(u, p) {
+  async login(u, p, otp) {
     try {
-      const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password: p }) });
-      if (r.status === 401) return { error: 'invalid username or password' };
+      const body = { username: u, password: p };
+      if (otp) body.otp = otp;      // FR-SEC-04: second factor for admins and approvers
+      const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.status === 401) {
+        // Say WHICH factor failed: "needs a code" and "wrong password" call for different actions.
+        const d = await r.json().catch(() => ({}));
+        const detail = String(d.detail || '');
+        return { error: detail || 'invalid username or password', needOtp: /authenticator|second factor/i.test(detail) };
+      }
       if (!r.ok) throw new Error(r.status);
       this._set('live');
       return await r.json();

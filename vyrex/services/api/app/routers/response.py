@@ -46,7 +46,7 @@ from fastapi import Depends, APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
 from .. import agent_auth, anchors, audit, clock, db, roles, signing
-from ..auth_guard import current_actor, current_actor_source, current_role
+from ..auth_guard import current_actor, current_actor_source, current_mfa, current_role
 from ..config import settings
 
 router = APIRouter(tags=["response"])
@@ -192,8 +192,14 @@ async def request_action(incident_id: int, a: ActionIn,
 async def approve(action_id: int, ap: Approval | None = None,
                   who: Annotated[str, Depends(current_actor)] = "anonymous",
                   src: Annotated[str, Depends(current_actor_source)] = "none",
-                  role: Annotated[str | None, Depends(current_role)] = None) -> dict:
+                  role: Annotated[str | None, Depends(current_role)] = None,
+                  mfa: Annotated[bool | None, Depends(current_mfa)] = None) -> dict:
     approver, how = _decider(who, src, ap.approver if ap else None)
+    # FR-SEC-04: while MFA is enforced, an approval from a session that was not opened with a
+    # second factor is refused, whatever the role (a stolen password alone must not approve).
+    if how.startswith("authenticated") and settings.mfa_enforced and not mfa:
+        raise HTTPException(403, "approving containment needs a session signed in with a second "
+                                 "factor (enrol with POST /auth/mfa/enroll, then sign in with the code)")
     # FR-SEC-05: only an approver may approve (never an administrator), and a newly granted
     # approver role does not count until its cooling-off period has passed. Checked again
     # here, not only in the middleware, because this is the decision that matters.

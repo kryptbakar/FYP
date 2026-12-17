@@ -487,7 +487,9 @@ function showLogin() {
   form.onsubmit = async (e) => {
     e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Signing in…';
     try {
-      const r = await API.login($('#login-user').value.trim(), $('#login-pass').value);
+      const otpIn = $('#login-otp');
+      const r = await API.login($('#login-user').value.trim(), $('#login-pass').value, otpIn ? otpIn.value.trim() : '');
+      if (r && r.needOtp) { const row = $('#login-otp-row'); if (row) { row.hidden = false; otpIn.focus(); } }
       if (r && r.token) {
         API._setSession(r); document.body.classList.add('role-' + (r.role || 'viewer'));
         login.hidden = true; runVault(); boot(); return;   // cinematic vault-unlock cover while the app boots behind it
@@ -497,7 +499,10 @@ function showLogin() {
       // never leave the button stuck — surface the error (e.g. stale cached api.js)
       err.textContent = 'login error: ' + ((ex && ex.message) || ex) + ' — try a hard refresh (Ctrl+Shift+R)';
     }
-    btn.disabled = false; btn.textContent = 'Sign in'; $('#login-pass').value = '';
+    btn.disabled = false; btn.textContent = 'Sign in';
+    // Keep the password while asking for a code; clear it after any other failure.
+    if (!($('#login-otp-row') && !$('#login-otp-row').hidden)) $('#login-pass').value = '';
+    if ($('#login-otp')) $('#login-otp').value = '';
   };
   // caps-lock hint on the password field (a small thing premium tools get right)
   const pass = $('#login-pass');

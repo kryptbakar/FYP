@@ -94,6 +94,12 @@ class Settings(BaseSettings):
     # A newly granted approver role does not count towards a containment quorum for this
     # long, so an administrator cannot grant a role and use it at once (FR-SEC-05 c).
     approver_cooling_off_h: float = 24.0
+    # FR-SEC-04: second factor (TOTP, app/mfa.py). Unset: enforced in production only.
+    mfa_required: bool | None = None
+    mfa_roles_raw: str = "admin,approver"     # roles that must present a code at sign-in
+    mfa_key: str = ""                         # encrypts TOTP secrets at rest; held outside the DB
+    # Keycloak enforces OTP for header-identity admins/approvers (configure it in the realm).
+    idp_enforces_mfa: bool = True
     viewer_groups_raw: str = "soc-viewer,viewer,vyrex-viewer"
     session_ttl_s: int = 8 * 3600           # sessions used to live forever
     login_max_failures: int = 5             # per username AND per client IP...
@@ -121,7 +127,7 @@ class Settings(BaseSettings):
     evidence_legacy_max_seq: int | None = None     # compliance_evidence
 
     @field_validator("audit_legacy_max_seq", "evidence_legacy_max_seq",
-                     "agent_shared_token_allowed", mode="before")
+                     "agent_shared_token_allowed", "mfa_required", mode="before")
     @classmethod
     def _blank_is_unset(cls, v):
         # compose passes `${VAR:-}`, i.e. an empty string, when the pin is not configured
@@ -165,6 +171,8 @@ class Settings(BaseSettings):
         weak = {"soc", "admin", "password", "secret", "vyrex", "changeme"}
         checks = {"POSTGRES_PASSWORD": self.postgres_password,
                   "AUDIT_HMAC_KEY": self.audit_hmac_key}          # required: unkeyed = rewritable
+        if self.soc_env.lower() == "production" and self.mfa_enforced:
+            checks["MFA_KEY"] = self.mfa_key          # TOTP secrets must not sit in the DB in clear
         for name, val in (("INGEST_AGENT_TOKEN", self.ingest_agent_token),
                           ("ORCH_DB_PASSWORD", self.orch_db_password),
                           ("PROXY_SHARED_SECRET", self.proxy_shared_secret)):
@@ -172,6 +180,16 @@ class Settings(BaseSettings):
                 checks[name] = val
         return sorted(k for k, v in checks.items()
                       if "change_me" in v.lower() or v.lower() in weak or len(v) < 12)
+
+    @property
+    def mfa_enforced(self) -> bool:
+        if self.mfa_required is not None:
+            return self.mfa_required
+        return self.soc_env.lower() == "production"
+
+    @property
+    def mfa_roles(self) -> set[str]:
+        return {r.strip() for r in self.mfa_roles_raw.split(",") if r.strip()}
 
     @property
     def auth_required(self) -> bool:

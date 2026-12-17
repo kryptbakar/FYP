@@ -143,6 +143,9 @@ services:
       ACTION_EXPIRY_HOURS: ${ACTION_EXPIRY_HOURS:-4}
       RESPONSE_ALLOWED_ACTIONS: ${RESPONSE_ALLOWED_ACTIONS:-}
       APPROVER_COOLING_OFF_H: ${APPROVER_COOLING_OFF_H:-24}   # FR-SEC-05 (c)
+      # FR-SEC-04: TOTP second factor for admins/approvers. Blank = enforced in production only.
+      MFA_REQUIRED: ${MFA_REQUIRED:-}
+      MFA_KEY: ${MFA_KEY:-}                # encrypts TOTP secrets at rest; required in production
       # FR-SEC-08: the AUDITOR's minisign public key; blank = chains reported as not anchored.
       AUDIT_ANCHOR_PUBKEY: ${AUDIT_ANCHOR_PUBKEY:-}
       AUDIT_ANCHOR_DIR: /anchors

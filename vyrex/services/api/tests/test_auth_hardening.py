@@ -22,7 +22,7 @@ import psycopg
 import pytest
 from fastapi import HTTPException
 
-from app import access_audit, auth_guard, db, schema
+from app import access_audit, auth_guard, db, mfa, schema
 from app.auth_guard import Principal
 from app.config import settings
 from app.routers import auth
@@ -66,7 +66,8 @@ def test_the_trusted_proxy_is_still_honoured(monkeypatch):
     monkeypatch.setattr(settings, "proxy_shared_secret", "s3cret-from-vault")
     req = _Req({**FORGED, auth_guard.PROXY_SECRET_HEADER: "s3cret-from-vault"})
     p = asyncio.run(auth_guard.resolve_principal(req))
-    assert p == Principal("mallory", "admin", "header")
+    # The identity provider performs the second factor for header identities (FR-SEC-04).
+    assert p == Principal("mallory", "admin", "header", mfa=True)
 
 
 def test_access_log_records_the_proven_identity_not_the_claimed_one(monkeypatch):
@@ -209,7 +210,17 @@ def test_production_never_seeds_demo_users_and_bootstraps_a_random_admin(monkeyp
         assert len(pw) >= 20 and pw not in auth.DEMO_PASSWORDS
         assert stat.S_IMODE(pwfile.stat().st_mode) == 0o600
         assert not asyncio.run(db.fetch("SELECT 1 FROM users WHERE username IN ('analyst','viewer')"))
-        assert _login("admin", pw)["role"] == "admin"
+        # FR-SEC-04: in production the first admin must enrol a second factor before signing in.
+        with pytest.raises(HTTPException) as e:
+            _login("admin", pw)
+        assert e.value.status_code == 401 and "enrol" in e.value.detail
+        out = asyncio.run(auth.mfa_enroll(auth.MfaEnrollIn(username="admin", password=pw), _Req()))
+        secret = mfa.base64.b32decode(out["secret"] + "=" * (-len(out["secret"]) % 8))
+        asyncio.run(auth.mfa_confirm(auth.MfaConfirmIn(
+            username="admin", password=pw, otp=mfa.hotp(secret, mfa.step_at(mfa.time.time() - 30))), _Req()))
+        got = asyncio.run(auth.login(auth.LoginIn(username="admin", password=pw,
+                                                  otp=mfa.hotp(secret, mfa.step_at())), _Req()))
+        assert got["role"] == "admin" and got["mfa"] is True
         auth.seed_users()                                 # idempotent: no second admin, file untouched
         assert pwfile.read_text().strip() == pw
     finally:

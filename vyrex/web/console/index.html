@@ -108,6 +108,7 @@
       <form class="login-card" id="login-form" autocomplete="off">
         <label>Username<input id="login-user" autocomplete="username" /></label>
         <label>Password<input id="login-pass" type="password" autocomplete="current-password" /></label>
+        <label id="login-otp-row" hidden>Authenticator code<input id="login-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 digits" /></label>
         <div class="login-err" id="login-err"></div>
         <button class="btn primary" type="submit" id="login-go">Sign in</button>
         <div class="login-hint">Demo: <b>admin</b> / <b>analyst</b> / <b>viewer</b> · password <b>vyrex</b></div>
@@ -164,7 +165,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="assets/fixtures.js?v=55"></script>
-  <script src="assets/api.js?v=58"></script>
+  <script src="assets/api.js?v=59"></script>
   <script src="assets/ui.js?v=55"></script>
   <script src="assets/toolkit.js?v=54"></script>
   <script src="assets/views.js?v=62"></script>
@@ -178,7 +179,7 @@
        chip) and ui.js's sv(); before app.js, which registers the route. -->
   <script src="assets/dashboard.js?v=54"></script>
   <script src="assets/autonomous.js?v=54"></script>
-  <script src="assets/app.js?v=58"></script>
+  <script src="assets/app.js?v=59"></script>
   <script src="assets/story.js?v=56"></script>
 </body>
 </html>

@@ -251,7 +251,7 @@ raising — can turn a missing import into a security property quietly switching
 | **R** | Analyst denies an action | Every response/approval written to hash-chained audit | In place |
 | **I** | IDOR across tenants | Single-tenant today; add row-level tenant scoping | **Gap** — multi-tenancy (roadmap B5) |
 | **D** | API flooding | k6-gated perf; add rate-limit middleware | Partial |
-| **E** | Analyst → admin; admin → self-approved containment | RBAC in `auth_guard.authorize`: viewer read-only, analyst read+write, approver approves containment, admin manages users/roles/defense but may NOT approve (FR-SEC-05, `app/roles.py`); role changes need two other admins; a new approver waits 24 h; the role is re-read on every request | In place (unit- and DB-tested) |
+| **E** | Analyst → admin; admin → self-approved containment | RBAC in `auth_guard.authorize`: viewer read-only, analyst read+write, approver approves containment, admin manages users/roles/defense but may NOT approve (FR-SEC-05, `app/roles.py`); role changes need two other admins; a new approver waits 24 h; the role is re-read on every request; admins/approvers need a TOTP second factor and approvals need a second-factor session (FR-SEC-04) | In place (unit- and DB-tested) |
 
 ### TB4 — feed-sync (the only egress)
 

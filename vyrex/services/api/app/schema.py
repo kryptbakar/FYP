@@ -241,6 +241,12 @@ DELETE FROM sessions WHERE token !~ '^[0-9a-f]{64}$';
 -- When the user's CURRENT role was granted. NULL = before this control existed (counts as
 -- long held). A new approver role does not count towards a quorum for 24 h.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS role_granted_at timestamptz;
+-- FR-SEC-04: TOTP second factor (app/mfa.py). The secret is sealed with MFA_KEY.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled boolean DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last_step bigint;
+-- Whether the session was opened with a second factor; approvals need it when enforced.
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS mfa boolean DEFAULT false;
 -- Every role change goes through a request that two administrators other than the
 -- requester and the target approve.
 CREATE TABLE IF NOT EXISTS role_grants (

@@ -39,7 +39,7 @@ import psycopg
 from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel
 
-from .. import db, ratelimit
+from .. import db, mfa, ratelimit
 from ..auth_guard import session_key
 from ..config import settings
 
@@ -202,7 +202,8 @@ def _check_throttle(keys: tuple[str, ...]) -> None:
 async def _verify(username: str, password: str) -> dict | None:
     """The user row if the password matches, else None — in constant work either way."""
     u = await db.fetch_one(
-        "SELECT username, password_hash, salt, role FROM users WHERE username=%(u)s", {"u": username})
+        "SELECT username, password_hash, salt, role, totp_secret, coalesce(totp_enabled, false) AS totp_enabled, "
+        "totp_last_step FROM users WHERE username=%(u)s", {"u": username})
     ok = _check(password, u["salt"] if u else _DUMMY_SALT, u["password_hash"] if u else _DUMMY_HASH)
     if not (u and ok):
         return None
@@ -217,6 +218,42 @@ async def _verify(username: str, password: str) -> dict | None:
 class LoginIn(BaseModel):
     username: str
     password: str
+    otp: str | None = None          # 6-digit authenticator code (FR-SEC-04)
+
+
+class MfaEnrollIn(BaseModel):
+    username: str
+    password: str
+
+
+class MfaConfirmIn(BaseModel):
+    username: str
+    password: str
+    otp: str
+
+
+async def _second_factor(u: dict, otp: str | None) -> bool:
+    """Check the code (if any) for user row `u`. True = a second factor was presented and
+    accepted; False = none required and none given. Raises 401 when one is needed and
+    missing or wrong. The accepted step is stored, so a code works exactly once."""
+    enrolled = bool(u.get("totp_enabled") and u.get("totp_secret"))
+    if not enrolled:
+        if mfa.required_for(u["role"]):
+            raise HTTPException(401, "a second factor is required for this account: enrol an "
+                                     "authenticator with POST /auth/mfa/enroll, then sign in with its code")
+        return False
+    if not otp:
+        raise HTTPException(401, "authenticator code required")
+    step = mfa.verify(mfa.unseal(u["totp_secret"]), otp, u.get("totp_last_step"))
+    if step is None:
+        raise HTTPException(401, "invalid or already-used authenticator code")
+    stored = await db.execute(
+        "UPDATE users SET totp_last_step=%(s)s WHERE username=%(u)s "
+        "AND (totp_last_step IS NULL OR totp_last_step < %(s)s) RETURNING username",
+        {"s": step, "u": u["username"]})
+    if stored is None:             # a concurrent sign-in used the same code first
+        raise HTTPException(401, "invalid or already-used authenticator code")
+    return True
 
 
 class PasswordIn(BaseModel):
@@ -238,15 +275,65 @@ async def login(c: LoginIn, request: Request = None) -> dict:  # type: ignore[as
         # Legacy rows seeded before this fix still carry the demo password.
         raise HTTPException(403, "the demo password is refused in production: "
                                  "set a new one with POST /auth/password")
+    try:
+        used_mfa = await _second_factor(u, c.otp)
+    except HTTPException:
+        for k in keys:                     # a wrong code counts towards the same throttle
+            ratelimit.record_failure(k)
+        raise
     ratelimit.clear_failures(keys[0])
     token = secrets.token_urlsafe(32)
     await db.execute(
-        "INSERT INTO sessions (token, username, role, expires_at) "
-        "VALUES (%(t)s,%(u)s,%(r)s, now() + make_interval(secs => %(ttl)s))",
-        {"t": session_key(token), "u": u["username"], "r": u["role"], "ttl": settings.session_ttl_s})
+        "INSERT INTO sessions (token, username, role, expires_at, mfa) "
+        "VALUES (%(t)s,%(u)s,%(r)s, now() + make_interval(secs => %(ttl)s), %(m)s)",
+        {"t": session_key(token), "u": u["username"], "r": u["role"], "ttl": settings.session_ttl_s,
+         "m": used_mfa})
     await db.execute("DELETE FROM sessions WHERE expires_at IS NULL OR expires_at < now()")
-    return {"token": token, "user": u["username"], "role": u["role"],
+    return {"token": token, "user": u["username"], "role": u["role"], "mfa": used_mfa,
             "expires_in": settings.session_ttl_s}
+
+
+@router.post("/auth/mfa/enroll", summary="Start authenticator enrolment (authenticated by password)")
+async def mfa_enroll(e: MfaEnrollIn, request: Request = None) -> dict:  # type: ignore[assignment]
+    """Returns a NEW secret and its otpauth:// URI (scan as a QR code, or type the secret).
+    Nothing changes until /auth/mfa/confirm proves the authenticator works. An account that
+    already has an active factor cannot be re-enrolled this way (an attacker holding only the
+    password must not be able to replace the second factor): use `python -m app.mfa reset`."""
+    keys = _throttle_keys(e.username, request)
+    _check_throttle(keys)
+    u = await _verify(e.username, e.password)
+    if not u:
+        for k in keys:
+            ratelimit.record_failure(k)
+        raise HTTPException(401, "invalid username or password")
+    if u.get("totp_enabled"):
+        raise HTTPException(409, "a second factor is already active for this account")
+    secret = mfa.new_secret()
+    await db.execute("UPDATE users SET totp_secret=%(s)s, totp_enabled=false, totp_last_step=NULL "
+                     "WHERE username=%(u)s", {"s": mfa.seal(secret), "u": u["username"]})
+    return {"secret": mfa.b32(secret), "otpauth_uri": mfa.otpauth_uri(u["username"], secret),
+            "next": "POST /auth/mfa/confirm with a current code"}
+
+
+@router.post("/auth/mfa/confirm", summary="Activate the authenticator with a current code")
+async def mfa_confirm(c: MfaConfirmIn, request: Request = None) -> dict:  # type: ignore[assignment]
+    keys = _throttle_keys(c.username, request)
+    _check_throttle(keys)
+    u = await _verify(c.username, c.password)
+    if not u or not u.get("totp_secret") or u.get("totp_enabled"):
+        for k in keys:
+            ratelimit.record_failure(k)
+        raise HTTPException(401, "invalid username/password, or no enrolment pending")
+    step = mfa.verify(mfa.unseal(u["totp_secret"]), c.otp, None)
+    if step is None:
+        for k in keys:
+            ratelimit.record_failure(k)
+        raise HTTPException(401, "invalid authenticator code")
+    await db.execute("UPDATE users SET totp_enabled=true, totp_last_step=%(s)s WHERE username=%(u)s",
+                     {"s": step, "u": u["username"]})
+    # Sessions opened before the factor existed were never second-factor sessions; end them.
+    await db.execute("DELETE FROM sessions WHERE username=%(u)s", {"u": u["username"]})
+    return {"ok": True, "mfa": "active", "sessions_revoked": True}
 
 
 @router.post("/auth/password", summary="Change a password (authenticated by the old one)")

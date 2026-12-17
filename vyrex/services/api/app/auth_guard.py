@@ -48,7 +48,10 @@ PUBLIC_EXACT = {"/", "/health", "/health/ready", "/version", "/metrics",
                 "/openapi.json", "/auth/login", "/auth/me", "/auth/logout",
                 # Authenticated by the OLD password in the body (and throttled), so that a
                 # production admin on a first-boot or demo password can rotate it.
-                "/auth/password"}
+                "/auth/password",
+                # FR-SEC-04: enrolment is authenticated by the password in the body (and
+                # throttled), because a privileged user cannot sign in until they have enrolled.
+                "/auth/mfa/enroll", "/auth/mfa/confirm"}
 
 # Header the trusted proxy injects; identity headers are ignored without it (D1.4).
 PROXY_SECRET_HEADER = "x-vyrex-proxy-auth"
@@ -73,6 +76,7 @@ class Principal:
     user: str
     role: str          # admin | approver | analyst | viewer
     source: str        # header | session
+    mfa: bool = False  # signed in with a second factor (FR-SEC-04)
 
 
 def _group_set(raw: str) -> set[str]:
@@ -187,16 +191,18 @@ async def resolve_principal(request) -> Principal | None:
         user = request.headers.get("x-auth-request-user") or request.headers.get("x-forwarded-user")
         role = role_from_groups(request.headers.get("x-auth-request-groups", ""))
         if user and role:
-            return Principal(user=user, role=role, source="header")
+            # The identity provider performs the second factor for header identities.
+            return Principal(user=user, role=role, source="header", mfa=settings.idp_enforces_mfa)
     token = _bearer(request)
     if token:
         # The user's CURRENT role, not the one copied into the session at login.
         s = await db.fetch_one(
-            "SELECT s.username, u.role FROM sessions s JOIN users u ON u.username = s.username "
+            "SELECT s.username, u.role, coalesce(s.mfa, false) AS mfa FROM sessions s "
+            "JOIN users u ON u.username = s.username "
             "WHERE s.token=%(t)s AND s.expires_at > now()",
             {"t": session_key(token)})
         if s:
-            return Principal(user=s["username"], role=s["role"], source="session")
+            return Principal(user=s["username"], role=s["role"], source="session", mfa=bool(s["mfa"]))
     return None
 
 
@@ -243,6 +249,12 @@ async def current_actor(request: Request,
     """
     who, _ = actor(request, x_analyst)
     return who
+
+
+async def current_mfa(request: Request) -> bool | None:
+    """FastAPI dependency: did the principal sign in with a second factor? None without one."""
+    principal = getattr(getattr(request, "state", None), "principal", None)
+    return principal.mfa if principal is not None else None
 
 
 async def current_role(request: Request) -> str | None:
