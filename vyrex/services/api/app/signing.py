@@ -12,7 +12,6 @@ import base64
 import json
 import logging
 import os
-from functools import lru_cache
 
 from cryptography.hazmat.primitives import serialization
 
@@ -25,10 +24,23 @@ def canonical(payload: dict) -> str:
     return json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
 
 
-@lru_cache(maxsize=1)
+_cache: dict = {}
+
+
 def _private_key():
-    with open(KEY_PATH, "rb") as f:
-        return serialization.load_pem_private_key(f.read(), password=None)
+    """The signing key, re-read when its file changes (FR-SEC-07 a): step 2 of a rollover is
+    replacing this file (a Secret update in K3s), and the API picks the new key up on the next
+    signature with no restart. An unreadable new file raises: signing stops, it never falls
+    back to a key the operator has replaced."""
+    st = os.stat(KEY_PATH)
+    stamp = (st.st_mtime_ns, st.st_size, st.st_ino)
+    if _cache.get("stamp") != stamp:
+        with open(KEY_PATH, "rb") as f:
+            key = serialization.load_pem_private_key(f.read(), password=None)
+        if _cache:
+            log.warning("command signing key changed on disk; now signing with the new key")
+        _cache.update(stamp=stamp, key=key)
+    return _cache["key"]
 
 
 def signing_available() -> bool:

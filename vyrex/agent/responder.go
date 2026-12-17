@@ -24,7 +24,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -58,7 +57,7 @@ type commandPayload struct {
 
 type Responder struct {
 	cfg    Config
-	pub    ed25519.PublicKey
+	keys   *keySet // FR-SEC-07 (a): every key it trusts; rollover needs no restart (keyset.go)
 	client *http.Client
 	log    *slog.Logger
 	nonces *nonceStore
@@ -68,13 +67,9 @@ type Responder struct {
 }
 
 func newResponder(cfg Config, log *slog.Logger) (*Responder, error) {
-	raw, err := os.ReadFile(cfg.ServerPubKey)
+	keys, err := loadKeySet(cfg.ServerPubKey, cfg.StateDir, log)
 	if err != nil {
-		return nil, fmt.Errorf("read server pubkey: %w", err)
-	}
-	key, err := base64.StdEncoding.DecodeString(string(bytes.TrimSpace(raw)))
-	if err != nil || len(key) != ed25519.PublicKeySize {
-		return nil, fmt.Errorf("bad server pubkey (len=%d): %v", len(key), err)
+		return nil, err
 	}
 	// No replay state, no responder: running without it would silently drop the
 	// protection, so a missing or corrupt store disables the command channel instead.
@@ -83,7 +78,7 @@ func newResponder(cfg Config, log *slog.Logger) (*Responder, error) {
 		return nil, fmt.Errorf("replay-protection state: %w", err)
 	}
 	return &Responder{
-		cfg: cfg, pub: ed25519.PublicKey(key),
+		cfg: cfg, keys: keys,
 		client: &http.Client{Timeout: 15 * time.Second}, log: log,
 		nonces: nonces, now: time.Now,
 	}, nil
@@ -225,9 +220,13 @@ func (r *Responder) poll(ctx context.Context) {
 func (r *Responder) handle(c command) {
 	// 1) Verify the signature against OUR trusted server key (zero-trust on the channel).
 	sig, err := base64.StdEncoding.DecodeString(c.Signature)
-	if err != nil || !ed25519.Verify(r.pub, []byte(c.SignedPayload), sig) {
+	signer, ok := "", false
+	if err == nil {
+		signer, ok = r.keys.verify([]byte(c.SignedPayload), sig)
+	}
+	if !ok {
 		r.log.Warn("REFUSED command: signature verification failed", "action", c.ID)
-		r.report(c.ID, "verify_failed", "Ed25519 signature did not verify against the server public key")
+		r.report(c.ID, "verify_failed", "Ed25519 signature did not verify against any trusted server key")
 		return
 	}
 	var p commandPayload
@@ -269,7 +268,18 @@ func (r *Responder) handle(c command) {
 		return
 	}
 	r.log.Info("executing signed command", "action", c.ID, "type", p.ActionType)
-	ok, out := r.execute(p)
+	var out string
+	switch p.ActionType { // key lifecycle needs to know WHICH key signed the command
+	case "key_trust", "key_retire":
+		key, _ := p.Params["pubkey"].(string)
+		if p.ActionType == "key_trust" {
+			ok, out = r.keys.trust(key, signer)
+		} else {
+			ok, out = r.keys.retire(key, signer)
+		}
+	default:
+		ok, out = r.execute(p)
+	}
 	status := "completed"
 	if !ok {
 		status = "failed"

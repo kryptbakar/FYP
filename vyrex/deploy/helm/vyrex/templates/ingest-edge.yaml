@@ -30,9 +30,16 @@ spec:
             - { name: NATS_INBOX_PREFIX, value: _INBOX_edge }
             # Broker TLS is required (deploy/nats/nats.conf): verify its cert with the CA only.
             - { name: NATS_CA_FILE, value: /nats-ca/ca.crt }
+            {{- if .Values.ingestEdge.crl.enabled }}
+            # FR-SEC-07 (b): refuse revoked agent certs; re-read when the ConfigMap changes.
+            - { name: INGEST_CRL_FILE, value: /crl/agents.crl }
+            {{- end }}
           volumeMounts:
             - { name: pki, mountPath: /certs, readOnly: true }
             - { name: nats-ca, mountPath: /nats-ca, readOnly: true }
+            {{- if .Values.ingestEdge.crl.enabled }}
+            - { name: crl, mountPath: /crl, readOnly: true }
+            {{- end }}
           resources: {{- toYaml .Values.ingestEdge.resources | nindent 12 }}
       volumes:
         # mTLS server cert/key + CA, issued by Vault PKI (see deploy/vault/).
@@ -41,6 +48,10 @@ spec:
         # The broker's CA certificate ONLY (not its key): projected from soc-nats-tls.
         - name: nats-ca
           secret: { secretName: soc-nats-tls, items: [{ key: ca.crt, path: ca.crt }] }
+        {{- if .Values.ingestEdge.crl.enabled }}
+        - name: crl
+          configMap: { name: {{ .Values.ingestEdge.crl.configMap }}, items: [{ key: agents.crl, path: agents.crl }] }
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

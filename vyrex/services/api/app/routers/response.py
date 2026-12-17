@@ -66,13 +66,27 @@ OPEN_INCIDENT = {"open", "in_progress"}
 REVERSALS = {"network_release": "network_isolate", "file_restore": "file_quarantine",
              "user_enable": "user_disable"}
 REVERSAL_TARGET = {"file_restore": "path", "user_enable": "user"}   # param copied from the original
-KNOWN = DESTRUCTIVE | set(REVERSALS)
+# FR-SEC-07 (a): command-key rollover, in-band (agent/keyset.go). key_trust adds a key the
+# agent will accept; key_retire removes one permanently. Signed by a key the agent already
+# trusts and approved by two people like any action; not containment, so a site's
+# RESPONSE_ALLOWED_ACTIONS cannot accidentally block a rollover.
+KEY_LIFECYCLE = {"key_trust", "key_retire"}
+KNOWN = DESTRUCTIVE | set(REVERSALS) | KEY_LIFECYCLE
+
+
+def _ed25519_b64(v) -> bool:
+    import base64
+    import binascii
+    try:
+        return isinstance(v, str) and len(base64.b64decode(v, validate=True)) == 32
+    except (binascii.Error, ValueError):
+        return False
 
 
 def allowed_actions() -> set[str]:
     """The action types this site allows: RESPONSE_ALLOWED_ACTIONS, else every known type."""
     configured = {t.strip() for t in settings.response_allowed_actions.split(",") if t.strip()}
-    return (configured & KNOWN) if configured else set(KNOWN)
+    return ((configured & KNOWN) | KEY_LIFECYCLE) if configured else set(KNOWN)
 
 
 async def _reversal_params(conn, a) -> dict:
@@ -213,6 +227,8 @@ async def request_action(incident_id: int, a: ActionIn,
                                  f"allowed: {sorted(allowed_actions())}")
     if a.action_type == "service_restart" and not SERVICE_NAME.match(str(a.params.get("service") or "")):
         raise HTTPException(400, "service_restart needs params.service: a unit name (letters, digits, @ . _ -)")
+    if a.action_type in KEY_LIFECYCLE and not _ed25519_b64(a.params.get("pubkey")):
+        raise HTTPException(400, f"{a.action_type} needs params.pubkey: a base64 raw Ed25519 public key")
     requester = who or "analyst"
     # State change and its audit record commit together (review fix D1.6).
     async with db.transaction() as conn:

@@ -57,6 +57,7 @@ type config struct {
 	subjectPrefix string  // e.g. "telemetry.v1"
 	ratePerSec    float64 // per-agent sustained request/sec (0 disables)
 	rateBurst     float64 // per-agent burst allowance
+	crlFile       string  // FR-SEC-07 (b): X.509 CRL of revoked agent certs; "" = no check
 }
 
 func loadConfig() config {
@@ -74,6 +75,7 @@ func loadConfig() config {
 		subjectPrefix: env("INGEST_SUBJECT_PREFIX", "telemetry.v1"),
 		ratePerSec:    envFloat("INGEST_RATE_PER_SEC", 200), // per-agent; 0 disables
 		rateBurst:     envFloat("INGEST_RATE_BURST", 400),
+		crlFile:       env("INGEST_CRL_FILE", ""),
 	}
 }
 
@@ -111,6 +113,7 @@ type server struct {
 	schema *jsonschema.Schema
 	log    *slog.Logger
 	limek  *rateLimiter
+	revoke *revocations // nil = no revocation list configured
 }
 
 func main() {
@@ -137,7 +140,11 @@ func main() {
 	defer nc.Drain()
 
 	srv := &server{cfg: cfg, js: js, nc: nc, schema: schema, log: log,
-		limek: newRateLimiter(cfg.ratePerSec, cfg.rateBurst)}
+		limek: newRateLimiter(cfg.ratePerSec, cfg.rateBurst),
+		revoke: newRevocations(cfg.crlFile, cfg.clientCA, log)}
+	if cfg.crlFile != "" {
+		log.Info("agent certificate revocation enabled", "crl", cfg.crlFile)
+	}
 
 	// Health/ready live on a separate plain-HTTP port so probes don't need a
 	// client certificate (the mTLS listener would otherwise reject them).
@@ -355,6 +362,9 @@ func (s *server) authenticate(r *http.Request) (string, error) {
 		}
 	}
 	if r.TLS != nil && len(r.TLS.PeerCertificates) > 0 {
+		if err := s.revoke.check(r.TLS.PeerCertificates[0]); err != nil {
+			return "", err
+		}
 		return r.TLS.PeerCertificates[0].Subject.CommonName, nil
 	}
 	if s.cfg.tlsEnabled && s.cfg.clientCA != "" {

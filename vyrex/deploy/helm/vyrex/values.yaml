@@ -83,6 +83,10 @@ ingestEdge:
   image: vyrex-ingest-edge
   port: 8443                         # mTLS telemetry listener
   resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: "1", memory: 384Mi } }
+  # FR-SEC-07 (b): agent certificate revocation. Create the ConfigMap from the agent CA's CRL
+  # FIRST (kubectl create configmap soc-agent-crl --from-file=agents.crl), then enable: with
+  # the check on and no valid CRL, ingest-edge refuses every agent (fail closed).
+  crl: { enabled: false, configMap: soc-agent-crl }
 
 # ---- investigation orchestrator (LangGraph evidence-grounded triage) --------
 # NOTE there is no `replicas` key. It is pinned to 1 in the template, because a second

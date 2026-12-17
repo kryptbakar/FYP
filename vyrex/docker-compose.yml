@@ -205,6 +205,7 @@ services:
       INGEST_TLS_CERT: /certs/server.crt
       INGEST_TLS_KEY: /certs/server.key
       INGEST_CLIENT_CA: /certs/ca.crt
+      INGEST_CRL_FILE: ${INGEST_CRL_FILE:-}   # FR-SEC-07 (b), e.g. /certs/agents.crl; blank = off
       INGEST_AGENT_TOKEN: ${INGEST_AGENT_TOKEN:-change_me_agent_token}
       SOC_ENV: ${SOC_ENV:-development}   # production refuses placeholder secrets (D1.5)
     ports:

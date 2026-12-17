@@ -289,6 +289,7 @@ raising — can turn a missing import into a security property quietly switching
 | Threat | Vector | Control | Status |
 |---|---|---|---|
 | **S**poofing | Rogue agent posts fake telemetry | mTLS client cert + bearer token; unknown cert rejected | In place |
+| **S**poofing | A decommissioned or stolen agent keeps shipping telemetry on a still-valid cert | X.509 CRL from the agent CA (`INGEST_CRL_FILE`, `crl.go`): checked on every request, re-read when it changes, CRLs not signed by the CA ignored, fail closed if none ever loaded (FR-SEC-07 b). The command channel refuses a revoked credential on the next poll (`agent_auth.revoke`) | In place (Go + DB tests); chart `ingestEdge.crl` off until the first CRL exists |
 | **T**ampering | Envelope modified in transit | TLS integrity; ingest-edge schema-validates every envelope | In place |
 | **R**epudiation | Agent denies sending | `event_id` + `agent_id` recorded with ingest time | In place |
 | **I**nfo disclosure | Telemetry sniffed | TLS 1.2+ only | In place |
@@ -325,6 +326,7 @@ raising — can turn a missing import into a security property quietly switching
 | **R** | Who approved this containment? | Two-person approval + hash-chained audit | In place |
 | **T** | Insider with database superuser rights AND the audit HMAC key drops the triggers and rebuilds either audit chain | Daily checkpoints of both chain heads signed by the AUDITOR's key (never held by operators), kept as files on write-once media mounted read-only; both verifiers check every anchor (`app/anchors.py`, FR-SEC-08). Exposure window: records since the latest anchor | In place (tested with a key-holding rebuild); needs the site's auditor key and WORM media |
 | **E** | Response used for arbitrary exec | Commands are a fixed containment allow-list, not shell | In place |
+| **S** | The command-signing key leaks, and rotating it means restarting (and re-provisioning) every agent | Agents trust a key SET (`agent/keyset.go`): the pinned file, re-read on change, plus keys added by a signed, two-person `key_trust`. Rollover: `key_trust(K2)` signed by K1 → replace the server key file (API re-reads it) → `key_retire(K1)` signed by K2. A retired key is never trusted again, even if still in the file; a key cannot retire itself (FR-SEC-07 a) | In place (Go tests: full rollover on one responder that is never rebuilt; API tests) |
 
 ### Supply chain (agent binary + images)
 

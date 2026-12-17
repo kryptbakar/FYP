@@ -173,7 +173,8 @@ def test_the_allow_list_ignores_unknown_names_and_defaults_to_every_type(monkeyp
     monkeypatch.setattr(settings, "response_allowed_actions", "")
     assert R.allowed_actions() == R.KNOWN            # containments and their reversals
     monkeypatch.setattr(settings, "response_allowed_actions", "network_isolate, rm_rf ,process_kill")
-    assert R.allowed_actions() == {"network_isolate", "process_kill"}
+    # key rollover (FR-SEC-07) is not containment: a containment allow-list never blocks it
+    assert R.allowed_actions() == {"network_isolate", "process_kill"} | R.KEY_LIFECYCLE
 
 
 def test_a_request_for_a_type_the_site_does_not_allow_is_refused(monkeypatch):
