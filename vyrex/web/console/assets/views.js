@@ -2326,11 +2326,36 @@ const INV_STATUS_CLS = { succeeded: 'ok', running: 'warn', queued: 'mono',
 
 function invChip(s) { return chip(s || '-', INV_STATUS_CLS[s] || 'mono'); }
 
+// The disagreement queue: reports an analyst should look at, read from each report's
+// rubric_check (model vs rubric rules, floor raised, DISMISS withheld, single-item verdict).
+let INV_REVIEW = null;
+const INV_QUEUES = [
+  [null, 'All'],
+  ['any', 'Needs an analyst'],
+  ['disagree', 'Model and rules disagree'],
+  ['floor', 'Raised by the rules'],
+  ['withheld', 'DISMISS withheld'],
+  ['single', 'Rests on one item'],
+];
+
+function invQueueTabs(counts) {
+  return h('div', { class: 'row', style: 'gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3)' },
+    INV_QUEUES.map(([key, label]) => {
+      const n = key && counts && counts[key] ? counts[key].pending : null;
+      const b = h('button', { class: 'btn sm' + (INV_REVIEW === key ? ' primary' : ''),
+        onclick: () => { INV_REVIEW = key; go('investigations'); } },
+        h('span', {}, label + (n != null ? ' (' + n + ')' : '')));
+      if (key) b.title = 'Awaiting review: ' + n + ' of ' + ((counts && counts[key]) ? counts[key].total : 0) + ' reports';
+      return b;
+    }));
+}
+
 async function viewInvestigations(root) {
   root.append(skPanel(['60%', '40%']));
-  const [list, status] = await Promise.all([
-    API.investigations(30).catch(() => []),
+  const [list, status, counts] = await Promise.all([
+    API.investigations(30, INV_REVIEW).catch(() => []),
     API.orchestratorStatus().catch(() => ({})),
+    API.reviewCounts().catch(() => null),
   ]);
   root.innerHTML = '';
 
@@ -2349,10 +2374,13 @@ async function viewInvestigations(root) {
         h('button', { class: 'btn', onclick: () => go('investigations') },
           h('span', {}, 'Refresh')))),
     invOrchestratorStrip(status, list || []),
+    invQueueTabs(counts),
     !(list || []).length
       ? h('div', { class: 'callout', style: 'margin-top:var(--s-3)' },
-          'No investigations yet. Open a finding in Triage and choose "Investigate", '
-          + 'or POST /investigations with a finding id.')
+          INV_REVIEW
+            ? 'Nothing in this queue awaits an analyst. Reviewed reports leave it.'
+            : 'No investigations yet. Open a finding in Triage and choose "Investigate", '
+              + 'or POST /investigations with a finding id.')
       : null));
 
   if (!(list || []).length) return;
@@ -2362,7 +2390,8 @@ async function viewInvestigations(root) {
     h('div', { class: 'panel-h' }, h('h2', {}, 'Recent investigations'),
       h('span', { class: 'sub' }, '- click one to inspect its execution')),
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ['Status', 'Subject', 'Trigger', 'Model', 'Took', 'When'].map(t => h('th', {}, t)))),
+      h('thead', {}, h('tr', {}, ['Status', 'Subject', 'Trigger', 'Model', 'Took', 'When']
+        .concat(INV_REVIEW ? ['Model says', 'Rules say', 'Published'] : []).map(t => h('th', {}, t)))),
       h('tbody', {}, list.map(iv => h('tr', {
         style: 'cursor:pointer',
         onclick: () => openInvestigation(iv.investigation_id, detail),
@@ -2373,7 +2402,11 @@ async function viewInvestigations(root) {
         h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, iv.model_name || '-'),
         h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' },
           iv.duration_ms ? invDur(iv.duration_ms) : '-'),
-        h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, ago(iv.created_at)))))))));
+        h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, ago(iv.created_at)),
+        INV_REVIEW ? h('td', {}, chip(iv.model_disposition || '-', 'mono')) : null,
+        INV_REVIEW ? h('td', { title: iv.rules_rule || '' }, chip(iv.rules_disposition || '-', 'mono')) : null,
+        INV_REVIEW ? h('td', {}, chip(iv.recommended_disposition || '-',
+          iv.recommended_disposition === 'ESCALATE' ? 'exploit' : 'mono')) : null)))))));
   root.append(detail);
   openInvestigation(list[0].investigation_id, detail);
 }

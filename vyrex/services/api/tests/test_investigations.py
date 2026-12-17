@@ -30,6 +30,7 @@ from app.routers.investigations import (
     list_investigations,
     orchestrator_status,
     review,
+    review_counts,
 )
 
 
@@ -185,3 +186,40 @@ def test_list_is_newest_first(finding_id, cleanup):
     assert rows
     times = [r["created_at"] for r in rows]
     assert times == sorted(times, reverse=True)
+
+
+def test_disagreement_queue_filters_and_counts(cleanup):
+    """Each queue condition reads rubric_check; reviewed reports leave the pending queue."""
+    import json
+    ids = [r["id"] for r in _run(db.fetch("SELECT id FROM findings ORDER BY id LIMIT 3"))]
+    if len(ids) < 3:
+        pytest.skip("need three findings")
+    checks = [
+        {"agrees": False, "floor_applied": True, "dismissal_withheld": False,
+         "stability": {"single_point": True}},                       # floor + disagree + single
+        {"agrees": False, "floor_applied": False, "dismissal_withheld": True},  # withheld + disagree
+        {"agrees": True, "floor_applied": False, "dismissal_withheld": False},  # nothing to review
+    ]
+    before = _run(review_counts())
+    invs = []
+    for fid, rc in zip(ids, checks):
+        out, _ = _create(fid, cleanup)
+        invs.append(out["investigation_id"])
+        _run(db.execute("INSERT INTO triage_reports (investigation_id, recommended_disposition, rubric_check) "
+                        "VALUES (%s, 'MONITOR', %s::jsonb)", (out["investigation_id"], json.dumps(rc))))
+    after = _run(review_counts())
+    delta = {k: after[k]["pending"] - before[k]["pending"] for k in ("disagree", "floor", "withheld", "single", "any")}
+    assert delta == {"disagree": 2, "floor": 1, "withheld": 1, "single": 1, "any": 2}
+    assert after["reports"] - before["reports"] == 3
+
+    got = {r["investigation_id"] for r in _run(list_investigations(review="any", limit=500))}
+    assert invs[0] in got and invs[1] in got and invs[2] not in got
+    floor = {r["investigation_id"] for r in _run(list_investigations(review="floor", limit=500))}
+    assert invs[0] in floor and invs[1] not in floor
+
+    _run(db.execute("UPDATE triage_reports SET analyst_action='accept' WHERE investigation_id=%s", (invs[0],)))
+    assert invs[0] not in {r["investigation_id"] for r in _run(list_investigations(review="any", limit=500))}
+    assert invs[0] in {r["investigation_id"] for r in _run(list_investigations(review="any", pending=False, limit=500))}
+    final = _run(review_counts())
+    assert final["floor"]["pending"] == before["floor"]["pending"]
+    assert final["floor"]["total"] == before["floor"]["total"] + 1

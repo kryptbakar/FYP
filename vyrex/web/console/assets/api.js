@@ -223,7 +223,9 @@ const API = {
   // investigation orchestrator — the async job API that supersedes /agent/*.
   // Creation returns 202 immediately and the graph runs out of band, so the console
   // polls rather than holding a request open past nginx's 30s proxy ceiling.
-  investigations: (n = 30) => API._get(`/investigations?limit=${n}`, () => FIX.investigations),
+  investigations: (n = 30, review = null) => API._get(`/investigations?limit=${n}${review ? '&review=' + review : ''}`,
+    () => FIX.investigations),
+  reviewCounts: () => API._get('/investigations/review-counts', () => FIX.reviewCounts),
   investigation: (id) => API._get(`/investigations/${id}`, () => FIX.investigation),
   investigationSteps: (id) => API._get(`/investigations/${id}/steps`, () => FIX.investigationSteps),
   investigationEvidence: (id) => API._get(`/investigations/${id}/evidence`, () => FIX.investigationEvidence),

@@ -160,14 +160,51 @@ async def create_investigation(
     return {"investigation_id": inv_id, "status": "queued"}
 
 
+# The disagreement queue (survey: validation as a system property). Each condition reads the
+# rubric_check the validator stores on every report (orchestrator graph.guard_rubric).
+REVIEW = {
+    "disagree": "(r.rubric_check->>'agrees')::boolean IS FALSE",
+    "floor": "COALESCE((r.rubric_check->>'floor_applied')::boolean, false)",
+    "withheld": "COALESCE((r.rubric_check->>'dismissal_withheld')::boolean, false)",
+    "single": "COALESCE((r.rubric_check->'stability'->>'single_point')::boolean, false)",
+}
+REVIEW["any"] = "(" + " OR ".join(REVIEW[k] for k in ("disagree", "floor", "withheld")) + ")"
+
+
 @router.get("/investigations", summary="List investigations (newest first)")
-async def list_investigations(status: str | None = None, limit: int = 50) -> list[dict]:
+async def list_investigations(status: str | None = None, limit: int = 50,
+                              review: Literal["disagree", "floor", "withheld", "single", "any"] | None = None,
+                              pending: bool = True) -> list[dict]:
+    """`review` lists only reports an analyst should look at: the model and the rubric rules
+    disagree, the rules' floor raised the verdict, a model DISMISS was withheld, or the rules'
+    verdict rests on a single evidence item. `pending` (default) hides ones already reviewed."""
+    if review:
+        return await db.fetch(
+            f"""SELECT i.*, r.recommended_disposition, r.analyst_action,
+                       r.rubric_check->>'disposition' AS rules_disposition,
+                       r.rubric_check->>'model_disposition' AS model_disposition,
+                       r.rubric_check->>'rule' AS rules_rule
+                  FROM investigations i JOIN triage_reports r USING (investigation_id)
+                 WHERE {REVIEW[review]} {"AND r.analyst_action IS NULL" if pending else ""}
+                 ORDER BY i.created_at DESC LIMIT %s""",
+            (limit,))
     if status:
         return await db.fetch(
             "SELECT * FROM investigations WHERE status=%s ORDER BY created_at DESC LIMIT %s",
             (status, limit))
     return await db.fetch(
         "SELECT * FROM investigations ORDER BY created_at DESC LIMIT %s", (limit,))
+
+
+@router.get("/investigations/review-counts", summary="Size of the disagreement queue")
+async def review_counts() -> dict:
+    """Per condition: reports awaiting an analyst (pending) and all reports (total)."""
+    cols = ", ".join(f"count(*) FILTER (WHERE {c}) AS {k}_total, "
+                     f"count(*) FILTER (WHERE {c} AND r.analyst_action IS NULL) AS {k}_pending"
+                     for k, c in REVIEW.items())
+    row = await db.fetch_one(f"SELECT count(*) AS reports, {cols} FROM triage_reports r") or {}
+    return {"reports": row.get("reports", 0),
+            **{k: {"pending": row.get(f"{k}_pending", 0), "total": row.get(f"{k}_total", 0)} for k in REVIEW}}
 
 
 @router.get("/investigations/{investigation_id}", summary="One investigation's status")

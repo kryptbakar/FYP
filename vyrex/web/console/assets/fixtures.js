@@ -407,6 +407,8 @@ const FIX = (() => {
     },
   // investigation orchestrator (offline fixtures so the console still renders)
   investigations: [],
+  reviewCounts: { reports: 0, disagree: { pending: 0, total: 0 }, floor: { pending: 0, total: 0 },
+    withheld: { pending: 0, total: 0 }, single: { pending: 0, total: 0 }, any: { pending: 0, total: 0 } },
   investigation: null,
   investigationSteps: [],
   investigationEvidence: [],

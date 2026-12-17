@@ -122,6 +122,12 @@ and the answer has to survive them unplugging something.
 | **Sensors & Fusion** | The honest analog of an "agent roster": the real **pipeline** (feed-sync → ingest-edge → JetStream → workers → scoring → fusion) + the integrated-tool grid with live status + envelope types. | derived from `GET /risk/ranking` (`source_tool` counts, consensus), `GET /stats/summary`, `GET /version` |
 
 ## Key components
+- **Disagreement queue** (Investigations) — tabs over the reports an analyst should look at,
+  read from each report's `rubric_check`: the model and the rubric rules disagree, the rules'
+  floor raised the verdict, a model DISMISS was withheld, or the rules' verdict rests on a
+  single evidence item (ψ(I)). Counts are pending reviews; a reviewed report leaves its queue.
+  The dashboard's investigations tile shows "N need an analyst". `GET /investigations?review=`
+  `any|disagree|floor|withheld|single[&pending=false]` and `GET /investigations/review-counts`.
 - **Orchestration graph** (Investigations) — the LangGraph run drawn in the shape it ran:
   Subject → Router → five specialists fanned out inside a labelled *parallel · deterministic
   SQL* band → Synthesis → Citations. Hand-built inline SVG (`sv()` in `ui.js`, an

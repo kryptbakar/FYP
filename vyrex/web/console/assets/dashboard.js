@@ -228,7 +228,7 @@ async function viewCommandDeck(root) {
   const j = (p, f) => (p && p.catch ? p.catch(e => { if (e && e.unavailable) throw e; return f; }) : Promise.resolve(f));
   const [ranking, stats, comp, incidents, chain, assets, invs, orch, agent,
          model, cov, recent, dets, clusters, dstats, ddec, decoys, attrib,
-         actions, vitals, ready, audit, rules, trends] = await Promise.all([
+         actions, vitals, ready, audit, rules, trends, review] = await Promise.all([
     j(API.ranking(), []), j(API.stats(), {}), j(API.compSummary(), {}),
     j(API.incidents(), []), j(API.chain(), {}), j(API.assets(), []),
     j(API.investigations(50), []), j(API.orchestratorStatus(), {}),
@@ -237,7 +237,7 @@ async function viewCommandDeck(root) {
     j(API.defenseStats(), {}), j(API.defenseDecisions(60), []), j(API.decoys(), []),
     j(API.attribution(), {}), j(API.actions(), []), j(API.nodeVitals(), {}),
     j(API.ready(), {}), j(API.accessAudit(30), []), j(API.ruleStats(), {}),
-    j(API.postureTrends(), []),
+    j(API.postureTrends(), []), j(API.reviewCounts(), {}),
   ]);
   root.innerHTML = '';
 
@@ -253,19 +253,22 @@ async function viewCommandDeck(root) {
   // that is the same COALESCE(observable_key, dedup_key) grouping the engine
   // uses. Falling back to a distinct-primary count over the ranking keeps the
   // tile populated when the optional endpoint is down.
-  const corroborated = ranking.filter(f => f.consensus && f.consensus.n_tools > 1).length;
+  // Independent sources (ml/reliability.py); n_tools for findings scored before 2026-12-18.
+  const corroborated = ranking.filter(f => f.consensus
+    && (f.consensus.n_sources != null ? f.consensus.n_sources : f.consensus.n_tools) > 1).length;
   const nClusters = clusters.length
     || new Set(ranking.map(f => (f.consensus && f.consensus.primary) || f.id)).size;
   const scored = ranking.filter(f => f.risk_score != null).length;
   const kev = ranking.filter(f => f.kev).length;
   const inflight = invs.filter(i => ['queued', 'running'].includes(i.status)).length;
+  const needReview = (review && review.any && review.any.pending) || 0;
   const openInc = incidents.filter(i => !/resolved|closed|remediated/i.test(i.status || '')).length;
   const byStatus = {}; (comp.by_status || []).forEach(s => byStatus[s.status] = s.count);
   const graded = (byStatus.pass || 0) + (byStatus.fail || 0) + (byStatus.partial || 0) || 1;
   const cis = Math.round(((byStatus.pass || 0) / graded) * 100);
   const exposed = assets.filter(a => a.internet_exposed).length;
   Object.assign(d, { byTool, toolMax, corroborated, nClusters, scored, kev,
-                     inflight, openInc, byStatus, cis, exposed });
+                     inflight, needReview, openInc, byStatus, cis, exposed });
 
   const deck = {
     aria: `VYREX platform: ${assets.length} assets, ${Object.keys(byTool).length} tools, `
@@ -315,7 +318,7 @@ async function viewCommandDeck(root) {
   root.append(deckCounters({
     findings: ranking.length, clusters: nClusters, corroborated, scored, kev,
     assets: assets.length, exposed, tools: Object.keys(byTool).length,
-    incidents: openInc, cis, invs: invs.length, inflight,
+    incidents: openInc, cis, invs: invs.length, inflight, needReview,
     mttc: (dstats.sentinel || {}).mttc_ms,
     decoys: (dstats.decoys || {}).total || 0,
   }));
@@ -437,8 +440,9 @@ function deckCounters(c) {
          c.corroborated ? 'ok' : null),
     cell(c.kev, 'known-exploited', 'CISA KEV', c.kev ? 'warn' : null),
     cell(c.assets, 'assets', c.exposed + ' internet-facing'),
-    cell(c.invs, 'investigations', c.inflight ? c.inflight + ' in flight' : 'idle',
-         c.inflight ? 'run' : null),
+    cell(c.invs, 'investigations',
+         c.needReview ? c.needReview + ' need an analyst' : c.inflight ? c.inflight + ' in flight' : 'idle',
+         c.needReview ? 'warn' : c.inflight ? 'run' : null),
     cell(c.incidents, 'open incidents', 'SLA tracked', c.incidents ? 'warn' : null),
     cell(c.mttc == null ? '—' : c.mttc + 'ms', 'mean time to contain', 'autonomous engine'),
     cell(c.cis + '%', 'CIS posture', 'hash-chained'));
