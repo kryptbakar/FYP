@@ -275,9 +275,12 @@ func TestOldNoncesArePrunedButRecentOnesKept(t *testing.T) {
 
 func TestNetworkIsolateRefusesInsteadOfFakingSuccess(t *testing.T) {
 	h := newHarness(t)
+	if _, err := execNft("", "--version"); err == nil {
+		t.Skip("this host has nft; the no-nft refusal is covered by isolate_test.go")
+	}
 	ok, out := h.r.execute(commandPayload{ActionType: "network_isolate"})
-	if ok || !strings.Contains(out, "not implemented") {
-		t.Fatalf("network_isolate must refuse honestly; got ok=%v out=%q", ok, out)
+	if ok || !strings.Contains(out, "needs nftables") {
+		t.Fatalf("without nft, network_isolate must refuse honestly; got ok=%v out=%q", ok, out)
 	}
 }
 

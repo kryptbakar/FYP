@@ -33,6 +33,22 @@ collectors ──Sample──▶ scheduler ──Envelope──▶ shipper ─�
 - **Resource caps** (`main.go`) — `GOMAXPROCS` + `debug.SetMemoryLimit`, plus
   container `cpus`/`mem_limit`. Measured: ~8 MiB RSS, ~0.1% CPU.
 
+## Containment and its reversal (signed commands, two-person approved)
+
+| Action | What the agent does | Reversal (FR-RSP-08) |
+|---|---|---|
+| `process_kill` | kills the PID | none (not reversible) |
+| `file_quarantine` | moves the file to `QUARANTINE_DIR` under a unique name, mode 000, with a manifest (original path, mode, sha256) | `file_restore`: puts it back with its mode; refuses to overwrite, or to restore a file whose hash changed |
+| `user_disable` | `usermod -L` | `user_enable`: `usermod -U` |
+| `network_isolate` (FR-RSP-06) | loads ONE nftables table `inet vyrex_isolate` (priority -150, policy drop) that keeps only loopback, established replies, DNS to the host's resolvers, and the VYREX API + ingest addresses; refuses if nft is missing or an endpoint does not resolve; verifies the table is present | `network_release`: deletes only that table, then checks the host's ruleset (`nft -s list ruleset`) is identical to the snapshot taken before isolating |
+| `service_restart` | restarts an allow-listed unit (ghost vulnerabilities) | none |
+
+A reversal is requested against the original (`params.reverses = <action id>`); the server copies
+the target from the original and links both actions in the audit chain. Real-kernel test (a
+privileged throwaway container on the compose network): `bash scripts/lab/isolate-lab.sh`;
+measured 2026-12-17: 3/3 internet addresses cut, the API still reachable, ruleset restored
+exactly.
+
 ## Run
 
 ```bash

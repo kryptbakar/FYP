@@ -171,7 +171,7 @@ def test_narrowing_the_site_allow_list_stops_a_pending_action(monkeypatch):
 
 def test_the_allow_list_ignores_unknown_names_and_defaults_to_every_type(monkeypatch):
     monkeypatch.setattr(settings, "response_allowed_actions", "")
-    assert R.allowed_actions() == R.DESTRUCTIVE
+    assert R.allowed_actions() == R.KNOWN            # containments and their reversals
     monkeypatch.setattr(settings, "response_allowed_actions", "network_isolate, rm_rf ,process_kill")
     assert R.allowed_actions() == {"network_isolate", "process_kill"}
 

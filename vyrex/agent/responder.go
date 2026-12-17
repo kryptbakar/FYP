@@ -304,15 +304,28 @@ func (r *Responder) execute(p commandPayload) (bool, string) {
 	case "process_kill":
 		return r.killProcess(p.Params)
 	case "network_isolate":
-		// Honest refusal (review fix D1.7). This ran `nft -f -` with EMPTY input, which
-		// nft accepts as a no-op — so it reported "completed" while isolating nothing.
-		// A containment tool must never claim containment it did not perform.
-		return false, "network_isolate is not implemented on this agent: refusing rather than reporting a false success"
+		// FR-RSP-06 (isolate.go). It used to run `nft -f -` with EMPTY input, which nft
+		// accepts as a no-op, and so reported "completed" while isolating nothing (review fix
+		// D1.7). Now it loads a real table and verifies it is present before reporting.
+		return r.newIsolator().Isolate(p.Params)
+	case "network_release":
+		// FR-RSP-08: the reversal. Removes only VYREX's own table and checks the host's
+		// ruleset is exactly what it was before isolation.
+		return r.newIsolator().Release()
 	case "service_restart":
 		return r.restartService(p.Params)
 	case "user_disable":
 		if u, ok := p.Params["user"].(string); ok && u != "" {
 			return runCmd("usermod", "-L", u)
+		}
+		return false, "missing 'user' param"
+	// FR-RSP-08 reversals (each requested against the original action, under the same
+	// two-person rule; the server links the two in the audit chain).
+	case "file_restore":
+		return r.restoreFile(p.Params)
+	case "user_enable":
+		if u, ok := p.Params["user"].(string); ok && u != "" {
+			return runCmd("usermod", "-U", u)
 		}
 		return false, "missing 'user' param"
 	default:
@@ -354,12 +367,29 @@ func (r *Responder) quarantine(params map[string]any) (bool, string) {
 	if err := os.MkdirAll(r.cfg.QuarantineDir, 0o700); err != nil {
 		return false, "mkdir quarantine: " + err.Error()
 	}
-	dst := filepath.Join(r.cfg.QuarantineDir, filepath.Base(path)+".quarantined")
+	info, err := os.Lstat(path)
+	if err != nil {
+		return false, fmt.Sprintf("quarantine: %v", err)
+	}
+	if !info.Mode().IsRegular() {
+		return false, "quarantine: only regular files are quarantined (not links, devices or directories)"
+	}
+	sum, err := fileSHA256(path)
+	if err != nil {
+		return false, "quarantine: hash: " + err.Error()
+	}
+	// Unique name (two files called "payload" in different folders must not collide), and a
+	// manifest beside it so the quarantine can be reversed exactly (FR-RSP-08).
+	dst := filepath.Join(r.cfg.QuarantineDir, sum[:16]+"-"+filepath.Base(path)+".quarantined")
 	if err := os.Rename(path, dst); err != nil {
 		return false, fmt.Sprintf("quarantine move failed: %v", err)
 	}
 	_ = os.Chmod(dst, 0o000) // neutralize
-	return true, fmt.Sprintf("quarantined %s -> %s (mode 000)", path, dst)
+	m := quarantineManifest{Original: path, Mode: uint32(info.Mode().Perm()), SHA256: sum, Stored: dst}
+	if err := writeManifest(dst+".json", m); err != nil {
+		return true, fmt.Sprintf("quarantined %s -> %s (mode 000), but the restore manifest could not be written: %v", path, dst, err)
+	}
+	return true, fmt.Sprintf("quarantined %s -> %s (mode 000, sha256 %s)", path, dst, sum[:16])
 }
 
 func (r *Responder) killProcess(params map[string]any) (bool, string) {

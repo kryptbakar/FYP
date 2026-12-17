@@ -59,10 +59,52 @@ SERVICE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@._-]{0,63}$")
 OPEN_INCIDENT = {"open", "in_progress"}
 
 
+# FR-RSP-08: each reversible containment has a reversal, requested AGAINST the original
+# action (params.reverses = its id) and approved under the same two-person rule. The server
+# copies the target from the original (the reversal cannot point somewhere else) and links
+# the two in the audit chain in both directions.
+REVERSALS = {"network_release": "network_isolate", "file_restore": "file_quarantine",
+             "user_enable": "user_disable"}
+REVERSAL_TARGET = {"file_restore": "path", "user_enable": "user"}   # param copied from the original
+KNOWN = DESTRUCTIVE | set(REVERSALS)
+
+
 def allowed_actions() -> set[str]:
     """The action types this site allows: RESPONSE_ALLOWED_ACTIONS, else every known type."""
     configured = {t.strip() for t in settings.response_allowed_actions.split(",") if t.strip()}
-    return (configured & DESTRUCTIVE) if configured else set(DESTRUCTIVE)
+    return (configured & KNOWN) if configured else set(KNOWN)
+
+
+async def _reversal_params(conn, a) -> dict:
+    """Validate a reversal against its original action and return the params to sign."""
+    try:
+        orig_id = int(a.params.get("reverses"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, f"{a.action_type} needs params.reverses: the id of the action it reverses")
+    orig = await db.tx_execute(
+        conn, "SELECT id, agent_id, action_type, params, status FROM response_actions WHERE id=%(i)s FOR UPDATE",
+        {"i": orig_id})
+    if orig is None:
+        raise HTTPException(404, f"action #{orig_id} not found")
+    if orig["action_type"] != REVERSALS[a.action_type]:
+        raise HTTPException(400, f"{a.action_type} reverses {REVERSALS[a.action_type]}, "
+                                 f"not {orig['action_type']} (#{orig_id})")
+    if orig["agent_id"] != a.agent_id:
+        raise HTTPException(400, f"action #{orig_id} ran on {orig['agent_id']}, not {a.agent_id}")
+    if orig["status"] != "completed":
+        raise HTTPException(409, f"action #{orig_id} is '{orig['status']}': only a completed containment can be reversed")
+    open_rev = await db.tx_execute(
+        conn, """SELECT id FROM response_actions
+                  WHERE action_type=%(t)s AND (params->>'reverses')::bigint = %(i)s
+                    AND status NOT IN ('rejected', 'expired', 'failed', 'verify_failed')""",
+        {"t": a.action_type, "i": orig_id})
+    if open_rev is not None:
+        raise HTTPException(409, f"action #{orig_id} already has reversal #{open_rev['id']}")
+    params = {"reverses": orig_id}
+    key = REVERSAL_TARGET.get(a.action_type)
+    if key:
+        params[key] = (orig["params"] or {}).get(key)
+    return params
 
 
 async def expire_stale() -> list[int]:
@@ -164,8 +206,8 @@ async def _approval_refusal(action_id: int, approver: str) -> None:
 @router.post("/incidents/{incident_id}/actions", summary="Request a containment action")
 async def request_action(incident_id: int, a: ActionIn,
                          who: Annotated[str, Depends(current_actor)] = "anonymous") -> dict:
-    if a.action_type not in DESTRUCTIVE:
-        raise HTTPException(400, f"unknown action_type; allowed: {sorted(DESTRUCTIVE)}")
+    if a.action_type not in KNOWN:
+        raise HTTPException(400, f"unknown action_type; allowed: {sorted(KNOWN)}")
     if a.action_type not in allowed_actions():
         raise HTTPException(403, f"action type '{a.action_type}' is not allowed on this site; "
                                  f"allowed: {sorted(allowed_actions())}")
@@ -174,16 +216,21 @@ async def request_action(incident_id: int, a: ActionIn,
     requester = who or "analyst"
     # State change and its audit record commit together (review fix D1.6).
     async with db.transaction() as conn:
+        params = await _reversal_params(conn, a) if a.action_type in REVERSALS else a.params
         row = await db.tx_execute(
             conn,
             """INSERT INTO response_actions (incident_id, agent_id, action_type, params, requested_by, nonce)
                VALUES (%(i)s,%(ag)s,%(t)s,%(p)s,%(by)s,%(n)s)
                RETURNING id, agent_id, action_type, params, status, requested_by, created_at""",
             {"i": incident_id, "ag": a.agent_id, "t": a.action_type,
-             "p": __import__("json").dumps(a.params), "by": requester, "n": uuid.uuid4().hex},
+             "p": __import__("json").dumps(params), "by": requester, "n": uuid.uuid4().hex},
         )
         await audit.append_tx(conn, row["id"], "requested", requester,
-                              {"agent_id": a.agent_id, "action_type": a.action_type, "params": a.params})
+                              {"agent_id": a.agent_id, "action_type": a.action_type, "params": params})
+        if a.action_type in REVERSALS:
+            # The link in the other direction: the ORIGINAL's history now names its reversal.
+            await audit.append_tx(conn, params["reverses"], "reversal_requested", requester,
+                                  {"reversal_id": row["id"], "action_type": a.action_type})
     row["note"] = f"pending_approval — needs {settings.two_person_min} distinct approvers (not the requester)"
     return row
 
