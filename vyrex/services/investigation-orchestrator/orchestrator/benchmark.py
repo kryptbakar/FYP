@@ -379,6 +379,10 @@ def main() -> None:
     if a.out:
         with open(a.out, "w", encoding="utf-8") as fh:
             fh.write(report + "\n")
+        # the full per-case results (claims, reasons, verdicts) so a run can be re-analysed
+        # without re-running the models
+        with open(a.out.rsplit(".", 1)[0] + ".json", "w", encoding="utf-8") as fh:
+            json.dump(results, fh, default=str)
         print(f"\nwrote {a.out}")
     print("\nraw:", json.dumps(results, default=str)[:400], "...")
 

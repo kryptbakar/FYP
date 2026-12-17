@@ -175,3 +175,19 @@ def test_rejections_are_counted_by_kind():
         {"text": "d", "check": "technique_is", "value": "T1190", "citation_ids": ["T1"]}]), EV)
     assert out["proof"]["rejected_by_kind"] == {"contradicted": 1, "unsupported": 1, "malformed": 1}
     assert [r["kind"] for r in out["proof"]["rejected"]] == ["contradicted", "unsupported", "malformed"]
+
+
+def test_a_value_of_the_wrong_shape_is_malformed_not_contradicted():
+    # seen in the qwen2.5-3b run: numeric and enum checks given true/false or an expression
+    for c in [{"check": "cvss_at_least", "value": "true"},
+              {"check": "severity_is", "value": "true"},
+              {"check": "environment_is", "value": "false"},
+              {"check": "cvss_at_least", "value": "testing.cvss_score >= 7.0 and testing.cvss_score <= 10.0"},
+              {"check": "epss_at_least", "value": "high"},
+              {"check": "severity_is", "value": "bad"}]:
+        st, why = proofs.verify(dict(c, citation_ids=["F1", "A1"], text="t"), EV)
+        assert st == "rejected" and proofs.rejection_kind(why) == "malformed", (c, why)
+    # well-formed values are still decided on the record
+    assert proofs.rejection_kind(proofs.verify({"check": "cvss_at_least", "value": "9", "citation_ids": ["F1"],
+                                                "text": "t"}, EV)[1]) == "contradicted"
+    assert proofs.verify({"check": "severity_is", "value": "MEDIUM", "citation_ids": ["F1"], "text": "t"}, EV)[0] == "proven"

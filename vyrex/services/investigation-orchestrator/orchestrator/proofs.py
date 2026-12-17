@@ -87,6 +87,25 @@ CASE_CHECKS = {
 }
 CHECKS = sorted(VOCAB) + sorted(CASE_CHECKS)
 TRUE, FALSE = {"", "true", "yes", "1"}, {"false", "no", "0", "not"}
+# Checks whose value must be a number. A valued check given true/false, or a numeric one given
+# an expression, is a malformed claim (the model did not state a checkable value), never a
+# contradiction: counting it as contradicted would overstate how often the model is wrong.
+NUMERIC = {"cvss_at_least", "epss_at_least", "criticality_is"}
+SEVERITIES = {"critical", "high", "medium", "low", "info", "informational", "none"}
+
+
+def _value_problem(name: str, value: str) -> str | None:
+    v = value.lower()
+    if v in (TRUE | FALSE) - {""}:
+        return f"{name} takes a value, not {value!r}"
+    if name in NUMERIC:
+        try:
+            float(value)
+        except ValueError:
+            return f"{name} needs a number, not {value!r}"
+    if name == "severity_is" and v not in SEVERITIES:
+        return f"severity_is needs a severity level, not {value!r}"
+    return None
 
 
 def _carries(e, fields) -> bool:
@@ -111,6 +130,8 @@ def verify(claim: dict, evidence: list) -> tuple[str, str]:
     expect = True
     if needs and not value:
         return "rejected", f"malformed: {name} needs a value"
+    if needs and (problem := _value_problem(name, value)):
+        return "rejected", f"malformed: {problem}"
     if not needs:
         if value.lower() in FALSE:
             expect, what = False, "not: " + what
