@@ -131,6 +131,8 @@ services:
       OPENSEARCH_HOST: opensearch
       OPENSEARCH_PORT: 9200
       OPENSEARCH_SCHEME: http
+      # FR-RSP-05 blast-radius preview + NFR-SEC-04 retention read the telemetry store.
+      TIMESCALE_DSN: host=timescaledb port=5432 dbname=${TIMESCALE_DB:-soc_telemetry} user=${TIMESCALE_USER:-soc} password=${TIMESCALE_PASSWORD:-soc}
       NATS_HOST: nats
       NATS_PORT: 4222
       # Active response (Phase 6): agent token + Ed25519 command-signing key.

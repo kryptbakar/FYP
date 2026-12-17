@@ -271,6 +271,15 @@ function approvalGate(action, opts) {
   const approvals = new Set(action.approvals || []);
   const me = 'analyst';
   const el = h('div', { class: 'gate' });
+  // FR-RSP-05 (b): what the action would interrupt, from the host's latest snapshot. Built
+  // once and re-attached on every render, so approving does not refetch it.
+  const blastBox = h('div', { style: 'margin-top:var(--s-2)' }, h('span', { class: 'faint' }, 'Reading the host snapshot…'));
+  const kind = { isolate_host: 'network_isolate', kill_process: 'process_kill' }[action.action] || action.action;
+  (typeof action.id === 'number' ? API.actionBlast(action.id)
+    : kind === 'apply_patch' ? Promise.resolve({ complete: true, why: 'a patch interrupts only the services the package restarts', counts: {} })
+    : API.hostBlast(action.host_id || action.target || '', kind, action.params))
+    .then(b => { blastBox.innerHTML = ''; blastBox.append(blastList(b)); })
+    .catch(() => { blastBox.innerHTML = ''; blastBox.append(h('span', { class: 'faint' }, 'Blast radius unavailable.')); });
 
   function steps() {
     const seq = destructive
@@ -289,7 +298,8 @@ function approvalGate(action, opts) {
   function controls() {
     const c = h('div', { class: 'gate-b' });
     c.append(h('div', { class: 'blast' }, h('strong', {}, 'Blast radius: '),
-      `${action.action.replace(/_/g, ' ')} → ${action.target || 'target'}. Containment-only, reversible, over the Ed25519-signed channel; every transition is appended to the hash-chained audit log.`));
+      `${action.action.replace(/_/g, ' ')} → ${action.target || 'target'}. Containment-only, reversible, over the Ed25519-signed channel; every transition is appended to the hash-chained audit log.`,
+      blastBox));
     if (state === 'proposed') {
       c.append(h('div', { class: 'row' },
         h('button', { class: 'btn primary', onclick: () => approve(me) }, 'Approve'),
@@ -332,6 +342,23 @@ function approvalGate(action, opts) {
       steps(), controls());
   }
   render(); return el;
+}
+
+function blastList(b) {
+  if (!b || !b.complete) return h('div', { class: 'callout', style: 'border-color:var(--warning)' },
+    (b && b.note) || 'What this action would interrupt is unknown.');
+  const fmt = {
+    services: s => `${s.process || 'pid ' + (s.pid ?? '?')} :${s.port}${s.address ? ' on ' + s.address : ''}`,
+    connections: c => `${c.local_port ?? '?'} ↔ ${c.remote_ip}:${c.remote_port}`,
+    users: u => `${u.user}${u.tty ? ' (' + u.tty + ')' : ''}${u.host ? ' from ' + u.host : ''}`,
+    processes: p => `${p.name || '?'} [${p.pid}]${p.user ? ' as ' + p.user : ''}`,
+  };
+  const rows = Object.keys(fmt).filter(k => (b[k] || []).length).map(k =>
+    h('div', { style: 'margin-top:4px' }, h('span', { class: 'faint' }, `${k} (${b.counts[k]}${b.of && b.of[k] != null ? ' of ' + b.of[k] : ''}): `),
+      h('span', { class: 'mono', style: 'font-size:var(--t-2xs)' }, b[k].slice(0, 12).map(fmt[k]).join(' · ') + (b[k].length > 12 ? ' …' : ''))));
+  return h('div', { style: 'font-size:var(--t-xs)' },
+    h('div', {}, (b.why || '') + (b.snapshot ? ` (snapshot ${ago(b.snapshot)})` : '')),
+    rows.length ? rows : h('div', { class: 'faint' }, 'Nothing in the latest snapshot would be interrupted.'));
 }
 
 /* ---- CSV export (client-side; air-gap clean — a Blob, never a network call) ---- */

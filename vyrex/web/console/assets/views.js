@@ -260,7 +260,7 @@ async function openFinding(id) {
 
   // containment
   const destructive = f.domain === 'network' || c === 'critical';
-  const proposed = { id: 'act-' + f.id, action: destructive ? 'isolate_host' : 'apply_patch', target: assetMeta(f.asset_id).hostname || f.asset_id, status: 'proposed', approvals: [] };
+  const proposed = { id: 'act-' + f.id, action: destructive ? 'isolate_host' : 'apply_patch', target: assetMeta(f.asset_id).hostname || f.asset_id, host_id: f.asset_id, status: 'proposed', approvals: [] };
   b.append(block('Response — containment', approvalGate(proposed, {})));
 
   // lifecycle / risk acceptance (DefectDojo pattern)
@@ -1141,6 +1141,8 @@ async function openAsset(id) {
         r.cve_id ? eCode(r.cve_id) : null, r.kev ? chip('KEV', 'kev') : null)))
     : h('div', { class: 'faint', style: 'font-size:var(--t-xs)' }, 'No findings on this host.')));
 
+  b.append(fixPlanBlock(id));
+
   const flist = (flows && flows.hits) || [];
   b.append(block(`Network flows (${flist.length})`, flist.length
     ? h('div', {}, flist.map(hit => h('div', { class: 'cf' }, h('span', { class: 'mono', style: 'font-size:var(--t-xs)' }, logLine(hit)),
@@ -1151,6 +1153,28 @@ async function openAsset(id) {
     ? h('table', { class: 'tbl' }, h('tbody', {}, comp.slice(0, 30).map(c => h('tr', {},
         h('td', { class: 'mono' }, c.rule_id), h('td', {}, c.title || ''), h('td', {}, statusChip(c.status))))))
     : h('div', { class: 'faint', style: 'font-size:var(--t-xs)' }, 'No compliance results.')));
+}
+
+// FR-RSP-05 (a): the fewest upgrade commands that remove the most predicted exploitation
+// risk on this host, each with its share of the removable risk (the shares sum to 100%).
+function fixPlanBlock(id) {
+  const box = h('div', {}, loading('Building the fix-first plan…'));
+  API.fixPlan(id).then(p => {
+    box.innerHTML = '';
+    const cmds = (p && p.commands) || [];
+    if (!cmds.length) { box.append(h('div', { class: 'faint', style: 'font-size:var(--t-xs)' }, 'No open CVE finding on this host has a distro fix.')); return; }
+    const nr = p.not_removable || {};
+    box.append(h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-bottom:var(--s-2)' },
+      `${p.commands_for_80pct} of ${cmds.length} command(s) remove 80% of the removable predicted risk.`
+      + (nr.cves ? ` ${nr.cves} CVE(s) have no fix yet (${Math.round((nr.share_of_all_risk || 0) * 100)}% of all predicted risk): no command removes them.` : '')),
+      h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['Share', 'Cum.', 'Command', 'CVEs'].map(t => h('th', {}, t)))),
+        h('tbody', {}, cmds.slice(0, 15).map(c => h('tr', {},
+          h('td', { class: 'mono' }, Math.round(c.share * 1000) / 10 + '%'),
+          h('td', { class: 'mono faint' }, Math.round(c.cumulative * 100) + '%'),
+          h('td', { class: 'mono', style: 'font-size:var(--t-2xs)', title: 'fixed in ' + c.fixed_versions.join(', ') }, c.command),
+          h('td', {}, String(c.cves), c.kev_cves ? chip(c.kev_cves + ' KEV', 'kev') : null))))));
+  }).catch(() => { box.innerHTML = ''; box.append(h('div', { class: 'faint' }, 'Fix-first plan unavailable.')); });
+  return block('Fix-first plan', box);
 }
 
 /* ---- 4.11 Operations (SOC-manager view) ------------------------------ */

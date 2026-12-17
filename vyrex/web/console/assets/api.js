@@ -140,6 +140,10 @@ const API = {
     API._get(`/logs/search?q=${encodeURIComponent(q)}${kind ? '&kind=' + encodeURIComponent(kind) : ''}&minutes=${minutes}&size=80`,
       () => FIX.logSearch(q, kind)),
   asset: (id) => API._get(`/assets/${encodeURIComponent(id)}`, () => FIX.assetDetail(id)),
+  // FR-RSP-05 decision support: fix-first plan per host; blast radius of an action.
+  fixPlan: (id) => API._get(`/assets/${encodeURIComponent(id)}/fix-plan`, () => ({ host_id: id, commands: [], removable_risk: 0, not_removable: { risk: 0, cves: 0 }, unscored_cves: [], demo: true })),
+  actionBlast: (actionId) => API._get(`/actions/${actionId}/blast-radius`, () => ({ complete: false, note: 'Demo mode: no telemetry to preview from.' })),
+  hostBlast: (id, type, q) => API._get(`/assets/${encodeURIComponent(id)}/blast-radius?action_type=${encodeURIComponent(type)}` + Object.entries(q || {}).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join(''), () => ({ complete: false, note: 'Demo mode: no telemetry to preview from.' })),
   findingsBy: (assetId) => API._get(`/findings?asset_id=${encodeURIComponent(assetId)}&limit=200`, () => FIX.findingsBy(assetId)),
   compResultsBy: (assetId) => API._get(`/compliance/results?asset_id=${encodeURIComponent(assetId)}&limit=200`, () => FIX.compResultsBy(assetId)),
   feedbackStats: () => API._get('/analysts/feedback-stats', () => FIX.feedbackStats),

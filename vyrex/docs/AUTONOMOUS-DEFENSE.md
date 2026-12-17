@@ -73,6 +73,30 @@ you're patched before the real adversary arrives.
   endpoints (so a demo creates real signed actions visible in **Cases** and the **Trust Center**
   audit timeline).
 
+## Decision support before acting (FR-RSP-05)
+
+Two read-only views (`services/api/app/decision_support.py`) answer the questions an analyst
+and an approver ask before anything is sent to an agent.
+
+**Fix-first plan** (`GET /assets/{host}/fix-plan`; host drawer in the console). Open CVE
+findings with a distro fix are grouped into one upgrade command per source package (libc6 and
+libc-bin are one `apt-get install --only-upgrade`, because one upgrade fixes both). A command's
+share is the predicted exploitation risk it removes (1.0 for a CISA-KEV CVE, else the exploit
+model's probability, each CVE counted once per command) over all removable risk on the host,
+so the shares sum to 100% and the list in order is the fewest commands for the most risk. Risk
+no command can remove (no fix yet) is reported beside the plan, not folded into it. On the
+demo estate (2026-12-18): host-lab-01, 7 of 33 commands remove 80% (libssl3 alone 38%);
+wazuh-monitored-01, 5 of 19; lab-vm-01 has no fixable CVE and the plan says so.
+
+**Blast radius** (`GET /actions/{id}/blast-radius`, and `GET /assets/{host}/blast-radius?action_type=`
+before requesting; shown in the approval gate). From the host's latest snapshot (osquery
+`listening_ports` and `logged_in_users` of the newest snapshot id, processes and flows of the
+24 h before its last event): isolating a host lists every service, connection and session;
+killing a process, the services it listens on and its connections; disabling a user, their
+sessions, processes and those processes' services; quarantining a file, the processes started
+from it. Counts are shown as "n of total". With no snapshot, or an unreadable telemetry store,
+the preview says the impact is **unknown** rather than showing an empty, reassuring list.
+
 ## Endpoints
 
 ```
@@ -81,6 +105,7 @@ POST /defense/evaluate          GET  /defense/decisions        GET /defense/stat
 GET  /defense/decoys            POST /defense/decoys           POST /defense/decoys/{id}/trip
 POST /defense/heal              GET  /defense/remediations
 POST /defense/emulate           POST /defense/harden
+GET  /assets/{host}/fix-plan    GET  /assets/{host}/blast-radius   GET /actions/{id}/blast-radius
 ```
 
 ## Honest scope (for the viva)

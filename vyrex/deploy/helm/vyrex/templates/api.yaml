@@ -27,6 +27,13 @@ spec:
             - secretRef: { name: soc-opensearch }
             - secretRef: { name: soc-command-signing }
             - secretRef: { name: soc-proxy, optional: true }   # PROXY_SHARED_SECRET (D1.4)
+          env:
+            # FR-RSP-05 blast-radius preview: reads the latest host snapshot from TimescaleDB.
+            # No password in the DSN; libpq takes PGPASSWORD (the API's own DSN carries its own).
+            - name: TIMESCALE_DSN
+              value: "host={{ .Values.retention.timescale.host }} port={{ .Values.retention.timescale.port }} dbname={{ .Values.retention.timescale.database }} user={{ .Values.retention.timescale.user }}"
+            - name: PGPASSWORD
+              valueFrom: { secretKeyRef: { name: soc-db, key: password } }
           livenessProbe:
             httpGet: { path: /health, port: {{ .Values.api.port }}{{ if .Values.tls.api.enabled }}, scheme: HTTPS{{ end }} }
             initialDelaySeconds: 10

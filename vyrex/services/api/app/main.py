@@ -24,6 +24,7 @@ from .routers import (
     blindspots,
     casework,
     compliance,
+    decision,
     defense,
     detrules,
     findings,
@@ -124,6 +125,7 @@ app.include_router(automation.router)
 app.include_router(agent.router)
 app.include_router(defense.router)
 app.include_router(investigations.router)
+app.include_router(decision.router)
 
 
 @app.get("/metrics", tags=["system"], summary="Prometheus metrics")
