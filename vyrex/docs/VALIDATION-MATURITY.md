@@ -23,9 +23,9 @@ element, because "partly V4" means nothing without saying which part.
 | Exploitation model (v3) | **V3** | none measured yet (ECE now reported by the harness) | calibration of v3 measured; negative controls |
 | Composite risk score | **V3** for its CVE-level factors only; **V2** for host context | weight-perturbation stability | blind labels for the host-context factors (exposure, criticality, fusion, intel) |
 | Package matcher | **V2**, partly V3 | none | an outcome the reference scanners do not share |
-| Fusion (correlation) | **V2** | negative controls; reliability-weighted consensus; FDR under a permutation null (no live cluster validates on 7 hosts) | labelled clusters from real hosts; an estate large enough for the FDR test to have power |
+| Fusion (correlation) | **V2** | negative controls; FDR under a permutation null (no live cluster validates on 7 hosts); plus reliability-weighted consensus | labelled clusters from real hosts; an estate large enough for the FDR test to have power |
 
-No output is at V4. The investigator has two of the four V4 elements and fusion three; what
+No output is at V4. The investigator and fusion each have two of the four V4 elements; what
 they lack is independent labels to measure calibration against (investigator) and an estate
 large enough for the null model to have power (fusion).
 
