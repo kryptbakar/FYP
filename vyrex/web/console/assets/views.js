@@ -203,7 +203,18 @@ async function openFinding(id) {
     // not scored by the composite yet: the re-ranker's view is all there is
     left.append(scoreFactorBars(ml.shap));
   }
-  if (ml.shap && Object.keys(comp).length) {
+  // FR-RSK-06: for a CVE, explain the exploitation percentile with the production model's own
+  // exact TreeSHAP, in place of the re-ranker's panel (whose score is a secondary signal).
+  const xe = data.exploit_explanation;
+  if (xe && xe.contributions) {
+    const top = f.exploit_pred_pct != null ? `top ${Math.max(1, Math.round((1 - f.exploit_pred_pct) * 100))}%` : '';
+    left.append(h('div', { class: 'sec-label', style: 'margin:14px 0 4px' }, `Exploitation likelihood ${top ? '· ' + top + ' of unexploited CVEs' : ''}`),
+      h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-bottom:8px' },
+        `Why: exact TreeSHAP of the production model (${xe.n_members} members), in log-odds; base ${n1(xe.base)} + contributions = ${n1(xe.score_margin)}. `
+        + `The percentile ranks this evidence among all CVEs${xe.blend_epss_a < 1 ? ', blended with EPSS rank' : ''}.`),
+      scoreFactorBars(xe.contributions, 8));
+  }
+  if (ml.shap && Object.keys(comp).length && !(xe && xe.contributions)) {
     left.append(h('details', { class: 'expander' },
       h('summary', {}, `ML re-ranker (XGBoost) — SHAP explanation of its score ${n1(f.ml_risk_score)}`),
       h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-bottom:var(--s-2)' },

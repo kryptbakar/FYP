@@ -339,6 +339,27 @@ anywhere in the set is **-23.56 points, removing CVSS from finding 9272**. The E
 data-quality finding in its own right: those CVEs are absent from the EPSS file in the mirror,
 which the console now says instead of silently scoring them 0.
 
+### Explaining the exploitation percentile exactly (FR-RSK-06)
+
+*Run 2026-12-17, `python run.py exploit-predict` over the live mirror (433,536 CVEs scored),
+`ml/exploit_score.explain`, stored per finding in `findings.exploit_explanation`.*
+
+Each CVE finding's exploitation percentile is now explained by the production model itself:
+XGBoost's exact TreeSHAP (`pred_contribs`) for each of the 9 ensemble members, averaged. What is
+decomposed is the members' mean margin (log-odds); averaging is linear, so base + contributions
+equals it exactly. The percentile the analyst sees ranks the members' ranks and rank-blends
+them with EPSS; ranks are not additive, so no decomposition of the percentile itself can be
+exact, and the panel says so.
+
+| Check | Result |
+|---|---|
+| Finding CVEs explained | 384 (every model-ranked CVE that appears in a finding) |
+| Largest \|base + Σ contributions − explained score\| | **0.000004** (fit criterion: ≤ 0.01) |
+| Spearman, explained margin vs shown percentile, over those CVEs | **0.9996** |
+
+The console shows this panel in place of the XGBoost re-ranker's SHAP panel for CVE findings
+(the C3 audit below found that panel explained a different score from the one shown).
+
 ## Do the explanations explain the score that is shown? (plan item C3)
 
 *Run 2026-11-30: `ml/shap_faithfulness.py`, read-only over the same 1,068 findings. Full

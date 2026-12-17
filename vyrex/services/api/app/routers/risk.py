@@ -48,7 +48,8 @@ async def ranking(
 async def explain(finding_id: int) -> dict:
     finding = await db.fetch_one(
         "SELECT id, title, domain, severity, risk_score, ml_risk_score, risk_components, "
-        "risk_inapplicable, risk_confidence, model_version, source_tool, attack, threat_intel, consensus "
+        "risk_inapplicable, risk_confidence, model_version, source_tool, attack, threat_intel, consensus, "
+        "cve_id, exploit_pred_pct, exploit_pred_basis, exploit_explanation "
         "FROM findings WHERE id = %(id)s",
         {"id": finding_id},
     )
@@ -70,6 +71,9 @@ async def explain(finding_id: int) -> dict:
         "composite_inapplicable": finding.get("risk_inapplicable") or {},
         # FR-RSK-07: whether the score is low-confidence, and why (scorer-owned, like the above).
         "composite_confidence": finding.get("risk_confidence") or {},
+        # FR-RSK-06: exact TreeSHAP of the production exploitation model for this CVE (written
+        # by `exploit-predict`); replaces the re-ranker's panel for CVE findings.
+        "exploit_explanation": finding.get("exploit_explanation"),
         "consensus": finding.get("consensus"),
         "ml_explanation": explanation or {"note": "no ML explanation yet — run the risk-engine `train` then `score`"},
     }
