@@ -62,6 +62,7 @@ run_api() {
   svc_env api > "$TMP/api.env"
   docker run --rm --platform "$PLAT" --network "$NET" --env-file "$TMP/api.env" \
     -e POSTGRES_DB=vyrex_test -e ORCH_DB_PASSWORD= -e PYTHONDONTWRITEBYTECODE=1 \
+    -e ORCH_ROLE_TEST_PASSWORD="$(svc_var api ORCH_DB_PASSWORD)" \
     -v "$ROOT:/repo" -v "$ROOT/certs/command_signing.key:/keys/command_signing.key:ro" \
     -w /repo/services/api --entrypoint python vyrex-api-test:local \
     -m pytest -p no:cacheprovider -q "$@"

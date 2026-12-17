@@ -703,6 +703,7 @@ ORCHESTRATOR_ROLE = """
 DO $$
 DECLARE
     pw text := current_setting('vyrex.orch_password', true);
+    t  text;
 BEGIN
     IF pw IS NULL OR pw = '' THEN
         RAISE NOTICE 'vyrex.orch_password not set - skipping orchestrator role';
@@ -718,12 +719,20 @@ BEGIN
     EXECUTE format('GRANT CONNECT ON DATABASE %I TO vyrex_orchestrator', current_database());
     EXECUTE 'GRANT USAGE ON SCHEMA public TO vyrex_orchestrator';
 
-    -- Its own orchestration tables, plus LangGraph's checkpoint tables: full DML.
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON
-                 investigations, investigation_steps, investigation_evidence,
-                 triage_reports, investigation_outbox,
-                 checkpoints, checkpoint_blobs, checkpoint_writes, checkpoint_migrations
-             TO vyrex_orchestrator';
+    -- Its own orchestration tables, plus LangGraph's checkpoint tables: full DML. One table
+    -- at a time and only if it exists: a single GRANT over a list fails on the first missing
+    -- table, and the handler below then rolled back the WHOLE block, CREATE ROLE included.
+    -- That is how the role was never created on a fresh install (found 2026-12-17): the
+    -- checkpoint tables did not exist yet, and nobody could create them.
+    FOREACH t IN ARRAY ARRAY['investigations', 'investigation_steps', 'investigation_evidence',
+                             'triage_reports', 'investigation_outbox', 'checkpoints',
+                             'checkpoint_blobs', 'checkpoint_writes', 'checkpoint_migrations'] LOOP
+        IF to_regclass('public.' || t) IS NOT NULL THEN
+            EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON %I TO vyrex_orchestrator', t);
+        ELSE
+            RAISE NOTICE 'orchestrator role: table % not present yet; granted on next start', t;
+        END IF;
+    END LOOP;
 
     -- Evidence sources: SELECT only. It must never be able to edit a finding it is
     -- reasoning about, or the evidence and the verdict stop being independent.
@@ -733,9 +742,14 @@ BEGIN
     -- was missed on the first pass and asset_context died with InsufficientPrivilege - the
     -- run still completed, degraded, because branch isolation held, which is exactly how a
     -- missing grant hides. If a specialist starts reading a new table, add it here.
-    EXECUTE 'GRANT SELECT ON findings, assets, finding_explanations,
-                             incidents, incident_findings, compliance_results
-             TO vyrex_orchestrator';
+    FOREACH t IN ARRAY ARRAY['findings', 'assets', 'finding_explanations',
+                             'incidents', 'incident_findings', 'compliance_results'] LOOP
+        IF to_regclass('public.' || t) IS NOT NULL THEN
+            EXECUTE format('GRANT SELECT ON %I TO vyrex_orchestrator', t);
+        ELSE
+            RAISE NOTICE 'orchestrator role: table % not present yet; granted on next start', t;
+        END IF;
+    END LOOP;
 
     EXECUTE 'GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO vyrex_orchestrator';
 
@@ -746,6 +760,29 @@ EXCEPTION
         RAISE NOTICE 'orchestrator role: a referenced table is missing - deferring';
 END $$;
 """
+
+
+def ensure_checkpoint_tables() -> None:
+    """Create LangGraph's checkpoint tables the way its own setup() would (app/checkpoint_ddl.py).
+
+    The orchestrator's least-privilege role has no CREATE on the schema, so without this it
+    could never get resume-after-crash on a fresh install. Autocommit, one statement at a
+    time: three of the migrations are CREATE INDEX CONCURRENTLY, which cannot run inside a
+    transaction. Each applied migration is recorded in checkpoint_migrations, exactly as
+    setup() records it, so the library sees nothing left to do.
+    """
+    from . import checkpoint_ddl
+    try:
+        with psycopg.connect(settings.postgres_dsn, autocommit=True) as conn:
+            conn.execute(checkpoint_ddl.MIGRATIONS[0])
+            row = conn.execute("SELECT max(v) FROM checkpoint_migrations").fetchone()
+            done = -1 if row is None or row[0] is None else row[0]
+            for v in range(done + 1, len(checkpoint_ddl.MIGRATIONS)):
+                conn.execute(checkpoint_ddl.MIGRATIONS[v])
+                conn.execute("INSERT INTO checkpoint_migrations (v) VALUES (%s) ON CONFLICT DO NOTHING", (v,))
+        log.info("langgraph checkpoint tables ready (%s)", checkpoint_ddl.VERSION)
+    except Exception as e:  # noqa: BLE001
+        log.warning("checkpoint tables deferred: %s", e)
 
 
 def ensure_orchestrator_role() -> None:
@@ -787,5 +824,7 @@ def ensure_schema() -> None:
         log.info("findings lifecycle columns ready")
     except Exception as e:
         log.info("findings augment deferred (table not present yet): %s", e)
-    # Last, because it grants on tables the two steps above create.
+    # The orchestrator cannot create LangGraph's checkpoint tables itself (no CREATE).
+    ensure_checkpoint_tables()
+    # Last, because it grants on tables the steps above create.
     ensure_orchestrator_role()

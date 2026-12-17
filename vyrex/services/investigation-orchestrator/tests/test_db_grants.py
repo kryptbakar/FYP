@@ -79,12 +79,17 @@ def _granted() -> set[str]:
     src = SCHEMA.read_text(encoding="utf-8")
     start = src.find("ORCHESTRATOR_ROLE")
     assert start != -1, "ORCHESTRATOR_ROLE block not found in schema.py"
-    block = src[start:start + 4000]
+    block = src[start:src.find('"""', src.find('"""', start) + 3)]
 
     granted: set[str] = set()
-    for m in re.finditer(r"GRANT\s+[A-Z, ]+?\s+ON\s+(.*?)\s+TO\s+vyrex_orchestrator",
-                         block, re.DOTALL):
-        for token in m.group(1).replace("\n", " ").split(","):
+    # Grants are issued one table at a time from FOREACH ... ARRAY[...] loops (so a missing
+    # table cannot roll back the role); the arrays carry the table names. Plain
+    # "GRANT ... ON a, b TO vyrex_orchestrator" statements are still read as well.
+    lists = [m.group(1) for m in re.finditer(r"FOREACH\s+t\s+IN\s+ARRAY\s+ARRAY\[(.*?)\]", block, re.DOTALL)]
+    lists += [m.group(1) for m in re.finditer(
+        r"GRANT\s+[A-Z, ]+?\s+ON\s+(.*?)\s+TO\s+vyrex_orchestrator", block, re.DOTALL)]
+    for chunk in lists:
+        for token in chunk.replace("\n", " ").split(","):
             name = token.strip().strip("'").strip()
             if re.fullmatch(r"[a-z_][a-z0-9_]*", name):
                 granted.add(name)
