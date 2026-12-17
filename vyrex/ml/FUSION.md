@@ -108,28 +108,54 @@ A finding with **no** `dedup_key` is simply its own singleton cluster
 
 ## 2. Consensus weight
 
-For each cluster we count the **distinct** `source_tool`s that contributed and map that
-to a saturating 0..1 weight (`fusion.consensus_weight`).
+**Since 2026-12-18 the weight is reliability-weighted over independent sources**
+(`reliability.py`, Group-29 survey Eq. 12). It replaced a count of distinct tools,
+which had two measured faults (`negative_controls.py`): two tools parsing the **same**
+log record counted as two witnesses, and a noisy rule counted as much as a precise one.
 
-> Verified on live data 2026-08-28: an agent egress rule, a MISP IOC hit and a Sigma
-> detection about one connection now form a single cluster with `n_tools = 3`,
-> `weight = 1.0`. Before the observable key existed they were three singletons.
+1. **Dependence discount.** Each tool maps to the raw data it reads (`SOURCE_OF`):
+   Sigma, Wazuh and osquery read host logs; Suricata and Zeek read the network tap; Trivy,
+   Grype and Syft read the package inventory. Only distinct *sources* corroborate.
+2. **Reliability.** Each source votes with its best tool's log-likelihood ratio
+   log(TPR/FPR), estimated from analyst outcomes as logit(tool precision) minus
+   logit(overall precision) (`false_positive` = wrong; `mitigated`/`risk_accepted` = real;
+   `resolved` is enrichment's "no longer detected" and is ignored). Beta(1,1) smoothing and
+   shrinkage towards an unmeasured tool's ln 2 with weight n/(n+20). Re-estimated in the
+   monthly retrain (`run.do_train` writes `tool_reliability.json` next to the model) and
+   loaded by every scoring run.
+3. **Weight** = the share of remaining doubt the other sources remove beyond the strongest
+   one: (P_all − P_1)/(1 − P_1), with negative votes clipped to 0 (a poor tool adds nothing;
+   it is not evidence against the issue).
 
-| Distinct tools | weight | meaning |
-|----------------|--------|---------|
-| 1              | 0.0    | single source, no corroboration |
-| 2              | 0.5    | two independent tools agree |
-| 3+             | 1.0    | strong multi-tool consensus |
+| independent sources (no outcome data yet) | weight | count-based weight it replaced |
+|----------------|--------|------|
+| 1 (any number of tools on one source) | 0.0 | 0.0, **0.5 for two parsers of one record** |
+| 2              | 0.40   | 0.5 |
+| 3              | 0.67   | 1.0 |
 
-The jump from **one to two** independent tools is the most informative step, so the
-curve saturates fast. The `consensus` jsonb written to each finding records the full
-context the console and the model use:
+**Before/after on the live findings (2026-12-18, 1,068 findings, 652 clusters):** all 4
+multi-tool clusters stay corroborated (MISP + Sigma ×3: 0.5 → 0.4; agent + MISP + Sigma:
+1.0 → 0.67); none of them pairs two tools on one source. The live database has **no analyst
+outcomes yet** (only enrichment's auto-`resolved`), so the reliability part is at its
+defaults until analysts triage; the dependence discount is active now.
+
+**Negative controls** (`python negative_controls.py`): coincidental 0/3 and near-miss 0/4
+spurious incidents, before and after. Adversarial spurious corroboration **2/2 → 1/2**: "two
+parsers, one record" is fixed; an attacker-written log line matched by a host-log rule still
+corroborates the endpoint agent, because those *are* different sources and only the
+content was forged. Detecting that needs provenance of the log line, not a better weight.
+
+The `consensus` jsonb written to each finding records the full context the console and
+the model use (`n_tools` is kept for display; decisions use `n_sources`):
 
 ```json
 {
   "tools": ["agent", "suricata", "misp"],
   "n_tools": 3,
-  "weight": 1.0,
+  "sources": ["endpoint-agent", "network-tap", "threat-intel"],
+  "n_sources": 3,
+  "weight": 0.667,
+  "log_lr": 2.0794,
   "threat_intel": true,          // any member carried a MISP IOC hit
   "attack": "T1071.001",         // any member was mapped to an ATT&CK technique
   "members": [4012, 4090, 4101], // all finding ids in the cluster

@@ -61,12 +61,12 @@ class TriageReq(BaseModel):
 
 def _finding_line(f: dict) -> str:
     con = f.get("consensus") or {}
-    ntools = con.get("n_tools", 1) if isinstance(con, dict) else 1
+    ntools = (con.get("n_sources") or con.get("n_tools", 1)) if isinstance(con, dict) else 1  # independent sources
     return (
         f"#{f['id']} [{(f.get('severity') or '').upper()}] {(f.get('title') or '')[:90]} | "
         f"score {f.get('risk_score')} | {'KEV ' if f.get('kev') else ''}"
         f"CVSS {f.get('cvss_score') or '-'} | EPSS {f.get('epss') or '-'} | "
-        f"{ntools} tool(s) agree | asset {f.get('asset_id')} | ATT&CK {f.get('attack') or '-'}"
+        f"{ntools} independent source(s) agree | asset {f.get('asset_id')} | ATT&CK {f.get('attack') or '-'}"
     )
 
 

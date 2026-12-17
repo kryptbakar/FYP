@@ -23,6 +23,7 @@ import db
 import features
 import feedback
 import fusion
+import reliability
 import scoring
 import train as trainer
 import trigger
@@ -54,7 +55,15 @@ def do_train() -> None:
     ctx = db.load_context(pg)
     # Consensus weight is a training feature too: recompute clusters over all findings
     # so each labelled feedback row gets the same _consensus its scoring run saw.
-    clusters = fusion.build_clusters(db.load_findings(pg))
+    # Re-estimate each tool's reliability from analyst outcomes (reliability.py, survey
+    # Eq. 12) and persist it for scoring; then cluster with it, so feedback rows carry the
+    # same corroboration weight the next scoring run will give them.
+    findings = db.load_findings(pg)
+    table = reliability.estimate([(f.get("source_tool"), f.get("triage_status")) for f in findings])
+    reliability.save(table)
+    log.info("tool reliability: %d analyst outcomes, %s", table["n_outcomes"],
+             {t: v["log_lr"] for t, v in table["tools"].items()} or "none yet (defaults)")
+    clusters = fusion.build_clusters(findings, table)
     # Sanitise analyst feedback BEFORE it can influence the model: drop NaN/inf/
     # out-of-range labels (anti-poisoning, THREAT-MODEL ML pipeline).
     fb = feedback.clean(db.load_feedback(pg))
@@ -95,7 +104,7 @@ def do_score_once(pg, ctx, explainer, mver, policy=None) -> int:
     findings = db.load_findings(pg)
     # Fusion stage: dedup into clusters + derive each finding's consensus weight, and
     # persist the cluster record (which tools agree) onto every member.
-    clusters = fusion.build_clusters(findings)
+    clusters = fusion.build_clusters(findings, reliability.load())
     corroborated = 0
     band_counts: dict[str, int] = {}
     crossings: list[tuple[dict, trigger.Decision]] = []
@@ -106,7 +115,7 @@ def do_score_once(pg, ctx, explainer, mver, policy=None) -> int:
         if con:
             db.write_consensus(pg, fr["id"], con)
             fr["_consensus"] = con["weight"]
-            if con["n_tools"] > 1:
+            if con["n_sources"] > 1:
                 corroborated += 1
         fd = features.build(fr, ctx)
         # Pass applicability so factors that cannot exist for this finding type

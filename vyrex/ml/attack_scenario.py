@@ -88,7 +88,8 @@ def run() -> dict:
         con = clusters[r["id"]]
         comp, _ = scoring.composite(_features(r, con["weight"]))
         scored.append({"id": r["id"], "asset": r["asset"], "issue": r["dedup_key"],
-                       "tools": con["tools"], "n_tools": con["n_tools"], "consensus": con["weight"],
+                       "tools": con["tools"], "n_tools": con["n_tools"], "n_sources": con["n_sources"],
+                       "consensus": con["weight"],
                        "score": comp, "band": scoring.band(comp)})
     scored.sort(key=lambda x: -x["score"])
     for rank, s in enumerate(scored, 1):
@@ -96,7 +97,11 @@ def run() -> dict:
 
     by_id = {s["id"]: s for s in scored}
     checks = {
-        "c2_corroborated_by_3_tools": by_id[3]["n_tools"] == 3 and by_id[3]["consensus"] == 1.0,
+        # Suricata + Zeek + MISP: three tools, but Suricata and Zeek read the same tap, so two
+        # independent sources (reliability.SOURCE_OF). Still the scenario's strongest
+        # corroboration (0.4 with default reliabilities; 1.0 under the count-based weight).
+        "c2_corroborated_by_3_tools": by_id[3]["n_tools"] == 3 and by_id[3]["n_sources"] == 2
+                                      and by_id[3]["consensus"] == max(s["consensus"] for s in scored) > 0,
         "fusion_lift_corroborated_outranks_solo": by_id[3]["score"] > by_id[6]["score"],
         "exploited_exposed_outranks_higher_cvss_distractor": by_id[1]["score"] > by_id[7]["score"],
         "log4shell_is_top_ranked": scored[0]["id"] in (1, 2),

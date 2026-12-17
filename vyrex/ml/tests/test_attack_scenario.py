@@ -14,10 +14,12 @@ def test_scenario_all_properties_hold():
         assert ok, f"property failed: {name}"
 
 
-def test_c2_cluster_has_full_consensus():
+def test_c2_cluster_is_corroborated_by_two_independent_sources():
+    # Suricata and Zeek both read the tap: one witness. With MISP that is two sources,
+    # weight (sigmoid(2 ln2) - sigmoid(ln2)) / (1 - sigmoid(ln2)) = (4/5 - 2/3) / (1/3) = 0.4.
     r = attack_scenario.run()
     c2 = next(s for s in r["ranked"] if s["id"] == 3)
-    assert c2["n_tools"] == 3 and c2["consensus"] == 1.0
+    assert c2["n_tools"] == 3 and c2["n_sources"] == 2 and c2["consensus"] == 0.4
 
 
 def test_fusion_lift_is_positive():

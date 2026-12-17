@@ -29,7 +29,9 @@ def test_same_key_same_cluster():
     fs = [_f(1, "trivy", "cve:X:h1"), _f(2, "wazuh", "cve:X:h1"), _f(3, "nuclei", "cve:X:h1")]
     by_id = build_clusters(fs)
     assert by_id[1] is by_id[2] is by_id[3]
-    assert by_id[1]["n_tools"] == 3 and by_id[1]["weight"] == 1.0
+    # Three tools on three independent sources; no outcome data -> default reliabilities:
+    # weight = (sigmoid(3 ln2) - sigmoid(ln2)) / (1 - sigmoid(ln2)) = (8/9 - 2/3) / (1/3) = 2/3.
+    assert by_id[1]["n_tools"] == 3 and by_id[1]["n_sources"] == 3 and by_id[1]["weight"] == 0.667
     assert by_id[1]["tools"] == ["nuclei", "trivy", "wazuh"]
     assert by_id[1]["members"] == [1, 2, 3]
 
@@ -107,7 +109,7 @@ def test_three_tools_on_one_connection_reach_full_consensus():
     for fid in (1, 2, 3):
         rec = clusters[fid]
         assert rec["n_tools"] == 3, f"finding {fid} saw {rec['n_tools']} tool(s)"
-        assert rec["weight"] == 1.0
+        assert rec["n_sources"] == 3 and rec["weight"] == 0.667   # 2/3, see test_same_key_same_cluster
         assert sorted(rec["tools"]) == ["agent", "misp", "sigma"]
         # Intel and ATT&CK inherit across the cluster, so the agent row now benefits
         # from what MISP and Sigma knew - the point of fusing in the first place.
@@ -130,3 +132,19 @@ def test_same_tool_twice_is_not_corroboration():
                 _f(2, tool="sigma", observable_key=OBS)]
     rec = build_clusters(findings)[1]
     assert rec["n_tools"] == 1 and rec["weight"] == 0.0
+
+
+def test_two_parsers_of_one_source_are_one_witness():
+    """Sigma and Wazuh both parse host logs: two tools, one independent source, no
+    corroboration (the 'two parsers, one record' negative control)."""
+    rec = build_clusters([_f(1, "sigma", "k"), _f(2, "wazuh", "k")])[1]
+    assert rec["n_tools"] == 2 and rec["n_sources"] == 1 and rec["weight"] == 0.0
+
+
+def test_reliability_table_changes_the_weight():
+    import reliability as R
+    good = R.estimate([("misp", "mitigated")] * 40 + [("agent", "mitigated")] * 20 + [("agent", "false_positive")] * 20)
+    two = [_f(1, "misp", "k"), _f(2, "agent", "k")]
+    w_default = build_clusters(two)[1]["weight"]
+    w_measured = build_clusters(two, good)[1]["weight"]
+    assert w_default == 0.4 and w_measured != w_default

@@ -64,7 +64,9 @@ def decide(f: dict) -> dict:
     kev = bool(f.get("kev"))
     domain = (f.get("domain") or "").lower()
     con = f.get("consensus") or {}
-    n_tools = con.get("n_tools", 1) if isinstance(con, dict) else 1
+    # Independent sources (ml/reliability.py): two parsers of one log are one witness.
+    # n_tools is the fallback for findings scored before 2026-12-18.
+    n_tools = (con.get("n_sources") or con.get("n_tools", 1)) if isinstance(con, dict) else 1
     intel = f.get("threat_intel")
     status = f.get("triage_status") or "open"
 

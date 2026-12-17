@@ -18,6 +18,8 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 
+import reliability
+
 log = logging.getLogger("ml.fusion")
 
 
@@ -41,20 +43,26 @@ def cluster_key(f: dict) -> str:
 
 
 def consensus_weight(n_tools: int) -> float:
-    """Map the count of *distinct* corroborating tools to a 0..1 confidence boost.
-    1 tool → 0.0 (no corroboration), 2 → 0.5, 3+ → 1.0. Deliberately saturating: the
-    jump from one to two independent tools is the most informative."""
+    """The ORIGINAL count-based weight, kept for before/after comparison only: 1 tool → 0.0,
+    2 → 0.5, 3+ → 1.0. Replaced in build_clusters by reliability.corroboration (2026-12-18),
+    because it counted two parsers of one log record as two witnesses and a noisy rule as
+    much as a precise one (ml/negative_controls.py, FUSION.md section 2)."""
     return max(0.0, min(1.0, (n_tools - 1) / 2.0))
 
 
-def build_clusters(findings: list[dict]) -> dict[int, dict]:
+def build_clusters(findings: list[dict], table: dict | None = None) -> dict[int, dict]:
     """Group findings by cluster_key and compute each cluster's consensus record.
 
     Returns a map: finding_id -> consensus dict, where the dict is shared by every
     member of the cluster:
-        {tools: [...], n_tools, weight, threat_intel, attack, members: [ids], primary}
+        {tools: [...], n_tools, sources, n_sources, weight, log_lr, threat_intel, attack,
+         members: [ids], primary}
+    `n_tools` counts distinct tools (display); `n_sources` counts INDEPENDENT raw sources,
+    and `weight` is the reliability-weighted corroboration over them (reliability.py), using
+    `table` (the monthly-retrain estimate) or the no-outcome defaults.
     `primary` is the highest-severity member id — the row the console leads with.
     """
+    table = table or reliability.defaults()
     clusters: dict[str, list[dict]] = defaultdict(list)
     for f in findings:
         clusters[cluster_key(f)].append(f)
@@ -65,7 +73,8 @@ def build_clusters(findings: list[dict]) -> dict[int, dict]:
     for key, members in clusters.items():
         tools = sorted({m.get("source_tool") or "agent" for m in members})
         n = len(tools)
-        if n > 1:
+        cor = reliability.corroboration(tools, table)
+        if cor["n_sources"] > 1:
             multi += 1
         # Threat-intel / ATT&CK context corroborate across the cluster: if ANY member
         # carries a MISP IOC hit or an ATT&CK technique, the whole cluster inherits it.
@@ -75,7 +84,10 @@ def build_clusters(findings: list[dict]) -> dict[int, dict]:
         record = {
             "tools": tools,
             "n_tools": n,
-            "weight": round(consensus_weight(n), 3),
+            "sources": cor["sources"],
+            "n_sources": cor["n_sources"],
+            "weight": cor["weight"],
+            "log_lr": cor["log_lr"],
             "threat_intel": has_intel,
             "attack": attack,
             "members": sorted(m["id"] for m in members),
@@ -84,6 +96,6 @@ def build_clusters(findings: list[dict]) -> dict[int, dict]:
         }
         for m in members:
             by_id[m["id"]] = record
-    log.info("fused %d findings into %d clusters (%d multi-tool / corroborated)",
+    log.info("fused %d findings into %d clusters (%d corroborated by independent sources)",
              len(findings), len(clusters), multi)
     return by_id
