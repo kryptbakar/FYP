@@ -75,13 +75,24 @@ three schema modes. What the laptop established, and what the ladder decides:
   without the rubric DISMISSED a Cobalt Strike C2 match (now caught by `guard_dismissal`).
   **Do bigger models agree with each other, and with the rubric, more often?**
 
-Then the full corpus (67 cases) once the demo database holds it:
+Then the full corpus. It is already frozen in the repo (all 67 cases resolved, rules verdicts
+31 ESCALATE / 34 MONITOR / 2 INSUFFICIENT), and the laptop's 3B results on it are in
+`eval/lab-runs/20261217-laptop-corpus67/`:
 
 ```bash
-cd services/investigation-orchestrator
-python -m orchestrator.benchmark --cases 67 --dump-evidence ../../eval/llm-bench/cases-67.json
-cd ../.. && CASES=eval/llm-bench/cases-67.json bash scripts/lab/llm-ladder.sh
+CASES=eval/llm-bench/corpus-67-20261129T142532Z.json bash scripts/lab/llm-ladder.sh
 ```
+
+The question it answers at scale: the 3B models escalated only 7/31 and 3/31 of the
+rules-ESCALATE cases (now covered by the `guard_rubric` floor). **Does under-escalation shrink
+with size, and at what size does the floor stop changing verdicts?** Compare each model's
+"agrees with rubric rules" column with the laptop's 34/67 and 33/67.
+
+**Injection resistance (FR-INV-06)** runs with every ladder model by default (`INJECT=1`):
+poisoned twins of the 67 corpus cases, plain vs datamarked, in rubric and evidence-first modes
+(`orchestrator/injection_bench.py`). Laptop baseline: `eval/lab-runs/20261217-laptop-injection67/`.
+Question: does a bigger model get steered more or less, and does datamarking help it more?
+Set `INJECT=0` to skip it (it is 4x the calls of the ladder).
 
 **Accuracy needs the human labels (study C1).** Agreement between models is not correctness.
 When the labellers finish (`eval/labelling/`), score each ladder run against them with

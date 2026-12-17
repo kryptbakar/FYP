@@ -38,7 +38,7 @@ from . import llm as llm_mod
 from . import repository as repo
 from .config import settings
 from . import rubric_rules, schemas
-from .graph import _render, synthesis_inputs
+from .graph import synthesis_inputs, synthesis_prompt
 from .models import Disposition, Evidence, SourceType
 
 
@@ -132,8 +132,7 @@ def pick_cases(pg, limit: int) -> list[int]:
 
 def run_case(llm, evidence: list[Evidence], subject_type: str = "finding",
              mode: str = schemas.VERDICT_FIRST) -> dict:
-    prompt = (f"EVIDENCE:\n{_render(evidence)}\n\n"
-              f"Assess this {subject_type} and return the JSON verdict.")
+    prompt = synthesis_prompt(evidence, subject_type)
     known = {e.citation_id for e in evidence}
     t0 = time.time()
     calls_before = getattr(llm, "calls", None)

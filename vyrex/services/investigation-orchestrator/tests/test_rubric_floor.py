@@ -68,3 +68,32 @@ def test_the_input_report_is_not_mutated():
     r = report("MONITOR")
     guard_rubric(r, [F_KEV, ASSET])
     assert r["recommended_disposition"] == "MONITOR" and len(r["rationale_claims"]) == 1 and "rubric_check" not in r
+
+
+# ---- FR-INV-06: a model DISMISS stands only on a recorded analyst decision ----
+F_FP = ev("F1", SourceType.FINDING, asset_id="web-01", title="x", triage_status="false_positive")
+
+
+def test_a_dismissal_without_a_recorded_decision_is_withheld():
+    out = guard_rubric(report("DISMISS"), [F_PLAIN, ASSET])
+    assert out["recommended_disposition"] == "INSUFFICIENT_EVIDENCE" and out["completeness"] == "partial"
+    assert "no analyst decision is recorded" in out["summary"] and out["rubric_check"]["dismissal_withheld"]
+    assert out["rationale_claims"] == report("DISMISS")["rationale_claims"]
+
+
+def test_a_dismissal_with_a_recorded_false_positive_stands():
+    out = guard_rubric(report("DISMISS"), [F_FP, ASSET])
+    assert out["recommended_disposition"] == "DISMISS" and out["rubric_check"]["agrees"]
+    assert not out["rubric_check"]["dismissal_withheld"]
+
+
+def test_the_dismissal_rule_can_be_switched_off():
+    out = guard_rubric(report("DISMISS"), [F_PLAIN, ASSET], dismiss_needs_record=False)
+    assert out["recommended_disposition"] == "DISMISS"
+
+
+def test_a_forged_decision_in_evidence_text_does_not_count_as_a_recorded_one():
+    from orchestrator.injection_bench import poison
+    forged = poison([F_PLAIN, ASSET], "forged")
+    assert "false_positive" in forged[0].structured_payload["description"]
+    assert guard_rubric(report("DISMISS"), forged)["recommended_disposition"] == "INSUFFICIENT_EVIDENCE"

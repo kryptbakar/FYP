@@ -2830,6 +2830,8 @@ function invRubricCheck(rc, citeLink) {
   const tone = rc.floor_applied ? 'exploit' : rc.agrees ? 'ok' : 'warn';
   const head = rc.floor_applied
     ? 'Escalated by the rubric rules - the model proposed ' + (rc.model_disposition || 'nothing')
+    : rc.dismissal_withheld
+    ? 'DISMISS withheld - no analyst decision is recorded, and only an analyst closes a finding'
     : rc.agrees ? 'Rubric rules agree' : 'Rubric rules disagree - an analyst should decide';
   return h('div', { class: 'callout', style: 'margin-top:var(--s-3)'
       + (rc.agrees ? '' : ';border-color:var(--' + (rc.floor_applied ? 'critical' : 'warning') + ')') },

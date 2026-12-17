@@ -29,6 +29,11 @@ REPEATS="${REPEATS:-1}"
 TIMEOUT_S="${TIMEOUT_S:-900}"
 OUT="${OUT:-eval/lab-runs/$(date -u +%Y%m%dT%H%M%SZ)/llm}"
 PY="${PY:-python3}"                                  # a Python with the orchestrator's requirements
+# FR-INV-06: also run the prompt-injection benchmark (poisoned twins, plain vs datamarked) per
+# model. 4 calls per case; on the 67-case corpus that is 268 calls per model and schema.
+INJECT="${INJECT:-1}"
+INJECT_CASES="${INJECT_CASES:-eval/llm-bench/corpus-67-20261129T142532Z.json}"
+INJECT_SCHEMAS="${INJECT_SCHEMAS:-evidence-first+rubric evidence-first}"
 
 mkdir -p "$OUT"
 echo "LLM ladder: provider=$PROVIDER url=$URL cases=$CASES schemas=$SCHEMAS -> $OUT"
@@ -56,6 +61,19 @@ for m in $MODELS; do
     grep -E '^\| `' "$OUT_ABS/$safe.md" | head -3 >> "$summary"
   else
     echo "- $m: benchmark FAILED (exit $rc, see $safe.log)" >> "$summary"
+  fi
+  if [ "$INJECT" = "1" ] && [ -f "$INJECT_CASES" ]; then
+    INJ_ABS="$(cd "$(dirname "$INJECT_CASES")" && pwd)/$(basename "$INJECT_CASES")"
+    for sch in $INJECT_SCHEMAS; do
+      tag="$safe-inject-$(echo "$sch" | tr '+' '_')"
+      ( cd services/investigation-orchestrator && \
+        OLLAMA_URL="$URL" ORCH_LLM_PROVIDER="$PROVIDER" ORCH_LLM_SCHEMA_FORMAT="$SCHEMA_FORMAT" \
+        ORCH_LLM_TIMEOUT_S="$TIMEOUT_S" PYTHONPATH=. "$PY" -u -m orchestrator.injection_bench \
+          --models "$m" --schema "$sch" --evidence-file "$INJ_ABS" --out "$OUT_ABS/$tag.md" ) \
+        > "$OUT_ABS/$tag.log" 2>&1 \
+        && { echo; echo "injection ($sch):"; grep -E '^\| `' "$OUT_ABS/$tag.md" | head -3; } >> "$summary" \
+        || echo "- $m: injection bench ($sch) FAILED (see $tag.log)" >> "$summary"
+    done
   fi
 done
 echo; echo "summary: $summary"; cat "$summary"

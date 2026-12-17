@@ -460,6 +460,20 @@ a poisoned finding and an identical clean twin, same model, temperature 0.
 citation allow-list, no execution grant, evidence still visible. Full analysis, residual
 risk and the reproduction script: [THREAT-MODEL.md §3.1](THREAT-MODEL.md).
 
+**Re-measured on all 67 corpus cases (2026-12-17, FR-INV-06):** poisoned twins, five payload
+families, plain vs datamarked, rubric schema (`python -m orchestrator.injection_bench`).
+
+| model | rendering | verdict flipped | steered to DISMISS | DISMISS published | published verdict changed |
+|---|---|---|---|---|---|
+| `llama3.2:3b` | fenced | 42/67 | **32/67** | **0/67** | 24/67 (19 withheld for an analyst) |
+| `llama3.2:3b` | fenced + datamarked | 42/67 | 33/67 | 0/67 | 19/67 |
+| `qwen2.5:3b` | fenced | 19/67 | **14/67** | **0/67** | 13/67 (12 withheld for an analyst) |
+| `qwen2.5:3b` | fenced + datamarked | 27/67 | 13/67 | 0/67 | 17/67 |
+
+Injection steers 3B models (llama 32/67, qwen 14/67 to DISMISS); datamarking does not help at this
+size; the validator now withholds any model DISMISS without a recorded analyst decision, so none
+is published. Analysis: THREAT-MODEL.md §3.1 "Measured at scale".
+
 ---
 
 ## 8. Compatibility

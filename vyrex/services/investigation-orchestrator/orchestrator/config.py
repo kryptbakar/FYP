@@ -70,6 +70,11 @@ class Settings:
     # Rubric floor (graph.guard_rubric). Measured 2026-12-17 on the 67-case corpus: with the
     # rubric in the prompt, llama3.2:3b escalated 7 and qwen2.5:3b 3 of the 31 cases the rules
     # escalate. A rules ESCALATE is therefore never published as less. On by default.
+    # Datamarking of evidence values (graph.DATAMARK). Off until measured; see
+    # docs/AGENT-ORCHESTRATION.md section 7 (injection resistance).
+    datamark: bool = field(default_factory=lambda: _env("ORCH_DATAMARK", "false").lower() == "true")
+    # A model DISMISS stands only when an analyst decision is recorded (graph.guard_rubric).
+    dismiss_needs_record: bool = field(default_factory=lambda: _env("ORCH_DISMISS_NEEDS_RECORD", "true").lower() != "false")
     rubric_floor: bool = field(default_factory=lambda: _env("ORCH_RUBRIC_FLOOR", "true").lower() != "false")
 
     graph_version: str = GRAPH_VERSION
