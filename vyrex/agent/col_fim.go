@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,7 +49,14 @@ type FIMCollector struct {
 	setid    []string
 	baseline map[string]fileState
 	primed   bool
+	// setidResume: per setid-only root, the walk position where the last scan stopped.
+	setidResume map[string]string
 }
+
+// fimSetidPrimeRounds caps the baseline's full pass over the setid-only paths (rounds of the
+// walk bound each): setid files already there at start must be in the baseline, or the
+// rotating walk would report them later as new.
+const fimSetidPrimeRounds = 50
 
 type fileState struct {
 	fp       string // content fingerprint
@@ -151,26 +159,51 @@ func (c *FIMCollector) scan() (map[string]fileState, int) {
 			return nil
 		})
 	}
-	unwatched += c.scanSetid(out)
+	cut := c.scanSetid(out)
+	for r := 1; !c.primed && cut > 0 && r < fimSetidPrimeRounds; r++ {
+		cut = c.scanSetid(out) // baseline: finish the pass
+	}
+	unwatched += cut
 	return out, unwatched
 }
 
 // scanSetid adds the setuid/setgid files under the setid-only paths, stat only. Returns the
-// number of entries left unvisited because a walk hit its bound.
+// number of roots whose walk stopped at its bound before reaching the end.
+//
+// The bound (fimSetidWalkFactor x the file budget, per root) keeps a flooded /tmp cheap, but a
+// walk that always stops at the same point let a flood hide a file behind it for ever (review
+// finding, 2026-12-19). So each walk RESUMES where the previous one stopped, in walk order, and
+// wraps at the end: a file behind a flood of N entries is seen within N/bound scans. Known
+// setid files outside this scan's window keep their last state, so they are not reported
+// again as new when the window comes back to them.
 func (c *FIMCollector) scanSetid(out map[string]fileState) int {
-	unvisited := 0
+	if c.setidResume == nil {
+		c.setidResume = map[string]string{}
+	}
+	cut := 0
 	for _, root := range expandWatchPaths(c.setid) {
+		start, stop := c.setidResume[root], ""
 		found, visited := 0, 0
-		_ = filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
+		_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return nil
 			}
+			if start != "" && path != start && walkBefore(path, start) {
+				if d.IsDir() && !isAncestor(path, start) {
+					return filepath.SkipDir // wholly before the resume point
+				}
+				return nil // covered by the previous scan
+			}
 			visited++
 			if visited > fimSetidWalkFactor*c.maxFiles {
-				unvisited++
+				stop = path
 				return filepath.SkipAll
 			}
-			if !info.Mode().IsRegular() || info.Mode()&(os.ModeSetuid|os.ModeSetgid) == 0 {
+			if !d.Type().IsRegular() {
+				return nil
+			}
+			info, err := d.Info()
+			if err != nil || info.Mode()&(os.ModeSetuid|os.ModeSetgid) == 0 {
 				return nil
 			}
 			if _, seen := out[path]; seen || found >= c.maxFiles {
@@ -184,8 +217,44 @@ func (c *FIMCollector) scanSetid(out map[string]fileState) int {
 			found++
 			return nil
 		})
+		c.setidResume[root] = stop // "" once the walk reached the end: the next one starts over
+		if stop != "" {
+			cut++
+		}
+		if start == "" && stop == "" {
+			continue // a complete pass: what was not found is gone (not reported here)
+		}
+		for p, st := range c.baseline {
+			if st.fp != setidFP || !isAncestor(root, p) {
+				continue
+			}
+			if _, ok := out[p]; ok {
+				continue
+			}
+			inWindow := (start == "" || !walkBefore(p, start)) && (stop == "" || walkBefore(p, stop))
+			if !inWindow {
+				out[p] = st // not looked at this scan: keep the last state
+			}
+		}
 	}
-	return unvisited
+	return cut
+}
+
+// walkBefore reports whether filepath.WalkDir visits p before q: lexical order per path
+// element, a parent before its children. (Plain string order differs: "a-b" < "a/x".)
+func walkBefore(p, q string) bool {
+	a, b := strings.Split(p, string(filepath.Separator)), strings.Split(q, string(filepath.Separator))
+	for i := 0; i < len(a) && i < len(b); i++ {
+		if a[i] != b[i] {
+			return a[i] < b[i]
+		}
+	}
+	return len(a) < len(b)
+}
+
+// isAncestor reports whether dir is a proper ancestor of p.
+func isAncestor(dir, p string) bool {
+	return strings.HasPrefix(p, strings.TrimSuffix(dir, string(filepath.Separator))+string(filepath.Separator))
 }
 
 // expandWatchPaths resolves glob patterns (e.g. /home/*/.ssh) at each scan, so a home

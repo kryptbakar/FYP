@@ -177,3 +177,36 @@ func TestCARolloverKeepsRevocationPerIssuer(t *testing.T) {
 		t.Fatal("new CA alone: serial 9 revoked, serial 7 fine")
 	}
 }
+
+// Review finding (2026-12-19): a rollover that keeps the CA's NAME but changes its key. Keyed by
+// name, the new CA's certificates counted as covered by the old CA's CRL.
+func TestSameNameCARolloverKeepsRevocationPerKey(t *testing.T) {
+	dir := t.TempDir()
+	oldCA, newCA_ := newCA(t, "agent-ca"), newCA(t, "agent-ca") // same subject, new key
+	caPath, crlPath := filepath.Join(dir, "ca.crt"), filepath.Join(dir, "agents.crl")
+	bundle := append(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: oldCA.cert.Raw}),
+		pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: newCA_.cert.Raw})...)
+	write(t, caPath, bundle, time.Now())
+	rv := newRevocations(crlPath, caPath, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	old7, new7 := oldCA.leaf(t, "agent-007", 7), newCA_.leaf(t, "agent-007", 7)
+	old9, new9 := oldCA.leaf(t, "agent-009", 9), newCA_.leaf(t, "agent-009", 9)
+	refused := func(c *x509.Certificate) bool { return rv.check(c) != nil }
+	t0, next := time.Now().Add(-time.Hour), time.Now().Add(time.Hour)
+
+	write(t, crlPath, oldCA.crl(t, 1, next, 7), t0)
+	if !refused(old7) || refused(old9) {
+		t.Fatal("old CA's CRL must apply to old certificates")
+	}
+	if !refused(new9) || !refused(new7) {
+		t.Fatal("the new key has no CRL: its certificates must be refused, not checked against the old CA's serials")
+	}
+	write(t, crlPath, append(oldCA.crl(t, 2, next, 7), newCA_.crl(t, 1, next, 9)...), t0.Add(time.Minute))
+	if !refused(old7) || refused(new7) || !refused(new9) || refused(old9) {
+		t.Fatal("same name, two keys: 7 revoked under the old key only, 9 under the new key only")
+	}
+	// A certificate signed by a key that is not a client CA, under the same name: refused.
+	rogue := newCA(t, "agent-ca")
+	if !refused(rogue.leaf(t, "agent-010", 10)) {
+		t.Fatal("a certificate from an unknown key with the CA's name must be refused")
+	}
+}

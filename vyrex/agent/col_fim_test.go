@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -149,5 +151,61 @@ func TestFIMSetidWalkIsBounded(t *testing.T) {
 	_ = fimChanges(t, c)
 	if got := fimChanges(t, c); got["#fim_files_unwatched"] == nil {
 		t.Fatalf("a walk over its bound must be reported in fim_files_unwatched: %v", got)
+	}
+}
+
+// Review finding (2026-12-19): a flood placed before a setuid file hid it on every scan, since
+// each walk stopped at the same point. The walk now resumes where it stopped.
+func TestFIMSetidFloodDelaysButCannotHideASetuidFile(t *testing.T) {
+	d := t.TempDir()
+	for i := 0; i < 45; i++ { // the flood: 45 plain files sorting before the drop
+		_ = os.WriteFile(filepath.Join(d, fmt.Sprintf("a%02d", i)), []byte("x"), 0o644)
+	}
+	c := &FIMCollector{every: time.Second, setid: []string{d}, maxFiles: 1} // bound: 20 entries
+	_ = fimChanges(t, c)                                                    // baseline
+	drop := filepath.Join(d, "zz")
+	_ = os.WriteFile(drop, []byte("x"), 0o755)
+	_ = os.Chmod(drop, 0o755|os.ModeSetuid)
+	for scan := 1; scan <= 4; scan++ {
+		got := fimChanges(t, c)
+		if e := got["zz"]; e != nil {
+			if e["change"] != "attr" || e["mode"] != "4755" {
+				t.Fatalf("setuid drop reported wrongly: %v", e)
+			}
+			return
+		}
+	}
+	t.Fatal("a setuid file behind a 45-file flood was not seen in 4 scans of 20 entries")
+}
+
+// Setid files known at baseline, wherever the walk window is, are never reported again; one
+// that existed before the agent started is in the baseline (not reported later as new).
+func TestFIMSetidRotationDoesNotReReportKnownFiles(t *testing.T) {
+	d := t.TempDir()
+	for i := 0; i < 45; i++ {
+		_ = os.WriteFile(filepath.Join(d, fmt.Sprintf("a%02d", i)), []byte("x"), 0o644)
+	}
+	for _, n := range []string{"a05s", "a30s", "zz-old"} {
+		p := filepath.Join(d, n)
+		_ = os.WriteFile(p, []byte("x"), 0o755)
+		_ = os.Chmod(p, 0o755|os.ModeSetuid)
+	}
+	c := &FIMCollector{every: time.Second, setid: []string{d}, maxFiles: 1} // bound 20: three windows over 48 entries
+	_ = fimChanges(t, c)
+	for scan := 1; scan <= 6; scan++ {
+		for k, v := range fimChanges(t, c) {
+			if !strings.HasPrefix(k, "#") {
+				t.Fatalf("scan %d re-reported a known setid file %s: %v", scan, k, v)
+			}
+		}
+	}
+}
+
+func TestWalkBeforeMatchesWalkDirOrder(t *testing.T) {
+	if !walkBefore("/t/a/x", "/t/a-b") || walkBefore("/t/a-b", "/t/a/x") {
+		t.Fatal("a directory's children come before its later siblings")
+	}
+	if !walkBefore("/t/a", "/t/a/x") || !isAncestor("/t", "/t/a") || isAncestor("/t/a", "/t/ab") {
+		t.Fatal("parent before child; ancestry by element")
 	}
 }

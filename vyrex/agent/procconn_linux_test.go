@@ -4,8 +4,21 @@ package main
 
 import (
 	"encoding/binary"
+	"fmt"
+	"syscall"
 	"testing"
 )
+
+func TestOnlyENOBUFSCountsAsKernelLoss(t *testing.T) {
+	if !recvOverflowed(syscall.ENOBUFS) || !recvOverflowed(fmt.Errorf("recvfrom: %w", syscall.ENOBUFS)) {
+		t.Fatal("ENOBUFS must count as lost events")
+	}
+	for _, e := range []error{nil, syscall.EAGAIN, syscall.EINTR} {
+		if recvOverflowed(e) {
+			t.Fatalf("%v is not a loss", e)
+		}
+	}
+}
 
 func TestParseExecEvents(t *testing.T) {
 	ne := binary.NativeEndian

@@ -43,6 +43,9 @@ type ProcmonCollector struct {
 	pending []Sample
 	dropped int
 	gone    int // exec events whose process had already exited before /proc was read
+	// kernel-side losses: ENOBUFS reports from the netlink socket. Each one means at least
+	// one exec event was lost before the agent saw it (an exec flood can be used to hide one).
+	overflows int
 
 	baseline map[int]string // poll mode: pid -> comm
 	primed   bool
@@ -74,7 +77,7 @@ func (c *ProcmonCollector) Collect(ctx context.Context) ([]Sample, error) {
 	c.startOnce.Do(func() {
 		why := procConnectorUsable(c.proc)
 		if why == "" {
-			if err := startProcConnector(ctx, c.onExec); err != nil {
+			if err := startProcConnector(ctx, c.onExec, c.onOverflow); err != nil {
 				why = err.Error()
 			}
 		}
@@ -108,11 +111,22 @@ func (c *ProcmonCollector) onExec(tgid int, at time.Time) {
 	c.pending = append(c.pending, s)
 }
 
+// onOverflow is called from the netlink reader when the kernel reports lost events.
+func (c *ProcmonCollector) onOverflow() {
+	c.mu.Lock()
+	c.overflows++
+	c.mu.Unlock()
+}
+
 func (c *ProcmonCollector) drain() []Sample {
 	c.mu.Lock()
-	out, dropped, gone := c.pending, c.dropped, c.gone
-	c.pending, c.dropped, c.gone = nil, 0, 0
+	out, dropped, gone, overflows := c.pending, c.dropped, c.gone, c.overflows
+	c.pending, c.dropped, c.gone, c.overflows = nil, 0, 0, 0
 	c.mu.Unlock()
+	if overflows > 0 {
+		c.log.Warn("process events lost in the kernel (netlink ENOBUFS)", "overflows", overflows)
+		out = append(out, metric("procmon_kernel_overflow", float64(overflows), "overflows"))
+	}
 	if dropped > 0 {
 		out = append(out, metric("procmon_dropped", float64(dropped), "events"))
 	}

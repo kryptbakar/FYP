@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"syscall"
 	"time"
@@ -25,7 +26,9 @@ const (
 // startProcConnector subscribes to exec events and calls onExec(tgid, time) for each one
 // from a background goroutine until ctx ends. It returns an error if the socket cannot be
 // opened, bound or subscribed (for example, without CAP_NET_ADMIN).
-func startProcConnector(ctx context.Context, onExec func(tgid int, at time.Time)) error {
+// onOverflow is called when the kernel reports ENOBUFS: the socket buffer overflowed and an
+// unknown number of exec events were lost before the agent could read them.
+func startProcConnector(ctx context.Context, onExec func(tgid int, at time.Time), onOverflow func()) error {
 	fd, err := syscall.Socket(syscall.AF_NETLINK, syscall.SOCK_DGRAM|syscall.SOCK_CLOEXEC, netlinkConnector)
 	if err != nil {
 		return fmt.Errorf("netlink socket: %w", err)
@@ -51,7 +54,10 @@ func startProcConnector(ctx context.Context, onExec func(tgid int, at time.Time)
 		for ctx.Err() == nil {
 			n, _, err := syscall.Recvfrom(fd, buf, 0)
 			if err != nil || n <= 0 {
-				continue // timeout (EAGAIN), ENOBUFS after an overflow, or EINTR
+				if recvOverflowed(err) {
+					onOverflow() // events lost in the kernel: counted, never silent
+				}
+				continue // timeout (EAGAIN) or EINTR: nothing lost
 			}
 			now := time.Now()
 			for _, tgid := range parseExecEvents(buf[:n]) {
@@ -61,6 +67,9 @@ func startProcConnector(ctx context.Context, onExec func(tgid int, at time.Time)
 	}()
 	return nil
 }
+
+// recvOverflowed reports whether a receive error means the kernel dropped events (ENOBUFS).
+func recvOverflowed(err error) bool { return errors.Is(err, syscall.ENOBUFS) }
 
 func sendMcast(fd int, op uint32) error {
 	msg := make([]byte, nlmsgHdrLen+cnMsgHdrLen+4)

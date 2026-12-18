@@ -108,6 +108,25 @@ func TestNetlinkQueueIsBoundedAndCountsLossAndExitedProcesses(t *testing.T) {
 	}
 }
 
+// Review finding (2026-12-19): a kernel-side overflow (ENOBUFS) lost exec events silently.
+func TestKernelOverflowIsReportedNotSilent(t *testing.T) {
+	_, c := fakeProc(t)
+	c.onOverflow()
+	c.onOverflow()
+	var got float64
+	for _, s := range c.drain() {
+		if s.Payload["metric"] == "procmon_kernel_overflow" {
+			got = s.Payload["value"].(float64)
+		}
+	}
+	if got != 2 {
+		t.Fatalf("procmon_kernel_overflow = %v, want 2", got)
+	}
+	if len(c.drain()) != 0 {
+		t.Fatal("drain must reset the overflow count")
+	}
+}
+
 func TestProcConnectorRefusedOutsideTheInitialPIDNamespace(t *testing.T) {
 	root := t.TempDir()
 	_ = os.MkdirAll(filepath.Join(root, "self", "ns"), 0o755)

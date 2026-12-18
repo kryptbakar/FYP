@@ -16,6 +16,11 @@ package main
 // for the same fail-closed reason as below: before this, adding a second CA without its CRL
 // silently exempted every certificate it issued from revocation.
 //
+// An issuer is a CA KEY, not a CA name: a rollover often keeps the CA's name and changes its
+// key. Keyed by name (before 2026-12-19), the new CA's certificates counted as covered by the
+// old CA's CRL and were checked against the wrong serials. Each CRL's set is keyed by the key
+// that signed it, and a request's certificate is matched to the CA whose key verifies it.
+//
 // Failure policy: a file with a CRL whose signature does not verify against a client CA, or
 // that cannot be parsed, is rejected. If none has ever loaded, every request is refused (fail closed: a
 // configured revocation check that silently does nothing is worse than none). After one good
@@ -24,6 +29,8 @@ package main
 // and logs a warning once per file version.
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
@@ -42,9 +49,37 @@ type revocations struct {
 	mu      sync.Mutex
 	modTime time.Time
 	size    int64
-	serials map[string]map[string]bool // issuer (raw subject) -> revoked serials
-	loaded  bool
-	lastErr error
+	serials  map[string]map[string]bool // issuer CA key (sha256 of its public key) -> revoked serials
+	cas      []*x509.Certificate        // client CAs from the last good load
+	issuerOf map[[32]byte]string         // certificate (sha256 of DER) -> its CA's key id; reset on reload
+	loaded   bool
+	lastErr  error
+}
+
+// caKeyID names a CA by its key: CAs that share a name but not a key stay apart.
+func caKeyID(ca *x509.Certificate) string {
+	h := sha256.Sum256(ca.RawSubjectPublicKeyInfo)
+	return string(h[:])
+}
+
+// issuerKeyID is the key id of the loaded client CA that signed cert, or "" if none did.
+func (rv *revocations) issuerKeyID(cert *x509.Certificate) string {
+	fp := sha256.Sum256(cert.Raw)
+	if id, ok := rv.issuerOf[fp]; ok {
+		return id
+	}
+	id := ""
+	for _, ca := range rv.cas {
+		if bytes.Equal(ca.RawSubject, cert.RawIssuer) && cert.CheckSignatureFrom(ca) == nil {
+			id = caKeyID(ca)
+			break
+		}
+	}
+	if len(rv.issuerOf) > 10000 { // bounded: one entry per distinct agent certificate
+		rv.issuerOf = map[[32]byte]string{}
+	}
+	rv.issuerOf[fp] = id
+	return id
 }
 
 func newRevocations(path, caPath string, log *slog.Logger) *revocations {
@@ -132,7 +167,7 @@ func (rv *revocations) refresh() {
 			rv.fail(fmt.Errorf("revocation list %d of %d is not signed by a client CA: file ignored", i+1, len(crls)))
 			return
 		}
-		issuer := string(ca.RawSubject)
+		issuer := caKeyID(ca)
 		if sets[issuer] == nil {
 			sets[issuer] = map[string]bool{}
 		}
@@ -145,7 +180,7 @@ func (rv *revocations) refresh() {
 				"issuer", ca.Subject.CommonName, "next_update", crl.NextUpdate)
 		}
 	}
-	rv.serials, rv.loaded, rv.lastErr = sets, true, nil
+	rv.serials, rv.cas, rv.issuerOf, rv.loaded, rv.lastErr = sets, cas, map[[32]byte]string{}, true, nil
 	rv.modTime, rv.size = st.ModTime(), st.Size()
 	rv.log.Info("revocation lists loaded", "issuers", len(sets), "revoked", total)
 }
@@ -169,7 +204,7 @@ func (rv *revocations) check(cert *x509.Certificate) error {
 	if !rv.loaded {
 		return errors.New("certificate revocation list unavailable: refusing")
 	}
-	revoked, covered := rv.serials[string(cert.RawIssuer)]
+	revoked, covered := rv.serials[rv.issuerKeyID(cert)]
 	if !covered {
 		return fmt.Errorf("no revocation list for the issuer of %q (%s): refusing", cert.Subject.CommonName, cert.Issuer.CommonName)
 	}
