@@ -115,3 +115,47 @@ func TestCorruptKeyStateFailsClosed(t *testing.T) {
 		t.Fatal("a corrupt key state must refuse to start the responder")
 	}
 }
+
+// FR-SEC-07 (c): why a COMPROMISED command key needs out-of-band re-enrolment
+// (agent/packaging/rekey-agent.sh), not the in-band rollover above.
+func TestAStolenKeySurvivesInBandRolloverButNotTheRekey(t *testing.T) {
+	h := newHarness(t)
+	k1 := h.priv
+	k3pub, k3 := newKey(t) // the attacker's own key
+	k2pub, k2 := newKey(t) // the defenders' new key
+
+	// The attacker, holding K1, quietly adds K3.
+	h.r.handle(h.cmd(1, func(p *commandPayload) { p.ActionType, p.Params = "key_trust", map[string]any{"pubkey": k3pub} }))
+	expect(t, h.last(), "completed", "2 key(s) trusted")
+	// The defenders run the normal rollover: trust K2, switch, retire K1.
+	h.r.handle(h.cmd(2, func(p *commandPayload) { p.ActionType, p.Params = "key_trust", map[string]any{"pubkey": k2pub} }))
+	h.priv = k2
+	h.r.handle(h.cmd(3, func(p *commandPayload) { p.ActionType, p.Params = "key_retire", map[string]any{"pubkey": pubOf(k1)} }))
+	expect(t, h.last(), "completed", "retired key")
+	// K3 was never seen by the defenders, so it still commands the agent.
+	h.priv = k3
+	h.plant()
+	h.r.handle(h.cmd(4, nil))
+	expect(t, h.last(), "completed", "quarantined")
+
+	// Out-of-band re-key: exactly the files rekey-agent.sh writes, then the agent restarts.
+	if err := os.WriteFile(h.cfg.ServerPubKey, []byte("# pinned by rekey-agent.sh\n"+k2pub+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	state := `{"added":[],"retired":["` + pubOf(k1) + `","` + k3pub + `"]}` + "\n"
+	if err := os.WriteFile(h.cfg.StateDir+"/command_keys.json", []byte(state), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h.restart()
+	for i, k := range []ed25519.PrivateKey{k3, k1} {
+		h.priv = k
+		h.plant()
+		h.r.handle(h.cmd(5+i, nil))
+		expect(t, h.last(), "verify_failed", "any trusted server key")
+	}
+	h.priv = k2
+	h.r.handle(h.cmd(7, nil))
+	expect(t, h.last(), "completed", "quarantined")
+	h.r.handle(h.cmd(8, func(p *commandPayload) { p.ActionType, p.Params = "key_trust", map[string]any{"pubkey": k3pub} }))
+	expect(t, h.last(), "failed", "never trusted again")
+}

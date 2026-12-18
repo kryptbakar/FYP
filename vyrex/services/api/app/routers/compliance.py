@@ -69,7 +69,8 @@ async def verify() -> dict:
     rows = await db.fetch("SELECT seq, record, prev_hash, hash, COALESCE(alg, 'sha256') AS alg "
                           "FROM compliance_evidence ORDER BY seq")
     tuples = [(r["seq"], r["record"], r["prev_hash"], r["hash"], r["alg"]) for r in rows]
-    out = audit.verify_rows(tuples, legacy_max_seq=settings.legacy_limit(settings.evidence_legacy_max_seq))
+    out = audit.verify_rows(tuples, legacy_max_seq=settings.legacy_limit(settings.evidence_legacy_max_seq),
+                             chain="evidence")
     found, problems = anchors.load_anchors()          # FR-SEC-08: external anchors too
     out["anchor"] = anchors.check("compliance_evidence", tuples, found, problems)
     if not out["anchor"]["ok"]:

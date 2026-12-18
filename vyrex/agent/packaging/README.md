@@ -92,3 +92,28 @@ first proves it has no DNS and no route). It covers:
   - a release signed by another key;
   - a missing `RELEASE.sig`;
 - a release that fails its health check, which is rolled back to 1.2.0.
+
+## (d) Re-enrolment after a key compromise (FR-SEC-07 c)
+
+`sudo ./rekey-agent.sh <kit-dir>` resets what an installed agent trusts. Use it when the
+command-signing key, the agent's credential, or its certificate is stolen. The in-band
+`key_trust`/`key_retire` rollover is not enough once the command key is stolen: the attacker
+can add a key of their own, which survives the rollover. Full procedure:
+`docs/runbooks/KEY-COMPROMISE.md`.
+
+The kit holds:
+- `command_keys.pub`: the new pinned key(s); required.
+- `retire.pub`: extra keys to retire; optional.
+- `ca.crt`, `agent.crt`, `agent.key`: a new mTLS identity, all three together; optional.
+- `agent_api_token`: a new credential; optional.
+
+The script does the following:
+- pins only the kit's keys, clears in-band keys, and retires permanently every key the agent
+  knew before;
+- installs the identity and the credential;
+- restarts the agent, then checks it;
+- restores every file if the check fails.
+
+A kit that fails any check changes nothing.
+
+`sh test-rekey.sh` runs the tests in a container with no network: 20/20.

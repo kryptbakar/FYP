@@ -123,6 +123,10 @@ class Settings(BaseSettings):
     # Key for the action-audit HMAC chain (review fix D1.6). Held OUTSIDE the database, so
     # write access to the DB alone cannot rewrite history undetected. Required in production.
     audit_hmac_key: str = ""
+    # FR-SEC-07 rotation (app/audit_keys.py): the current key's id (blank = k0, the original
+    # unnamed key) and the retired keys, each pinned to the last seq it signed per chain (JSON).
+    audit_hmac_key_id: str = ""
+    audit_hmac_retired_keys: str = ""
     # FR-SEC-08: audit chains anchored outside the operators' reach (app/anchors.py). The
     # AUDITOR's minisign public key, and the read-only folder of auditor-signed checkpoints
     # (write-once media). With no key pinned the chains are reported as not anchored.

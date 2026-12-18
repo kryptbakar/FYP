@@ -153,6 +153,8 @@ services:
       AUDIT_ANCHOR_DIR: /anchors
       COMMAND_SIGNING_KEY: /keys/command_signing.key
       AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:-}   # keys the action-audit chain (D1.6); required in production
+      AUDIT_HMAC_KEY_ID: ${AUDIT_HMAC_KEY_ID:-}             # FR-SEC-07 rotation (app/audit_keys.py)
+      AUDIT_HMAC_RETIRED_KEYS: ${AUDIT_HMAC_RETIRED_KEYS:-}
       # Last seq that may still be an unkeyed legacy record, per chain (downgrade defence).
       # Blank = no limit in development, 0 in production. Pin these when a key is first added.
       AUDIT_LEGACY_MAX_SEQ: ${AUDIT_LEGACY_MAX_SEQ:-}
@@ -386,6 +388,8 @@ services:
       # Keys the compliance evidence chain (same key as the API, which verifies it);
       # production refuses to start without it.
       AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:-}
+      AUDIT_HMAC_KEY_ID: ${AUDIT_HMAC_KEY_ID:-}
+      AUDIT_HMAC_RETIRED_KEYS: ${AUDIT_HMAC_RETIRED_KEYS:-}
       EVIDENCE_LEGACY_MAX_SEQ: ${EVIDENCE_LEGACY_MAX_SEQ:-}
     depends_on:
       postgres:

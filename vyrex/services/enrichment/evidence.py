@@ -17,6 +17,11 @@ reproduced against the previous code first, on a throwaway database:
 * **No forks** and **append-only in the database**: see ``db.append_evidence`` and the
   DDL in db.py.
 
+* **Rotatable key** (FR-SEC-07): each keyed record names its key in ``alg``
+  (``hmac-sha256`` = the original key k0, ``hmac-sha256:<kid>`` otherwise). Retired keys verify
+  only records at or below their pinned ``evidence_max_seq``. Same rules and settings as the
+  API's app/audit_keys.py, which verifies this chain too.
+
 Pure functions here; the DB append/read lives in db.py.
 """
 from __future__ import annotations
@@ -25,6 +30,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 from typing import Any
 
 GENESIS = "0" * 64
@@ -32,9 +38,48 @@ SHA256 = "sha256"
 HMAC_SHA256 = "hmac-sha256"
 
 
+LEGACY_KID = "k0"
+_KID = re.compile(r"^[a-z0-9][a-z0-9-]{0,15}$")
+
+
 def hmac_key() -> str:
     """The chain key, shared with the API (which verifies). Read at call time, not import."""
     return os.environ.get("AUDIT_HMAC_KEY", "")
+
+
+def key_id() -> str:
+    kid = os.environ.get("AUDIT_HMAC_KEY_ID", "").strip() or LEGACY_KID
+    if not _KID.match(kid):
+        raise ValueError(f"AUDIT_HMAC_KEY_ID {kid!r}: use 1-16 of a-z, 0-9, '-'")
+    return kid
+
+
+def retired_keys() -> dict[str, tuple[str, int | None]]:
+    """{kid: (key, evidence_max_seq)} from AUDIT_HMAC_RETIRED_KEYS (JSON, see app/audit_keys.py)."""
+    raw = os.environ.get("AUDIT_HMAC_RETIRED_KEYS", "").strip()
+    if not raw:
+        return {}
+    out = {}
+    for it in json.loads(raw):
+        kid, key, b = str(it.get("kid", "")), it.get("key"), it.get("evidence_max_seq")
+        if not _KID.match(kid) or not isinstance(key, str) or len(key) < 12 or kid in out:
+            raise ValueError(f"AUDIT_HMAC_RETIRED_KEYS: bad entry for key {kid!r}")
+        if b is not None and (not isinstance(b, int) or isinstance(b, bool) or b < 0):
+            raise ValueError(f"AUDIT_HMAC_RETIRED_KEYS: key {kid}: evidence_max_seq must be >= 0")
+        out[kid] = (key, b)
+    return out
+
+
+def alg_for(kid: str) -> str:
+    return HMAC_SHA256 if kid == LEGACY_KID else f"{HMAC_SHA256}:{kid}"
+
+
+def kid_of(alg: str) -> str | None:
+    if alg == HMAC_SHA256:
+        return LEGACY_KID
+    if alg.startswith(HMAC_SHA256 + ":"):
+        return alg[len(HMAC_SHA256) + 1:]
+    return None
 
 
 def legacy_limit() -> int | None:
@@ -51,7 +96,7 @@ _UNSET = object()
 
 
 def current_alg(key: str | None = None) -> str:
-    return HMAC_SHA256 if (hmac_key() if key is None else key) else SHA256
+    return alg_for(key_id()) if (hmac_key() if key is None else key) else SHA256
 
 
 def canonical(record: dict[str, Any]) -> str:
@@ -63,10 +108,16 @@ def canonical(record: dict[str, Any]) -> str:
 def record_hash(prev_hash: str, record: dict[str, Any], alg: str = SHA256,
                 key: str | None = None) -> str:
     msg = (prev_hash + canonical(record)).encode("utf-8")
-    if alg == HMAC_SHA256:
-        k = hmac_key() if key is None else key
+    kid = kid_of(alg)
+    if kid is not None:
+        if key is not None:
+            k = key
+        elif kid == key_id():
+            k = hmac_key()
+        else:
+            k = retired_keys().get(kid, ("", None))[0]
         if not k:
-            raise RuntimeError("keyed evidence record but AUDIT_HMAC_KEY is not configured")
+            raise RuntimeError(f"keyed evidence record (key {kid}) but that key is not configured")
         return hmac.new(k.encode("utf-8"), msg, hashlib.sha256).hexdigest()
     if alg != SHA256:
         raise ValueError(f"unknown evidence hash algorithm {alg!r}")
@@ -85,18 +136,38 @@ def verify_chain(rows: list[dict], key: str | None = None, legacy_max_seq=_UNSET
     k = hmac_key() if key is None else key
     if legacy_max_seq is _UNSET:
         legacy_max_seq = legacy_limit()
+    cur_kid, retired = key_id(), retired_keys()
+    floor = -1                     # newest key seen so far: keys never go backwards
     expected_prev = GENESIS
     keyed = unkeyed = 0
     for r in rows:
         alg = r.get("alg") or SHA256
+        rec_key = None
+
+        def bad(reason, r=r):
+            return {"ok": False, "length": len(rows), "broken_at": r["seq"], "reason": reason}
         if r["prev_hash"] != expected_prev:
-            return {"ok": False, "length": len(rows), "broken_at": r["seq"],
-                    "reason": "prev_hash does not match preceding record's hash"}
-        if alg == HMAC_SHA256:
+            return bad("prev_hash does not match preceding record's hash")
+        kid = kid_of(alg)
+        if kid is not None:
             keyed += 1
-            if not k:
-                return {"ok": False, "length": len(rows), "broken_at": r["seq"],
-                        "reason": "keyed records present but AUDIT_HMAC_KEY is not configured"}
+            if kid == cur_kid:
+                if not k:
+                    return bad("keyed records present but AUDIT_HMAC_KEY is not configured")
+                rec_key, rank = k, 1 << 62
+            elif kid in retired:
+                rec_key, rank = retired[kid]
+                if rank is None:
+                    return bad(f"retired key {kid} has no pinned boundary for this chain")
+                if r["seq"] > rank:
+                    return bad(f"record under retired key {kid} beyond its pinned boundary (seq {rank})")
+            else:
+                if kid == LEGACY_KID and not k and not retired:
+                    return bad("keyed records present but AUDIT_HMAC_KEY is not configured")
+                return bad(f"record names unknown key {kid!r}")
+            if rank < floor:
+                return bad(f"record under older key {kid} after a newer key's record (downgrade)")
+            floor = max(floor, rank)
         elif alg == SHA256:
             unkeyed += 1
             if k and keyed:
@@ -106,7 +177,7 @@ def verify_chain(rows: list[dict], key: str | None = None, legacy_max_seq=_UNSET
                 return {"ok": False, "length": len(rows), "broken_at": r["seq"],
                         "reason": f"unkeyed record beyond the pinned legacy boundary (seq {legacy_max_seq})"}
         try:
-            recomputed = record_hash(expected_prev, r["record"], alg, k)
+            recomputed = record_hash(expected_prev, r["record"], alg, rec_key)
         except ValueError as e:
             return {"ok": False, "length": len(rows), "broken_at": r["seq"], "reason": str(e)}
         if not hmac.compare_digest(recomputed, r["hash"]):

@@ -38,6 +38,7 @@ from datetime import datetime, timezone
 import psycopg
 from psycopg.types.json import Jsonb
 
+from . import audit_keys
 from .config import settings
 
 log = logging.getLogger("api.audit")
@@ -51,18 +52,22 @@ def _canonical(record: dict) -> str:
     return json.dumps(record, sort_keys=True, separators=(",", ":"), default=str)
 
 
-def _hash(prev_hash: str, record: dict, alg: str = "sha256") -> str:
+def _hash(prev_hash: str, record: dict, alg: str = "sha256", key: str | None = None) -> str:
+    """alg 'sha256', or 'hmac-sha256[:<kid>]' with the named key (FR-SEC-07, audit_keys)."""
     msg = (prev_hash + _canonical(record)).encode("utf-8")
-    if alg == "hmac-sha256":
-        key = settings.audit_hmac_key
+    kid = audit_keys.kid_of(alg)
+    if kid is not None:
+        key = key or audit_keys.key_by_kid(kid)
         if not key:
-            raise RuntimeError("keyed audit record but AUDIT_HMAC_KEY is not configured")
+            raise RuntimeError(f"keyed audit record (key {kid}) but that key is not configured")
         return hmac.new(key.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    if alg != "sha256":
+        raise ValueError(f"unknown hash algorithm {alg!r}")
     return hashlib.sha256(msg).hexdigest()
 
 
 def _current_alg() -> str:
-    return "hmac-sha256" if settings.audit_hmac_key else "sha256"
+    return audit_keys.current_alg()
 
 
 def _record(action_id: int, event: str, actor: str | None, detail: dict | None) -> dict:
@@ -124,7 +129,7 @@ def verify() -> dict:
 _UNSET = object()
 
 
-def verify_rows(rows: list, legacy_max_seq=_UNSET) -> dict:
+def verify_rows(rows: list, legacy_max_seq=_UNSET, chain: str = "audit") -> dict:
     """Pure chain check over (seq, record, prev_hash, hash, alg) rows, oldest first.
 
     Separate from the DB read so tampering can be tested on copies, without ever
@@ -134,10 +139,15 @@ def verify_rows(rows: list, legacy_max_seq=_UNSET) -> dict:
     the first keyed record and (b) at or below the pinned legacy boundary. Without (b), a
     forger relabels every record 'sha256' and recomputes from genesis; without (a), they
     relabel just the tail.
+
+    Key rotation (FR-SEC-07): each keyed record names its key; a retired key is accepted only
+    at or below its pinned boundary for this ``chain`` ('audit' or 'evidence'), and never
+    after a newer key's record (audit_keys.KeyCheck).
     """
     if legacy_max_seq is _UNSET:
         legacy_max_seq = settings.legacy_limit(settings.audit_legacy_max_seq)
     key = settings.audit_hmac_key
+    keys = audit_keys.KeyCheck(chain)
     expected_prev = GENESIS
     keyed = unkeyed = 0
 
@@ -147,10 +157,13 @@ def verify_rows(rows: list, legacy_max_seq=_UNSET) -> dict:
     for seq, record, prev_hash, h, alg in rows:
         if prev_hash != expected_prev:
             return bad(seq, "prev_hash mismatch")
-        if alg == "hmac-sha256":
+        rec_key = None
+        kid = audit_keys.kid_of(alg)
+        if kid is not None:
             keyed += 1
-            if not key:
-                return bad(seq, "keyed records present but AUDIT_HMAC_KEY is not configured")
+            rec_key, why = keys.resolve(kid, seq)
+            if why:
+                return bad(seq, why)
         elif alg == "sha256":
             unkeyed += 1
             if key and keyed:
@@ -159,11 +172,13 @@ def verify_rows(rows: list, legacy_max_seq=_UNSET) -> dict:
                 return bad(seq, f"unkeyed record beyond the pinned legacy boundary (seq {legacy_max_seq})")
         else:
             return bad(seq, f"unknown hash algorithm {alg!r}")
-        if not hmac.compare_digest(_hash(expected_prev, record, alg), h):
+        if not hmac.compare_digest(_hash(expected_prev, record, alg, rec_key), h):
             return bad(seq, "record tampered")
         expected_prev = h
     out = {"ok": True, "length": len(rows), "head_hash": expected_prev,
            "keyed_records": keyed, "unkeyed_records": unkeyed}
+    if keys.retired or keys.cur_kid != audit_keys.LEGACY_KID:   # only once rotation is in use
+        out["records_by_key"] = dict(keys.used)
     if key and unkeyed and legacy_max_seq is None:
         out["warning"] = ("unkeyed legacy records are not pinned: set the legacy boundary, or a "
                           "forger with database access can relabel and rewrite them")
