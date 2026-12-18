@@ -56,7 +56,7 @@ benign:
   - tail -n 20 /var/log/dpkg.log >/dev/null 2>&1 || true
   - mkdir -p /srv/app && echo "workers=4" > /srv/app/app.conf
   - tar czf /srv/backup.tgz /srv/app
-  - python3 -c "import json; print(json.dumps({'ok': True}))"
+  - 'python3 -c "import json; print(json.dumps({''ok'': True}))"'
   - curl -s -o /dev/null http://{attacker_ip}:8000/health || true
   - crontab -l >/dev/null 2>&1 || true
   - grep -c processor /proc/cpuinfo

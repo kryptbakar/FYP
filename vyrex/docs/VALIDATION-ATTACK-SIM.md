@@ -1,5 +1,24 @@
 # Live validation — attack-simulation study
 
+> **Automated version (item 49, NFR-VAL-02):** `make attack-sim` runs this study unattended.
+> The harness is in `deploy/smoke/attack-sim/`; see its README for the method and the laptop
+> limits. The plan is a pre-registered set of 29 Atomic Red Team tests, one per technique,
+> run verbatim from a separate attacker over SSH, after a routine-admin baseline. Detection
+> uses unmodified SigmaHQ Linux rules plus VYREX's file-integrity rules. Results go to
+> `eval/results/attack-sim-<date>/`. For the two-VM lab run, point the same runner at the
+> victim VM. The manual procedure below still applies for network sensors and the console
+> walk-through.
+>
+> **First result (laptop dry run, 2026-12-18; `eval/results/attack-sim-20261218/README.md`):**
+> - 6/29 techniques detected end to end, all by file-integrity rules. The 70% fit is not met.
+> - Median time to detect 30.9 s; the 300 s fit is met.
+> - The 16-command routine-admin baseline gave 0 findings.
+> - Most misses are a laptop limit: Docker Desktop has no process-event connector, so the
+>   agent polls `/proc` and misses millisecond-long commands.
+> - With a complete exec record, the same frozen rules reach an estimated 20/29. The
+>   discovery rules then also flag 5/16 baseline commands at LOW/INFO.
+> - The two-VM lab run remains the NFR-VAL-02 measurement.
+
 This is the out-of-distribution proof the risk-engine evaluation (docs and
 `ml/evaluate.py`) explicitly defers to: a real adversary emulation run against a
 VYREX-monitored host, measured end-to-end. One executed run of this runbook is

@@ -29,7 +29,7 @@ and [REPRODUCE.md](REPRODUCE.md).
 | [VALIDATION-MATURITY.md](VALIDATION-MATURITY.md) | Each output (investigator, exploit model, risk score, matcher, fusion) on the V0–V4 validation ladder, with the evidence and what V4 still needs |
 | [LABELLING-RUBRIC.md](LABELLING-RUBRIC.md) | The pre-registered rubric for the human labelling study (rubric-v2) |
 | [METHODOLOGY.md](METHODOLOGY.md) | Design-science framing, requirements, and comparison with Wazuh, Elastic and Splunk |
-| [VALIDATION-ATTACK-SIM.md](VALIDATION-ATTACK-SIM.md) | The attack-simulation runbook (Atomic Red Team); not run yet |
+| [VALIDATION-ATTACK-SIM.md](VALIDATION-ATTACK-SIM.md) | The attack-simulation runbook (Atomic Red Team) and `make attack-sim`; laptop dry run 2026-12-18: 6/29 detected, the two-VM lab run is still to do |
 
 ## Security
 

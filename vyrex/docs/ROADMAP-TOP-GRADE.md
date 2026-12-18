@@ -36,6 +36,11 @@ Legend: ✅ done in this repo · 🔨 harness/skeleton in place, needs a real ru
   scripted multi-tool intrusion and asserts consensus, fusion lift, and exploit-aware
   ordering — no VM needed. This validates the *intelligence layer* on an attack
   narrative; it does not replace sensor-based detection.
+- ✅ **Automated live half on a laptop:** `make attack-sim` (item 49) runs 29 pre-registered
+  Atomic Red Team tests over SSH against a container with the real agent and scores them with
+  frozen SigmaHQ + VYREX rules. The 2026-12-18 dry run (`eval/results/attack-sim-20261218/`):
+  6/29 detected, median TTD 30.9 s, 0 baseline false positives. The exec-coverage estimate
+  is 20/29. 🔨 The two-VM lab run (netlink procmon) remains.
 - ⬜ **Live half (needs a lab):** one victim VM + the stack, run the 7-technique
   kill-chain, fill the §5 table (latency, tools fired, SHAP fidelity, coverage).
 - **Acceptance:** offline property checks green (met); live results table is the

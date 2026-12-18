@@ -1,0 +1,356 @@
+{
+ "summary": {
+  "techniques": 29,
+  "measured": 6,
+  "exec_rules": 15,
+  "combined": 20,
+  "combined_technique_match": 14,
+  "baseline_commands": 16,
+  "baseline_flagged": 5,
+  "baseline_flagged_medium_plus": 0,
+  "baseline_rules": {
+   "b09": [
+    "sigma.403ed92c Crontab Enumeration (LOW) T1007"
+   ],
+   "b08": [
+    "sigma.ea34fb97 Curl Usage on Linux (LOW) T1105"
+   ],
+   "b14": [
+    "sigma.d3feb4ee File and Directory Discovery - Linux (INFO) T1083"
+   ],
+   "b11": [
+    "sigma.42df45e7 System Information Discovery (INFO) T1082",
+    "sigma.b45e3d6f Local System Accounts Discovery - Linux (LOW) T1087.001"
+   ],
+   "b02": [
+    "sigma.42df45e7 System Information Discovery (INFO) T1082"
+   ]
+  }
+ },
+ "tests": [
+  {
+   "technique": "T1059.004",
+   "name": "Shell Creation using awk command",
+   "execs": 4,
+   "measured": false,
+   "exec_rules": [
+    "sigma.8c1a5675 Suspicious Invocation of Shell via AWK - Linux (HIGH) T1059"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": true,
+   "combined": true
+  },
+  {
+   "technique": "T1140",
+   "name": "Base64 decoding with shell utilities",
+   "execs": 13,
+   "measured": false,
+   "exec_rules": [
+    "sigma.e2072cab Decode Base64 Encoded Text (LOW) T1027"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1053.003",
+   "name": "Cron - Add script to /etc/cron.d folder",
+   "execs": 1,
+   "measured": true,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1543.002",
+   "name": "Create Systemd Service",
+   "execs": 1,
+   "measured": true,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1098.004",
+   "name": "Modify SSH Authorized Keys",
+   "execs": 2,
+   "measured": false,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": false
+  },
+  {
+   "technique": "T1546.004",
+   "name": "Add command to .bashrc",
+   "execs": 1,
+   "measured": true,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1136.001",
+   "name": "Create a user account on a Linux system",
+   "execs": 2,
+   "measured": true,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1037.004",
+   "name": "rc.local",
+   "execs": 12,
+   "measured": true,
+   "exec_rules": [
+    "sigma.42df45e7 System Information Discovery (INFO) T1082",
+    "sigma.6419afd1 Chmod Targeting Sensitive Directories (MEDIUM) T1222.002"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1548.001",
+   "name": "Set a SetUID flag on file",
+   "execs": 7,
+   "measured": false,
+   "exec_rules": [
+    "sigma.6419afd1 Chmod Targeting Sensitive Directories (MEDIUM) T1222.002"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1548.003",
+   "name": "Disable tty_tickets for sudo caching",
+   "execs": 5,
+   "measured": false,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": false
+  },
+  {
+   "technique": "T1556.003",
+   "name": "Malicious PAM rule",
+   "execs": 3,
+   "measured": true,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1070.003",
+   "name": "Clear Bash history (rm)",
+   "execs": 2,
+   "measured": false,
+   "exec_rules": [
+    "sigma.1182f3b3 History File Deletion (HIGH) T1565.001",
+    "sigma.30aed7b6 File Deletion (INFO) T1070.004"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": true,
+   "combined": true
+  },
+  {
+   "technique": "T1685.006",
+   "name": "rm -rf",
+   "execs": 3,
+   "measured": false,
+   "exec_rules": [
+    "sigma.30aed7b6 File Deletion (INFO) T1070.004",
+    "sigma.80915f59 Linux Logs Clearing Attempts (MEDIUM) T1685.006"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": true,
+   "combined": true
+  },
+  {
+   "technique": "T1564.001",
+   "name": "Create a hidden file in a hidden directory",
+   "execs": 2,
+   "measured": false,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": false
+  },
+  {
+   "technique": "T1036.005",
+   "name": "Execute a process from a directory masquerading as the current parent directory",
+   "execs": 5,
+   "measured": false,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": false
+  },
+  {
+   "technique": "T1222.002",
+   "name": "chattr - Remove immutable file attribute",
+   "execs": 2,
+   "measured": false,
+   "exec_rules": [
+    "sigma.34979410 Remove Immutable File Attribute (MEDIUM) T1222.002"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": true,
+   "combined": true
+  },
+  {
+   "technique": "T1070.006",
+   "name": "Modify file timestamps using reference file",
+   "execs": 3,
+   "measured": false,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": false
+  },
+  {
+   "technique": "T1003.008",
+   "name": "Access /etc/shadow (Local)",
+   "execs": 4,
+   "measured": false,
+   "exec_rules": [
+    "sigma.b45e3d6f Local System Accounts Discovery - Linux (LOW) T1087.001"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1552.004",
+   "name": "Discover Private SSH Keys",
+   "execs": 2,
+   "measured": false,
+   "exec_rules": [
+    "sigma.d3feb4ee File and Directory Discovery - Linux (INFO) T1083"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1552.003",
+   "name": "Search Through Bash History",
+   "execs": 3,
+   "measured": false,
+   "exec_rules": [
+    "sigma.d7821ff1 Print History File Contents (MEDIUM) T1592.004"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1087.001",
+   "name": "Enumerate all accounts (Local)",
+   "execs": 3,
+   "measured": false,
+   "exec_rules": [
+    "sigma.b45e3d6f Local System Accounts Discovery - Linux (LOW) T1087.001"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": true,
+   "combined": true
+  },
+  {
+   "technique": "T1082",
+   "name": "List OS Information",
+   "execs": 6,
+   "measured": false,
+   "exec_rules": [
+    "sigma.42df45e7 System Information Discovery (INFO) T1082"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": true,
+   "combined": true
+  },
+  {
+   "technique": "T1033",
+   "name": "System Owner/User Discovery",
+   "execs": 4,
+   "measured": false,
+   "exec_rules": [
+    "sigma.4c519226 System Network Connections Discovery - Linux (LOW) T1049"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": false,
+   "combined": true
+  },
+  {
+   "technique": "T1046",
+   "name": "Port Scan",
+   "execs": 1,
+   "measured": false,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": false
+  },
+  {
+   "technique": "T1105",
+   "name": "Linux Download File and Run",
+   "execs": 4,
+   "measured": false,
+   "exec_rules": [
+    "sigma.ea34fb97 Curl Usage on Linux (LOW) T1105"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": true,
+   "combined": true
+  },
+  {
+   "technique": "T1071.001",
+   "name": "Malicious User Agents - Nix",
+   "execs": 5,
+   "measured": false,
+   "exec_rules": [
+    "sigma.b86d356d Suspicious Curl Change User Agents - Linux (MEDIUM) T1071.001",
+    "sigma.ea34fb97 Curl Usage on Linux (LOW) T1105"
+   ],
+   "exec_detected": true,
+   "exec_technique_match": true,
+   "combined": true
+  },
+  {
+   "technique": "T1560.001",
+   "name": "Data Compressed - nix - gzip Single File",
+   "execs": 2,
+   "measured": false,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": false
+  },
+  {
+   "technique": "T1048.002",
+   "name": "Exfiltrate data in a file over HTTPS using wget",
+   "execs": 2,
+   "measured": false,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": false
+  },
+  {
+   "technique": "T1489",
+   "name": "Linux - Stop service by killing process using pkill",
+   "execs": 3,
+   "measured": false,
+   "exec_rules": [],
+   "exec_detected": false,
+   "exec_technique_match": false,
+   "combined": false
+  }
+ ]
+}

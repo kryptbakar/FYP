@@ -1,0 +1,100 @@
+# NFR-VAL-02 attack simulation (item 49): an ISOLATED pipeline under compose project
+# "vyrexsim". It has its own NATS, ingest edge (mutual TLS), workers and continuous Sigma
+# detection, plus a victim host running the real agent and a separate attacker host.
+# It reuses the running Postgres / TimescaleDB / OpenSearch containers, but writes only to
+# throwaway stores that attack-sim.sh creates and drops: the vyrex_sim database,
+# vyrex_sim_ts, and the attacksim-v1 index. Demo data is never touched.
+name: vyrexsim
+
+
+services:
+  snats:
+    image: ${SIM_NATS_IMAGE:-nats:2.10}
+    command: ["-js", "-sd", "/data"]
+    networks: [sim]
+
+  sedge:
+    image: ${SIM_EDGE_IMAGE:-vyrex-ingest-edge:item49}
+    environment:
+      NATS_URL: nats://snats:4222
+      INGEST_TLS_ENABLED: "true"
+      INGEST_TLS_CERT: /pki/edge.crt
+      INGEST_TLS_KEY: /pki/edge.key
+      INGEST_CLIENT_CA: /pki/ca.crt
+      INGEST_AGENT_TOKEN: ${SIM_AGENT_TOKEN:?}
+      SOC_ENV: development
+    volumes: ["${SIM_PKI}:/pki:ro"]
+    depends_on: [snats]
+    networks: [sim]
+
+  sworkers:
+    image: ${SIM_WORKERS_IMAGE:-vyrex-workers:item49}
+    environment:
+      NATS_URL: nats://snats:4222
+      SOC_ENV: development
+      TIMESCALE_HOST: timescaledb
+      TIMESCALE_DB: vyrex_sim_ts
+      TIMESCALE_USER: soc
+      TIMESCALE_PASSWORD: ${SIM_TS_PASSWORD:?}
+      OPENSEARCH_HOST: opensearch
+      OPENSEARCH_INDEX: attacksim-v1
+      WORKER_DURABLE: sim-workers
+    depends_on: [snats]
+    networks: [sim, vyrex]
+
+  sintel:
+    image: ${SIM_INTEL_IMAGE:-vyrex-intel-enricher:item49}
+    environment:
+      INTEL_LOOP_SEC: ${SIM_DETECT_EVERY_S:-20}
+      SIGMA_LOOKBACK: 2h
+      SIGMA_INDEX: attacksim-v1
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: vyrex_sim
+      POSTGRES_USER: soc
+      POSTGRES_PASSWORD: ${SIM_PG_PASSWORD:?}
+      TIMESCALE_HOST: timescaledb
+      TIMESCALE_DB: vyrex_sim_ts
+      TIMESCALE_USER: soc
+      TIMESCALE_PASSWORD: ${SIM_TS_PASSWORD:?}
+      OPENSEARCH_HOST: opensearch
+    networks: [vyrex]
+    restart: unless-stopped
+
+  victim:
+    build: {context: ../../.., dockerfile: deploy/smoke/attack-sim/victim/Dockerfile}
+    image: vyrex-sim-victim:local
+    hostname: sim-victim
+    environment:
+      AGENT_ID: sim-victim
+      AGENT_HOST_ID: sim-victim
+      INGEST_URL: https://sedge:8443/v1/telemetry
+      INGEST_AGENT_TOKEN: ${SIM_AGENT_TOKEN:?}
+      CA_CERT: /pki/ca.crt
+      CLIENT_CERT: /pki/agent.crt
+      CLIENT_KEY: /pki/agent.key
+      ENABLE_OSQUERY: "false"
+      ENABLE_YARA: "true"
+      PROCMON_POLL_SEC: ${SIM_PROCMON_POLL_S:-5}
+      AGENT_STATE_DIR: /var/lib/vyrex-agent
+    volumes: ["${SIM_PKI}:/pki:ro", "${SIM_KEYS}/attacker.pub:/keys/attacker.pub:ro"]
+    depends_on: [sedge]
+    networks: [sim]
+
+  attacker:
+    build: {context: ../../.., dockerfile: deploy/smoke/attack-sim/attacker/Dockerfile}
+    image: vyrex-sim-attacker:local
+    environment:
+      ATTACK_GAP_S: ${SIM_GAP_S:-45}
+      SETTLE_S: ${SIM_SETTLE_S:-120}
+      QUIET_S: ${SIM_QUIET_S:-60}
+      ONLY: ${SIM_ONLY:-}
+    volumes: [".:/sim:ro", "${SIM_KEYS}:/keys:ro", "${SIM_OUT}:/out"]
+    depends_on: [victim]
+    networks: [sim]
+    profiles: [attack]
+
+networks:
+  sim: {}
+  vyrex:
+    external: true
+    name: vyrex_default
