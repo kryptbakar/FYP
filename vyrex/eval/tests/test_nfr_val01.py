@@ -181,3 +181,22 @@ def test_intervals_and_two_labeller_sections_render(capsys):
     assert "NDCG (full queue)        1.000  95% CI [1.000, 1.000]" in out
     assert "gold labels              20  (agreed 19, adjudicated by the supervisor 1)" in out
     assert "fit (kappa >= 0.6)" in out and "NOT MET" not in out
+
+
+def test_macro_f1_interval_averages_the_same_classes_in_every_resample(monkeypatch):
+    """Review finding 2026-12-19: a rare gold class absent from a resample used to shrink the
+    average to fewer classes, so the interval mixed different quantities."""
+    pairs = [("ESCALATE", "ESCALATE")] * 30 + [("DISMISS", "DISMISS")] * 30 + [("MONITOR", "DISMISS")] * 2
+    want = tuple(c for c in sl.DISPOSITIONS if c in {"ESCALATE", "MONITOR", "DISMISS"})
+    seen, orig = set(), sl.macro_f1
+
+    def spy(p, classes, over=None):
+        seen.add(tuple(over) if over is not None else None)
+        return orig(p, classes, over)
+
+    monkeypatch.setattr(sl, "macro_f1", spy)
+    ci = sl.macro_f1_ci(pairs, n_resamples=300, seed=1)
+    assert seen == {want}
+    # MONITOR (2 of 62) is absent from about 1 resample in 8: those score its F1 as 0, so the
+    # lower bound sits well under the point estimate instead of near it.
+    assert ci["lo"] < ci["point"]

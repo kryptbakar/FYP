@@ -95,6 +95,9 @@ def hash_params(stored: str) -> tuple[str, int]:
 def _check(password: str, salt_hex: str, stored: str) -> bool:
     alg, iters = hash_params(stored)
     if alg != HASH_ALG:
+        # Same work as a real check, so a foreign or retired hash does not answer faster
+        # (which would tell a caller the account exists).
+        hmac.compare_digest(_hash(password, _DUMMY_SALT), _DUMMY_HASH)
         return False
     candidate = _hash(password, salt_hex, iters)
     expected = stored if "$" in stored else f"{HASH_ALG}${iters}${stored}"
@@ -228,9 +231,15 @@ async def _verify(username: str, password: str) -> dict | None:
         return None
     if hash_params(u["password_hash"]) != (HASH_ALG, PBKDF2_ITERATIONS):
         # The only moment the plaintext is available: upgrade a legacy or weaker hash now.
+        # Only if the hash is still the one just verified: an administrator's set-password or
+        # --force-reset that committed meanwhile must not be overwritten (review 2026-12-19).
         salt = os.urandom(16).hex()
-        await db.execute("UPDATE users SET password_hash=%(h)s, salt=%(s)s WHERE username=%(u)s",
-                         {"h": _hash(password, salt), "s": salt, "u": u["username"]})
+        row = await db.execute(
+            "UPDATE users SET password_hash=%(h)s, salt=%(s)s WHERE username=%(u)s AND password_hash=%(old)s "
+            "RETURNING password_hash",
+            {"h": _hash(password, salt), "s": salt, "u": u["username"], "old": u["password_hash"]})
+        if row:
+            u = {**u, "password_hash": row["password_hash"]}
     return u
 
 
@@ -302,11 +311,16 @@ async def login(c: LoginIn, request: Request = None) -> dict:  # type: ignore[as
         raise
     ratelimit.clear_failures(keys[0])
     token = secrets.token_urlsafe(32)
-    await db.execute(
+    # The session exists only if the password this sign-in verified is still the stored one: a
+    # reset or set-password committed in between (which also ends the user's sessions) wins.
+    made = await db.execute(
         "INSERT INTO sessions (token, username, role, expires_at, mfa) "
-        "VALUES (%(t)s,%(u)s,%(r)s, now() + make_interval(secs => %(ttl)s), %(m)s)",
+        "SELECT %(t)s,%(u)s,%(r)s, now() + make_interval(secs => %(ttl)s), %(m)s "
+        "WHERE EXISTS (SELECT 1 FROM users WHERE username=%(u)s AND password_hash=%(h)s) RETURNING username",
         {"t": session_key(token), "u": u["username"], "r": u["role"], "ttl": settings.session_ttl_s,
-         "m": used_mfa})
+         "m": used_mfa, "h": u["password_hash"]})
+    if not made:
+        raise HTTPException(401, "the password was changed or reset during sign-in: sign in again")
     await db.execute("DELETE FROM sessions WHERE expires_at IS NULL OR expires_at < now()")
     return {"token": token, "user": u["username"], "role": u["role"], "mfa": used_mfa,
             "expires_in": settings.session_ttl_s}

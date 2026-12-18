@@ -69,7 +69,14 @@ def main() -> int:
         rule = robustness.annotate(rule, ver["robustness"]["status"])
         print("INSERT INTO generated_rules (sid, cve_id, template, rule, verification, status, offered_by) VALUES "
               f"({sid}, {q(cve)}, {q(tpl)}, {q(rule)}, {q(json.dumps(ver))}::jsonb, 'offered', 'nuclei2suricata-harness') "
-              "ON CONFLICT (sid) DO NOTHING;")
+              # Re-offering refreshes a rule still awaiting approval (new verdict marker, new
+              # verification). Approvals given to a DIFFERENT text are void; an approved,
+              # rejected or deployed rule is never touched (review 2026-12-19: DO NOTHING meant
+              # 'until re-offered' never happened).
+              "ON CONFLICT (sid) DO UPDATE SET rule = EXCLUDED.rule, verification = EXCLUDED.verification, "
+              "approvals = CASE WHEN generated_rules.rule IS DISTINCT FROM EXCLUDED.rule "
+              "THEN '[]'::jsonb ELSE generated_rules.approvals END "
+              "WHERE generated_rules.status = 'offered';")
     print("COMMIT;")
     return 0
 

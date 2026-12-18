@@ -82,14 +82,17 @@ def per_class_f1(pairs: list[tuple[str, str]], classes: list[str]) -> dict[str, 
     return out
 
 
-def macro_f1(pairs, classes) -> float:
-    """Unweighted mean over classes PRESENT in the truth labels.
+def macro_f1(pairs, classes, over=None) -> float:
+    """Unweighted mean over classes PRESENT in the truth labels (or over the fixed set `over`).
 
     Averaging over all four including classes nobody labelled would silently drag the
-    score toward zero and make a small corpus look worse than it is.
+    score toward zero and make a small corpus look worse than it is. The bootstrap passes
+    `over` = the classes present in the FULL sample, so every resample averages the same
+    classes (a rare class missing from a resample scores 0 there, instead of the mean silently
+    switching to fewer classes).
     """
     per = per_class_f1(pairs, classes)
-    present = [c for c in classes if per[c]["support"] > 0]
+    present = list(over) if over is not None else [c for c in classes if per[c]["support"] > 0]
     return sum(per[c]["f1"] for c in present) / len(present) if present else 0.0
 
 
@@ -234,7 +237,8 @@ def kappa_ci(pairs: list[tuple[str, str]], **kw) -> dict:
 
 
 def macro_f1_ci(pairs: list[tuple[str, str]], **kw) -> dict:
-    return bootstrap_ci(pairs, lambda s: macro_f1(s, DISPOSITIONS), **kw)
+    fixed = [c for c in DISPOSITIONS if any(t == c for t, _ in pairs)]   # from the full sample
+    return bootstrap_ci(pairs, lambda s: macro_f1(s, DISPOSITIONS, over=fixed), **kw)
 
 
 def ndcg_ci(items: list[tuple[tuple, float]], **kw) -> dict:

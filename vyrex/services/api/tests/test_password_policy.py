@@ -215,3 +215,54 @@ def test_set_password_refuses_a_short_or_demo_password(monkeypatch):
         monkeypatch.setattr("sys.stdin", io.StringIO(bad + "\n"))
         assert passwords._cli(["set-password", name]) == 2
     assert _stored(name) == before
+
+
+def _race(monkeypatch, starts: str, action):
+    """Run `action` (an admin's change) once, just before the first statement starting with
+    `starts`: the moment between a sign-in's password check and its write."""
+    real, fired = db.execute, []
+
+    async def racing(q, p=()):
+        if not fired and q.lstrip().startswith(starts):
+            fired.append(q)
+            await action()
+        return await real(q, p)
+    monkeypatch.setattr(db, "execute", racing)
+    return fired
+
+
+def _sessions(name: str) -> int:
+    return run(db.fetch_one("SELECT count(*) AS n FROM sessions WHERE username=%(u)s", {"u": name}))["n"]
+
+
+@needs_db
+def test_a_forced_reset_during_a_weak_hash_sign_in_is_not_undone(monkeypatch):
+    """Review 2026-12-19: the sign-in verified the old password, then its unconditional hash
+    upgrade overwrote the retirement marker and opened a session."""
+    name = _make_user(_legacy)
+    fired = _race(monkeypatch, "UPDATE users SET password_hash", lambda: passwords.force_reset([name]))
+    with pytest.raises(HTTPException) as e:
+        run(auth.login(auth.LoginIn(username=name, password=PW), _Req()))
+    assert fired and e.value.status_code == 401
+    assert _stored(name) == auth.RESET_MARKER and _sessions(name) == 0
+
+
+@needs_db
+def test_a_password_set_during_sign_in_wins_and_no_session_is_opened(monkeypatch):
+    name = f"pwpol-{uuid.uuid4().hex[:6]}"
+    salt = os.urandom(16).hex()
+    run(db.execute("INSERT INTO users (username, password_hash, salt, role) VALUES (%(u)s,%(h)s,%(s)s,'analyst')",
+                   {"u": name, "h": auth._hash(PW, salt), "s": salt}))
+    new_salt = os.urandom(16).hex()
+    new_hash = auth._hash("the administrator's new passphrase", new_salt)
+
+    async def admin_sets_password():
+        async with db.transaction() as conn:
+            await db.tx_execute(conn, "UPDATE users SET password_hash=%(h)s, salt=%(s)s WHERE username=%(u)s",
+                                {"h": new_hash, "s": new_salt, "u": name})
+            await db.tx_execute(conn, "DELETE FROM sessions WHERE username=%(u)s", {"u": name})
+    fired = _race(monkeypatch, "INSERT INTO sessions", admin_sets_password)
+    with pytest.raises(HTTPException) as e:
+        run(auth.login(auth.LoginIn(username=name, password=PW), _Req()))
+    assert fired and e.value.status_code == 401
+    assert _stored(name) == new_hash and _sessions(name) == 0

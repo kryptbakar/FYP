@@ -314,7 +314,9 @@ whose key never enters the cluster, are what catch that (`services/api/app/ancho
    and writes `checkpoint-<UTC time>.json` (each chain's head seq, hash and length; no
    secrets) to the `<release>-vyrex-anchor-staging` PVC, or to `auditAnchor.checkpoint.existingClaim`.
    The job has the database credentials only: no audit HMAC key, no command-signing key, and
-   no auditor key.
+   no auditor key. Those are the API's full `soc-db` credentials, although the job only reads
+   the two chain heads. Hardening still to do: a read-only role with SELECT on `action_audit`
+   and `compliance_evidence` (as `soc-db-orchestrator` does for the orchestrator).
 2. **The auditor collects and signs it** on their own machine:
    `python3 tools/audit-anchor/anchor.py sign <file> <secret>` or `minisign -Sm <file>`.
    To collect from the PVC, start a short-lived pod that mounts it (the API image is already
