@@ -19,6 +19,7 @@ variants that an HTTP server treats as the same request but whose bytes differ:
   hex-case      the case of a %xx escape's hex digits flipped              (RFC 3986 6.2.2.1)
   plus-space    %20 written as + in a query string or form body
   param-swap    the first two query parameters swapped (literal spans two parameters)
+  form-param-swap  two adjacent form-body parameters swapped (urlencoded body, literal spans '&')
   xml-space     extra whitespace inside the first tag of a matched XML literal
   xml-quote     an attribute's double quotes written as single quotes (XML 1.0 2.3)
   json-space    a space after a ':' or ',' inside a matched JSON literal (RFC 8259 2)
@@ -30,7 +31,10 @@ HTTP/1.0 and a leading "/./", and every rule passed them: they tested nothing).
 Each request goes to its own port of a catch-all target, tcpdump captures it, Suricata 7
 replays the capture with the rules, and an alert counts only if it is the rule's own sid on that
 request's port. A testable rule that catches NONE of its >= 3 variants is UNPROVEN: it matches
-one spelling of the attack, and the report says so.
+one spelling of the attack, and the report says so. A rule with fewer than 3 applicable rewrites
+is TOO-FEW-VARIANTS and listed by sid with the rewrites it did get (robustness.status()).
+`robustness.py annotate` writes each verdict into the rule's own metadata
+(`vyrex_robustness unproven`), which is how `make d2-offer` ships it.
 
 These variants are equivalent rewrites of the attack, not independent exploits: they test the
 rule's robustness to how a request is written, not whether a real exploit uses the matched path
@@ -51,12 +55,13 @@ import urllib.parse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import harness  # noqa: E402  (suricata(), sh(), image names)
+import robustness  # noqa: E402  (status(), MIN_VARIANTS)
 
 FIRST_PORT = 40000
 TGT = "vyrex-d3-target"
 FAMILIES = ("pct-encode", "dot-segment", "double-slash", "param-first", "param-swap", "hex-case",
-            "plus-space", "chunked", "form-encode", "xml-space", "xml-quote", "json-space",
-            "header-case", "header-ows")
+            "plus-space", "chunked", "form-encode", "form-param-swap", "xml-space", "xml-quote",
+            "json-space", "header-case", "header-ows")
 
 _CONTENT = re.compile(r'(http\.(?:method|uri\.raw|uri|request_body|header|host|user_agent|cookie));\s*'
                       r'((?:content:"(?:[^"\\]|\\.)*";\s*(?:nocase;\s*)?)+)')
@@ -91,13 +96,17 @@ def parse_rule(rule: str) -> dict | None:
     return {"sid": int(sid.group(1)), "cve": f"CVE-{cve.group(1)}" if cve else None, "parts": parts}
 
 
+def wire(c: bytes) -> bytes:
+    """A normalised-buffer (http.uri) literal is DECODED: this is how it goes on the wire, encoded
+    wherever a raw byte would not be a legal request-target ('#', space, '%', controls, non-ASCII)."""
+    return urllib.parse.quote(c.decode("latin-1"), safe="/?&=:;@!$'()*+,~-._[]{}|^`<>\"",
+                              encoding="latin-1").encode()
+
+
 def base_request(p: dict) -> dict:
     parts = p["parts"]
     method = (parts.get("http.method") or [b"GET"])[0].decode("latin-1")
-    # Normalised-buffer literals are DECODED: put them back on the wire encoded wherever a raw
-    # byte would not be a legal request-target ('#', space, '%', controls, non-ASCII).
-    norm = [urllib.parse.quote(c.decode("latin-1"), safe="/?&=:;@!$'()*+,~-._[]{}|^`<>\"",
-                               encoding="latin-1").encode() for c in parts.get("http.uri") or []]
+    norm = [wire(c) for c in parts.get("http.uri") or []]
     raw = parts.get("http.uri.raw") or []
     uris = raw + norm
     q = [c for c in norm if not c.endswith(b"?") and b"?" not in c and not c.startswith(b"/")]
@@ -148,8 +157,12 @@ def _inner_slash(b: bytes) -> int | None:
 
 
 def _in_path(r: dict, content: bytes, edit) -> dict | None:
-    """Apply `edit` to the occurrence of `content` in the request path; None if not there."""
+    """Apply `edit` to the occurrence of `content` in the request path (as written, or in its
+    encoded wire form for a decoded http.uri literal); None if not there."""
     at = r["path"].find(content)
+    if at < 0:
+        content = wire(content)
+        at = r["path"].find(content)
     if at < 0:
         return None
     new = edit(content)
@@ -194,6 +207,14 @@ def variants(r: dict, parts: dict) -> dict[str, dict]:
             if formy and i is not None:
                 nb = c[:i] + b"%%%02X" % c[i] + c[i + 1:]
                 out["form-encode"] = {"req": dict(r, body=r["body"][:at] + nb + r["body"][at + len(c):])}
+            amp = c.find(b"&")
+            if formy and 0 < amp < len(c) - 1:
+                # a form is an unordered set of parameters: swap the two the literal joins at '&'
+                params = r["body"].split(b"&")
+                k = r["body"][:at + amp].count(b"&")
+                if k + 1 < len(params) and params[k] != params[k + 1]:
+                    params[k], params[k + 1] = params[k + 1], params[k]
+                    out["form-param-swap"] = {"req": dict(r, body=b"&".join(params))}
     if any(h.split(b":", 1)[0] != h.split(b":", 1)[0].lower() for h in r["headers"]):
         out["header-case"] = {"req": r, "lower_headers": True}
     # --- equivalences that apply to particular literals -----------------------------------
@@ -207,9 +228,10 @@ def variants(r: dict, parts: dict) -> dict[str, dict]:
             out["hex-case"] = {"req": v}
             break
     for c in uri:
-        if b"%20" in c and c.find(b"%20") > c.find(b"?") >= 0 or (b"%20" in c and b"?" in r["path"]
-                                                                    and r["path"].find(c) > r["path"].find(b"?")):
-            v = _in_path(r, c, lambda b: b.replace(b"%20", b"+", 1))
+        w = c if c in r["path"] else wire(c)        # a decoded literal's space is %20 on the wire
+        at, qm = r["path"].find(w), r["path"].find(b"?")
+        if b"%20" in w and at >= 0 and (w.find(b"%20") > w.find(b"?") >= 0 or at > qm >= 0):
+            v = _in_path(r, w, lambda b: b.replace(b"%20", b"+", 1))
             if v:
                 out["plus-space"] = {"req": v}
                 break
@@ -254,13 +276,18 @@ def variants(r: dict, parts: dict) -> dict[str, dict]:
         out["header-ows"] = {"req": dict(r, headers=[h.replace(b": ", b":", 1) if h in hdr else h
                                                        for h in r["headers"]])}
     # Guard: a variant that still carries every literal the rule matches tests nothing.
-    lits = [c for k, cs in parts.items() if k != "http.method" for c in cs]
     for fam in list(out):
-        raw = render(out[fam]["req"], 1, chunked=out[fam].get("chunked", False),
-                     lower_headers=out[fam].get("lower_headers", False))
-        if lits and all(c in raw for c in lits):
+        if leaves_literals_intact(out[fam], parts):
             del out[fam]
     return out
+
+
+def leaves_literals_intact(v: dict, parts: dict) -> bool:
+    """True if every literal the rule matches (method aside) is still on the wire unchanged, as
+    written or, for a decoded http.uri literal, in its encoded wire form."""
+    raw = render(v["req"], 1, chunked=v.get("chunked", False), lower_headers=v.get("lower_headers", False))
+    lits = [(k, c) for k, cs in parts.items() if k != "http.method" for c in cs]
+    return bool(lits) and all(c in raw or (k == "http.uri" and wire(c) in raw) for k, c in lits)
 
 
 SENDER = r'''
@@ -337,11 +364,8 @@ def main() -> int:
         else:
             r["variants"][row["family"]] = row["fired"]
     for r in per_rule.values():
-        caught = sum(r["variants"].values())
-        r["caught"], r["tried"] = caught, len(r["variants"])
-        r["status"] = ("untestable" if not r["baseline"] else
-                       "too-few-variants" if r["tried"] < 3 else "unproven" if caught == 0
-                       else "robust" if caught == r["tried"] else "partial")
+        r["caught"], r["tried"] = sum(r["variants"].values()), len(r["variants"])
+        r["status"] = robustness.status(r["baseline"], r["variants"])
     testable = [r for r in per_rule.values() if r["status"] not in ("untestable", "too-few-variants")]
     fam = {f: {"tried": sum(f in r["variants"] for r in testable),
                "caught": sum(bool(r["variants"].get(f)) for r in testable)} for f in FAMILIES}
@@ -358,7 +382,12 @@ def main() -> int:
           "", "| variant | testable rules tried | still fired |", "|---|---|---|"] + [
           f"| {f} | {v['tried']} | {v['caught']} ({100 * v['caught'] // max(1, v['tried'])}%) |"
           for f, v in fam.items()] + ["", "## Unproven rules (fire on no variant)", ""] + [
-          f"- sid {r['sid']} {r['cve']}" for r in report["per_rule"] if r["status"] == "unproven"]
+          f"- sid {r['sid']} {r['cve']}" for r in report["per_rule"] if r["status"] == "unproven"] + [
+          "", f"## Too few variants (fewer than {robustness.MIN_VARIANTS} rewrites apply: not judged)", ""] + [
+          f"- sid {r['sid']} {r['cve']}: {r['caught']}/{r['tried']} fired ({', '.join(r['variants']) or 'none'})"
+          for r in report["per_rule"] if r["status"] == "too-few-variants"] + [
+          "", "## Untestable rules (rebuilt baseline did not fire)", ""] + [
+          f"- sid {r['sid']} {r['cve']}" for r in report["per_rule"] if r["status"] == "untestable"]
     (out / "summary.md").write_text("\n".join(md) + "\n")
     print(json.dumps({k: v for k, v in report.items() if k != "per_rule"}, indent=1))
     return 0

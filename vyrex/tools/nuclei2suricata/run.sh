@@ -2,7 +2,8 @@
 # D2 pipeline steps, called by the Makefile:
 #   run.sh verify <data dir> <stamp>   compile the D3 queue (KEV CVEs with a Nuclei template and no
 #                                      enabled ET Open / SigmaHQ rule) and verify every rule
-#   run.sh offer  <data dir> <stamp>   offer the verified rules for two-person approval
+#   run.sh offer  <data dir> <stamp>   offer the verified rules for two-person approval, each with
+#                                      its FR-DET-03 verdict (vyrex_robustness) in its metadata
 #   run.sh deploy <data dir> <stamp>   write the APPROVED rules into tools/suricata/rules
 # <data dir> holds nuclei-templates.tgz and benign/*.pcap (see docs/NUCLEI2SURICATA.md).
 set -euo pipefail
@@ -25,16 +26,29 @@ case "$STEP" in
       --run "$DATA/run-$STAMP" --benign "$DATA/benign" --out "eval/results/d2-$STAMP"
     ;;
   offer)
+    # FR-DET-03 verdicts: D3_REPORT, else make d3-variants' report for this stamp (hybrid/ is the
+    # A/B run whose rules are the recompiled ones in d2-<stamp>). None found: every rule is
+    # offered marked vyrex_robustness untested.
+    rob="${D3_REPORT:-}"
+    for f in "eval/results/d3var-$STAMP/report.json" "eval/results/d3var-$STAMP/hybrid/report.json"; do
+      [ -n "$rob" ] || { [ -f "$f" ] && rob="$f"; }
+    done
+    if [ -n "$rob" ]; then echo "robustness verdicts from $rob" >&2; else
+      echo "WARNING: no variants report for $STAMP (make d3-variants): rules offered as untested" >&2; fi
     python3 -I tools/nuclei2suricata/offer.py --results "eval/results/d2-$STAMP" --compiled "$DATA/compiled.json" \
-      | docker exec -i "$PG" psql -U soc -d soc_central -q
+      ${rob:+--robustness "$rob"} | docker exec -i "$PG" psql -U soc -d soc_central -q
     ;;
   deploy)
     out=tools/suricata/rules/vyrex-generated.rules
     {
       echo "# VYREX generated rules (D2): verified by the harness, approved by two analysts. Written by make; do not edit."
-      docker exec "$PG" psql -U soc -d soc_central -Atc "SELECT rule FROM generated_rules WHERE status = 'approved' ORDER BY sid"
+      # a rule offered before verdicts existed has no marker: stamp it untested, never bare
+      docker exec "$PG" psql -U soc -d soc_central -Atc "SELECT rule FROM generated_rules WHERE status = 'approved' ORDER BY sid" \
+        | python3 -I tools/nuclei2suricata/robustness.py stamp-missing
     } > "$out"
     echo "wrote $(grep -c '^alert' "$out" || true) approved rule(s) to $out"
+    weak=$(grep -cE 'vyrex_robustness (unproven|too_few_variants|untestable|untested)' "$out" || true)
+    [ "$weak" = 0 ] || echo "NOTE: $weak of them are not shown robust to rewrites (vyrex_robustness in each rule)"
     echo "next: docker compose --profile feeds run --rm feed-sync --feeds detections   (marks them deployed)"
     ;;
   *)

@@ -114,8 +114,25 @@ they detect. `renormalize.py` re-ran both D2 tests on the recompiled rules witho
 Nuclei: 164 of 166 still fire on their template's recorded traffic, and **0 alerts on the 1.15 GB
 benign corpus**; the 2 that did not fire keep their raw form (`eval/results/d2-20261218/`).
 
+**The verdict ships with the rule.** Unproven and too-few-variants rules are still offered
+(D-070: offering is not deploying), but each offered rule carries its verdict in its own
+metadata, `vyrex_robustness robust | partial | unproven | too_few_variants | untestable`
+(`robustness.py`; `offer.py --robustness`, which `make d2-offer` passes), and in
+`verification.robustness`. A rule with no verdict is marked `untested`, at offer time and again by
+`make deploy-generated-rules`, so it never looks proven. `make d3-annotate` writes the marked
+file offline: `eval/results/d2rob-20261219/` is `d2-20261218/verified.rules` with the
+`d3var-20261218/hybrid` verdicts (67 robust, 87 partial, 9 unproven, 23 too-few-variants), and
+its `summary.md` lists every unproven and too-few-variants rule by sid with the rewrites tried.
+Rows already in `generated_rules` keep their old text (re-offering never rewrites a row).
+
 **Still open.** 23 rules have fewer than 3 applicable rewrites (a single short path such as
-`/boot.ini`: only percent-encoding applies) and are reported as `too-few-variants`. Body rules
+`/boot.ini`: only percent-encoding applies) and are reported as `too-few-variants`. A new
+`form-param-swap` family (two form parameters a body literal joins at `&`, swapped) and matching
+decoded `http.uri` literals in their encoded wire form bring this to 21 (offline count, requests
+planned from the same raw rules as the A/B above; planned from the recompiled rules themselves it
+is 32, down from 36, because split query parameters make `param-first`/`param-swap` inert); the rest have no other rewrite that edits inside the literal and is equivalent on every
+server (percent-encoding a second character is the same normalisation, not an independent
+variant). The committed counts above are from the 2026-12-18 run and were not re-run. Body rules
 match raw bytes; Suricata has no form-, XML- or JSON-decoded buffer, so those rewrites evade
 every body rule, recompiled or not. And these variants are rewrites of the probe, not
 independent exploits: replaying Metasploit/ExploitDB PoC traffic for the same CVEs is the lab

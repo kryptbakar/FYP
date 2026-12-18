@@ -1,10 +1,17 @@
 """Turn a harness result into SQL that OFFERS its verified rules (innovation D2).
 
-    python3 offer.py --results eval/results/d2-<date> --compiled <compiled.json> > offer.sql
+    python3 offer.py --results eval/results/d2-<date> --compiled <compiled.json> \
+        [--robustness eval/results/d3var-<date>/report.json] > offer.sql
     docker exec -i vyrex-postgres-1 psql -U soc -d soc_central -q < offer.sql
 
 Only rules in verified.rules are offered (fired on their template's traffic, silent on benign).
 An existing row keeps its status and approvals: re-running never re-opens a decision.
+
+Every offered rule carries its FR-DET-03 verdict in its own metadata (`vyrex_robustness robust |
+partial | unproven | too_few_variants | untestable`, robustness.py) and in `verification.robustness`.
+Unproven and too-few-variants rules are still offered (D-070: offering is not deploying), but the
+approver sees the verdict. Without a variants report, or for a sid the report lacks, the rule is
+marked `untested`: no rule is offered looking proven when it was never tried.
 """
 from __future__ import annotations
 
@@ -12,6 +19,10 @@ import argparse
 import json
 import pathlib
 import re
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import robustness  # noqa: E402
 
 
 def q(text: str) -> str:
@@ -25,8 +36,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", type=pathlib.Path, required=True)
     ap.add_argument("--compiled", type=pathlib.Path, required=True)
+    ap.add_argument("--robustness", type=pathlib.Path, default=None,
+                    help="variants.py report.json for these rules (FR-DET-03 verdict per sid)")
     a = ap.parse_args()
     report = json.loads((a.results / "report.json").read_text())
+    rob = robustness.verdicts(json.loads(a.robustness.read_text())) if a.robustness else {}
     verified = {}
     for line in (a.results / "verified.rules").read_text().splitlines():
         m = re.search(r"\bsid:(\d+);", line)
@@ -37,9 +51,14 @@ def main() -> int:
     print("BEGIN;")
     for sid, rule in sorted(verified.items()):
         cve, tpl = meta[sid]
-        v = report["per_cve"][cve]
-        ver = {"fired_by": v.get("fired_by"), "benign_bytes": report["benign_bytes"],
-               "benign_pcaps": report["benign_pcaps"], "benign_alerts": 0}
+        # harness.py reports per CVE; renormalize.py (recompiled rules, e.g. d2-20261218) re-ran
+        # both tests on the recorded traffic and has no per-CVE block: say so instead of crashing.
+        v = report.get("per_cve", {}).get(cve, {})
+        fired_by = v.get("fired_by") or ("recorded traffic (renormalize)" if "now_normalised" in report else None)
+        ver = {"fired_by": fired_by, "benign_bytes": report.get("benign_bytes"),
+               "benign_pcaps": report.get("benign_pcaps"), "benign_alerts": 0,
+               "robustness": rob.get(sid, {"status": robustness.UNTESTED})}
+        rule = robustness.annotate(rule, ver["robustness"]["status"])
         print("INSERT INTO generated_rules (sid, cve_id, template, rule, verification, status, offered_by) VALUES "
               f"({sid}, {q(cve)}, {q(tpl)}, {q(rule)}, {q(json.dumps(ver))}::jsonb, 'offered', 'nuclei2suricata-harness') "
               "ON CONFLICT (sid) DO NOTHING;")
