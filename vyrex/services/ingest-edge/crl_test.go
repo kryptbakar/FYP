@@ -131,3 +131,49 @@ func TestNoCRLConfiguredChecksNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// FR-SEC-07 (a) site-CA rollover: two CAs trusted at once, one CRL each, revocation per issuer.
+func TestCARolloverKeepsRevocationPerIssuer(t *testing.T) {
+	dir := t.TempDir()
+	oldCA, newCA_, evil := newCA(t, "agent-ca-2026"), newCA(t, "agent-ca-2027"), newCA(t, "someone-else")
+	caPath, crlPath := filepath.Join(dir, "ca.crt"), filepath.Join(dir, "agents.crl")
+	bundle := append(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: oldCA.cert.Raw}),
+		pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: newCA_.cert.Raw})...)
+	write(t, caPath, bundle, time.Now())
+	rv := newRevocations(crlPath, caPath, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	old7, new7 := oldCA.leaf(t, "agent-007", 7), newCA_.leaf(t, "agent-007", 7) // same serial, two CAs
+	old9, new9 := oldCA.leaf(t, "agent-009", 9), newCA_.leaf(t, "agent-009", 9)
+	refused := func(c *x509.Certificate) bool { return rv.check(c) != nil }
+	t0 := time.Now().Add(-time.Hour)
+	next := time.Now().Add(time.Hour)
+
+	// The new CA was added to the bundle but its CRL was not: its certificates are refused,
+	// not silently exempt from revocation.
+	write(t, crlPath, oldCA.crl(t, 1, next, 7), t0)
+	if !refused(old7) || refused(old9) {
+		t.Fatal("old CA's CRL must apply to old certificates")
+	}
+	if !refused(new9) {
+		t.Fatal("a certificate whose issuer has no CRL must be refused (fail closed)")
+	}
+	// Both CRLs: serial 7 revoked under the OLD CA only, serial 9 under the NEW CA only.
+	both := append(oldCA.crl(t, 2, next, 7), newCA_.crl(t, 1, next, 9)...)
+	write(t, crlPath, both, t0.Add(time.Minute))
+	if !refused(old7) || refused(new7) {
+		t.Fatal("serial 7 is revoked for the old CA only: the new CA's serial 7 must pass")
+	}
+	if !refused(new9) || refused(old9) {
+		t.Fatal("serial 9 is revoked for the new CA only")
+	}
+	// One forged CRL in the file: the whole file is ignored and the last good lists stay.
+	write(t, crlPath, append(oldCA.crl(t, 3, next), evil.crl(t, 1, next)...), t0.Add(2*time.Minute))
+	if !refused(old7) || !refused(new9) || refused(new7) {
+		t.Fatal("a file with a forged CRL must not replace the last good lists")
+	}
+	// Rollover finished: the old CA leaves the bundle; its certificates now fail at the TLS
+	// layer, and its CRL can go.
+	write(t, crlPath, newCA_.crl(t, 2, next, 9), t0.Add(3*time.Minute))
+	if refused(new7) || !refused(new9) {
+		t.Fatal("new CA alone: serial 9 revoked, serial 7 fine")
+	}
+}

@@ -95,6 +95,8 @@ ingestEdge:
   # FR-SEC-07 (b): agent certificate revocation. Create the ConfigMap from the agent CA's CRL
   # FIRST (kubectl create configmap soc-agent-crl --from-file=agents.crl), then enable: with
   # the check on and no valid CRL, ingest-edge refuses every agent (fail closed).
+  # During a site-CA rollover put one CRL per trusted CA in agents.crl (concatenated PEM);
+  # a certificate whose CA has no CRL there is refused (docs/runbooks/KEY-COMPROMISE.md 4b).
   crl: { enabled: false, configMap: soc-agent-crl }
 
 # ---- investigation orchestrator (LangGraph evidence-grounded triage) --------

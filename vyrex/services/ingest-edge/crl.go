@@ -9,8 +9,15 @@ package main
 // agent is refused on its next request with no restart (the CRL is a mounted Secret/ConfigMap
 // in K3s; the kubelet refreshes it in place).
 //
-// Failure policy: a CRL whose signature does not verify against the client CA, or that cannot
-// be parsed, is rejected. If none has ever loaded, every request is refused (fail closed: a
+// CA rollover (FR-SEC-07 a): the client-CA file may hold several CAs (old and new) and this
+// file one CRL per CA, concatenated PEM. Revocations are kept PER ISSUER: serial numbers are
+// unique only within one CA, so keying by serial alone refused an innocent certificate from the
+// other CA with the same serial. A certificate whose issuer has no CRL in the file is refused,
+// for the same fail-closed reason as below: before this, adding a second CA without its CRL
+// silently exempted every certificate it issued from revocation.
+//
+// Failure policy: a file with a CRL whose signature does not verify against a client CA, or
+// that cannot be parsed, is rejected. If none has ever loaded, every request is refused (fail closed: a
 // configured revocation check that silently does nothing is worse than none). After one good
 // load, a later bad file keeps the last good list and logs an error, so a botched update does
 // not take the whole fleet offline. An expired CRL (past NextUpdate) still applies its list
@@ -35,7 +42,7 @@ type revocations struct {
 	mu      sync.Mutex
 	modTime time.Time
 	size    int64
-	serials map[string]bool
+	serials map[string]map[string]bool // issuer (raw subject) -> revoked serials
 	loaded  bool
 	lastErr error
 }
@@ -54,6 +61,30 @@ func parseCRL(raw []byte) (*x509.RevocationList, error) {
 	return x509.ParseRevocationList(raw)
 }
 
+// parseCRLs reads every CRL in the file: concatenated PEM blocks, or one DER CRL.
+func parseCRLs(raw []byte) ([]*x509.RevocationList, error) {
+	var out []*x509.RevocationList
+	for rest := raw; ; {
+		var b *pem.Block
+		if b, rest = pem.Decode(rest); b == nil {
+			break
+		}
+		crl, err := x509.ParseRevocationList(b.Bytes)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, crl)
+	}
+	if len(out) == 0 {
+		crl, err := parseCRL(raw)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, crl)
+	}
+	return out, nil
+}
+
 func (rv *revocations) refresh() {
 	st, err := os.Stat(rv.path)
 	if err != nil {
@@ -68,7 +99,7 @@ func (rv *revocations) refresh() {
 		rv.fail(err)
 		return
 	}
-	crl, err := parseCRL(raw)
+	crls, err := parseCRLs(raw)
 	if err != nil {
 		rv.fail(fmt.Errorf("revocation list %s does not parse: %w", rv.path, err))
 		return
@@ -78,32 +109,45 @@ func (rv *revocations) refresh() {
 		rv.fail(fmt.Errorf("client CA %s: %w", rv.caPath, err))
 		return
 	}
-	var ca *x509.Certificate
+	var cas []*x509.Certificate
 	for rest := caRaw; ; {
 		var b *pem.Block
 		if b, rest = pem.Decode(rest); b == nil {
 			break
 		}
-		if c, err := x509.ParseCertificate(b.Bytes); err == nil && crl.CheckSignatureFrom(c) == nil {
-			ca = c
-			break
+		if c, err := x509.ParseCertificate(b.Bytes); err == nil {
+			cas = append(cas, c)
 		}
 	}
-	if ca == nil {
-		rv.fail(errors.New("revocation list is not signed by the client CA: ignored"))
-		return
+	sets, total := map[string]map[string]bool{}, 0
+	for i, crl := range crls {
+		var ca *x509.Certificate
+		for _, c := range cas {
+			if crl.CheckSignatureFrom(c) == nil {
+				ca = c
+				break
+			}
+		}
+		if ca == nil {
+			rv.fail(fmt.Errorf("revocation list %d of %d is not signed by a client CA: file ignored", i+1, len(crls)))
+			return
+		}
+		issuer := string(ca.RawSubject)
+		if sets[issuer] == nil {
+			sets[issuer] = map[string]bool{}
+		}
+		for _, e := range crl.RevokedCertificateEntries {
+			sets[issuer][e.SerialNumber.String()] = true // several CRLs of one CA: the union
+		}
+		total += len(crl.RevokedCertificateEntries)
+		if !crl.NextUpdate.IsZero() && rv.now().After(crl.NextUpdate) {
+			rv.log.Warn("revocation list is past its NextUpdate; still applying it - issue a new one",
+				"issuer", ca.Subject.CommonName, "next_update", crl.NextUpdate)
+		}
 	}
-	set := make(map[string]bool, len(crl.RevokedCertificateEntries))
-	for _, e := range crl.RevokedCertificateEntries {
-		set[e.SerialNumber.String()] = true
-	}
-	if !crl.NextUpdate.IsZero() && rv.now().After(crl.NextUpdate) {
-		rv.log.Warn("revocation list is past its NextUpdate; still applying it - issue a new one",
-			"next_update", crl.NextUpdate, "revoked", len(set))
-	}
-	rv.serials, rv.loaded, rv.lastErr = set, true, nil
+	rv.serials, rv.loaded, rv.lastErr = sets, true, nil
 	rv.modTime, rv.size = st.ModTime(), st.Size()
-	rv.log.Info("revocation list loaded", "revoked", len(set), "issued", crl.ThisUpdate)
+	rv.log.Info("revocation lists loaded", "issuers", len(sets), "revoked", total)
 }
 
 func (rv *revocations) fail(err error) {
@@ -125,7 +169,11 @@ func (rv *revocations) check(cert *x509.Certificate) error {
 	if !rv.loaded {
 		return errors.New("certificate revocation list unavailable: refusing")
 	}
-	if rv.serials[cert.SerialNumber.String()] {
+	revoked, covered := rv.serials[string(cert.RawIssuer)]
+	if !covered {
+		return fmt.Errorf("no revocation list for the issuer of %q (%s): refusing", cert.Subject.CommonName, cert.Issuer.CommonName)
+	}
+	if revoked[cert.SerialNumber.String()] {
 		return fmt.Errorf("client certificate %q (serial %s) is revoked", cert.Subject.CommonName, cert.SerialNumber)
 	}
 	return nil

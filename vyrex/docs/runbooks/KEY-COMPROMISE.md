@@ -189,6 +189,31 @@ Run steps 2, 3, 7 and 8 only, for example yearly. The old key stays as a retired
 history verifies. Keep it in Vault like the current one: it is still a secret, because whoever
 holds it can rewrite the records it signed.
 
+## 4b. Scheduled site-CA rollover (no compromise)
+
+Both CAs are trusted for a while, and each has its own revocation list.
+
+1. Make the new CA. Put **both** CAs in:
+   - ingest-edge's client-CA file;
+   - each agent's `CA_CERT`.
+
+   Agents read `CA_CERT` as a bundle.
+2. Publish **one CRL per CA** in the same file (concatenated PEM), for example
+   `cat old.crl new.crl > agents.crl`.
+   - ingest-edge keeps revocations per issuer, so the same serial under the two CAs cannot
+     collide.
+   - A certificate whose CA has no CRL in the file is refused. Publish the new CA's CRL
+     **before** issuing from it.
+3. Re-issue each agent's certificate from the new CA with `rekey-agent.sh`, using an
+   identity-only kit. Its `command_keys.pub` must list **every key the agent trusts today**.
+   The script retires whatever is not re-pinned, including keys added in-band by a
+   rollover. Re-issue the server certificates too.
+4. When no certificate from the old CA is left, remove the old CA from both bundles and its
+   CRL from the file.
+
+`TestCARolloverKeepsRevocationPerIssuer` (`services/ingest-edge/crl_test.go`) covers steps 2
+and 4.
+
 ## 5. The laptop drill
 
 `make key-compromise-drill` (`deploy/smoke/key-compromise-drill.sh`) runs sections 2 and 3 on a
