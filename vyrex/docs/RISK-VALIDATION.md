@@ -284,7 +284,7 @@ top 10 kept, and the share of findings whose band changes. The scenarios:
 
 | Scenario (all 1,068 findings) | Kendall τ-b | Top 10 kept | Bands changed |
 |---|---|---|---|
-| Any single weight ×0.5 or ×1.5 | **0.80 to 1.00** (median 0.98) | 0.6 to 1.0 | 0.3% to 23% |
+| Any single weight ×0.5 or ×1.5 | **0.80 to 1.00** (median 0.99) | 0.6 to 1.0 | 0.3% to 23% |
 | Remove CVSS | 0.40 | 0.9 | 7.6% |
 | Remove age / criticality | 0.73 / 0.84 | 0.6 / 0.8 | 5.4% / 3.2% |
 | Remove EPSS / KEV | 0.96 / 0.97 | 0.5 / 0.4 | **55% / 53%** |
@@ -530,8 +530,10 @@ In words:
   it still catches 57%, about twice what EPSS alone catches with the same budget.
 
 **With the thresholds fitted a year earlier** (what production does), the workload drifts:
-- 2024 stays close to budget, at 93% / 92% / 92% of the CVSS SLA's per-tier load: 92% in time
-  at the CVSS-matched budget, 59% at the realistic one.
+- 2024 stays close to budget: 11.6% / 49.0% / 91.6% of CVEs due within 7 / 30 / 90 days,
+  against the CVSS SLA's 13.0% / 46.7% / 90.1% (per tier, i.e. due in exactly that tier:
+  90% / 111% / 98% of the SLA's load). That bought 92% in time at the CVSS-matched budget,
+  59% at the realistic one.
 - 2025 overspends: 4.0% of CVEs due within 30 days against a 2% budget, and 18.6% due within
   7 days against the CVSS SLA's 12.3%. That bought 88% / 64% in time.
 

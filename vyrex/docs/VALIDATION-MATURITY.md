@@ -71,7 +71,7 @@ large enough for the null model to have power (fusion).
 | Level | Evidence | Status |
 |---|---|---|
 | V1/V2 | Recall and precision 1.000 on fixable vulnerabilities against both Trivy and Grype on four real images, and again on held-out images the rules were never tuned on (BENCHMARK-MATCHER.md) | met. The reference scanners read the same advisory data, so they share assumptions |
-| V3 | Distro backports on a fully updated Debian 12 host: 495 NVD matches → 210, no real vulnerability lost on release-day images | partly: checked against the distribution's own security data, not an independent exploit outcome |
+| V3 | Distro backports on a fully updated Debian 12 host: 343 NVD-range-only matches → 0 fixable, 73 reported; no fixable vulnerability lost on release-day images (142/142 Debian, 441/441 Ubuntu vs Trivy ∩ Grype) (`eval/bench/report-20261129.json`). An earlier in-memory check (495 → 210, 1,499 NVD CVEs) has no stored raw file | partly: checked against the distribution's own security data, not an independent exploit outcome |
 | V4 | — | none |
 
 ### Fusion (correlation)
