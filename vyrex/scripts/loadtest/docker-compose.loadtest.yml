@@ -8,7 +8,7 @@ name: vyrexload
 
 services:
   lnats:
-    image: nats:2.10
+    image: ${LOAD_NATS_IMAGE:-nats:2.10}
     command: ["-js", "-sd", "/data", "-m", "8222"]
     networks: [load]
 

@@ -1,0 +1,9 @@
+# Throwaway database pair for bump-compat.sh: compose project "vyrexcompat", its own volumes,
+# no host ports. Images come from the harness so the same volumes can be upgraded in place.
+services:
+  postgres:
+    image: ${COMPAT_PG_IMAGE:-postgres:16.15}
+    ports: !reset []
+  timescaledb:
+    image: ${COMPAT_TS_IMAGE:-timescale/timescaledb:2.29.2-pg16}
+    ports: !reset []

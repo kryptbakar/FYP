@@ -9,3 +9,15 @@
 #   CVE-ID           IMAGE-SUBSTRING        EXPIRES(YYYY-MM-DD)  reason, owner
 # Example:
 #   CVE-2022-37434   alpine:3.12            2027-01-31           zlib inflate; not reachable (no untrusted gzip input), owner: platform
+
+# ---------------------------------------------------------------------------------------
+# PROPOSED, NOT ACTIVE (2026-12-18). Commented out until the owner accepts them. They cover
+# the only findings that no available upstream release or OS update removes, if the bumps in
+# eval/results/image-bumps-20261218/README.md are taken. To accept one, remove the leading "#".
+#
+# gosu is the helper the official Postgres/TimescaleDB entrypoint runs ONCE, as root, to drop
+# to the postgres user before exec'ing the server. It opens no socket and reads no untrusted
+# input; the finding is in the Go standard library it was built with. Upstream has not rebuilt
+# it. Re-decide when the images ship a rebuilt gosu.
+#CVE-2025-68121   postgres:16.16                     2027-03-31  Go stdlib in gosu (entrypoint privilege drop only, no network/input), owner: platform
+#CVE-2025-68121   timescale/timescaledb:2.29.3-pg16  2027-03-31  Go stdlib in gosu (entrypoint privilege drop only, no network/input), owner: platform

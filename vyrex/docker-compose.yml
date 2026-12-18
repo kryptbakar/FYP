@@ -466,6 +466,17 @@ services:
       # it, so a demo opts in with GRAFANA_ANONYMOUS_ENABLED=true in .env.
       GF_AUTH_ANONYMOUS_ENABLED: "${GRAFANA_ANONYMOUS_ENABLED:-false}"
       GF_AUTH_ANONYMOUS_ORG_ROLE: "Viewer"
+      # Air gap (FR-AIR-02): Grafana phones home by default: usage reporting, update and
+      # plugin-update checks, plugin signing keys, the news feed, and (since 11.x) a background
+      # install of "preinstalled" plugins from grafana.com. Run with no network, each of these
+      # logged an error (tools/airgap/compat/bump-compat.sh); with these off it makes no calls.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_FEATURE_TOGGLES_PLUGINSDYNAMICANGULARDETECTIONPATTERNS: "false"
       # DB credentials for the provisioned datasources (datasources.yml reads these). Without
       # them the datasource falls back to the 'soc' default and can't auth -> panels show "No data".
       POSTGRES_DB: ${POSTGRES_DB:-soc_central}

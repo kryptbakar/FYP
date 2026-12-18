@@ -9,7 +9,7 @@ COMPOSE_TOOLS = $(COMPOSE) -f docker-compose.yml -f docker-compose.tools.yml
 COMPOSE_AIRGAP = $(COMPOSE) -f docker-compose.yml -f docker-compose.airgap.yml
 
 .DEFAULT_GOAL := help
-.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy k3d-restore-drill k3d-availability k3d-ingest-drain compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline airgap-supplychain-test
+.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy k3d-restore-drill k3d-availability k3d-ingest-drain compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline airgap-supplychain-test image-bump-compat
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -145,6 +145,9 @@ install-offline: ## Install VYREX from a bundle INSIDE the air-gap (run from the
 
 airgap-supplychain-test: ## FR-AIR-02: signed bundle, digests, SBOMs, model hash, vuln gate (negative tests)
 	bash tools/airgap/test-supplychain.sh
+
+image-bump-compat: ## FR-AIR-02(d): test the proposed third-party image bumps on throwaway containers (OUT=dir)
+	bash tools/airgap/compat/bump-compat.sh $${OUT:-eval/results/image-bumps-$$(date +%Y%m%d)}
 
 audit-checkpoint: ## FR-SEC-08: write the audit-chain checkpoint the AUDITOR signs (daily) -> dist/checkpoints/
 	@mkdir -p dist/checkpoints

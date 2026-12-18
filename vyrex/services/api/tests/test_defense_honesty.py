@@ -105,14 +105,21 @@ def _coverage():
 
 
 def _ensure_observed(tech: str) -> None:
-    """Make sure at least one finding carries `tech`, on either a full findings table
-    (copied from the demo DB) or none at all (bare CI database)."""
+    """Make sure at least one finding carries `tech`, on a full findings table (copied from
+    the demo DB), on the real schema with no rows (a fresh install), or with no table at all
+    (bare CI database)."""
     _x("CREATE TABLE IF NOT EXISTS findings (id bigserial PRIMARY KEY, attack text)")
     if not _q("SELECT 1 FROM findings WHERE attack LIKE %(t)s LIMIT 1", {"t": tech + "%"}):
         if _q("SELECT 1 FROM findings LIMIT 1"):
             _x("UPDATE findings SET attack=%(t)s WHERE id=(SELECT min(id) FROM findings)", {"t": tech})
         else:
-            _x("INSERT INTO findings (attack) VALUES (%(t)s)", {"t": tech})
+            # The real table requires these; the bare stand-in above has neither.
+            cols = {r["column_name"] for r in _q(
+                "SELECT column_name FROM information_schema.columns WHERE table_name='findings'")}
+            extra = {c: "test" for c in ("domain", "title") if c in cols}
+            names = ", ".join(["attack", *extra])
+            vals = ", ".join(["%(t)s", *[f"%({c})s" for c in extra]])
+            _x(f"INSERT INTO findings ({names}) VALUES ({vals})", {"t": tech, **extra})
 
 
 def test_observed_is_not_blocked(clean_rules):

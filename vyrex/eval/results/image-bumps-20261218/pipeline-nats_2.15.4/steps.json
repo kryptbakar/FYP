@@ -1,0 +1,50 @@
+[
+ {
+  "tag": "s200-ee0e63",
+  "target_rate": 200.0,
+  "seconds": 19.8,
+  "sent": 4000,
+  "accepted": 4000,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 202.2,
+  "http_p95_ms": 28.1,
+  "stored": 4000,
+  "lost": 0,
+  "e2e_p50_ms": 34.7,
+  "e2e_p95_ms": 42.7,
+  "e2e_p99_ms": 293.8,
+  "e2e_max_ms": 296.4,
+  "edge_p95_ms": 20.2,
+  "broker_store_p95_ms": 29.1,
+  "memory_mb": {
+   "vyrexload-lnats-1": 17.3,
+   "vyrexload-ledge-1": 7.9,
+   "vyrexload-lworkers-1": 35.0
+  }
+ },
+ {
+  "tag": "s1000-9f5926",
+  "target_rate": 1000.0,
+  "seconds": 20.0,
+  "sent": 20000,
+  "accepted": 20000,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 1001.9,
+  "http_p95_ms": 9.7,
+  "stored": 20000,
+  "lost": 0,
+  "e2e_p50_ms": 12.3,
+  "e2e_p95_ms": 50.3,
+  "e2e_p99_ms": 553.8,
+  "e2e_max_ms": 655.6,
+  "edge_p95_ms": 6.4,
+  "broker_store_p95_ms": 38.3,
+  "memory_mb": {
+   "vyrexload-lnats-1": 41.5,
+   "vyrexload-ledge-1": 8.8,
+   "vyrexload-lworkers-1": 36.0
+  }
+ }
+]

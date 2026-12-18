@@ -57,3 +57,9 @@ and re-run the demo, or add dated waivers with reasons to `tools/airgap/vuln-wai
 Dev-host note: Docker Desktop's containerd image store cannot export some multi-arch pulls.
 For those images the gate scans the registry copy pinned by the image's own RepoDigest and
 platform, which is the same content. A Linux staging host exports them directly.
+
+## 3. Follow-up: which bumps clear the gate (2026-12-18)
+
+`../image-bumps-20261218/README.md` tests the bumps and patched images that clear 105 of
+the 107 findings, each on throwaway containers against VYREX's own config and suites
+(`make image-bump-compat`). The decision table there is for the owner; no pin has changed.

@@ -163,7 +163,7 @@ run_nats() {
     -e NATS_WORKERS_PASSWORD=probe-workers-pw -e NATS_SENSOR_PASSWORD=probe-sensor-pw \
     -e NATS_WAZUH_PASSWORD=probe-wazuh-pw \
     -v "$pki/nats.crt:/certs/nats.crt:ro" -v "$pki/nats.key:/certs/nats.key:ro" \
-    -v "$ROOT/deploy/nats/nats.conf:/etc/nats/nats.conf:ro" nats:2.10 -c /etc/nats/nats.conf >/dev/null
+    -v "$ROOT/deploy/nats/nats.conf:/etc/nats/nats.conf:ro" "${NATS_IMAGE:-nats:2.10}" -c /etc/nats/nats.conf >/dev/null
   sleep 2
   docker run --rm --network "$NET" -e PYTHONDONTWRITEBYTECODE=1 \
     -e NATS_PROBE_HOST=nats-probe -e NATS_PROBE_CA=/pki/ca.crt -e NATS_PROBE_WRONG_CA=/pki/wrong-ca.crt \
