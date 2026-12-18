@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 
 import attack
 import db
@@ -36,14 +37,14 @@ def os_url() -> str:
     return f"http://{e('OPENSEARCH_HOST', 'opensearch')}:{e('OPENSEARCH_PORT_INTERNAL', '9200')}"
 
 
-def main() -> None:
+def run_once(lookback: str | None = None) -> None:
     ts = db.connect(ts_dsn())
     pg = db.connect(pg_dsn())
     try:
         db.ensure(pg)
         n_ioc = ioc.run(pg, ts)            # MISP
         n_dev = devices.run(pg, ts)        # FR-DET-02: removable media / keystroke injection
-        n_sigma = sigma_eval.run(pg, os_url())  # Sigma (before attack so sigma findings get tagged)
+        n_sigma = sigma_eval.run(pg, os_url(), lookback)  # Sigma (before attack so sigma findings get tagged)
         n_attack = attack.run(pg)          # OpenCTI ATT&CK
         log.info("intel-enrich done: ioc=%d devices=%d sigma=%d attack_tags=%d", n_ioc, n_dev, n_sigma, n_attack)
         with pg.cursor() as cur:
@@ -56,6 +57,24 @@ def main() -> None:
     finally:
         ts.close()
         pg.close()
+
+
+def main() -> None:
+    """One pass (make intel-enrich), or with INTEL_LOOP_SEC > 0 a pass every that many seconds
+    over the last SIGMA_LOOKBACK of telemetry (default 15m), for continuous detection."""
+    every = int(os.getenv("INTEL_LOOP_SEC") or 0)
+    if every <= 0:
+        run_once(os.getenv("SIGMA_LOOKBACK") or None)
+        return
+    lookback = os.getenv("SIGMA_LOOKBACK") or "15m"
+    log.info("continuous mode: every %d s over the last %s", every, lookback)
+    while True:
+        started = time.monotonic()
+        try:
+            run_once(lookback)
+        except Exception:  # noqa: BLE001 - a store blip must not end continuous detection
+            log.exception("intel-enrich pass failed; retrying next interval")
+        time.sleep(max(1.0, every - (time.monotonic() - started)))
 
 
 if __name__ == "__main__":

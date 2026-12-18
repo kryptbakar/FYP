@@ -1,0 +1,18 @@
+title: Systemd Unit File Created or Modified
+id: 7a2f4c10-49a1-4b7e-9c31-0d5e2b6f8a02
+status: experimental
+description: A systemd service, timer, socket or path unit appeared or changed in a system
+  unit directory; services and timers are a common Linux persistence mechanism (T1543.002, T1053.006).
+author: VYREX (item 49, written before the attack-simulation run)
+logsource: {product: vyrex, category: file_change}
+detection:
+  selection:
+    kind: fim_event
+    payload.change: [created, modified]
+    payload.path|startswith: ['/etc/systemd/system/', '/usr/lib/systemd/system/',
+                              '/lib/systemd/system/', '/run/systemd/system/']
+    payload.path|endswith: ['.service', '.timer', '.socket', '.path']
+  condition: selection
+falsepositives: [Package installation and upgrades; administrators adding services]
+level: medium
+tags: [attack.persistence, attack.t1543.002]

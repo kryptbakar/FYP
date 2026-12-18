@@ -1,0 +1,15 @@
+title: RC or Init Script Created or Modified
+id: 7a2f4c10-49a1-4b7e-9c31-0d5e2b6f8a07
+status: experimental
+description: rc.local, rc.common or a SysV init script changed; these run at boot (T1037.004).
+author: VYREX (item 49, written before the attack-simulation run)
+logsource: {product: vyrex, category: file_change}
+detection:
+  selection:
+    kind: fim_event
+    payload.change: [created, modified]
+    payload.path|startswith: ['/etc/rc.local', '/etc/rc.common', '/etc/init.d/', '/etc/rc.d/']
+  condition: selection
+falsepositives: [Package installs shipping init scripts]
+level: medium
+tags: [attack.persistence, attack.t1037.004]

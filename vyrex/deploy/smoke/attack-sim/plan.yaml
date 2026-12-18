@@ -1,0 +1,67 @@
+# NFR-VAL-02 attack simulation: the PRE-REGISTERED test plan (item 49).
+#
+# Fixed and committed together with the detection rules, before the first run; results never
+# change it. One Atomic Red Team test per ATT&CK technique, chosen by these rules:
+#   - Linux, sh/bash executor, no prerequisites to download;
+#   - not destructive to the lab (no reboot, no rm -rf /, no kernel or sysctl changes);
+#   - spread across the kill chain: execution, persistence, privilege escalation, defence
+#     evasion, credential access, discovery, command and control, collection, exfiltration
+#     and impact;
+#   - picked from what the techniques are, not from what VYREX detects.
+# Commands are run exactly as written in the vendored atomics (atomics/, Atomic Red Team at
+# a0e3f9bc69fed2fd711bd1f1aa87a40c33482fe6, MIT). Only `inputs` override defaults. Each
+# override points internet targets at the lab's attacker host and is listed here.
+art_commit: a0e3f9bc69fed2fd711bd1f1aa87a40c33482fe6
+fit: {techniques_min: 20, detected_min: 0.70, median_ttd_max_s: 300}   # NFR-VAL-02
+tests:
+  - {technique: T1059.004, tactic: execution,            guid: ee72b37d-b8f5-46a5-a9e7-0ff50035ffd5}  # awk spawns a shell
+  - {technique: T1140,     tactic: defense-evasion,      guid: b4f6a567-a27a-41e5-b8ef-ac4b4008bb7e}  # base64 decoding
+  - {technique: T1053.003, tactic: persistence,          guid: 078e69eb-d9fb-450e-b9d0-2e118217c846}  # /etc/cron.d
+  - {technique: T1543.002, tactic: persistence,          guid: d9e4f24f-aa67-4c6e-bcbf-85622b697a7c}  # systemd service file
+  - {technique: T1098.004, tactic: persistence,          guid: 342cc723-127c-4d3a-8292-9c0c6b4ecadc}  # rewrite authorized_keys
+  - {technique: T1546.004, tactic: persistence,          guid: 0a898315-4cfa-4007-bafe-33a4646d115f}  # .bashrc
+  - {technique: T1136.001, tactic: persistence,          guid: 40d8eabd-e394-46f6-8785-b9bfa1d011d2}  # useradd
+  - {technique: T1037.004, tactic: persistence,          guid: 126f71af-e1c9-405c-94ef-26a47b16c102}  # rc.local
+  - {technique: T1548.001, tactic: privilege-escalation, guid: 759055b3-3885-4582-a8ec-c00c9d64dd79}  # setuid flag
+  - {technique: T1548.003, tactic: privilege-escalation, guid: 91a60b03-fb75-4d24-a42e-2eb8956e8de1}  # sudoers edit
+  - {technique: T1556.003, tactic: credential-access,    guid: 4b9dde80-ae22-44b1-a82a-644bf009eb9c}  # malicious PAM rule
+  - {technique: T1070.003, tactic: defense-evasion,      guid: a934276e-2be5-4a36-93fd-98adbb5bd4fc}  # rm bash history
+  - {technique: T1685.006, tactic: defense-evasion,      guid: bd8ccc45-d632-481e-b7cf-c467627d68f9}  # rm system logs
+  - {technique: T1564.001, tactic: defense-evasion,      guid: 61a782e5-9a19-40b5-8ba4-69a4b9f3d7be}  # hidden directory
+  - {technique: T1036.005, tactic: defense-evasion,      guid: 812c3ab8-94b0-4698-a9bf-9420af23ce24}  # run from "..."
+  - {technique: T1222.002, tactic: defense-evasion,      guid: e7469fe2-ad41-4382-8965-99b94dd3c13f}  # chattr -i
+  - {technique: T1070.006, tactic: defense-evasion,      guid: 631ea661-d661-44b0-abdb-7a7f3fc08e50}  # timestomp
+  - {technique: T1003.008, tactic: credential-access,    guid: 3723ab77-c546-403c-8fb4-bb577033b235}  # read /etc/shadow
+  - {technique: T1552.004, tactic: credential-access,    guid: 46959285-906d-40fa-9437-5a439accd878}  # find private keys
+  - {technique: T1552.003, tactic: credential-access,    guid: 3cfde62b-7c33-4b26-a61e-755d6131c8ce}  # grep shell history
+  - {technique: T1087.001, tactic: discovery,            guid: f8aab3dd-5990-4bf8-b8ab-2226c951696f}  # /etc/passwd
+  - {technique: T1082,     tactic: discovery,            guid: cccb070c-df86-4216-a5bc-9fb60c74e27c}  # OS information
+  - {technique: T1033,     tactic: discovery,            guid: 2a9b677d-a230-44f4-ad86-782df1ef108c}  # users / w / who
+  - {technique: T1046,     tactic: discovery,            guid: 68e907da-2539-48f6-9fc9-257a78c05540,  # /dev/tcp port scan
+     inputs: {host: "{attacker_ip}"}}
+  - {technique: T1105,     tactic: command-and-control,  guid: bdc373c5-e9cf-4563-8a7b-a9ba720a90f3,  # download and run
+     inputs: {remote_url: "http://{attacker_ip}:8000/atomic.sh"}}
+  - {technique: T1071.001, tactic: command-and-control,  guid: 2d7c471a-e887-4b78-b0dc-b0df1f2e0658,  # odd user agents
+     inputs: {domain: "http://{attacker_ip}:8000/"}}
+  - {technique: T1560.001, tactic: collection,           guid: cde3c2af-3485-49eb-9c1f-0ed60e9cc0af}  # gzip staging
+  - {technique: T1048.002, tactic: exfiltration,         guid: 7ccdfcfa-6707-46bc-b812-007ab6ff951c,  # wget --post-file
+     inputs: {input_file: /etc/os-release, endpoint_domain: "http://{attacker_ip}:8000/"}}
+  - {technique: T1489,     tactic: impact,               guid: 08b4718f-a8bf-4bb5-a552-294fc5178fea}  # pkill cron
+# Routine administration run first, for the false-positive count (NFR-VAL-02 reports it).
+benign:
+  - apt-get -o Debug::NoLocking=1 --simulate install nginx >/dev/null
+  - ls -la /srv /opt /var/log >/dev/null
+  - df -h; free -m; uptime
+  - ps aux >/dev/null
+  - tail -n 20 /var/log/dpkg.log >/dev/null 2>&1 || true
+  - mkdir -p /srv/app && echo "workers=4" > /srv/app/app.conf
+  - tar czf /srv/backup.tgz /srv/app
+  - python3 -c "import json; print(json.dumps({'ok': True}))"
+  - curl -s -o /dev/null http://{attacker_ip}:8000/health || true
+  - crontab -l >/dev/null 2>&1 || true
+  - grep -c processor /proc/cpuinfo
+  - id; hostname; date
+  - systemctl --version >/dev/null 2>&1 || true
+  - echo "nameserver 10.0.0.53" | tee /srv/app/resolv.example >/dev/null
+  - find /srv -name '*.conf' -type f
+  - sha256sum /srv/backup.tgz

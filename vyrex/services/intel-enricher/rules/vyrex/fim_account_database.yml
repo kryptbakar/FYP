@@ -1,0 +1,16 @@
+title: Local Account Database Modified
+id: 7a2f4c10-49a1-4b7e-9c31-0d5e2b6f8a04
+status: experimental
+description: /etc/passwd, /etc/shadow or the group files changed, which happens when an
+  account is created, changed or given a new password (T1136.001, T1098).
+author: VYREX (item 49, written before the attack-simulation run)
+logsource: {product: vyrex, category: file_change}
+detection:
+  selection:
+    kind: fim_event
+    payload.change: [created, modified]
+    payload.path: ['/etc/passwd', '/etc/shadow', '/etc/group', '/etc/gshadow']
+  condition: selection
+falsepositives: [Account administration; password changes; package installs adding system users]
+level: medium
+tags: [attack.persistence, attack.t1136.001]

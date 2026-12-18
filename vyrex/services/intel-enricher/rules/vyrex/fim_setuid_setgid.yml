@@ -1,0 +1,17 @@
+title: File Became SetUID or SetGID
+id: 7a2f4c10-49a1-4b7e-9c31-0d5e2b6f8a08
+status: experimental
+description: A watched file gained the setuid or setgid bit, or was created with it. A
+  setuid root copy of a shell or interpreter is a classic privilege-escalation backdoor
+  (T1548.001). Seen through the agent's file-integrity mode tracking.
+author: VYREX (item 49, written before the attack-simulation run)
+logsource: {product: vyrex, category: file_change}
+detection:
+  selection:
+    kind: fim_event
+    payload.change: [created, attr]
+    payload.mode|startswith: ['2', '4', '6']
+  condition: selection
+falsepositives: [Package installs of setuid programs (passwd, su, sudo)]
+level: high
+tags: [attack.privilege_escalation, attack.t1548.001]

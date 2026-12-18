@@ -81,7 +81,14 @@ def upsert_finding(pg: psycopg.Connection, f: dict) -> None:
                 severity = EXCLUDED.severity, description = EXCLUDED.description,
                 attack = COALESCE(EXCLUDED.attack, findings.attack),
                 observable_key = COALESCE(EXCLUDED.observable_key, findings.observable_key),
-                threat_intel = EXCLUDED.threat_intel, evidence = EXCLUDED.evidence, last_seen = now()
+                threat_intel = EXCLUDED.threat_intel, last_seen = now(),
+                -- keep the earliest matching event time across runs (Sigma's lookback window
+                -- slides past it); time-to-detect is measured from it (item 49)
+                evidence = CASE WHEN EXCLUDED.evidence ? 'first_event_at'
+                                 AND findings.evidence ? 'first_event_at'
+                    THEN EXCLUDED.evidence || jsonb_build_object('first_event_at',
+                         LEAST(findings.evidence->>'first_event_at', EXCLUDED.evidence->>'first_event_at'))
+                    ELSE EXCLUDED.evidence END
             """,
             {**{k: f.get(k) for k in ("asset_id", "domain", "rule_id", "title", "description",
                                       "severity", "cve_id", "port", "proto", "source_tool",

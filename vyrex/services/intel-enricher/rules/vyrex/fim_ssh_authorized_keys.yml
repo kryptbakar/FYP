@@ -1,0 +1,17 @@
+title: SSH Authorized Keys File Created or Modified
+id: 7a2f4c10-49a1-4b7e-9c31-0d5e2b6f8a01
+status: experimental
+description: An authorized_keys file changed. Adding a key gives an attacker persistent SSH
+  access that survives password changes (ATT&CK T1098.004). SigmaHQ covers this only through
+  auditd; this is the file-integrity form for the VYREX agent.
+author: VYREX (item 49, written before the attack-simulation run)
+logsource: {product: vyrex, category: file_change}
+detection:
+  selection:
+    kind: fim_event
+    payload.change: [created, modified]
+    payload.path|endswith: ['/.ssh/authorized_keys', '/.ssh/authorized_keys2']
+  condition: selection
+falsepositives: [Administrators provisioning keys; configuration management]
+level: medium
+tags: [attack.persistence, attack.t1098.004]

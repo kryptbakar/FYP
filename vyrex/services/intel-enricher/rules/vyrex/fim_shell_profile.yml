@@ -1,0 +1,21 @@
+title: Shell Startup File Modified
+id: 7a2f4c10-49a1-4b7e-9c31-0d5e2b6f8a03
+status: experimental
+description: A system-wide or user shell startup file changed. Commands placed there run at
+  every login (T1546.004).
+author: VYREX (item 49, written before the attack-simulation run)
+logsource: {product: vyrex, category: file_change}
+detection:
+  selection_system:
+    kind: fim_event
+    payload.change: [created, modified]
+    payload.path|startswith: ['/etc/profile', '/etc/bash.bashrc', '/etc/bashrc', '/etc/zsh/']
+  selection_user:
+    kind: fim_event
+    payload.change: [created, modified]
+    payload.path|endswith: ['/.bashrc', '/.bash_profile', '/.bash_login', '/.bash_logout',
+                            '/.profile', '/.zshrc', '/.shrc']
+  condition: 1 of selection_*
+falsepositives: [Users editing their own shell configuration]
+level: low
+tags: [attack.persistence, attack.t1546.004]

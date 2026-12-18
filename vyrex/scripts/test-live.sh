@@ -186,8 +186,18 @@ run_bridges() {
     -m pytest -p no:cacheprovider -q tests "$@"
 }
 
+run_intel() {
+  echo "== intel-enricher: Sigma pipeline + rules (throwaway OpenSearch index) =="
+  # The image carries pySigma and pytest (requirements.txt); the fixtures get their own index,
+  # deleted afterwards, never telemetry-v1.
+  docker run --rm --network "$NET" -e PYTHONDONTWRITEBYTECODE=1 -e OPENSEARCH_URL=http://opensearch:9200 \
+    -v "$ROOT:/repo:ro" -w /repo/services/intel-enricher --entrypoint python \
+    "${INTEL_IMAGE:-vyrex-intel-enricher:latest}" -m pytest -p no:cacheprovider -q tests "$@"
+}
+
 case "$SUITE" in
   api)   run_api "$@" ;;
+  intel) run_intel "$@" ;;
   bridges) run_bridges "$@" ;;
   workers) run_workers "$@" ;;
   enrichment) run_enrichment "$@" ;;
@@ -198,10 +208,10 @@ case "$SUITE" in
   edge)  run_edge "$@" ;;
   all)   # Every suite runs even when an earlier one fails, so one run shows every failure.
          failed=""
-         for s in api workers enrichment feeds nats bridges orch agent edge; do
+         for s in api workers enrichment feeds nats bridges intel orch agent edge; do
            "run_$s" || failed="$failed $s"
          done
          if [ -n "$failed" ]; then echo "FAILED suites:$failed" >&2; exit 1; fi
          echo "all suites passed" ;;
-  *) echo "usage: $0 [all|api|workers|enrichment|feeds|nats|bridges|orch|agent|edge] [extra test args]" >&2; exit 2 ;;
+  *) echo "usage: $0 [all|api|workers|enrichment|feeds|nats|bridges|intel|orch|agent|edge] [extra test args]" >&2; exit 2 ;;
 esac

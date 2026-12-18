@@ -6,7 +6,42 @@ alternatives considered**.
 
 ---
 
-## D-070 — A generated rule is offered only after it fires on the attack and stays silent on benign traffic
+## D-071 — Host detection uses unmodified SigmaHQ rules through a field-mapping pipeline
+**Context:** Item 49, an NFR-VAL-02 dry run, found three gaps:
+- No VYREX component turned agent process or file telemetry into findings. There was only one
+  hand-written Sigma rule, for egress to :4444.
+- The Sigma image pinned a pySigma backend release that does not exist. Because the install
+  was optional, the failure was hidden and every rule ran its fallback query (this undoes the
+  premise of D-039).
+- The edge rejected the agent's process events, which lacked `name`.
+
+**Decision:**
+- Vendor SigmaHQ's Linux `process_creation`, `file_event` and `network_connection` rules from
+  a pinned release, unmodified (DRL 1.1).
+- Compile them with pySigma through `sigma_pipeline.py`. It maps the Sigma Linux taxonomy onto
+  agent fields and adds the matching `kind`.
+- Make pySigma a required dependency: the image build fails without it.
+- Report a rule that needs a field the agent does not collect as unsupported, naming the field
+  (8 of 135). It is never silently compiled into a query that cannot match.
+- Keep VYREX's own rules (`rules/vyrex/`) only for what SigmaHQ covers through auditd: file
+  persistence, setuid and YARA. Write them before the attack simulation runs.
+- Store detection fields as whole keywords in new indices. On an older index, point queries
+  at the `.keyword` subfields.
+- Keep one finding per host, rule and subject (command line, path or peer). Keep the first
+  matching event time as evidence, so time to detect can be measured.
+
+**Why:** rules written by the people grading their own attack simulation measure the authors,
+not the product. Third-party rules against third-party attacks (Atomic Red Team) give a number
+that can be defended. A strict failure on unmapped fields keeps the coverage claim honest.
+
+**Alternatives:**
+- Hand-written rules per technique: rejected; circular.
+- Dropping filters that use unsupported fields, so more rules compile: rejected; it makes
+  those rules noisier than their authors intended.
+- auditd as a second source: it conflicts with a host's own auditd, and it would mean the
+  agent changes the host's audit rules.
+
+ it fires on the attack and stays silent on benign traffic
 **Context:** D2 compiles Nuclei templates into Suricata rules. A compiler alone produces rules
 of unknown quality: a rule may never match the real request, or may match ordinary traffic.
 **Decision:**

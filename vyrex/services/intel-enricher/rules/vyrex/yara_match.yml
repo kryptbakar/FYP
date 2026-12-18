@@ -1,0 +1,15 @@
+title: YARA Rule Matched a File
+id: 7a2f4c10-49a1-4b7e-9c31-0d5e2b6f8a09
+status: experimental
+description: The agent's YARA scan matched a file in a staging directory (/tmp, /var/tmp,
+  /dev/shm) against a malware or webshell pattern.
+author: VYREX (item 49, written before the attack-simulation run)
+logsource: {product: vyrex, category: yara}
+x_subject: payload.path
+detection:
+  selection:
+    kind: yara_match
+  condition: selection
+falsepositives: [Security tooling and test files containing signature strings]
+level: high
+tags: [attack.execution, attack.t1204]

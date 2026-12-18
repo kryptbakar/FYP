@@ -1,0 +1,16 @@
+title: Dynamic Linker Preload File Changed
+id: 7a2f4c10-49a1-4b7e-9c31-0d5e2b6f8a05
+status: experimental
+description: /etc/ld.so.preload makes every dynamically linked program load a library first;
+  rootkits and credential stealers use it (T1574.006).
+author: VYREX (item 49, written before the attack-simulation run)
+logsource: {product: vyrex, category: file_change}
+detection:
+  selection:
+    kind: fim_event
+    payload.change: [created, modified]
+    payload.path: /etc/ld.so.preload
+  condition: selection
+falsepositives: [Rare; some performance or security agents]
+level: high
+tags: [attack.persistence, attack.t1574.006]

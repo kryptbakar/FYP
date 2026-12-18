@@ -71,6 +71,10 @@ class TransientStorageError(RuntimeError):
     """A store is unreachable or overloaded: retry the whole batch later, do not dead-letter."""
 
 # --- OpenSearch index mapping ----------------------------------------------
+_KEYWORD = {"type": "keyword", "ignore_above": 8191, "fields": {"text": {"type": "text"}}}
+_IP = {"type": "ip", "ignore_malformed": True, "fields": {"keyword": {"type": "keyword"}}}
+_KEYWORD_FIELDS = ("cmdline", "exe", "cwd", "name", "parent_name", "parent_exe", "parent_cmdline",
+                   "user", "path", "change", "mode")
 _OS_INDEX_BODY = {
     "settings": {"number_of_shards": 1, "number_of_replicas": 0},
     "mappings": {
@@ -89,7 +93,15 @@ _OS_INDEX_BODY = {
                 }
             },
             "labels": {"type": "object"},
-            "payload": {"type": "object", "enabled": True},
+            "payload": {"type": "object", "enabled": True, "properties": {
+                # Detection fields (item 49): whole values as keywords, so Sigma's contains /
+                # startswith / endswith wildcards match the full command line or path. Dynamic
+                # mapping made them analysed text, which a Sigma rule cannot match reliably;
+                # `.text` keeps full-text log search working. Addresses are `ip`, so Sigma CIDR
+                # filters work (.keyword kept for the existing peer aggregations).
+                **{f: _KEYWORD for f in _KEYWORD_FIELDS},
+                **{f: _IP for f in ("remote_ip", "local_ip")},
+            }},
         }
     },
 }

@@ -1,6 +1,11 @@
 # intel-enricher — MISP/OpenCTI enrichers + Sigma evaluator.
 psycopg[binary]==3.2.3
 httpx==0.28.1
-pyyaml==6.0.2
-pysigma==0.11.18
-pysigma-backend-opensearch==1.1.4
+pyyaml==6.0.5
+# pySigma compiles every rule (sigma_pipeline.py maps the Sigma Linux taxonomy onto VYREX
+# telemetry). The earlier pin (backend 1.1.4) never existed, so pySigma was never installed and
+# every rule ran its hand-written fallback query. The image build now fails without it.
+pysigma==2.5.0
+pysigma-backend-elasticsearch==2.3.0
+pysigma-backend-opensearch==2.2.0
+pytest==8.3.4
