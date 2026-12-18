@@ -5,9 +5,11 @@
 #
 #   1. Data: a read-only pg_dump of the running soc_central (the NVD/EPSS/distro mirror
 #      tables' DATA excluded: they are re-downloadable feeds, ~650 MB; their schemas are kept).
-#   2. CNPG operator + an S3 store (SeaweedFS, standing in for MinIO, whose images can no
-#      longer be pulled) + a 1-instance Cluster with the same barmanObjectStore backup block
-#      as deploy/databases/postgres-cnpg.yaml (plain HTTP to the lab store).
+#   2. CNPG operator + cert-manager + the Barman Cloud Plugin + an S3 store (SeaweedFS,
+#      standing in for MinIO, whose images can no longer be pulled) + a 1-instance Cluster
+#      backed up through the plugin exactly as deploy/databases/postgres-cnpg.yaml is (an
+#      ObjectStore + spec.plugins; plain HTTP to the lab store). The production manifest itself
+#      is checked with a server-side dry run against the installed CRDs and webhooks.
 #   3. pg_restore the dump, take a base backup, then write a marker row AFTER the backup and
 #      archive its WAL (that row exists only in the WAL archive, so finding it after recovery
 #      proves point-in-time replay, not just the base backup).
@@ -27,6 +29,9 @@ NS=vyrex
 PORT_PF="${PORT_PF:-25432}"
 OUT="${1:-}"
 CNPG_CHART_VERSION="${CNPG_CHART_VERSION:-0.30.0}"
+CERT_MANAGER_VERSION="${CERT_MANAGER_VERSION:-v1.22.0}"
+BARMAN_PLUGIN_VERSION="${BARMAN_PLUGIN_VERSION:-v0.16.0}"
+PLUGIN=barman-cloud.cloudnative-pg.io
 PG_IMAGE="${PG_IMAGE:-ghcr.io/cloudnative-pg/postgresql:16}"
 SRC=vyrex-postgres-1
 WORK="$(mktemp -d)"
@@ -81,7 +86,23 @@ k3d cluster create "${CLUSTER}" --agents 0 --wait --timeout 240s \
 helm repo add cnpg https://cloudnative-pg.github.io/charts >/dev/null 2>&1 || true
 helm install cnpg cnpg/cloudnative-pg --version "${CNPG_CHART_VERSION}" \
   -n cnpg-system --create-namespace --wait --timeout 300s >/dev/null
+echo "==> cert-manager ${CERT_MANAGER_VERSION} + Barman Cloud Plugin ${BARMAN_PLUGIN_VERSION}"
+kubectl apply -f "https://github.com/cert-manager/cert-manager/releases/download/${CERT_MANAGER_VERSION}/cert-manager.yaml" >/dev/null
+for d in cert-manager cert-manager-cainjector cert-manager-webhook; do
+  kubectl -n cert-manager rollout status "deploy/${d}" --timeout=300s >/dev/null
+done
+# The webhook answers a little after its pod is Ready; the plugin manifest creates an Issuer
+# and a Certificate, which go through it.
+for _ in $(seq 1 30); do
+  kubectl apply -f "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/${BARMAN_PLUGIN_VERSION}/manifest.yaml" >/dev/null 2>&1 && break
+  sleep 5
+done
+kubectl -n cnpg-system rollout status deploy/barman-cloud --timeout=300s >/dev/null
 kubectl create namespace "${NS}" >/dev/null
+# The production manifest, validated by the API server, the CNPG webhook and the plugin's CRD.
+# The dry run creates nothing.
+PROD_DRYRUN="$(kubectl apply --dry-run=server -f deploy/databases/postgres-cnpg.yaml 2>&1 | tr '\n' ';' || true)"
+echo "    production manifest dry run: ${PROD_DRYRUN}"
 kubectl -n "${NS}" apply -f - >/dev/null <<'EOF'
 apiVersion: v1
 kind: Secret
@@ -127,21 +148,23 @@ EOF
 kubectl -n "${NS}" rollout status deploy/minio --timeout=300s >/dev/null
 # The bucket: barman-cloud creates it on first use (the identity has Admin), as with MinIO.
 
-# The production manifest's backup block, pointed at the lab MinIO over HTTP.
-store() {  # indent -> the barmanObjectStore block at that indent
-  local i="$1"
-  cat <<EOS
-${i}barmanObjectStore:
-${i}  destinationPath: s3://soc-backups/pg
-${i}  endpointURL: http://minio.vyrex.svc:9000
-${i}  s3Credentials:
-${i}    accessKeyId:     { name: soc-minio, key: access-key }
-${i}    secretAccessKey: { name: soc-minio, key: secret-key }
-${i}  wal: { compression: gzip }
-EOS
-}
+# The production manifest's ObjectStore, pointed at the lab store over HTTP.
+kubectl -n "${NS}" apply -f - >/dev/null <<'EOF'
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata: { name: soc-backups }
+spec:
+  retentionPolicy: "30d"
+  configuration:
+    destinationPath: s3://soc-backups/pg
+    endpointURL: http://minio.vyrex.svc:9000
+    s3Credentials:
+      accessKeyId:     { name: soc-minio, key: access-key }
+      secretAccessKey: { name: soc-minio, key: secret-key }
+    wal: { compression: gzip }
+EOF
 
-echo "==> CNPG Cluster soc-pg (continuous WAL archiving to MinIO)"
+echo "==> CNPG Cluster soc-pg (continuous WAL archiving through the Barman Cloud Plugin)"
 kubectl -n "${NS}" apply -f - >/dev/null <<EOF
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -156,8 +179,10 @@ spec:
     parameters: { archive_timeout: "60s", checkpoint_timeout: "30s", shared_buffers: 64MB }
   bootstrap:
     initdb: { database: soc_central, owner: soc }
-  backup:
-$(store '    ')
+  plugins:
+    - name: ${PLUGIN}
+      isWALArchiver: true
+      parameters: { barmanObjectName: soc-backups }
 EOF
 kubectl -n "${NS}" wait --for=condition=Ready cluster/soc-pg --timeout=600s >/dev/null
 PRIMARY() { kubectl -n "${NS}" get cluster "$1" -o jsonpath='{.status.currentPrimary}'; }
@@ -179,7 +204,10 @@ kubectl -n "${NS}" apply -f - >/dev/null <<'EOF'
 apiVersion: postgresql.cnpg.io/v1
 kind: Backup
 metadata: { name: drill-base }
-spec: { cluster: { name: soc-pg }, method: barmanObjectStore }
+spec:
+  cluster: { name: soc-pg }
+  method: plugin
+  pluginConfiguration: { name: barman-cloud.cloudnative-pg.io }
 EOF
 kubectl -n "${NS}" wait --for=jsonpath='{.status.phase}'=completed backup/drill-base --timeout=600s >/dev/null
 
@@ -217,7 +245,9 @@ spec:
     recovery: { source: soc-pg }
   externalClusters:
     - name: soc-pg
-$(store '      ')
+      plugin:
+        name: ${PLUGIN}
+        parameters: { barmanObjectName: soc-backups, serverName: soc-pg }
 EOF
 kubectl -n "${NS}" wait --for=condition=Ready cluster/soc-pg-restored --timeout=900s >/dev/null
 RTO="$(since "${T0}")"
@@ -263,9 +293,14 @@ pf; A_OK="$(docker exec -e DRILL_DSN="${DSN}" -e DRILL_PW="${PW}" vyrex-api-1 py
 pf; E_OK="$(docker exec -e DRILL_DSN="${DSN}" -e DRILL_PW="${PW}" vyrex-enrichment-1 python -c "${VERIFY_EVID}" 2>&1 | tail -1 || true)"
 
 log "# CNPG restore drill ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
-log "k3s $(kubectl version -o json | python3 -c 'import json,sys;print(json.load(sys.stdin)["serverVersion"]["gitVersion"])'), CNPG chart ${CNPG_CHART_VERSION} ($(kubectl -n cnpg-system get deploy -o jsonpath='{.items[0].spec.template.spec.containers[0].image}')), ${PG_IMAGE}"
+log "k3s $(kubectl version -o json | python3 -c 'import json,sys;print(json.load(sys.stdin)["serverVersion"]["gitVersion"])'), CNPG chart ${CNPG_CHART_VERSION} ($(kubectl -n cnpg-system get deploy -l app.kubernetes.io/name=cloudnative-pg -o jsonpath='{.items[0].spec.template.spec.containers[0].image}')), ${PG_IMAGE}"
+log "backup path: Barman Cloud Plugin ${BARMAN_PLUGIN_VERSION} (ObjectStore + spec.plugins; cert-manager ${CERT_MANAGER_VERSION})"
 log "source: soc_central snapshot, $(echo "${SRC_COUNTS}" | wc -l | tr -d ' ') tables (mirror-table data excluded), findings ${SRC_FINDINGS}"
 log ""
+# Warnings count as failures: CNPG's webhook warns about real defects (on 2026-12-18 it flagged
+# a missing synchronous-replication block and a 5-field backup schedule, both since fixed).
+check "production manifest (Cluster, ObjectStore, ScheduledBackup) passes a server-side dry run, no warnings" yes \
+  "$(echo "${PROD_DRYRUN}" | grep -qi 'error\|invalid\|denied\|warning' && echo "no: ${PROD_DRYRUN}" || echo yes)"
 check "original cluster's pods are gone after the disaster" 0 "${GONE}"
 check "tables whose row count differs from the pre-backup database" 0 "${DIFF}"
 check "findings restored" "${SRC_FINDINGS}" "$(PQ "${R}" 'SELECT count(*) FROM findings')"

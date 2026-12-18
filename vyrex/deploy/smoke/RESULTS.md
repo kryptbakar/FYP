@@ -121,9 +121,11 @@ Notes:
 1. Takes a **read-only** `pg_dump` of the running `soc_central`. Only the data of the six
    re-downloadable NVD/EPSS/distro mirror tables is left out (about 650 MB); their schemas
    are kept.
-2. Installs CloudNativePG (chart 0.30.0, operator 1.31.0) on k3s. The Cluster uses the
-   `barmanObjectStore` block of `deploy/databases/postgres-cnpg.yaml`, pointed at an
-   S3 store with authentication on.
+2. Installs CloudNativePG (chart 0.30.0, operator 1.31.0), cert-manager v1.22.0 and the
+   Barman Cloud Plugin v0.16.0 on k3s. The Cluster is backed up through the plugin exactly as
+   `deploy/databases/postgres-cnpg.yaml` is: an `ObjectStore` plus `spec.plugins`, pointed at
+   an S3 store with authentication on. The production manifest itself must pass a server-side
+   dry run against the installed CRDs and webhooks with no warnings.
 3. Loads the snapshot, records every table's row count, and takes a base backup.
 4. Writes a marker row **after** the backup and archives its WAL.
 5. Deletes the Cluster and its volumes.
@@ -134,14 +136,16 @@ Notes:
    - `evidence.verify_chain` inside the enrichment container.
 
 ```
-# CNPG restore drill (2026-12-18T12:28:38Z)
+# CNPG restore drill (2026-12-18T13:02:52Z)
 k3s v1.36.4+k3s1, CNPG chart 0.30.0 (ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0), ghcr.io/cloudnative-pg/postgresql:16
+backup path: Barman Cloud Plugin v0.16.0 (ObjectStore + spec.plugins; cert-manager v1.22.0)
 source: soc_central snapshot, 54 tables (mirror-table data excluded), findings 1068
 
+PASS  production manifest (Cluster, ObjectStore, ScheduledBackup) passes a server-side dry run, no warnings (got yes)
 PASS  original cluster's pods are gone after the disaster (got 0)
 PASS  tables whose row count differs from the pre-backup database (got 0)
 PASS  findings restored (got 1068)
-PASS  row written AFTER the base backup recovered from the WAL archive (got drill-20261218T122752Z)
+PASS  row written AFTER the base backup recovered from the WAL archive (got drill-20261218T130136Z)
 PASS  action_audit chain identical (md5 of seq:prev:hash, rows) (got 56b54d345ab969580f7ccc3085c4a298 2)
 PASS  compliance_evidence chain identical (md5 of seq:prev:hash, rows) (got 2fa27bb4c9bb3d5687ce57096077b83f 38115)
 PASS  action_audit verifies (app.audit.verify_rows) (got True 2)
@@ -149,11 +153,11 @@ PASS  compliance_evidence verifies (evidence.verify_chain) (got True 38115)
 
 Live source vs snapshot (rows written by the running system during the drill, not restore loss):
      none
-RTO (delete -> restored primary Ready): 35 s
+RTO (delete -> restored primary Ready): 63 s
 RPO: 0 for this drill (the post-backup write was recovered); bound = archive_timeout 60 s,
      measured write -> archived: 2 s (forced WAL switch)
 
-8 passed, 0 failed
+9 passed, 0 failed
 ```
 
 What this establishes:
@@ -162,7 +166,10 @@ What this establishes:
 - It is replayed to its last archived WAL, not merely to the base backup: the marker row
   exists only in the WAL archive.
 - The two tamper-evident chains survive bit-for-bit and still verify.
-- RTO is about 35 s for this 4 MB snapshot; it grows with the base backup's size.
+- RTO is about 60 s for this 4 MB snapshot; it grows with the base backup's size. The
+  in-tree `barmanObjectStore` path recovered the same data in 35 s
+  (`eval/results/k3d-restore-drill-20261218/`). The difference is the plugin's sidecar, which
+  every instance starts before Postgres.
 - RPO is bounded by `archive_timeout` (60 s). A forced WAL switch archived in 2 s.
 
 An earlier run compared against the *live* source instead and found 4 tables differing.
@@ -176,10 +183,18 @@ Two findings for production, from running it:
   `quay.io/minio/minio` both refused the pull. The drill uses SeaweedFS 4.58's S3 gateway.
   `deploy/smoke/minio.yaml` and `docker-compose.tools.yml` still name MinIO, so a site must
   mirror a MinIO build it has licensed, or use another S3 store. CNPG needs only the S3 API.
-- **CNPG's native Barman Cloud support is deprecated.** It is removed in CloudNativePG 1.32
-  (the operator warns on every apply). `deploy/databases/postgres-cnpg.yaml` uses it, so it
-  must move to the Barman Cloud Plugin before the operator is upgraded past 1.31. The drill
-  pins chart 0.30.0 / operator 1.31.0.
+- **CNPG's native Barman Cloud support is removed in CloudNativePG 1.32.** Done:
+  `deploy/databases/postgres-cnpg.yaml` and the drill now use the Barman Cloud Plugin. The
+  first plugin run's dry run of the production manifest (`run1-before-manifest-fixes.md` in
+  `eval/results/k3d-restore-drill-plugin-20261218/`) raised two webhook warnings, and both
+  were real defects:
+  - **No synchronous replication.** The header promised synchronous replicas, but none were
+    configured, so a primary failure could lose acknowledged commits. The Cluster now sets
+    `synchronous: {method: any, number: 1}`.
+  - **A 5-field backup schedule.** CNPG's cron has a leading seconds field, so the schedule
+    is now `"0 0 2 * * *"`.
+
+  The drill now counts any warning as a failure, and run 2 is clean.
 
 ## 5. API availability through pod and node loss (NFR-REL-04, NFR-QUA-07)
 

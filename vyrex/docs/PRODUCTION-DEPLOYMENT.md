@@ -293,7 +293,7 @@ encrypted storage; they are not on these volumes in clear.
 | Feed updates | re-run `mirror-sync` on staging, carry in, `docker load`, `feeds-sync` |
 | Model retraining | fold analyst feedback → `make risk-train` (monthly cadence, D-notes) |
 | Availability drill | `make k3d-availability` after changing node counts or the `availability.*` values: planned disruptions should lose 0 requests (deploy/smoke/RESULTS.md §5) |
-| Backups | Velero schedule (K3s) / `deploy/backup` (Compose); CNPG WAL archive for PITR; **test restores** (`make k3d-restore-drill`: RTO ~35 s, RPO <= 60 s on the drill data, deploy/smoke/RESULTS.md §4) |
+| Backups | Velero schedule (K3s) / `deploy/backup` (Compose); CNPG WAL archive for PITR through the Barman Cloud Plugin (needs cert-manager; `deploy/databases/postgres-cnpg.yaml`); **test restores** (`make k3d-restore-drill`: RTO ~60 s, RPO <= 60 s on the drill data, deploy/smoke/RESULTS.md §4) |
 | Capacity watch | BENCHMARKS harnesses periodically; watch worker lag + disk growth |
 | Incident response | analyst-driven, signed containment with two-person approval (D-028) |
 | Audit integrity | verify the hash-chained audit + compliance evidence chain |

@@ -1,10 +1,19 @@
 # PostgreSQL HA via CloudNativePG operator.
-# 3 instances (1 primary + 2 sync replicas), automated failover, and continuous
+# 3 instances (1 primary + 2 replicas, quorum-synchronous: every commit is confirmed by at
+# least one replica before it returns), automated failover, and continuous
 # WAL archiving to the on-prem MinIO (the same object store Velero uses). The chart's
 # `postgres.host` (soc-pg-rw) is the operator's read-write Service.
 #
-# Install the operator first (air-gapped: from the mirrored chart):
-#   helm install cnpg cnpg/cloudnative-pg -n cnpg-system --create-namespace
+# Install first (air-gapped: from the mirrored charts / manifests and images):
+#   helm install cnpg cnpg/cloudnative-pg -n cnpg-system --create-namespace   # operator >= 1.30
+#   cert-manager (the Barman Cloud Plugin's operator<->plugin TLS needs it)
+#   kubectl apply -f plugin-barman-cloud v0.16.0 manifest.yaml                  # into cnpg-system
+# Air-gapped: point the plugin's SIDECAR_IMAGE at the mirrored
+# plugin-barman-cloud-sidecar image (registry.soc.local/...).
+#
+# Backups use the Barman Cloud Plugin (ObjectStore below + spec.plugins), not the in-tree
+# barmanObjectStore block, which CloudNativePG 1.32 removes. Drilled end to end on k3d,
+# including recovery (deploy/smoke/RESULTS.md §4).
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -26,6 +35,13 @@ spec:
     parameters:
       max_connections: "200"
       shared_buffers: 256MB
+    # NFR-REL-03 RPO 0 on a primary failure: a commit returns only after ANY one of the two
+    # replicas has it, so losing the primary loses no acknowledged transaction, and losing one
+    # replica does not stall writes. (A dry run on CNPG 1.31 flagged that the earlier manifest
+    # had no synchronous replication at all, despite the comment above.)
+    synchronous:
+      method: any
+      number: 1
     # NFR-SEC-06: refuse every non-TLS client connection. CNPG always serves TLS (its own CA,
     # secret soc-pg-ca, unless `certificates` below points it at the internal CA); these lines
     # come before the operator's defaults, so a plaintext login never reaches them. The
@@ -49,26 +65,37 @@ spec:
       secret:
         name: soc-db          # provided by Vault/External Secrets (user+password)
 
-  # Continuous backup → MinIO (point-in-time recovery; complements Velero snapshots).
-  # Drilled end to end on k3d (deploy/smoke/RESULTS.md §4). NOTE: native barmanObjectStore is
-  # deprecated and REMOVED in CloudNativePG 1.32: migrate to the Barman Cloud Plugin before
-  # upgrading the operator past 1.31.
-  backup:
-    barmanObjectStore:
-      destinationPath: s3://soc-backups/pg
-      # NFR-SEC-06: WAL and base backups hold every row in the database; ship them over TLS.
-      endpointURL: https://minio.minio.svc:9000
-      endpointCA: { name: soc-internal-ca, key: ca.crt }
-      s3Credentials:
-        accessKeyId:     { name: soc-minio, key: access-key }
-        secretAccessKey: { name: soc-minio, key: secret-key }
-      wal:
-        compression: gzip
-    retentionPolicy: "30d"
+  # Continuous WAL archiving + base backups through the Barman Cloud Plugin, into the
+  # ObjectStore soc-backups defined below (point-in-time recovery; complements Velero).
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: soc-backups
 
   resources:
     requests: { cpu: 250m, memory: 512Mi }
     limits:   { cpu: "2", memory: 2Gi }
+---
+# Where backups go. Moved here from the Cluster's former spec.backup.barmanObjectStore;
+# the retention policy moved with it.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: soc-backups
+  namespace: vyrex
+spec:
+  retentionPolicy: "30d"
+  configuration:
+    destinationPath: s3://soc-backups/pg
+    # NFR-SEC-06: WAL and base backups hold every row in the database; ship them over TLS.
+    endpointURL: https://minio.minio.svc:9000
+    endpointCA: { name: soc-internal-ca, key: ca.crt }
+    s3Credentials:
+      accessKeyId:     { name: soc-minio, key: access-key }
+      secretAccessKey: { name: soc-minio, key: secret-key }
+    wal:
+      compression: gzip
 ---
 # Scheduled base backups (PITR window).
 apiVersion: postgresql.cnpg.io/v1
@@ -77,7 +104,10 @@ metadata:
   name: soc-pg-daily
   namespace: vyrex
 spec:
-  schedule: "0 2 * * *"
+  schedule: "0 0 2 * * *"     # CNPG cron has a leading seconds field: 02:00:00 daily
   backupOwnerReference: self
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
   cluster:
     name: soc-pg
