@@ -4,7 +4,7 @@
 
 ## Why this exists
 
-Today's stack has 107 fixable CRITICAL findings in 9 third-party images, so a full `make bundle`
+On the dev stack, 9 third-party images have 104 fixable CRITICAL findings, so a full `make bundle`
 fails its own vulnerability gate. This folder works out which bumps clear the findings, then
 tests whether each one still works with VYREX. The decision table below is the result.
 
@@ -37,7 +37,8 @@ is the owner's call.
 | `jasonish/suricata:7.0` | `tools/airgap/patched/suricata` (7.0.17 + AlmaLinux updates) | 1 → 0 | rebuild per bundle | Same alerts on the test pcap (2) as upstream. | upstream 7.0.17 still has 1 |
 
 **With the proposed set** (OpenSearch 3.10.1):
-- the gate drops from **107 findings in 9 blocking images to 2 findings in 2 images**;
+- the gate drops from **104 findings in 9 blocking images to 2 findings in 2 images** (the first
+  report's 107 included 3 in `vyrex-console`, which were fixed then);
 - both remaining findings are the same `gosu` binary;
 - with the two proposed waivers accepted, a full bundle passes the gate.
 
@@ -51,6 +52,40 @@ is the owner's call.
 | `zeek:7.0.11` | the same 21 |
 
 See `candidate-scans.md` for every candidate scanned.
+
+## The rest of a full bundle: lab-profile images
+
+A full `make bundle` takes every compose profile. That adds 10 lab images (threat intel, host
+monitoring, runtime, scanners) that the dev laptop never pulls, so the first gate run did not
+see them. Their registry copies were scanned too (`candidate-scans.md`):
+
+| Image now | Fixable CRITICAL | Best candidate | Then | Notes |
+|---|---:|---|---:|---|
+| `ghcr.io/misp/misp-docker/misp-core:v2.5.53` | 0 | keep | 0 | |
+| `rabbitmq:3.13-management` | 0 | keep | 0 | |
+| `redis:7.4.12-alpine` | 0 | keep | 0 | |
+| `aquasec/trivy:0.58.0` (scanner server) | 5 | `0.77.0` | 0 | **Tested here:** with no network it reads the mirrored vulnerability DB, and `enrichment`'s `parse_trivy` reads its report into the same findings as 0.58's. |
+| `elasticsearch:8.15.3` (OpenCTI's store) | 7 | `8.19.26` (same major) | 0 | 9.6.0 is also clean, but OpenCTI 6.x pins Elasticsearch 8. |
+| `falcosecurity/falco:0.39.0` | 28 | `0.45.2` | 0 | Needs the lab kernel to run. The JSON event format is checked by the sensor-bridge fixtures. |
+| `mariadb:11.8.10` (MISP's DB) | 1 | none newer | 1 | `gosu` again, same reasoning as Postgres. |
+| `pgsty/minio:RELEASE.2026-08-04…` | 3 | none newer | 3 | `amqp091-go` inside the MinIO binary, used only for AMQP bucket notifications, which VYREX does not configure. |
+| `opencti/platform:6.4.1` | 24 | `6.9.29` | 14 | Remaining findings are in OpenCTI's own npm dependencies (SAML, cross-spawn, …) plus Alpine libraries. The platform, worker and connectors must move together. |
+| `wazuh/wazuh-manager:4.9.2` | 10 | `4.14.11` | 9 | Remaining findings are in Wazuh's embedded Python packages and Go stdlib. Only upstream can fix them. |
+
+**Whole bundle today:** 104 + 78 = **182** fixable criticals in 16 images.
+
+**With every clean candidate above:** 2 + 1 + 3 + 14 + 9 = **29**. These sit in `gosu` ×3 and
+MinIO's AMQP library, which the proposed waivers can cover, and in OpenCTI and Wazuh, which
+only upstream can fix.
+
+**For OpenCTI and Wazuh there are two honest options:**
+- add dated waivers and accept the risk, or
+- leave those profiles out of the air-gapped bundle until upstream fixes them. `bundle.sh` already
+  supports this, for example `PROFILES="tools sensors scanners runtime agent feeds ml agentic"`
+  with `intel` and `hostmon` left out. `MANIFEST.txt` records which profiles went in.
+
+**Not tested on this laptop:** OpenCTI, MISP, Wazuh and Elasticsearch need several GB of RAM
+together. Their bumps belong with the lab run (plan items 20–22).
 
 ## Waivers (proposed, NOT active)
 
