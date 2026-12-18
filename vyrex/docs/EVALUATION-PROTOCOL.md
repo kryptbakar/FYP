@@ -91,6 +91,20 @@ _Amended 2026-12-18, before any case was labelled (0 of 67 in `labels-20261129T1
 the two calibration rows were added from the Group-29 survey (Eq. 15-16). Implemented in
 `eval/calibration.py`, pinned by hand-computed tests in `eval/tests/test_calibration.py`._
 
+_Amended 2026-12-19, added before any labels exist (0 of 67 labelled), for NFR-VAL-01 (two
+external labellers × 67 cases, supervisor adjudication, κ ≥ 0.6, macro-F1 and NDCG with 95%
+intervals). This protocol had pre-registered neither a ranking metric nor an interval method,
+so standard choices were made and are fixed here before any result exists. Implemented in
+`eval/score_labels.py` (`--second-labeller`, `--adjudication`), pinned by hand-computed tests in
+`eval/tests/test_nfr_val01.py`:_
+
+| Addition | Definition |
+|---|---|
+| Inter-labeller κ | Cohen's κ on disposition between the two labellers' **raw** labels (never the adjudicated gold, so adjudication cannot inflate it, rubric §11). Fit: point estimate ≥ 0.6; the report also says whether the interval's lower bound clears 0.6. The existing < 0.4 warning stays |
+| Adjudicated gold | Both labellers labelled the case. Agreed disposition → gold, and the supervisor cannot overrule it. Disagreement → the supervisor's row in `eval/labels/adjudication-<stamp>.csv` (`case_id,label[,severity,reason]`). No row → unresolved, left out of every gold-based number and listed. Severity is the agreed one, else the row's, else blank (left out of severity agreement only). The model is scored against this gold. Rubric §11 ("reported, not resolved") still governs the advisor-subsample κ; this adds a gold for scoring and does not overwrite either labeller's file |
+| NDCG | Over the full scored queue, no cut-off. **System order** = the model's triage report: recommended disposition, then recommended severity (LOW→CRITICAL). Confidence is not used (it is confidence in the verdict, not urgency, and is assessed by calibration). risk_score is not used (it is the risk engine's number, not the model's). Ties are scored with tie-aware DCG (McSherry & Najork 2008, mean discount over the tied ranks). **Gold gain** = ESCALATE 3, INSUFFICIENT_EVIDENCE 2, MONITOR 1, DISMISS 0: how soon a human has to look (rubric §4–§7). This grading is a project choice, not a standard. Linear gain, 1/log2(rank+1) discount, as `ml/evaluate.py`. Undefined (not reported) when every gold case is DISMISS |
+| 95% intervals | Percentile bootstrap over cases (Efron & Tibshirani 1993), 2000 resamples, seed 20261219, for κ, macro-F1 and NDCG. Percentiles by linear interpolation. Resamples where a statistic is undefined are dropped and counted |
+
 ### 3.2 Grounding quality (no labels needed — measurable today)
 
 | Metric | Why |

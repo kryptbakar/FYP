@@ -6,6 +6,23 @@ projects reach dishonest conclusions, so the set is fixed here and the code is t
 
     python eval/score_labels.py --labels eval/labels/labels-<stamp>.csv
     python eval/score_labels.py --labels ... --adjudicator eval/labels/advisor-<stamp>.csv
+    python eval/score_labels.py --labels eval/labels/labels-<stamp>-AB.csv \\
+        --second-labeller eval/labels/labels-<stamp>-CD.csv \\
+        --adjudication eval/labels/adjudication-<stamp>.csv          # NFR-VAL-01 mode
+
+NFR-VAL-01 additions (2026-12-19, before any label existed; recorded in the protocol's
+§3.1 amendments, because the protocol had pre-registered neither a ranking metric nor an
+interval method, so the standard choices were made and written down first):
+
+* two-labeller mode: Cohen's κ between the two labellers' RAW labels with a bootstrap 95%
+  interval and the fit verdict at κ ≥ 0.6; an adjudicated gold per case (agreed label, else
+  the supervisor's row in adjudication-<stamp>.csv; unresolved cases are left out, never
+  guessed: see build_gold). The model is then scored against that gold.
+* macro-F1 with a bootstrap 95% interval, and NDCG over the full queue with one. NDCG's
+  "ordering" is the model's own triage report: recommended disposition, then recommended
+  severity (system_rank_key), with tie-aware DCG; gold gain is ESCALATE 3,
+  INSUFFICIENT_EVIDENCE 2, MONITOR 1, DISMISS 0 (RELEVANCE). Linear gain, log2 discount.
+* intervals: percentile bootstrap over cases, 2000 resamples, seed 20261219 (bootstrap_ci).
 
 Two properties matter more than the arithmetic:
 
@@ -24,8 +41,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import os
 import pathlib
+import random
 import sys
 from collections import Counter, defaultdict
 
@@ -104,6 +123,207 @@ def weighted_severity_agreement(pairs) -> float:
             continue
         total += 1.0 - abs(idx[truth] - idx[pred]) / span
     return total / len(pairs)
+
+
+# ------------------------------------------------- NFR-VAL-01: ranking + intervals
+#
+# Added 2026-12-19, before any label exists (change log: EVALUATION-PROTOCOL.md §3.1).
+# The protocol pre-registered macro-F1 and κ but no ranking metric and no interval method,
+# so the standard choices below are made here and recorded there, not chosen after results.
+
+# Gold relevance of a case for NDCG: how soon a human needs to look at it (rubric §4-§7).
+# ESCALATE: act this shift. INSUFFICIENT_EVIDENCE: a human must fetch evidence before anyone
+# can decide, and the missing evidence could make it an escalation. MONITOR: real, but
+# interrupts no one today. DISMISS: should leave the queue. The protocol is silent; this
+# grading is a project choice, not a standard, and NDCG depends on it.
+RELEVANCE = {"ESCALATE": 3, "INSUFFICIENT_EVIDENCE": 2, "MONITOR": 1, "DISMISS": 0}
+
+BOOTSTRAP_RESAMPLES = 2000
+BOOTSTRAP_SEED = 20261219
+KAPPA_FIT = 0.6          # NFR-VAL-01 fit criterion between the two labellers
+
+
+def system_rank_key(disposition: str, severity: str) -> tuple[int, int]:
+    """The model's queue order: what its triage report says, nothing else.
+
+    A triage report carries recommended_disposition, recommended_severity and confidence.
+    The ordering is by disposition urgency (RELEVANCE, so the system is ranked on the same
+    scale as the gold) and then by recommended severity (LOW..CRITICAL). `confidence` is
+    deliberately NOT used: it is confidence that the verdict is right, not urgency (a
+    confident DISMISS is not more urgent than a hesitant one), and calibration_section
+    already assesses it. risk_score is not used either: it is the risk engine's number,
+    computed before the model runs, not the model's verdict. A missing or unknown
+    disposition ranks last (-1). Remaining ties are handled by tie-aware DCG (see ndcg).
+    """
+    d = RELEVANCE.get((disposition or "").strip().upper(), -1)
+    s = {v: i for i, v in enumerate(SEVERITIES)}.get((severity or "").strip().upper(), -1)
+    return (d, s)
+
+
+def ndcg(items: list[tuple[tuple, float]]) -> float | None:
+    """NDCG over the whole scored list (no cut-off): items = [(system_key, gold_gain)].
+
+    Standard form, as ml/evaluate.py: linear gain = relevance, discount 1/log2(rank + 1),
+    NDCG = DCG / IDCG with IDCG from the gold sorted descending. No @k: the corpus is 67
+    cases, one analyst queue, and every position in it is read.
+
+    Ties in the system key are common (the model has 4 x 4 possible keys) and any fixed
+    tie-break would let input order move the score, so ties use the tie-aware DCG of
+    McSherry & Najork (ECIR 2008): every item in a tied block of ranks p+1..p+g gets the
+    mean discount of those ranks, i.e. the expected DCG over all orders of the tie.
+
+    None when IDCG is 0 (every gold case DISMISS): every order is then ideal and the ratio
+    is undefined, so no number is reported rather than a made-up 0 or 1.
+    """
+    if not items:
+        return None
+    disc = [1.0 / math.log2(i + 2) for i in range(len(items))]
+    ideal = sorted((g for _, g in items), reverse=True)
+    idcg = sum(g * d for g, d in zip(ideal, disc))
+    if idcg == 0:
+        return None
+    groups: dict[tuple, list[float]] = defaultdict(list)
+    for key, g in items:
+        groups[key].append(g)
+    dcg, pos = 0.0, 0
+    for key in sorted(groups, reverse=True):
+        gains = groups[key]
+        mean_disc = sum(disc[pos:pos + len(gains)]) / len(gains)
+        dcg += sum(gains) * mean_disc
+        pos += len(gains)
+    return dcg / idcg
+
+
+def percentile(sorted_vals: list[float], q: float) -> float:
+    """Linear interpolation between order statistics (numpy's default 'linear' method)."""
+    if not sorted_vals:
+        raise ValueError("no values")
+    h = (len(sorted_vals) - 1) * q
+    lo = math.floor(h)
+    hi = min(lo + 1, len(sorted_vals) - 1)
+    return sorted_vals[lo] + (h - lo) * (sorted_vals[hi] - sorted_vals[lo])
+
+
+def bootstrap_ci(items: list, stat, n_resamples: int = BOOTSTRAP_RESAMPLES,
+                 seed: int = BOOTSTRAP_SEED, alpha: float = 0.05) -> dict:
+    """Percentile bootstrap over CASES (Efron & Tibshirani 1993, ch. 13).
+
+    Each resample draws len(items) cases with replacement and recomputes `stat` on them;
+    the interval is the alpha/2 and 1-alpha/2 percentiles of those values. Cases are the
+    unit because they are what was sampled; labellers and model are held fixed. Fixed seed,
+    so the thesis number is reproducible to the last digit. A resample on which the
+    statistic is undefined (stat returns None) is dropped and counted in n_valid.
+    -> {"point", "lo", "hi", "n_valid", "n_resamples"} (lo/hi None if nothing was valid).
+    """
+    point = stat(items) if items else None
+    rnd = random.Random(seed)
+    n = len(items)
+    vals = []
+    for _ in range(n_resamples if n else 0):
+        v = stat([items[rnd.randrange(n)] for _ in range(n)])
+        if v is not None:
+            vals.append(v)
+    vals.sort()
+    lo = percentile(vals, alpha / 2) if vals else None
+    hi = percentile(vals, 1 - alpha / 2) if vals else None
+    return {"point": point, "lo": lo, "hi": hi, "n_valid": len(vals), "n_resamples": n_resamples}
+
+
+def kappa_ci(pairs: list[tuple[str, str]], **kw) -> dict:
+    return bootstrap_ci(pairs, lambda s: cohens_kappa(s, DISPOSITIONS), **kw)
+
+
+def macro_f1_ci(pairs: list[tuple[str, str]], **kw) -> dict:
+    return bootstrap_ci(pairs, lambda s: macro_f1(s, DISPOSITIONS), **kw)
+
+
+def ndcg_ci(items: list[tuple[tuple, float]], **kw) -> dict:
+    return bootstrap_ci(items, ndcg, **kw)
+
+
+def kappa_fit(ci: dict, threshold: float = KAPPA_FIT) -> str:
+    """The fit is on the point estimate (κ ≥ 0.6); the interval says how firmly."""
+    k, lo = ci["point"], ci["lo"]
+    if k is None:
+        return "NOT MEASURED"
+    if k < threshold:
+        return "NOT MET"
+    return "MET" if lo is not None and lo >= threshold else "MET (point estimate; 95% interval reaches below 0.6)"
+
+
+def load_adjudication(path: pathlib.Path) -> dict[str, dict]:
+    """Supervisor's adjudication file: adjudication-<stamp>.csv (format in eval/README.md).
+
+    Columns: case_id, label (required; one of DISPOSITIONS), severity (optional; needed only
+    where the labellers disagreed on severity), reason (optional, free text). Append-only
+    like label files: a later row for the same case_id supersedes an earlier one.
+    """
+    out = {}
+    with path.open(encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            cid = (row.get("case_id") or "").strip()
+            lab = (row.get("label") or "").strip().upper()
+            if not cid or not lab:
+                continue
+            if lab not in DISPOSITIONS:
+                raise ValueError(f"{path.name}: case {cid}: label {lab!r} is not one of {DISPOSITIONS}")
+            sev = (row.get("severity") or "").strip().upper()
+            if sev and sev not in SEVERITIES:
+                raise ValueError(f"{path.name}: case {cid}: severity {sev!r} is not one of {SEVERITIES}")
+            out[cid] = {"label": lab, "severity": sev, "reason": (row.get("reason") or "").strip()}
+    return out
+
+
+def build_gold(a: dict[str, dict], b: dict[str, dict], adj: dict[str, dict]) -> tuple[dict, dict]:
+    """Adjudicated gold from two labellers' files and the supervisor's adjudication.
+
+    Only cases BOTH labellers labelled enter the gold (NFR-VAL-01 is two labellers per case).
+    Disposition: the labellers' common label where they agree, which the supervisor cannot
+    overrule (an adjudication row for such a case is ignored and counted); otherwise the
+    supervisor's label; with no adjudication row the case is UNRESOLVED and left out of
+    every gold-based number, never guessed. Severity: the common one where they agree,
+    else the adjudication row's severity, else blank (left out of severity agreement only).
+
+    κ is computed on the labellers' raw labels, never on the gold, so adjudicating cannot
+    inflate it (rubric §11).
+    -> (gold {case_id: {"disposition", "severity", "source"}}, stats)
+    """
+    def norm(row, k):
+        return (row.get(k) or "").strip().upper()
+
+    gold, unresolved, ignored, only_one = {}, [], [], []
+    n_agree = n_adj = 0
+    for cid in sorted(set(a) | set(b), key=lambda c: (len(c), c)):
+        if cid not in a or cid not in b:
+            only_one.append(cid)
+            continue
+        da, db = norm(a[cid], "disposition"), norm(b[cid], "disposition")
+        sa, sb = norm(a[cid], "severity"), norm(b[cid], "severity")
+        row = adj.get(cid)
+        if da == db:
+            disp, source = da, "agreed"
+            n_agree += 1
+            if row and row["label"] != da:
+                ignored.append(cid)
+        elif row:
+            disp, source = row["label"], "adjudicated"
+            n_adj += 1
+        else:
+            unresolved.append(cid)
+            continue
+        sev = sa if sa == sb else (row["severity"] if row else "")
+        gold[cid] = {"disposition": disp, "severity": sev, "source": source}
+    return gold, {"agreed": n_agree, "adjudicated": n_adj, "unresolved": unresolved,
+                  "ignored_overrides": ignored, "only_one_labeller": only_one}
+
+
+def fmt_ci(ci: dict) -> str:
+    if ci["point"] is None:
+        return "undefined"
+    if ci["lo"] is None:
+        return f"{ci['point']:.3f}  (no interval)"
+    return (f"{ci['point']:.3f}  95% CI [{ci['lo']:.3f}, {ci['hi']:.3f}]"
+            f"  (bootstrap, {ci['n_valid']}/{ci['n_resamples']} resamples, seed {BOOTSTRAP_SEED})")
 
 
 # --------------------------------------------------------------- data
@@ -230,8 +450,11 @@ def decision_section(labels: dict, verdicts: dict) -> bool:
 
     disp = [(labels[c]["disposition"].strip().upper(),
              (verdicts[c]["disposition"] or "").strip().upper()) for c in overlap]
+    # A blank gold severity (labellers disagreed and the supervisor gave none) is left out;
+    # the labelling tool requires a severity, so single-labeller files never have one blank.
     sev = [(labels[c].get("severity", "").strip().upper(),
-            (verdicts[c]["severity"] or "").strip().upper()) for c in overlap]
+            (verdicts[c]["severity"] or "").strip().upper()) for c in overlap
+           if (labels[c].get("severity") or "").strip()]
 
     print(f"  scored cases             {len(overlap)} of {len(labels)} labelled")
     print(f"  macro-F1 (disposition)   {macro_f1(disp, DISPOSITIONS):.3f}")
@@ -284,6 +507,52 @@ def calibration_section(labels: dict, verdicts: dict) -> None:
               f"constant guess {m['uncertainty']:.4f})")
 
 
+def intervals_section(labels: dict, verdicts: dict) -> None:
+    """NFR-VAL-01 (d): macro-F1 and NDCG with bootstrap 95% intervals (added 2026-12-19)."""
+    print("\n== NFR-VAL-01: macro-F1 and NDCG with 95% intervals (needs labels) ==")
+    overlap = [c for c in labels if c in verdicts]
+    disp = [(labels[c]["disposition"].strip().upper(),
+             (verdicts[c]["disposition"] or "").strip().upper()) for c in overlap]
+    rank = [(system_rank_key(verdicts[c]["disposition"], verdicts[c]["severity"]),
+             RELEVANCE.get(labels[c]["disposition"].strip().upper(), 0)) for c in overlap]
+    print(f"  cases                    {len(overlap)}")
+    print(f"  macro-F1 (disposition)   {fmt_ci(macro_f1_ci(disp))}")
+    print(f"  NDCG (full queue)        {fmt_ci(ndcg_ci(rank))}")
+    print("  NDCG: system order = recommended disposition, then severity (ties: tie-aware);")
+    print("  gold gain ESCALATE 3, INSUFFICIENT_EVIDENCE 2, MONITOR 1, DISMISS 0.")
+
+
+def two_labeller_section(a: dict, b: dict, adj: dict, gold_stats: dict) -> None:
+    """NFR-VAL-01 (a)-(c): κ between two labellers on their raw labels, and the gold built."""
+    print("\n== NFR-VAL-01: two labellers + supervisor adjudication ==")
+    both = [c for c in a if c in b]
+    pairs = [(a[c]["disposition"].strip().upper(), b[c]["disposition"].strip().upper()) for c in both]
+    if not pairs:
+        print("  the two labellers have no case in common: no κ")
+        return
+    raw = sum(1 for x, y in pairs if x == y) / len(pairs)
+    ci = kappa_ci(pairs)
+    print(f"  cases labelled by both   {len(both)}")
+    print(f"  raw agreement            {raw:.3f}")
+    print(f"  Cohen's kappa            {fmt_ci(ci)}")
+    print(f"  fit (kappa >= {KAPPA_FIT})       {kappa_fit(ci)}")
+    if ci["point"] < 0.4:
+        print("  -> below 0.4: the rubric is not reproducible enough to support accuracy")
+        print("     claims. Report that rather than the accuracy. (rubric §11)")
+    s = gold_stats
+    print(f"  gold labels              {s['agreed'] + s['adjudicated']}  "
+          f"(agreed {s['agreed']}, adjudicated by the supervisor {s['adjudicated']})")
+    if s["unresolved"]:
+        print(f"  !! {len(s['unresolved'])} disagreement(s) without an adjudication row are left "
+              f"out of every gold-based number: {', '.join(s['unresolved'][:15])}"
+              + (" ..." if len(s["unresolved"]) > 15 else ""))
+    if s["only_one_labeller"]:
+        print(f"  {len(s['only_one_labeller'])} case(s) labelled by only one labeller: not in the gold")
+    if s["ignored_overrides"]:
+        print(f"  {len(s['ignored_overrides'])} adjudication row(s) contradict a label both labellers "
+              f"agreed on and were ignored: {', '.join(s['ignored_overrides'][:15])}")
+
+
 def adjudication_section(labels: dict, adj_path: pathlib.Path | None) -> None:
     print("\n== Inter-rater agreement (advisor subsample) ==")
     if not adj_path:
@@ -315,16 +584,32 @@ def main() -> int:
     ap.add_argument("--adjudicator", type=pathlib.Path, help="advisor subsample CSV")
     ap.add_argument("--cases", type=pathlib.Path,
                     help="the frozen corpus the labels belong to (default: from the stamp in --labels)")
+    ap.add_argument("--second-labeller", type=pathlib.Path,
+                    help="NFR-VAL-01: the second external labeller's full label CSV; --labels is the first")
+    ap.add_argument("--adjudication", type=pathlib.Path,
+                    help="NFR-VAL-01: supervisor's adjudication-<stamp>.csv (case_id,label[,severity,reason])")
     args = ap.parse_args()
 
-    labels = {}
+    labels, gold, gold_stats, second, adj = {}, {}, None, {}, {}
+    if (args.second_labeller or args.adjudication) and not args.labels:
+        print("--second-labeller and --adjudication need --labels (the first labeller)", file=sys.stderr)
+        return 1
+    if args.adjudication and not args.second_labeller:
+        print("--adjudication resolves disagreements between two labellers: give --second-labeller",
+              file=sys.stderr)
+        return 1
     if args.labels:
-        if not args.labels.exists():
-            print(f"labels file not found: {args.labels}", file=sys.stderr)
-            return 1
+        for p in (args.labels, args.second_labeller, args.adjudication):
+            if p and not p.exists():
+                print(f"file not found: {p}", file=sys.stderr)
+                return 1
         labels = load_labels(args.labels)
         try:
-            case_keys.same_corpus(args.labels, args.adjudicator)
+            case_keys.same_corpus(args.labels, args.adjudicator, args.second_labeller, args.adjudication)
+            if args.second_labeller:
+                second = load_labels(args.second_labeller)
+                adj = load_adjudication(args.adjudication) if args.adjudication else {}
+                gold, gold_stats = build_gold(labels, second, adj)
             corpus = case_keys.load_corpus(args.cases or case_keys.corpus_for(args.labels))
         except (ValueError, FileNotFoundError) as e:
             print(f"refusing: {e}", file=sys.stderr)
@@ -346,11 +631,19 @@ def main() -> int:
             mapping, unresolved = case_keys.resolve(corpus, case_keys.current_findings(conn))
             case_keys.report(unresolved, len(corpus))
             by_case = case_keys.remap(verdicts, mapping)
-        scored = decision_section(labels, by_case)
+        # With two labellers the model is scored against the adjudicated gold, not either
+        # labeller; κ (two_labeller_section) stays on their raw labels.
+        truth = gold if args.second_labeller else labels
+        if args.second_labeller:
+            print(f"scored against:            adjudicated gold ({len(gold)} cases)")
+        scored = decision_section(truth, by_case)
         if scored:
-            calibration_section(labels, by_case)
+            calibration_section(truth, by_case)
+            intervals_section(truth, by_case)
         grounding_section(verdicts, conn)
         operational_section(verdicts)
+        if args.second_labeller:
+            two_labeller_section(labels, second, adj, gold_stats)
         adjudication_section(labels, args.adjudicator)
 
     print("\n" + "=" * 68)

@@ -33,6 +33,36 @@ quality, citation validity, uncited-verdict rate, latency, and Cohen's κ — an
 else. Picking metrics after seeing results is how honest projects reach dishonest
 conclusions, so the set is fixed in code.
 
+**NFR-VAL-01 mode** (two external labellers, supervisor adjudication; added 2026-12-19,
+before any label existed; definitions in EVALUATION-PROTOCOL.md §3.1):
+
+```bash
+python eval/score_labels.py --labels eval/labels/labels-<stamp>-AB.csv \
+                            --second-labeller eval/labels/labels-<stamp>-CD.csv \
+                            --adjudication eval/labels/adjudication-<stamp>.csv
+```
+
+It reports Cohen's κ between the two labellers on their raw labels, with a bootstrap 95%
+interval and the fit verdict at κ ≥ 0.6. It then builds an adjudicated gold and scores the
+model against it: the existing §3.1 numbers, plus macro-F1 and NDCG with bootstrap 95%
+intervals (2000 resamples over cases, seed 20261219).
+
+The labelling tool has no adjudication step, so the supervisor writes
+`eval/labels/adjudication-<stamp>.csv` by hand. It needs one row per case where the two
+labellers disagree:
+
+| column | required | meaning |
+|---|---|---|
+| `case_id` | yes | the corpus case |
+| `label` | yes | the supervisor's disposition: `ESCALATE`, `MONITOR`, `DISMISS` or `INSUFFICIENT_EVIDENCE` |
+| `severity` | only if the labellers' severities differ | `LOW` … `CRITICAL` |
+| `reason` | no | free text, for the thesis |
+
+The file is append-only like label files: a later row for a case supersedes an earlier one.
+If both labellers agree on a disposition, the supervisor's row cannot overrule it (it is
+ignored and reported). A disagreement with no row is left out of the gold and listed.
+`--adjudicator` (the advisor-subsample κ) works as before.
+
 **It refuses to invent accuracy.** With no labelled rows it prints the grounding and
 operational sections, which need no labels, and states that decision quality is
 unavailable. It never falls back to scoring the system against its own output or against
