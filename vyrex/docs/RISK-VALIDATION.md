@@ -698,7 +698,7 @@ findings, read-only):
 
 - **Effect on today's ranking.** The exploit factor is now the largest single influence on
   the order: removing it changes the ranking more than removing CVSS (τ 0.77).
-- **Weight is not fragile.** Halving or raising it by half keeps the top 10.
+- **Weight is not fragile.** Halving or raising it by half keeps 9 or 10 of the top 10.
 - **Bands shift.** Critical and high grow from 12 to 20: KEV CVEs and top-percentile CVEs
   rise. At the other end, 379 CVE findings whose exploitation percentile is low fall to
   "info": adding a 0.8-weight factor with a near-zero value renormalises them down.

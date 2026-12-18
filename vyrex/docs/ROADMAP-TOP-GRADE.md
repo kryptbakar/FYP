@@ -49,7 +49,8 @@ Legend: ✅ done in this repo · 🔨 harness/skeleton in place, needs a real ru
 ### A3 — Performance benchmarks 🔨
 - ✅ `docs/BENCHMARKS.md` protocol + `tools/fake-producer/e2e_latency.py` probe +
   `make bench-ingest` / `make bench-e2e` targets.
-- ⬜ **Run them** on representative hardware; fill the §4 result tables + §1 env.
+- ✅ **Run** on the 8 GB laptop and recorded in BENCHMARKS §4 (B1–B6, 2026-11-30; B7
+  isolated pipeline, 2026-12-18). ⬜ Re-run on the lab hardware.
 - **Acceptance:** real events/sec, p50/p95/p99 latency, and footprint numbers in
   the report; capacity model (§3) derived from them.
 
@@ -132,10 +133,10 @@ Legend: ✅ done in this repo · 🔨 harness/skeleton in place, needs a real ru
   one directory. `tools/airgap/install.sh` (air-gap side) **verifies the checksums
   fail-closed**, loads images, restores volumes, and brings the stack up — no internet.
 - ✅ `make bundle` / `make install-offline`; PRODUCTION-DEPLOYMENT §3 references them.
-- 🔨 **Next:** cosign-sign the manifest (reuse the D-048 agent-signing key) so the
-  bundle is not just checksummed but signed.
-- **Acceptance:** one bundle dir + `bash install.sh` stands up a site — met (signing
-  is the hardening follow-on).
+- ✅ cosign signature over `SHA256SUMS`, plus an image digest lock and SBOMs;
+  `install.sh` verifies them fail-closed against a key received out of band (FR-AIR-02,
+  `eval/results/airgap-supplychain-20261218/`).
+- **Acceptance:** one bundle dir + `bash install.sh` stands up a site — met, signed.
 
 ### B7 — Platform security sign-off ✅ (4 of 6 residual risks closed) 🔨 (2 scoped)
 - ✅ (1) mandatory auth [B2].

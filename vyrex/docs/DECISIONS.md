@@ -73,7 +73,7 @@ that can be defended. A strict failure on unmapped fields keeps the coverage cla
 - auditd as a second source: it conflicts with a host's own auditd, and it would mean the
   agent changes the host's audit rules.
 
- it fires on the attack and stays silent on benign traffic
+## D-070 — A generated rule is offered only after it fires on the attack and stays silent on benign traffic
 **Context:** D2 compiles Nuclei templates into Suricata rules. A compiler alone produces rules
 of unknown quality: a rule may never match the real request, or may match ordinary traffic.
 **Decision:**

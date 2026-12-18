@@ -47,8 +47,8 @@ for an **air-gapped / on-premises** government deployment (PITB).
    production target) + Grafana (metrics/trends/heatmaps).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detail and
-[docs/DECISIONS.md](docs/DECISIONS.md) for the rationale behind 64 logged decisions
-(D-000 to D-063). Every document is listed in the [docs index](docs/README.md).
+[docs/DECISIONS.md](docs/DECISIONS.md) for the rationale behind 73 logged decisions
+(D-000 to D-072). Every document is listed in the [docs index](docs/README.md).
 
 ## What the measurements actually say
 
@@ -207,7 +207,7 @@ five parallel deterministic specialists, citation-bound synthesis, and an Invest
 workspace in the console with clickable citations and a per-node execution graph.
 
 **Evaluation (the honest part):** measured on real outcomes: the exploitation model
-(two held-out years), matching (against Trivy and Grype), performance (B1–B5), the weight
+(two held-out years), matching (against Trivy and Grype), performance (B1–B7), the weight
 sensitivity and the SHAP audit. The human labelling study is ready but not done: a corpus of
 67 cases with stable keys meets every stratification target (`python eval/corpus_audit.py`),
 the rubric (`rubric-v2`) was committed before any label, and an offline blind labelling tool
