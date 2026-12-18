@@ -27,6 +27,15 @@ echo "==> helm template (render sanity)"
 helm template soc "${CHART}" -n "${NS}" >/tmp/soc-rendered.yaml
 test -s /tmp/soc-rendered.yaml
 
+# k3s installs Traefik (and its CRDs) asynchronously after the cluster reports ready. The
+# chart renders a traefik.io ServersTransport (API over verified HTTPS), so the dry run below
+# fails with "no matches for kind ServersTransport" if it races ahead of the CRDs.
+echo "==> waiting for Traefik CRDs"
+for _ in $(seq 1 100); do
+  kubectl get crd serverstransports.traefik.io middlewares.traefik.io >/dev/null 2>&1 && break
+  sleep 3
+done
+
 echo "==> server-side dry-run apply against the live API server"
 # Validates every manifest against the real cluster schema (CRDs for operators are
 # skipped here; --include-crds + operator install is the full-site path in deploy/README).
