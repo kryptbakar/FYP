@@ -14,6 +14,7 @@ and [docs/LABELLING-RUBRIC.md](../docs/LABELLING-RUBRIC.md) executable rather th
 | `../services/investigation-orchestrator/orchestrator/negative_controls.py` | 99 corpus twins whose correct verdict is not ESCALATE (coincidental, near-miss, adversarial); spurious-escalation rate for the rubric rules and, with a model server, the investigator. `--from-log` re-summarises a finished run. |
 | `calibration.py` | ECE, Brier (Murphy decomposition) and reliability diagrams (survey Eq. 15-16). `score_labels.py` prints calibration of report confidence and risk score once labels exist; `--synthetic` shows it on predictors with a known answer (calibrated ECE 0.016, overconfident 0.090). |
 | `case_keys.py` | Joins labels to system verdicts only for cases that provably are the same finding (`case_key` = fingerprint; ids get reused after a reseed). Used by `score_labels.py` and `compare_systems.py`. |
+| `usability/` | NFR-VAL-04 usability study kit: pre-registered [PROTOCOL](usability/PROTOCOL.md), task cards, SUS form, and `usability.py` (`prepare` a session, `check` tasks 1–4 against the server, `score` success with a Wilson interval and SUS with a t interval against the fit). Running it needs five participants. |
 
 **Before labelling, read [labels/PRE-LABELLING-DECISIONS.md](labels/PRE-LABELLING-DECISIONS.md):**
 the 2026-08-29 corpus no longer resolves to the database (0 of 63 cases), so it has to be
