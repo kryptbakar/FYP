@@ -17,6 +17,10 @@
 >   agent polls `/proc` and misses millisecond-long commands.
 > - With a complete exec record, the same frozen rules reach an estimated 20/29. The
 >   discovery rules then also flag 5/16 baseline commands at LOW/INFO.
+> - A post-hoc re-run after two fixes for gaps the first run exposed (a sudoers rule, a
+>   setuid watch on `/tmp`) detected 8/29 with 0 baseline findings
+>   (`eval/results/attack-sim-20261219-posthoc/`). It is labelled post-hoc and is not an
+>   independent measurement.
 > - The two-VM lab run remains the NFR-VAL-02 measurement.
 
 This is the out-of-distribution proof the risk-engine evaluation (docs and

@@ -1,0 +1,448 @@
+{
+ "summary": {
+  "techniques": 29,
+  "detected": 8,
+  "coverage": 0.276,
+  "technique_matched": 8,
+  "median_ttd_s": 29.6,
+  "max_ttd_s": 33.7,
+  "baseline_commands": 16,
+  "baseline_findings": 0,
+  "baseline_findings_medium_plus": 0,
+  "baseline_rules": []
+ },
+ "tests": [
+  {
+   "technique": "T1059.004",
+   "tactic": "execution",
+   "name": "Shell Creation using awk command",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1140",
+   "tactic": "defense-evasion",
+   "name": "Base64 decoding with shell utilities",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1053.003",
+   "tactic": "persistence",
+   "name": "Cron - Add script to /etc/cron.d folder",
+   "rc": 0,
+   "detected": true,
+   "technique_match": true,
+   "ttd_s": 32.5,
+   "rules": [
+    "sigma.6c4e2f43 New Cron File Created (LOW)"
+   ],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9,
+    "fim_event": 1
+   }
+  },
+  {
+   "technique": "T1543.002",
+   "tactic": "persistence",
+   "name": "Create Systemd Service",
+   "rc": 127,
+   "detected": true,
+   "technique_match": true,
+   "ttd_s": 29.6,
+   "rules": [
+    "sigma.7a2f4c10 Systemd Unit File Created or Modified (MEDIUM)"
+   ],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9,
+    "fim_event": 1
+   }
+  },
+  {
+   "technique": "T1098.004",
+   "tactic": "persistence",
+   "name": "Modify SSH Authorized Keys",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1546.004",
+   "tactic": "persistence",
+   "name": "Add command to .bashrc",
+   "rc": 0,
+   "detected": true,
+   "technique_match": true,
+   "ttd_s": 19.8,
+   "rules": [
+    "sigma.7a2f4c10 Shell Startup File Modified (LOW)"
+   ],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9,
+    "fim_event": 1
+   }
+  },
+  {
+   "technique": "T1136.001",
+   "tactic": "persistence",
+   "name": "Create a user account on a Linux system",
+   "rc": 0,
+   "detected": true,
+   "technique_match": true,
+   "ttd_s": 33.7,
+   "rules": [
+    "sigma.7a2f4c10 Local Account Database Modified (MEDIUM)"
+   ],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9,
+    "fim_event": 4
+   }
+  },
+  {
+   "technique": "T1037.004",
+   "tactic": "persistence",
+   "name": "rc.local",
+   "rc": 0,
+   "detected": true,
+   "technique_match": true,
+   "ttd_s": 29.6,
+   "rules": [
+    "sigma.7a2f4c10 RC or Init Script Created or Modified (MEDIUM)"
+   ],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9,
+    "fim_event": 1
+   }
+  },
+  {
+   "technique": "T1548.001",
+   "tactic": "privilege-escalation",
+   "name": "Set a SetUID flag on file",
+   "rc": 0,
+   "detected": true,
+   "technique_match": true,
+   "ttd_s": 3.8,
+   "rules": [
+    "sigma.7a2f4c10 File Became SetUID or SetGID (HIGH)"
+   ],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9,
+    "fim_event": 1
+   }
+  },
+  {
+   "technique": "T1548.003",
+   "tactic": "privilege-escalation",
+   "name": "Disable tty_tickets for sudo caching",
+   "rc": 0,
+   "detected": true,
+   "technique_match": true,
+   "ttd_s": 19.6,
+   "rules": [
+    "sigma.7a2f4c10 Sudoers Configuration Changed (MEDIUM)"
+   ],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9,
+    "fim_event": 1
+   }
+  },
+  {
+   "technique": "T1556.003",
+   "tactic": "credential-access",
+   "name": "Malicious PAM rule",
+   "rc": 0,
+   "detected": true,
+   "technique_match": true,
+   "ttd_s": 33.7,
+   "rules": [
+    "sigma.7a2f4c10 PAM Configuration or Module Changed (MEDIUM)"
+   ],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9,
+    "fim_event": 1
+   }
+  },
+  {
+   "technique": "T1070.003",
+   "tactic": "defense-evasion",
+   "name": "Clear Bash history (rm)",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1685.006",
+   "tactic": "defense-evasion",
+   "name": "rm -rf",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1564.001",
+   "tactic": "defense-evasion",
+   "name": "Create a hidden file in a hidden directory",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1036.005",
+   "tactic": "defense-evasion",
+   "name": "Execute a process from a directory masquerading as the current parent directory",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1222.002",
+   "tactic": "defense-evasion",
+   "name": "chattr - Remove immutable file attribute",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1070.006",
+   "tactic": "defense-evasion",
+   "name": "Modify file timestamps using reference file",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1003.008",
+   "tactic": "credential-access",
+   "name": "Access /etc/shadow (Local)",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1552.004",
+   "tactic": "credential-access",
+   "name": "Discover Private SSH Keys",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1552.003",
+   "tactic": "credential-access",
+   "name": "Search Through Bash History",
+   "rc": 1,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1087.001",
+   "tactic": "discovery",
+   "name": "Enumerate all accounts (Local)",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1082",
+   "tactic": "discovery",
+   "name": "List OS Information",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1033",
+   "tactic": "discovery",
+   "name": "System Owner/User Discovery",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1046",
+   "tactic": "discovery",
+   "name": "Port Scan",
+   "rc": "timeout",
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 96,
+    "network_flow": 64,
+    "process_event": 48
+   }
+  },
+  {
+   "technique": "T1105",
+   "tactic": "command-and-control",
+   "name": "Linux Download File and Run",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9,
+    "process_event": 4
+   }
+  },
+  {
+   "technique": "T1071.001",
+   "tactic": "command-and-control",
+   "name": "Malicious User Agents - Nix",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1560.001",
+   "tactic": "collection",
+   "name": "Data Compressed - nix - gzip Single File",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 16,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1048.002",
+   "tactic": "exfiltration",
+   "name": "Exfiltrate data in a file over HTTPS using wget",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 20,
+    "network_flow": 9
+   }
+  },
+  {
+   "technique": "T1489",
+   "tactic": "impact",
+   "name": "Linux - Stop service by killing process using pkill",
+   "rc": 0,
+   "detected": false,
+   "technique_match": false,
+   "ttd_s": null,
+   "rules": [],
+   "telemetry": {
+    "system_info": 48,
+    "network_flow": 24
+   }
+  }
+ ]
+}

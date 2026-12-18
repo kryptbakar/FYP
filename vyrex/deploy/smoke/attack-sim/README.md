@@ -69,6 +69,10 @@ instead of it.
   - Measured: 6/29 detected, median time to detect 30.9 s.
   - Baseline: 0 false positives.
   - Exec-coverage estimate: 20/29.
+- 2026-12-19 **post-hoc** re-run, after the sudoers rule and the `/tmp` setuid watch were
+  added: [`eval/results/attack-sim-20261219-posthoc/`](../../../eval/results/attack-sim-20261219-posthoc/README.md).
+  - 8/29 detected (the same six plus T1548.001 and T1548.003); 0 baseline findings.
+  - Not an independent measurement.
 
 ## Laptop limits (read before quoting numbers)
 

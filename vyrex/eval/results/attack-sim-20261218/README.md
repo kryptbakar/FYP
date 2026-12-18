@@ -69,9 +69,9 @@ What this shows, and what it does not:
 ## Follow-ups (for a separately labelled re-run, not this one)
 
 1. Run the same plan on the two-VM lab (netlink procmon). That is the NFR-VAL-02 measurement.
-2. A VYREX FIM rule for `/etc/sudoers` and `/etc/sudoers.d/*` changes (no `Image` needed).
+2. A VYREX FIM rule for `/etc/sudoers` and `/etc/sudoers.d/*` changes (no `Image` needed). **Done** (427d5f8); see the post-hoc re-run `../attack-sim-20261219-posthoc/`.
 3. Consider adding `/tmp`, `/var/tmp` and `/dev/shm` to FIM with the setuid/setgid check
-   only (mode changes, no hashing), to keep the cost low.
+   only (mode changes, no hashing), to keep the cost low. **Done** (427d5f8, `FIM_SETID_PATHS`).
 4. Report LOW/INFO Sigma hits as a separate tier in the score.
 
 ## Disclosures
