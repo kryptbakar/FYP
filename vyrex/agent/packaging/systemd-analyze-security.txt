@@ -18,6 +18,7 @@
 ✓ CapabilityBoundingSet=~CAP_SYS_TIME                         Service processes cannot change the system clock                                                 
 ✓ NoNewPrivileges=                                            Service processes cannot acquire new privileges                                                  
 ✓ AmbientCapabilities=                                        Service process does not receive ambient capabilities                                            
+✗ PrivateDevices=                                             Service potentially has access to hardware devices                                                    0.2
 ✗ CapabilityBoundingSet=~CAP_KILL                             Service may send UNIX signals to arbitrary processes                                                  0.1
 ✗ CapabilityBoundingSet=~CAP_(DAC_*|FOWNER|IPC_OWNER)         Service may override UNIX file/IPC permission checks                                                  0.2
 ✓ CapabilityBoundingSet=~CAP_BPF                              Service may not load BPF programs                                                                
@@ -33,7 +34,6 @@
 ✓ CapabilityBoundingSet=~CAP_NET_(BIND_SERVICE|BROADCAST|RAW) Service has no elevated networking privileges                                                    
 ✓ CapabilityBoundingSet=~CAP_SYS_ADMIN                        Service has no administrator privileges                                                          
 ✓ CapabilityBoundingSet=~CAP_SYSLOG                           Service has no access to kernel logging                                                          
-✓ PrivateDevices=                                             Service has no access to hardware devices                                                        
 ✗ CapabilityBoundingSet=~CAP_NET_ADMIN                        Service has network configuration privileges                                                          0.2
 ✗ ProtectProc=                                                Service has full access to process tree (/proc hidepid=)                                              0.2
 ✗ ProcSubset=                                                 Service has full access to non-process /proc files (/proc subset=)                                    0.1
@@ -42,7 +42,7 @@
 ✗ PrivateNetwork=                                             Service has access to the host's network                                                              0.5
 ✗ PrivateUsers=                                               Service has access to other users                                                                     0.2
 ✗ PrivateTmp=                                                 Service has access to other software's temporary files                                                0.2
-✗ DeviceAllow=                                                Service has a device ACL with some special devices: char-rtc:r                                        0.1
+✗ DeviceAllow=                                                Service has a device ACL with some special devices: char-rtc:r char-input:r                           0.1
 ✓ KeyringMode=                                                Service doesn't share key material with other services                                           
 ✓ Delegate=                                                   Service does not maintain its own delegated control group subtree                                
 ✗ IPAddressDeny=                                              Service does not define an IP address allow list                                                      0.2
@@ -81,5 +81,5 @@
 ✓ RestrictSUIDSGID=                                           SUID/SGID file creation by service is restricted                                                 
 ✓ UMask=                                                      Files created by service are accessible only by service's own user by default                    
 
-→ Overall exposure level for vyrex-agent.service: 3.3 OK :-)
-PASS: exposure 3.3 <= 4.0
+→ Overall exposure level for vyrex-agent.service: 3.4 OK :-)
+PASS: exposure 3.4 <= 4.0

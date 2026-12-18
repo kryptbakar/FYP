@@ -128,5 +128,11 @@ func buildCollectors(cfg Config, log *slog.Logger) []Collector {
 	if cfg.EnableYARA {
 		cs = append(cs, newYARACollector(cfg.OsqueryEvery, cfg.YARAPaths, cfg.YARAMaxFiles, cfg.YARARulesPath, log))
 	}
+	if cfg.EnableDevice {
+		// FR-DET-02: removable media and keystroke injection (col_device.go); no-op off Linux.
+		d := newDeviceCollector(cfg.DeviceEvery)
+		d.window = cfg.DeviceWindow
+		cs = append(cs, d)
+	}
 	return cs
 }

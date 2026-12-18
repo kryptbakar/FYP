@@ -48,7 +48,8 @@
       "description": "Telemetry category; also the last token of the JetStream subject telemetry.v1.<kind>. Tool-integration kinds (ids_alert, traffic_metadata, scan_finding, ioc_match, runtime_alert) are added by the tool-integration expansion; their payloads stay generic until each tool's phase tightens them.",
       "type": "string",
       "enum": ["system_info", "process_event", "network_flow", "fim_event", "osquery_result",
-               "ids_alert", "traffic_metadata", "scan_finding", "ioc_match", "runtime_alert", "yara_match"]
+               "ids_alert", "traffic_metadata", "scan_finding", "ioc_match", "runtime_alert", "yara_match",
+               "device_event"]
     },
     "source_tool": {
       "description": "Which producer emitted this (e.g. agent, suricata, zeek, nuclei, trivy, wazuh, falco, sigma). Defaults to the agent when absent.",
@@ -154,6 +155,38 @@
               "query_name": { "type": "string" },
               "columns": { "type": "object" }
             }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "device_event" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "description": "FR-DET-02: a USB device attached/detached, or the key-press TIMING of a newly attached keyboard (never key content).",
+            "required": ["action", "bus", "device_id", "classes"],
+            "properties": {
+              "action": { "type": "string", "enum": ["attached", "detached", "keystroke_timing"] },
+              "bus": { "type": "string", "enum": ["usb"] },
+              "device_id": { "type": "string", "maxLength": 64 },
+              "vendor_id": { "type": "string", "maxLength": 8 },
+              "product_id": { "type": "string", "maxLength": 8 },
+              "manufacturer": { "type": "string", "maxLength": 256 },
+              "product": { "type": "string", "maxLength": 256 },
+              "serial": { "type": "string", "maxLength": 256 },
+              "classes": { "type": "array", "maxItems": 32,
+                           "items": { "type": "string", "enum": ["mass_storage", "hid_keyboard", "hid", "hub", "other"] } },
+              "keys": { "type": "integer", "minimum": 0 },
+              "median_gap_ms": { "type": "number", "minimum": 0 },
+              "min_gap_ms": { "type": "number", "minimum": 0 },
+              "keys_per_s": { "type": "number", "minimum": 0 },
+              "injection_suspected": { "type": "boolean" },
+              "input_node": { "type": "string", "maxLength": 32 },
+              "window_s": { "type": "integer", "minimum": 0 }
+            },
+            "additionalProperties": false
           }
         }
       }

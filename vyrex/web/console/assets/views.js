@@ -26,7 +26,7 @@ async function viewTriage(root) {
     h('h2', {}, 'Decision queue'), h('span', { class: 'sub' }, '· ranked by composite risk'), h('span', { class: 'spring' }),
     h('div', { class: 'filters', id: 'filters' },
       sortSel(),
-      sel('domain', ['', 'application', 'system', 'network'], STATE.filters.domain, 'domain'),
+      sel('domain', ['', 'application', 'system', 'network', 'endpoint'], STATE.filters.domain, 'domain'),
       sel('severity', ['', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'], STATE.filters.severity, 'severity'),
       sel('tool', ['', ...tools], STATE.filters.tool, 'source_tool'),
       toggleBtn('KEV only', STATE.filters.kev, () => { STATE.filters.kev = !STATE.filters.kev; renderCards(); })));

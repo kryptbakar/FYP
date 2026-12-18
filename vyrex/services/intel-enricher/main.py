@@ -8,6 +8,7 @@ import os
 
 import attack
 import db
+import devices
 import ioc
 import sigma_eval
 
@@ -41,9 +42,10 @@ def main() -> None:
     try:
         db.ensure(pg)
         n_ioc = ioc.run(pg, ts)            # MISP
+        n_dev = devices.run(pg, ts)        # FR-DET-02: removable media / keystroke injection
         n_sigma = sigma_eval.run(pg, os_url())  # Sigma (before attack so sigma findings get tagged)
         n_attack = attack.run(pg)          # OpenCTI ATT&CK
-        log.info("intel-enrich done: ioc=%d sigma=%d attack_tags=%d", n_ioc, n_sigma, n_attack)
+        log.info("intel-enrich done: ioc=%d devices=%d sigma=%d attack_tags=%d", n_ioc, n_dev, n_sigma, n_attack)
         with pg.cursor() as cur:
             cur.execute("SELECT source_tool, count(*) FROM findings GROUP BY source_tool ORDER BY 1")
             for r in cur.fetchall():

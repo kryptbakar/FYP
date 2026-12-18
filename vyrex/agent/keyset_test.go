@@ -59,7 +59,9 @@ func TestKeyRolloverNeedsNoAgentRestart(t *testing.T) {
 
 func TestAKeyCannotRetireItself(t *testing.T) {
 	h := newHarness(t)
-	h.r.handle(h.cmd(1, func(p *commandPayload) { p.ActionType, p.Params = "key_retire", map[string]any{"pubkey": pubOf(h.priv)} }))
+	h.r.handle(h.cmd(1, func(p *commandPayload) {
+		p.ActionType, p.Params = "key_retire", map[string]any{"pubkey": pubOf(h.priv)}
+	}))
 	expect(t, h.last(), "failed", "cannot retire itself")
 	other, _ := newKey(t)
 	h.r.handle(h.cmd(2, func(p *commandPayload) { p.ActionType, p.Params = "key_trust", map[string]any{"pubkey": "short"} }))

@@ -17,6 +17,7 @@ Windows parity is a later roadmap item.
 | `fim` | `fim_event` | polling SHA-256 baseline over watched paths | ✅ |
 | `ebpf` | `process_event`, `network_flow` | cilium/ebpf | 🟡 stage-in (off by default) |
 | `yara` | (ioc) | libyara | 🟡 stage-in (off by default) |
+| `device` | `device_event` | `/sys/bus/usb/devices` diff (interface class: storage / keyboard); key-press **timing** of a newly attached keyboard from `/dev/input/eventN` (never key content) | ✅ FR-DET-02 (fixture-tested; lab re-enactment needs hardware) |
 
 ## Architecture
 
@@ -66,9 +67,30 @@ docker compose exec agent sh -c 'echo x >> /watch/test.sh'   # next scan emits a
 
 Identity: `AGENT_ID`, `AGENT_HOST_ID`. Shipping: `INGEST_URL`, `INGEST_AGENT_TOKEN`,
 `CA_CERT`, `CLIENT_CERT`, `CLIENT_KEY`, `AGENT_BATCH_SIZE`, `AGENT_FLUSH_SEC`.
-Toggles: `ENABLE_SYSINFO|NETWORK|OSQUERY|FIM|EBPF|YARA`. Intervals:
+Toggles: `ENABLE_SYSINFO|NETWORK|OSQUERY|FIM|EBPF|YARA|DEVICE`. Device: `DEVICE_INTERVAL_SEC` (2), `DEVICE_KEY_WINDOW_SEC` (30). Intervals:
 `*_INTERVAL_SEC`; package/OS inventory: `OSQUERY_INVENTORY_INTERVAL_SEC` (default 3600, whole package list with source package, sent as one numbered snapshot). FIM: `FIM_PATHS`, `FIM_MAX_FILES`. Caps: `AGENT_MAX_PROCS`,
 `AGENT_MEM_LIMIT_MB`.
+
+### Removable media and keystroke injection (FR-DET-02)
+
+`col_device.go` diffs the USB device list every 2 s and reports each attach/detach with the
+class of every interface, so a stick that is also a keyboard (the BadUSB shape) shows both.
+When a keyboard appears, the agent reads its evdev node for 30 s and keeps only the times of
+key presses: count, median and minimum gap. At least 15 presses with a median gap under 25 ms
+is flagged as `injection_suspected`; people rarely sustain gaps under 60 ms. The schema
+rejects any extra payload field, so key content cannot be shipped even by a modified agent.
+`services/intel-enricher/devices.py` turns the events into findings:
+- `dev.keystroke_injection`: CRITICAL, T1200;
+- `dev.composite_storage_hid`: HIGH, T1200;
+- `dev.usb_storage`: MEDIUM, T1091;
+- `dev.new_keyboard`: LOW, context.
+
+The hardened unit allows `DeviceAllow=char-input r` for this (exposure 3.4).
+
+Limits:
+- Polling can miss a device plugged in and out within 2 s.
+- A payload typed before the poll that sees the keyboard is not timed.
+- A udev/netlink listener closes both gaps without changing the Collector contract.
 
 See [../docs/DECISIONS.md](../docs/DECISIONS.md) D-015…D-017 for rationale (polling FIM,
 osqueryi vs Thrift, dual-layer resource caps).

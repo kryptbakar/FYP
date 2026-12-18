@@ -61,8 +61,14 @@ ProtectControlGroups=true
 ProtectClock=true
 ProtectHostname=true
 ProtectProc=default
-PrivateDevices=true
+# FR-DET-02: the device collector reads key-press TIMING from a newly attached keyboard's
+# /dev/input/eventN (never key content). PrivateDevices=true would hide /dev/input, so the
+# real /dev stays visible but the device cgroup allows only the pseudo devices
+# (DevicePolicy=closed) plus read access to input devices. Without this line the collector
+# still reports USB attach/detach; only the timing check is skipped.
+PrivateDevices=false
 DevicePolicy=closed
+DeviceAllow=char-input r
 KeyringMode=private
 RemoveIPC=true
 

@@ -185,7 +185,7 @@ AGENT_FLUSH_SEC=10
 ```
 
 systemd unit: use the hardened one in `agent/packaging/vyrex-agent.service` (bounded
-capabilities, read-only system; `systemd-analyze security` 3.3), installed with the binary by
+capabilities, read-only system; `systemd-analyze security` 3.4), installed with the binary by
 the verifying installer, which refuses an unsigned or altered binary (`agent/packaging/README.md`):
 
 ```bash

@@ -38,6 +38,7 @@ type Config struct {
 	EnableRuntime bool // A1/A2: /proc maps -> packages in use + ghost (replaced) libraries
 	EnableEBPF    bool // stage-in (off by default in the MVP)
 	EnableYARA    bool // stage-in (off by default in the MVP)
+	EnableDevice  bool // FR-DET-02: USB storage / keyboards + keystroke-injection timing
 
 	// Collector intervals.
 	SysinfoEvery time.Duration
@@ -46,6 +47,8 @@ type Config struct {
 	// Package/OS inventory cadence (osquery). Hourly by default; see col_osquery.go.
 	InventoryEvery time.Duration
 	FIMEvery       time.Duration
+	DeviceEvery    time.Duration
+	DeviceWindow   time.Duration // how long a new keyboard's key timing is observed
 
 	// FIM watch paths.
 	FIMPaths    []string
@@ -107,12 +110,15 @@ func loadConfig() Config {
 		EnableRuntime: envBool("ENABLE_RUNTIME", true),
 		EnableEBPF:    envBool("ENABLE_EBPF", false),
 		EnableYARA:    envBool("ENABLE_YARA", false),
+		EnableDevice:  envBool("ENABLE_DEVICE", true),
 
 		SysinfoEvery:   envSec("SYSINFO_INTERVAL_SEC", 10),
 		NetworkEvery:   envSec("NETWORK_INTERVAL_SEC", 15),
 		OsqueryEvery:   envSec("OSQUERY_INTERVAL_SEC", 30),
 		InventoryEvery: envSec("OSQUERY_INVENTORY_INTERVAL_SEC", 3600),
 		FIMEvery:       envSec("FIM_INTERVAL_SEC", 20),
+		DeviceEvery:    envSec("DEVICE_INTERVAL_SEC", 2),
+		DeviceWindow:   envSec("DEVICE_KEY_WINDOW_SEC", 30),
 
 		FIMPaths:    splitCSV(env("FIM_PATHS", "/etc,/usr/bin")),
 		FIMMaxFiles: envInt("FIM_MAX_FILES", 2000),
