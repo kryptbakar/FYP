@@ -59,7 +59,15 @@ const API = {
       throw new Error(`${method} ${path} — server unreachable`);
     }
     this._set('live');                      // the server answered, even if it refused us
-    if (!r.ok) throw new Error(`${method} ${path} — HTTP ${r.status}`);
+    if (!r.ok) {
+      // Carry the server's reason: "the requester cannot approve their own action" tells the
+      // analyst what to do; "HTTP 403" does not.
+      let why = '';
+      try { const j = await r.json(); why = typeof j.detail === 'string' ? j.detail : (j.detail ? JSON.stringify(j.detail) : ''); } catch {}
+      const e = new Error(`${method} ${path} — HTTP ${r.status}${why ? ': ' + why : ''}`);
+      e.status = r.status; e.detail = why;
+      throw e;
+    }
     return r.status === 204 ? simulated : await r.json();
   },
   _post(path, body, simulated) { return this._write('POST', path, body, simulated); },
@@ -246,6 +254,8 @@ const API = {
 
   // writes
   feedback: (id, body) => API._post(`/findings/${id}/feedback`, body, { ok: true, simulated: true }),
+  createIncident: (body) => API._post('/incidents', body, { id: Date.now(), ...body, simulated: true }),
+  actionAudit: (actionId) => API._get(`/response/actions/${actionId}/audit`, () => []),
   requestAction: (incidentId, body) => API._post(`/incidents/${incidentId}/actions`, body, { id: Date.now(), status: 'proposed', simulated: true }),
   approveAction: (actionId, body) => API._post(`/actions/${actionId}/approve`, body || {}, { ok: true, simulated: true }),
   rejectAction: (actionId, body) => API._post(`/actions/${actionId}/reject`, body || {}, { ok: true, simulated: true }),

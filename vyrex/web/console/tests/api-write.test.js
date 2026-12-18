@@ -74,6 +74,18 @@ const check = (name, ok, detail) => {
       err ? `message was "${err.message}"` : `returned ${JSON.stringify(returned)}`);
   }
 
+  // A refusal carries the server's reason (FR-SEC-05: the analyst must learn WHY an
+  // approval was refused, e.g. separation of duties), on the message and as e.detail.
+  {
+    const why = 'separation of duties: the requester cannot approve their own action';
+    const ctx = makeCtx(async () => ({ ok: false, status: 403, json: async () => ({ detail: why }) }));
+    let err = null;
+    try { await ctx.API._write('POST', '/actions/7/approve', {}, SIM); } catch (e) { err = e; }
+    check('a refusal carries the server reason',
+      err && err.status === 403 && err.detail === why && err.message.includes(why),
+      err ? `message was "${err.message}"` : 'did not throw');
+  }
+
   // A refused-but-answered request means the server IS reachable — the
   // LIVE/DEMO badge must not lie about that.
   {

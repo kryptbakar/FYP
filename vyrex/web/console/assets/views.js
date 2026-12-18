@@ -269,7 +269,9 @@ async function openFinding(id) {
   // containment
   const destructive = f.domain === 'network' || c === 'critical';
   const proposed = { id: 'act-' + f.id, action: destructive ? 'isolate_host' : 'apply_patch', target: assetMeta(f.asset_id).hostname || f.asset_id, host_id: f.asset_id, status: 'proposed', approvals: [] };
-  b.append(block('Response — containment', approvalGate(proposed, {})));
+  // Live: the real request/approve flow. The simulated gate only where demo data is the point.
+  const liveGate = API.mode === 'live' && !API._story && f.asset_id;
+  b.append(block('Response — containment', liveGate ? liveContainment(f) : approvalGate(proposed, {})));
 
   // lifecycle / risk acceptance (DefectDojo pattern)
   b.append(block('Lifecycle & risk acceptance', lifecyclePanel(f)));

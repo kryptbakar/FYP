@@ -6,6 +6,7 @@ Two harnesses, both needing a real browser and a running stack:
 |---|---|
 | console-routes.js | does every route still render? |
 | wall-fit.js | does the Command Deck wall board fit on ONE screen, with nothing clipped? |
+| live-gate.sh + live-gate.js | does the live containment panel request, refuse, approve twice and show a verified audit trail? (own throwaway API, database and console; `bash tools/smoke/live-gate.sh [finding_id]`) |
 
 ---
 

@@ -158,12 +158,29 @@ and the answer has to survive them unplugging something.
   (MISP IOC), multi-tool consensus, ATT&CK context.
 - **Consensus** — saturating weight (1 tool → 0.0, 2 → 0.5, 3+ → 1.0) shown as a 3-segment
   pip + a plain-language statement + the `dedup_key` + `source_tool` chips.
-- **Two-person approval gate** — destructive/containment actions follow
-  `proposed → approved_by_you → awaiting_second_approver → authorized → executing → contained`;
-  **two distinct approvals** are required before authorize (the server enforces this too,
-  D-027/D-028 — Ed25519-signed channel, hash-chained audit). In DEMO mode a clearly-labelled
-  `(simulate second approver)` control stands in for the second human. Nothing destructive
-  auto-executes.
+- **Two-person approval gate.** The finding drawer's "Response — containment" panel.
+  - **Live** (the console is talking to the API; `liveContainment` in `ui.js`), this is the
+    real flow and nothing in it is simulated:
+    - The panel lists the host's actions from `GET /actions`, with requester, approvers and
+      the server's status.
+    - **Request isolation** opens a case linked to the finding (`POST /incidents`), then
+      requests `network_isolate` in it (`POST /incidents/{id}/actions`).
+    - **Approve** and **Reject** act as the signed-in user. The button is disabled, with the
+      reason shown, for the requester, an approver who has already approved, and anyone
+      not signed in.
+    - The server decides regardless. A refusal (an administrator, an unexpired cooling-off,
+      a missing second factor) is shown with the server's own reason.
+    - After two distinct approvers, the command is signed (`approved`) and waits for the agent.
+      The panel does not offer a second request while one is in flight.
+    - **Audit trail** shows the action's hash-chained records and the chain's verification.
+    - With API auth off (dev mode) every caller is "anonymous", so the requester can never
+      approve. The panel says so rather than letting a typed name stand in, because a typed
+      name was the old bypass (D-027).
+  - **Storyline Mode and the static demo** keep the illustrative state machine
+    (`approvalGate`), including its clearly labelled `(simulate second approver)` control.
+  - Regression test: `bash tools/smoke/live-gate.sh` drives the whole flow as analyst, admin,
+    approver and approver2 in a real browser, against a throwaway API and database.
+  - Nothing destructive auto-executes.
 - **Provenance chip** — every claim is traceable to a `source_tool`; click an evidence row to
   reveal the raw signal/record.
 - **Severity indicator** — `critical` filled square · `high` filled triangle · `medium` hollow

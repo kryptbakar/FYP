@@ -360,6 +360,115 @@ function approvalGate(action, opts) {
   render(); return el;
 }
 
+/* ---- live containment (FR-RSP-07, FR-SEC-05, NFR-VAL-04) --------------
+   The real request -> approve -> signed dispatch flow, against the server. Nothing here is
+   simulated: every state shown is the server's, every refusal is the server's reason, and
+   there is no "simulate second approver". approvalGate() above remains only for Storyline
+   Mode and the static demo, where it says it is a simulation. */
+const LIVE_ACT_CHIP = { pending_approval: 'warn', approved: 'ok', dispatched: 'ok', completed: 'ok', succeeded: 'ok',
+  failed: 'kev', rejected: 'kev', expired: 'kev' };
+function approverNames(a) { return (a.approvals || []).map(x => (x && x.approver) || String(x)); }
+// Why this user cannot approve, before asking the server (which decides anyway).
+function approveBlocker(a, me) {
+  if (!me) return 'Sign in to approve. Without accounts every request is "anonymous", and the requester cannot approve their own action.';
+  if (a.requested_by === me) return 'You requested this action: a different approver must approve it (separation of duties).';
+  if (approverNames(a).includes(me)) return 'You have already approved this action; it needs another approver.';
+  return '';
+}
+function liveContainment(f, opts) {
+  opts = opts || {};
+  const host = f.asset_id, type = 'network_isolate';
+  const el = h('div', { class: 'gate', 'data-live-gate': host });
+  let busy = false, err = '';
+  const reason = h('input', { class: 'txt', placeholder: `reason (default: finding #${f.id})`, style: 'flex:1;min-width:180px' });
+
+  async function load() {
+    let acts = [];
+    try { acts = (await API.actions()).filter(a => a.agent_id === host).sort((a, b) => b.id - a.id); }
+    catch (e) { err = err || String(e.message || e); }
+    render(acts);
+  }
+  async function run(fn, ok) {
+    if (busy) return;
+    busy = true; err = '';
+    try { await fn(); toast(ok, true); } catch (e) { err = e.detail || String(e.message || e); }
+    busy = false; await load();
+  }
+  const request = () => run(async () => {
+    // A containment request belongs to a case (SLA, audit timeline): open one linked to this finding.
+    const inc = await API.createIncident({ title: `Containment of ${host} (finding #${f.id})`,
+      severity: (f.severity || 'medium').toLowerCase(), finding_ids: [f.id] });
+    await API.requestAction(inc.id, { agent_id: host, action_type: type,
+      params: { reason: reason.value.trim() || `finding #${f.id}` } });
+  }, 'Isolation requested · waiting for two approvers');
+  const approve = (a) => run(() => API.approveAction(a.id, {}), 'Approval recorded');
+  const reject = (a) => run(() => API.rejectAction(a.id, {}), 'Action rejected');
+
+  function auditBox(a) {
+    const box = h('div', { style: 'margin-top:6px;display:none' });
+    const btn = h('button', { class: 'btn sm', onclick: async () => {
+      if (box.style.display === 'block') { box.style.display = 'none'; return; }
+      box.style.display = 'block'; box.innerHTML = ''; box.append(loading('Reading the audit trail…'));
+      try {
+        const [evs, ver] = await Promise.all([API.actionAudit(a.id), API.auditVerify()]);
+        box.innerHTML = '';
+        box.append(h('div', { class: 'row', style: 'gap:6px;margin-bottom:4px' },
+          chip(ver.ok ? 'audit chain verified ✓' : 'audit chain FAILED verification', ver.ok ? 'ok' : 'kev'),
+          h('span', { class: 'faint mono', style: 'font-size:var(--t-2xs)' }, `${ver.length ?? '?'} records · head ${String(ver.head_hash || '').slice(0, 12)}`)));
+        (evs || []).forEach(ev => box.append(h('div', { class: 'faint mono', style: 'font-size:var(--t-2xs)' },
+          `#${ev.seq} ${ev.event} · ${ev.actor} · ${ago(ev.created_at)} · ${String(ev.hash || '').slice(0, 12)}`)));
+      } catch (e) { box.innerHTML = ''; box.append(h('div', { class: 'callout' }, String(e.message || e))); }
+    } }, 'Audit trail');
+    return [btn, box];
+  }
+  function actionRow(a, pending) {
+    const names = approverNames(a);
+    const blocker = pending ? approveBlocker(a, API.user) : '';
+    const [abtn, abox] = auditBox(a);
+    return h('div', { class: 'cf', style: 'flex-direction:column;align-items:stretch', 'data-action-id': a.id },
+      h('div', { class: 'row', style: 'justify-content:space-between;gap:8px' },
+        h('span', {}, h('span', { class: 'mono' }, `#${a.id} ${a.action_type}`), ` → ${a.agent_id}`),
+        chip((a.status || '').replace(/_/g, ' '), LIVE_ACT_CHIP[a.status] || 'warn')),
+      h('div', { class: 'faint', style: 'font-size:var(--t-2xs)' },
+        `requested by ${a.requested_by || '?'} ${ago(a.created_at)} · approvals ${names.length ? names.join(', ') : 'none'}`
+        + (a.closed_reason ? ` · ${a.closed_reason}` : '')),
+      pending ? h('div', { class: 'row', style: 'gap:6px;margin-top:6px;flex-wrap:wrap' },
+        h('button', { class: 'btn primary sm', disabled: busy || !!blocker, title: blocker || 'record your approval', onclick: () => approve(a) }, 'Approve'),
+        h('button', { class: 'btn danger sm', disabled: busy || !API.user, onclick: () => reject(a) }, 'Reject'),
+        blocker ? h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, blocker) : null) : null,
+      h('div', { class: 'row', style: 'margin-top:6px' }, abtn), abox);
+  }
+  function render(acts) {
+    el.innerHTML = '';
+    const pending = acts.find(a => a.status === 'pending_approval' && a.action_type === type);
+    // approved = signed, waiting for the agent to collect it; dispatched = the agent has it
+    const inFlight = acts.find(a => ['approved', 'dispatched'].includes(a.status) && a.action_type === type);
+    el.append(h('div', { class: 'gate-h' }, h('span', { html: ic('lock'), style: 'width:15px;height:15px;color:var(--accent)' }),
+      h('strong', { style: 'font-size:13px' }, 'Two-person approval required'),
+      h('span', { class: 'spring', style: 'flex:1' }), chip('live', 'ok'), chip(type, 'mono')));
+    const b = h('div', { class: 'gate-b' });
+    b.append(h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-bottom:6px' },
+      `Signed in as ${API.user || 'nobody (dev mode)'}. Isolation cuts ${host} off the network except VYREX; it runs only after two distinct approvers, neither of them the requester, and is signed and recorded in the hash-chained audit log.`));
+    if (err) b.append(h('div', { class: 'callout', style: 'margin-bottom:6px', role: 'alert' }, err));
+    if (inFlight && !pending) b.append(h('div', { class: 'faint', style: 'font-size:var(--t-xs)' },
+      `Isolation #${inFlight.id} is ${inFlight.status === 'approved' ? 'signed and waiting for the agent to collect it' : 'with the agent'}; no new request is needed.`));
+    if (!pending && !inFlight) {
+      const blast = h('div', { style: 'margin:4px 0 8px' }, h('span', { class: 'faint' }, 'Reading the host snapshot…'));
+      API.hostBlast(host, type, {}).then(x => { blast.innerHTML = ''; blast.append(blastList(x)); })
+        .catch(() => { blast.innerHTML = ''; blast.append(h('span', { class: 'faint' }, 'Blast radius unavailable.')); });
+      b.append(h('div', { class: 'blast' }, h('strong', {}, 'Blast radius: '), blast),
+        h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, reason,
+          h('button', { class: 'btn primary', disabled: busy, onclick: request }, `Request isolation of ${host}`)));
+    }
+    if (acts.length) b.append(h('div', { style: 'margin-top:8px' }, acts.slice(0, 6).map(a => actionRow(a, a === pending))));
+    else b.append(h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:6px' }, 'No containment actions for this host yet.'));
+    el.append(b);
+  }
+  el.append(loading('Reading actions for this host…'));
+  load();
+  return el;
+}
+
 function blastList(b) {
   if (!b || !b.complete) return h('div', { class: 'callout', style: 'border-color:var(--warning)' },
     (b && b.note) || 'What this action would interrupt is unknown.');
