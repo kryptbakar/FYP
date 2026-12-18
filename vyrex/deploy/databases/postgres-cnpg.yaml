@@ -50,6 +50,9 @@ spec:
         name: soc-db          # provided by Vault/External Secrets (user+password)
 
   # Continuous backup → MinIO (point-in-time recovery; complements Velero snapshots).
+  # Drilled end to end on k3d (deploy/smoke/RESULTS.md §4). NOTE: native barmanObjectStore is
+  # deprecated and REMOVED in CloudNativePG 1.32: migrate to the Barman Cloud Plugin before
+  # upgrading the operator past 1.31.
   backup:
     barmanObjectStore:
       destinationPath: s3://soc-backups/pg

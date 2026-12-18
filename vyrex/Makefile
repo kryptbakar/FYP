@@ -9,7 +9,7 @@ COMPOSE_TOOLS = $(COMPOSE) -f docker-compose.yml -f docker-compose.tools.yml
 COMPOSE_AIRGAP = $(COMPOSE) -f docker-compose.yml -f docker-compose.airgap.yml
 
 .DEFAULT_GOAL := help
-.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline
+.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy k3d-restore-drill compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -208,6 +208,9 @@ loadtest-pipeline: ## NFR-PERF-08: isolated ingest pipeline, rate steps (RATES, 
 
 k3d-smoke: ## Stand up a throwaway k3d cluster and validate the Helm chart end-to-end
 	bash deploy/smoke/k3d-smoke.sh
+
+k3d-restore-drill: ## NFR-REL-03: CNPG backup to S3, destroy, recover, verify counts + audit chains
+	bash deploy/smoke/k3d-restore-drill.sh
 
 k3d-edge-policy: ## FR-AIR-03/FR-SEC-09 on a live k3d cluster: agents host, SSO split, API NetworkPolicy
 	bash deploy/smoke/k3d-edge-policy.sh

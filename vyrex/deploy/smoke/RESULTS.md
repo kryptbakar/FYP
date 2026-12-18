@@ -1,4 +1,4 @@
-# k3d live-apply, Velero DR drill, edge + NetworkPolicy — executed results
+# k3d live-apply, Velero DR drill, edge + NetworkPolicy, CNPG restore drill — executed results
 
 These two items previously could only be lint/render-validated because they need a real
 Kubernetes cluster. They were executed for real on a k3d (K3s-in-Docker) cluster on the dev
@@ -113,6 +113,73 @@ Notes:
   - that Traefik rejects an API certificate from a different CA;
   - agent credential checks behind `/v1/` (the stub does not authenticate; the API's own
     agent-auth tests cover that).
+
+## 4. Database restore drill: CNPG continuous backup, destroy, recover (NFR-REL-03)
+
+`deploy/smoke/k3d-restore-drill.sh` (`make k3d-restore-drill`):
+
+1. Takes a **read-only** `pg_dump` of the running `soc_central`. Only the data of the six
+   re-downloadable NVD/EPSS/distro mirror tables is left out (about 650 MB); their schemas
+   are kept.
+2. Installs CloudNativePG (chart 0.30.0, operator 1.31.0) on k3s. The Cluster uses the
+   `barmanObjectStore` block of `deploy/databases/postgres-cnpg.yaml`, pointed at an
+   S3 store with authentication on.
+3. Loads the snapshot, records every table's row count, and takes a base backup.
+4. Writes a marker row **after** the backup and archives its WAL.
+5. Deletes the Cluster and its volumes.
+6. Bootstraps a new Cluster from the object store.
+7. Checks every table's count, compares both hash chains row for row, and runs the
+   product's own chain verifiers against the recovered database:
+   - `app.audit.verify_rows` inside the api container;
+   - `evidence.verify_chain` inside the enrichment container.
+
+```
+# CNPG restore drill (2026-12-18T12:28:38Z)
+k3s v1.36.4+k3s1, CNPG chart 0.30.0 (ghcr.io/cloudnative-pg/cloudnative-pg:1.31.0), ghcr.io/cloudnative-pg/postgresql:16
+source: soc_central snapshot, 54 tables (mirror-table data excluded), findings 1068
+
+PASS  original cluster's pods are gone after the disaster (got 0)
+PASS  tables whose row count differs from the pre-backup database (got 0)
+PASS  findings restored (got 1068)
+PASS  row written AFTER the base backup recovered from the WAL archive (got drill-20261218T122752Z)
+PASS  action_audit chain identical (md5 of seq:prev:hash, rows) (got 56b54d345ab969580f7ccc3085c4a298 2)
+PASS  compliance_evidence chain identical (md5 of seq:prev:hash, rows) (got 2fa27bb4c9bb3d5687ce57096077b83f 38115)
+PASS  action_audit verifies (app.audit.verify_rows) (got True 2)
+PASS  compliance_evidence verifies (evidence.verify_chain) (got True 38115)
+
+Live source vs snapshot (rows written by the running system during the drill, not restore loss):
+     none
+RTO (delete -> restored primary Ready): 35 s
+RPO: 0 for this drill (the post-backup write was recovered); bound = archive_timeout 60 s,
+     measured write -> archived: 2 s (forced WAL switch)
+
+8 passed, 0 failed
+```
+
+What this establishes:
+
+- A destroyed database comes back from object storage alone, with every table complete.
+- It is replayed to its last archived WAL, not merely to the base backup: the marker row
+  exists only in the WAL archive.
+- The two tamper-evident chains survive bit-for-bit and still verify.
+- RTO is about 35 s for this 4 MB snapshot; it grows with the base backup's size.
+- RPO is bounded by `archive_timeout` (60 s). A forced WAL switch archived in 2 s.
+
+An earlier run compared against the *live* source instead and found 4 tables differing.
+The running system keeps writing (access audit, agent runs) while the drill runs, so the
+script now compares against the database as it was before the backup, and lists live drift
+separately.
+
+Two findings for production, from running it:
+
+- **MinIO images can no longer be pulled.** On 2026-12-18 `minio/minio` (Docker Hub) and
+  `quay.io/minio/minio` both refused the pull. The drill uses SeaweedFS 4.58's S3 gateway.
+  `deploy/smoke/minio.yaml` and `docker-compose.tools.yml` still name MinIO, so a site must
+  mirror a MinIO build it has licensed, or use another S3 store. CNPG needs only the S3 API.
+- **CNPG's native Barman Cloud support is deprecated.** It is removed in CloudNativePG 1.32
+  (the operator warns on every apply). `deploy/databases/postgres-cnpg.yaml` uses it, so it
+  must move to the Barman Cloud Plugin before the operator is upgraded past 1.31. The drill
+  pins chart 0.30.0 / operator 1.31.0.
 
 ## Teardown
 
