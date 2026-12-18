@@ -49,7 +49,7 @@
       "type": "string",
       "enum": ["system_info", "process_event", "network_flow", "fim_event", "osquery_result",
                "ids_alert", "traffic_metadata", "scan_finding", "ioc_match", "runtime_alert", "yara_match",
-               "device_event"]
+               "device_event", "runtime_package"]
     },
     "source_tool": {
       "description": "Which producer emitted this (e.g. agent, suricata, zeek, nuclei, trivy, wazuh, falco, sigma). Defaults to the agent when absent.",
@@ -85,6 +85,12 @@
               "name": { "type": "string" },
               "cmdline": { "type": "string" },
               "user": { "type": "string" },
+              "uid": { "type": "integer", "minimum": 0 },
+              "exe": { "type": "string" },
+              "parent_name": { "type": "string" },
+              "parent_exe": { "type": "string" },
+              "parent_cmdline": { "type": "string" },
+              "cwd": { "type": "string" },
               "action": { "type": "string", "enum": ["exec", "fork", "exit"] }
             }
           }
@@ -121,6 +127,9 @@
             "properties": {
               "path": { "type": "string" },
               "change": { "type": "string", "enum": ["created", "modified", "deleted", "attr"] },
+              "mode": { "type": "string", "pattern": "^[0-7]{4}$" },
+              "uid": { "type": "integer", "minimum": 0 },
+              "gid": { "type": "integer", "minimum": 0 },
               "sha256": { "type": "string" },
               "size": { "type": "integer", "minimum": 0 }
             }
@@ -187,6 +196,30 @@
               "window_s": { "type": "integer", "minimum": 0 }
             },
             "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "runtime_package" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "description": "FR-AGT-01 (c): one row of a runtime snapshot, a package in use by running processes (package '' = files no package owns). Rows of one snapshot share `snapshot`.",
+            "required": ["snapshot", "snapshot_rows", "package", "processes"],
+            "properties": {
+              "snapshot": { "type": "string", "maxLength": 32 },
+              "snapshot_rows": { "type": "integer", "minimum": 0 },
+              "package": { "type": "string", "maxLength": 256 },
+              "processes": { "type": "integer", "minimum": 0 },
+              "comms": { "type": "array", "items": { "type": "string" } },
+              "ports": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 65535 } },
+              "listening": { "type": "boolean" },
+              "libs": { "type": "array", "items": { "type": "string" } },
+              "deleted": { "type": "boolean" },
+              "ghosts": { "type": ["array", "null"], "items": { "type": "object" } }
+            }
           }
         }
       }

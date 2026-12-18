@@ -14,9 +14,10 @@ Windows parity is a later roadmap item.
 | `sysinfo` | `system_info` | `/proc/stat`, `/proc/meminfo`, `/proc/loadavg`, self RSS | ✅ |
 | `network` | `network_flow` | `/proc/net/tcp` (listening + established) | ✅ |
 | `osquery` | `osquery_result` | shells out to `osqueryi --json` (os_version, listening_ports, deb_packages, kernel_info, logged_in_users) | ✅ (degrades if osqueryi absent) |
-| `fim` | `fim_event` | polling SHA-256 baseline over watched paths | ✅ |
-| `ebpf` | `process_event`, `network_flow` | cilium/ebpf | 🟡 stage-in (off by default) |
-| `yara` | (ioc) | libyara | 🟡 stage-in (off by default) |
+| `fim` | `fim_event` | polling SHA-256 + mode/owner baseline over watched paths (globs allowed); `attr` on chmod/chown (setuid) | ✅ |
+| `procmon` | `process_event` | kernel process-event connector (exec, in real time), `/proc` poll fallback | ✅ on by default (see "Process starts") |
+| `runtime` | `runtime_package` | `/proc/<pid>/maps` + dpkg: packages in use, ghost libraries | ✅ |
+| `yara` | `yara_match` | pure-Go literal/hex IOC scan of `/tmp`, `/var/tmp`, `/dev/shm` | 🟡 off by default |
 | `device` | `device_event` | `/sys/bus/usb/devices` diff (interface class: storage / keyboard); key-press **timing** of a newly attached keyboard from `/dev/input/eventN` (never key content) | ✅ FR-DET-02 (fixture-tested; lab re-enactment needs hardware) |
 
 ## Architecture
@@ -67,9 +68,37 @@ docker compose exec agent sh -c 'echo x >> /watch/test.sh'   # next scan emits a
 
 Identity: `AGENT_ID`, `AGENT_HOST_ID`. Shipping: `INGEST_URL`, `INGEST_AGENT_TOKEN`,
 `CA_CERT`, `CLIENT_CERT`, `CLIENT_KEY`, `AGENT_BATCH_SIZE`, `AGENT_FLUSH_SEC`.
-Toggles: `ENABLE_SYSINFO|NETWORK|OSQUERY|FIM|EBPF|YARA|DEVICE`. Device: `DEVICE_INTERVAL_SEC` (2), `DEVICE_KEY_WINDOW_SEC` (30). Intervals:
-`*_INTERVAL_SEC`; package/OS inventory: `OSQUERY_INVENTORY_INTERVAL_SEC` (default 3600, whole package list with source package, sent as one numbered snapshot). FIM: `FIM_PATHS`, `FIM_MAX_FILES`. Caps: `AGENT_MAX_PROCS`,
+Toggles: `ENABLE_SYSINFO|NETWORK|OSQUERY|FIM|PROCMON|YARA|DEVICE` (`ENABLE_EBPF` is the old name for `ENABLE_PROCMON`). Procmon: `PROCMON_INTERVAL_SEC` (1, how often queued exec events are shipped), `PROCMON_POLL_SEC` (5, fallback poll). Device: `DEVICE_INTERVAL_SEC` (2), `DEVICE_KEY_WINDOW_SEC` (30). Intervals:
+`*_INTERVAL_SEC`; package/OS inventory: `OSQUERY_INVENTORY_INTERVAL_SEC` (default 3600, whole package list with source package, sent as one numbered snapshot). FIM: `FIM_PATHS` (default: `/etc`, root's and users' `.ssh`, `.bashrc`, `.profile`, `/var/spool/cron`, `/usr/local/bin`, `/usr/bin`, `/usr/sbin`), `FIM_MAX_FILES` (per path; files over it are counted in the `fim_files_unwatched` metric). Caps: `AGENT_MAX_PROCS`,
 `AGENT_MEM_LIMIT_MB`.
+
+### Process starts (NFR-VAL-02, item 49)
+
+`procmon` subscribes to the kernel's process-event connector (`NETLINK_CONNECTOR`,
+`CN_IDX_PROC`) and reads `/proc/<pid>` as soon as an exec event arrives. Short-lived commands
+(`cat /etc/shadow`, a one-line reverse shell) are therefore reported. Each `process_event`
+carries `name`, `cmdline` (up to 8 KiB), `exe`, `cwd`, `user`/`uid`, and the parent's
+`parent_name`, `parent_exe` and `parent_cmdline`. These map onto the Sigma Linux
+`process_creation` fields (`services/intel-enricher/sigma_pipeline.py`).
+
+The connector needs three things:
+- CAP_NET_ADMIN, which the unit grants;
+- the initial PID namespace. The kernel silently ignores listeners in any other namespace, so
+  the agent checks rather than trusts. A container agent needs `--pid=host`;
+- a kernel built with `CONFIG_PROC_EVENTS`. Ubuntu, Debian and RHEL kernels are; Docker
+  Desktop's LinuxKit kernel is not.
+
+Without the connector the collector falls back to diffing `/proc` every `PROCMON_POLL_SEC`. That
+misses most processes that start and exit between two polls. The agent log line
+`procmon source procmon_mode=...` says which source is running, and why.
+
+Measure capture on a host:
+`VYREX_PROCMON_LIVE=1 go test -run LiveCapture -v .`, as root or in
+`docker run --pid=host --cap-add NET_ADMIN`.
+
+Every telemetry kind the agent emits has a contract sample (`contract_test.go`). The edge suite
+validates each one against the schema the edge enforces. Before item 49, `process_event` and
+`runtime_package` envelopes were rejected at admission.
 
 ### Removable media and keystroke injection (FR-DET-02)
 

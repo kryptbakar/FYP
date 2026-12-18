@@ -121,9 +121,9 @@ func buildCollectors(cfg Config, log *slog.Logger) []Collector {
 	if cfg.EnableFIM {
 		cs = append(cs, &FIMCollector{every: cfg.FIMEvery, paths: cfg.FIMPaths, maxFiles: cfg.FIMMaxFiles})
 	}
-	if cfg.EnableEBPF {
-		// Dependency-free /proc process observation (real eBPF is the prod upgrade; see col_procmon.go).
-		cs = append(cs, &ProcmonCollector{every: cfg.SysinfoEvery})
+	if cfg.EnableProcmon || cfg.EnableEBPF {
+		// Process starts: kernel process-event connector, /proc poll fallback (col_procmon.go).
+		cs = append(cs, newProcmonCollector(cfg.ProcmonEvery, cfg.ProcmonPoll, log))
 	}
 	if cfg.EnableYARA {
 		cs = append(cs, newYARACollector(cfg.OsqueryEvery, cfg.YARAPaths, cfg.YARAMaxFiles, cfg.YARARulesPath, log))

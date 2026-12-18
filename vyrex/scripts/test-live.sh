@@ -95,10 +95,14 @@ run_agent() {
 run_edge() {
   echo "== Go ingest-edge (vet + tests) =="
   # main.go embeds the telemetry schema, which the Dockerfile copies in; do the same here.
+  # The agent first writes one real envelope per kind it ships; the edge must accept them all
+  # (contract_test.go on both sides): a payload that drifts from the schema is dropped at admission.
   docker run --rm -v "$ROOT:/repo:ro" -e CGO_ENABLED=0 -e GOFLAGS=-buildvcs=false golang:1.26-alpine sh -c \
-    "mkdir -p /w/schema && cp -r /repo/services/ingest-edge/. /w/ && \
+    "mkdir -p /w/schema /a && cp -r /repo/agent/. /a/ && \
+     (cd /a && VYREX_CONTRACT_OUT=/contract go test -count=1 -run 'TestWriteContractEnvelopes' .) && \
+     cp -r /repo/services/ingest-edge/. /w/ && \
      cp /repo/schema/telemetry/v1/envelope.schema.json /w/schema/envelope.schema.json && \
-     cd /w && go vet ./... && go test -count=1 ./... $*" 2>&1 | grep -v "go: downloading"
+     cd /w && go vet ./... && AGENT_CONTRACT_DIR=/contract go test -count=1 ./... $*" 2>&1 | grep -v "go: downloading"
 }
 
 run_workers() {

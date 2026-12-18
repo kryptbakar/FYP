@@ -65,9 +65,7 @@ func (c *YARACollector) Collect(_ context.Context) ([]Sample, error) {
 			for _, rule := range c.rules {
 				for _, pat := range rule.patterns {
 					if len(pat) > 0 && bytes.Contains(data, pat) {
-						out = append(out, Sample{Kind: "yara_match", Payload: map[string]any{
-							"rule": rule.name, "path": path, "pattern_len": len(pat),
-						}})
+						out = append(out, yaraMatch(rule.name, path, len(pat)))
 						break // one match per rule per file is enough
 					}
 				}
@@ -127,4 +125,10 @@ func newYARACollector(every time.Duration, paths []string, maxFiles int, rulesPa
 		maxBytes: 10 << 20, // 10 MiB cap per file
 		rules:    loadYARARules(rulesPath, log),
 	}
+}
+
+func yaraMatch(rule, path string, patternLen int) Sample {
+	return Sample{Kind: "yara_match", Payload: map[string]any{
+		"rule": rule, "path": path, "pattern_len": patternLen,
+	}}
 }

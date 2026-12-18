@@ -32,6 +32,7 @@ type Envelope struct {
 type Sample struct {
 	Kind    string
 	Payload map[string]any
+	At      time.Time // when it was observed, if known before the collector's tick (procmon)
 }
 
 // Factory stamps identity onto samples.
@@ -50,12 +51,16 @@ func newFactory(cfg Config) *Factory {
 }
 
 func (f *Factory) wrap(s Sample) Envelope {
+	at := s.At
+	if at.IsZero() {
+		at = time.Now()
+	}
 	return Envelope{
 		SchemaVersion: "1.0",
 		EventID:       uuid4(),
 		AgentID:       f.agentID,
 		Host:          f.host,
-		CollectedAt:   time.Now().UTC().Format(time.RFC3339Nano),
+		CollectedAt:   at.UTC().Format(time.RFC3339Nano),
 		Kind:          s.Kind,
 		Labels:        f.labels,
 		Payload:       s.Payload,

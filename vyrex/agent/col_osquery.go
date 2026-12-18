@@ -113,12 +113,7 @@ func (c *OsqueryCollector) runPack(ctx context.Context, path string, pack map[st
 			continue
 		}
 		for _, row := range rows {
-			p := map[string]any{"query_name": name, "columns": row}
-			if snapshot != nil {
-				p["snapshot"] = *snapshot
-				p["snapshot_rows"] = len(rows)
-			}
-			out = append(out, Sample{Kind: "osquery_result", Payload: p})
+			out = append(out, osqueryRow(name, row, snapshot, len(rows)))
 		}
 	}
 	return out
@@ -137,4 +132,13 @@ func (c *OsqueryCollector) runOsquery(ctx context.Context, path, query string) (
 		return nil, err
 	}
 	return rows, nil
+}
+
+func osqueryRow(name string, row map[string]any, snapshot *string, rows int) Sample {
+	p := map[string]any{"query_name": name, "columns": row}
+	if snapshot != nil {
+		p["snapshot"] = *snapshot
+		p["snapshot_rows"] = rows
+	}
+	return Sample{Kind: "osquery_result", Payload: p}
 }

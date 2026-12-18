@@ -36,7 +36,8 @@ type Config struct {
 	EnableOsquery bool
 	EnableFIM     bool
 	EnableRuntime bool // A1/A2: /proc maps -> packages in use + ghost (replaced) libraries
-	EnableEBPF    bool // stage-in (off by default in the MVP)
+	EnableEBPF    bool // legacy name for EnableProcmon (either turns it on)
+	EnableProcmon bool // process starts: netlink process connector, /proc poll fallback
 	EnableYARA    bool // stage-in (off by default in the MVP)
 	EnableDevice  bool // FR-DET-02: USB storage / keyboards + keystroke-injection timing
 
@@ -47,6 +48,8 @@ type Config struct {
 	// Package/OS inventory cadence (osquery). Hourly by default; see col_osquery.go.
 	InventoryEvery time.Duration
 	FIMEvery       time.Duration
+	ProcmonEvery   time.Duration // netlink drain interval
+	ProcmonPoll    time.Duration // poll-fallback interval
 	DeviceEvery    time.Duration
 	DeviceWindow   time.Duration // how long a new keyboard's key timing is observed
 
@@ -109,6 +112,7 @@ func loadConfig() Config {
 		EnableFIM:     envBool("ENABLE_FIM", true),
 		EnableRuntime: envBool("ENABLE_RUNTIME", true),
 		EnableEBPF:    envBool("ENABLE_EBPF", false),
+		EnableProcmon: envBool("ENABLE_PROCMON", true),
 		EnableYARA:    envBool("ENABLE_YARA", false),
 		EnableDevice:  envBool("ENABLE_DEVICE", true),
 
@@ -117,10 +121,14 @@ func loadConfig() Config {
 		OsqueryEvery:   envSec("OSQUERY_INTERVAL_SEC", 30),
 		InventoryEvery: envSec("OSQUERY_INVENTORY_INTERVAL_SEC", 3600),
 		FIMEvery:       envSec("FIM_INTERVAL_SEC", 20),
+		ProcmonEvery:   envSec("PROCMON_INTERVAL_SEC", 1),
+		ProcmonPoll:    envSec("PROCMON_POLL_SEC", 5),
 		DeviceEvery:    envSec("DEVICE_INTERVAL_SEC", 2),
 		DeviceWindow:   envSec("DEVICE_KEY_WINDOW_SEC", 30),
 
-		FIMPaths:    splitCSV(env("FIM_PATHS", "/etc,/usr/bin")),
+		// Persistence and credential locations first (each path has its own budget).
+		FIMPaths: splitCSV(env("FIM_PATHS", "/etc,/root/.ssh,/root/.bashrc,/root/.profile,"+
+			"/home/*/.ssh,/home/*/.bashrc,/home/*/.profile,/var/spool/cron,/usr/local/bin,/usr/bin,/usr/sbin")),
 		FIMMaxFiles: envInt("FIM_MAX_FILES", 2000),
 
 		YARARulesPath: env("YARA_RULES_PATH", "/etc/soc-agent/yara-rules.json"),
