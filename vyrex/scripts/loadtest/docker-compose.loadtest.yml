@@ -1,0 +1,47 @@
+# NFR-PERF-08 load test: an ISOLATED pipeline (own NATS, edge, workers) under compose project
+# "vyrexload". It reuses the running TimescaleDB and OpenSearch containers but writes only to
+# a throwaway database (vyrex_load_test) and index (loadtest-v1), which loadtest.sh creates
+# and drops. The demo data (soc_telemetry, telemetry-v1) is never touched.
+# Lab mode (plain HTTP, no agent token): this measures pipeline capacity, not TLS cost
+# (TLS is measured separately by NFR-SEC-06's checks). The per-agent rate limiter stays ON.
+name: vyrexload
+
+services:
+  lnats:
+    image: nats:2.10
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    networks: [load]
+
+  ledge:
+    image: vyrex-ingest-edge
+    environment:
+      NATS_URL: nats://lnats:4222
+      INGEST_ADDR: ":8443"
+      INGEST_HEALTH_ADDR: ":8081"
+      INGEST_TLS_ENABLED: "false"
+      INGEST_AGENT_TOKEN: ""
+      SOC_ENV: development
+    ports: ["127.0.0.1:18443:8443"]
+    depends_on: [lnats]
+    networks: [load]
+
+  lworkers:
+    image: vyrex-workers
+    environment:
+      NATS_URL: nats://lnats:4222
+      SOC_ENV: development
+      TIMESCALE_HOST: timescaledb
+      TIMESCALE_DB: vyrex_load_test
+      TIMESCALE_USER: ${TIMESCALE_USER:-soc}
+      TIMESCALE_PASSWORD: ${TIMESCALE_PASSWORD:-soc}
+      OPENSEARCH_HOST: opensearch
+      OPENSEARCH_INDEX: loadtest-v1
+      WORKER_DURABLE: load-workers
+    depends_on: [lnats]
+    networks: [load, vyrex]
+
+networks:
+  load: {}
+  vyrex:
+    external: true
+    name: vyrex_default

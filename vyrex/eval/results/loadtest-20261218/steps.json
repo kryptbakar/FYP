@@ -1,0 +1,122 @@
+[
+ {
+  "tag": "s100-9799ad",
+  "target_rate": 100.0,
+  "seconds": 29.5,
+  "sent": 3000,
+  "accepted": 3000,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 101.6,
+  "http_p95_ms": 33.0,
+  "stored": 3000,
+  "lost": 0,
+  "e2e_p50_ms": 147.2,
+  "e2e_p95_ms": 175.1,
+  "e2e_p99_ms": 553.6,
+  "e2e_max_ms": 555.9,
+  "edge_p95_ms": 23.0,
+  "broker_store_p95_ms": 164.6,
+  "memory_mb": {
+   "vyrexload-lnats-1": 27.3,
+   "vyrexload-ledge-1": 15.7,
+   "vyrexload-lworkers-1": 47.5
+  }
+ },
+ {
+  "tag": "s250-9e8a05",
+  "target_rate": 250.0,
+  "seconds": 29.8,
+  "sent": 7500,
+  "accepted": 7500,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 251.5,
+  "http_p95_ms": 15.0,
+  "stored": 7500,
+  "lost": 0,
+  "e2e_p50_ms": 133.7,
+  "e2e_p95_ms": 146.2,
+  "e2e_p99_ms": 153.4,
+  "e2e_max_ms": 171.1,
+  "edge_p95_ms": 10.1,
+  "broker_store_p95_ms": 140.4,
+  "memory_mb": {
+   "vyrexload-lnats-1": 45.4,
+   "vyrexload-ledge-1": 14.8,
+   "vyrexload-lworkers-1": 47.4
+  }
+ },
+ {
+  "tag": "s500-3184f9",
+  "target_rate": 500.0,
+  "seconds": 29.9,
+  "sent": 15000,
+  "accepted": 15000,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 501.4,
+  "http_p95_ms": 13.4,
+  "stored": 15000,
+  "lost": 0,
+  "e2e_p50_ms": 62.0,
+  "e2e_p95_ms": 135.8,
+  "e2e_p99_ms": 246.6,
+  "e2e_max_ms": 396.9,
+  "edge_p95_ms": 9.9,
+  "broker_store_p95_ms": 130.3,
+  "memory_mb": {
+   "vyrexload-lnats-1": 67.2,
+   "vyrexload-ledge-1": 15.4,
+   "vyrexload-lworkers-1": 48.4
+  }
+ },
+ {
+  "tag": "s750-d1fb30",
+  "target_rate": 750.0,
+  "seconds": 29.9,
+  "sent": 22500,
+  "accepted": 22500,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 751.3,
+  "http_p95_ms": 11.5,
+  "stored": 22500,
+  "lost": 0,
+  "e2e_p50_ms": 76.3,
+  "e2e_p95_ms": 132.4,
+  "e2e_p99_ms": 257.3,
+  "e2e_max_ms": 395.8,
+  "edge_p95_ms": 7.2,
+  "broker_store_p95_ms": 128.5,
+  "memory_mb": {
+   "vyrexload-lnats-1": 78.2,
+   "vyrexload-ledge-1": 15.8,
+   "vyrexload-lworkers-1": 48.7
+  }
+ },
+ {
+  "tag": "s1000-535890",
+  "target_rate": 1000.0,
+  "seconds": 30.0,
+  "sent": 30000,
+  "accepted": 30000,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 1001.3,
+  "http_p95_ms": 10.1,
+  "stored": 30000,
+  "lost": 0,
+  "e2e_p50_ms": 59.4,
+  "e2e_p95_ms": 89.7,
+  "e2e_p99_ms": 93.9,
+  "e2e_max_ms": 98.1,
+  "edge_p95_ms": 6.6,
+  "broker_store_p95_ms": 85.2,
+  "memory_mb": {
+   "vyrexload-lnats-1": 97.8,
+   "vyrexload-ledge-1": 16.1,
+   "vyrexload-lworkers-1": 49.0
+  }
+ }
+]

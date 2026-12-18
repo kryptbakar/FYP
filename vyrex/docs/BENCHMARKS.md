@@ -236,6 +236,88 @@ the console polls instead of blocking.
 where a missing `compliance_results` grant made it fail. Kept in the table rather than
 excluded — it is a real measurement of a real failure, and the fix is pinned by a test.
 
+### B7 — latency and stability under load, isolated pipeline (NFR-PERF-08, 2026-12-18)
+
+`scripts/loadtest/loadtest.sh` (`make loadtest-pipeline`) starts an **isolated** copy of the
+ingest path as compose project `vyrexload`: its own NATS, ingest-edge and workers. It reuses
+the running TimescaleDB and OpenSearch containers, but writes only to a throwaway database
+(`vyrex_load_test`) and index (`loadtest-v1`), both dropped at the end. The demo data is never
+touched.
+
+`scripts/loadtest/loadgen.py` sends at a fixed offered rate from 20 simulated agents in
+batches of 50. It then reads back every stored row. Latency is measured end to end: from the
+envelope's `collected_at` to `stored_at`, a column the database fills with `clock_timestamp()`
+when the worker's row lands. "Lost" means accepted by the edge but never stored.
+
+This run differs from B1 in three ways:
+
+- the edge and workers are native arm64 builds (NATS 2.10 was still amd64 under emulation);
+- traffic is plain HTTP, so this measures pipeline capacity, not TLS cost;
+- there is one worker replica, and the per-agent rate limiter stays on.
+
+Raw results: `eval/results/loadtest-20261218/` (`steps.json`, `high/steps.json`, `soak/soak.json`).
+
+**Rate steps (30 s each).** Memory is in MB, in the order NATS / edge / workers:
+
+| Offered/s | Achieved/s | Accepted / stored | Lost | e2e p50 (ms) | p95 | p99 | Edge HTTP p95 | Memory |
+|---|---|---|---|---|---|---|---|---|
+| 100 | 102 | 3,000 / 3,000 | 0 | 147 | 175 | 554 | 23 | 27 / 16 / 48 |
+| 250 | 252 | 7,500 / 7,500 | 0 | 134 | 146 | 153 | 10 | 45 / 15 / 47 |
+| 500 | 501 | 15,000 / 15,000 | 0 | 62 | 136 | 247 | 10 | 67 / 15 / 48 |
+| 750 | 751 | 22,500 / 22,500 | 0 | 76 | 132 | 257 | 7 | 78 / 16 / 49 |
+| 1,000 | 1001 | 30,000 / 30,000 | 0 | 59 | 90 | 94 | 7 | 98 / 16 / 49 |
+| 1,500 | 1501 | 45,000 / 45,000 | 0 | 59 | 460 | 749 | 7 | 80 / 16 / 35 |
+| 2,000 | 2001 | 60,000 / 60,000 | 0 | 52 | 131 | 370 | 7 | 111 / 14 / 35 |
+| 3,000 | 3001 | 90,000 / 90,000 | 0 | 178 | 479 | 523 | 7 | 152 / 14 / 36 |
+| 4,000 | 4000 | 120,000 / 120,000 | 0 | 3870 | 7720 | 8203 | 7 | 205 / 14 / 36 |
+| 6,000 | 6000 | 180,000 / 180,000 | 0 | 14236 | 26645 | 27484 | 7 | 201 / 14 / 36 |
+
+- **The knee is between 3 000 and 4 000 events/s.** Up to 3 000/s the worker keeps pace:
+  p95 stays under 0.5 s and p50 under 0.2 s. At 4 000/s a backlog builds in JetStream, so
+  latency grows with the run's length (p50 3.9 s). By 6 000/s the p50 is 14 s.
+- **Nothing is lost or refused at any rate.** The edge still answers in under 10 ms at
+  6 000/s, and the broker holds the excess until the worker drains it. Overload therefore
+  shows up as delay, never as data loss. Each step ran after the previous one, so the
+  6 000/s step also carries the 4 000/s backlog.
+- The single-worker capacity is about twice B1's emulated 1 500–1 650/s. That is consistent
+  with native images: B1's own scaling table reached 3 300/s with three emulated replicas.
+
+**Soak: 1 hour at 1 500 events/s (about half the knee).** 58 one-minute chunks (the rest of
+the hour went to read-back):
+
+| Sent | Accepted | Stored | Lost | Rejected | Achieved rate (worst chunk) |
+|---|---|---|---|---|---|
+| 5 220 000 | 5 220 000 | 5 220 000 | **0** | 0 | 1 500.3/s |
+
+End-to-end latency per minute:
+
+- p50: median 56 ms;
+- p95: median 96 ms, worst minute 348 ms;
+- p99: worst minute 693 ms;
+- single slowest event: 896 ms.
+
+Memory, mean of the first 10 minutes against the last 10:
+
+| Container | First 10 min | Last 10 min |
+|---|---|---|
+| NATS | 170 MB | 161 MB |
+| Edge | 15.8 MB | 12.8 MB |
+| Workers | 39.7 MB | 36.0 MB |
+
+There is no upward trend. NATS rises from 92 MB in the first minute to a plateau as
+JetStream's file-store cache fills, then stays between 140 and 210 MB.
+
+**Against NFR-PERF-08.** At laptop scale, the soak met these fit criteria:
+
+- zero loss;
+- p95 well under a second;
+- flat memory over an hour.
+
+Still with the lab hardware (item 22):
+
+- the rated 1 000 events/s over 24 hours, with TLS and mTLS on;
+- several worker replicas.
+
 ## 5. Reporting in the thesis
 
 Quote B1 (sustained events/sec), B2 idle p95, and B3's gate result in the

@@ -9,7 +9,7 @@ COMPOSE_TOOLS = $(COMPOSE) -f docker-compose.yml -f docker-compose.tools.yml
 COMPOSE_AIRGAP = $(COMPOSE) -f docker-compose.yml -f docker-compose.airgap.yml
 
 .DEFAULT_GOAL := help
-.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest k3d-smoke k3d-edge-policy compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline
+.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -202,6 +202,9 @@ bench-ingest: ## Sustained end-to-end throughput: N envelopes until all are stor
 loadtest: ## Run the k6 API load test (stack must be up)
 	docker run --rm -i --network host -e BASE=http://localhost:$${API_PORT:-8000} \
 		-v "$(CURDIR)/tools/load:/s" grafana/k6 run /s/k6-api.js
+
+loadtest-pipeline: ## NFR-PERF-08: isolated ingest pipeline, rate steps (RATES, SECS) into OUT
+	PYTHON=$${PYTHON:-python3} bash scripts/loadtest/loadtest.sh steps $${RATES:-100,250,500,1000,2000,3000,4000} $${SECS:-30} $${OUT:-eval/results/loadtest}
 
 k3d-smoke: ## Stand up a throwaway k3d cluster and validate the Helm chart end-to-end
 	bash deploy/smoke/k3d-smoke.sh

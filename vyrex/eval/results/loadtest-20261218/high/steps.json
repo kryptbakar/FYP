@@ -1,0 +1,122 @@
+[
+ {
+  "tag": "s1500-c661e9",
+  "target_rate": 1500.0,
+  "seconds": 30.0,
+  "sent": 45000,
+  "accepted": 45000,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 1501.1,
+  "http_p95_ms": 11.0,
+  "stored": 45000,
+  "lost": 0,
+  "e2e_p50_ms": 58.8,
+  "e2e_p95_ms": 459.9,
+  "e2e_p99_ms": 748.9,
+  "e2e_max_ms": 865.9,
+  "edge_p95_ms": 7.0,
+  "broker_store_p95_ms": 455.1,
+  "memory_mb": {
+   "vyrexload-lnats-1": 79.5,
+   "vyrexload-ledge-1": 15.6,
+   "vyrexload-lworkers-1": 34.9
+  }
+ },
+ {
+  "tag": "s2000-3fc698",
+  "target_rate": 2000.0,
+  "seconds": 30.0,
+  "sent": 60000,
+  "accepted": 60000,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 2001.1,
+  "http_p95_ms": 10.2,
+  "stored": 60000,
+  "lost": 0,
+  "e2e_p50_ms": 52.2,
+  "e2e_p95_ms": 130.6,
+  "e2e_p99_ms": 369.7,
+  "e2e_max_ms": 420.3,
+  "edge_p95_ms": 6.7,
+  "broker_store_p95_ms": 125.8,
+  "memory_mb": {
+   "vyrexload-lnats-1": 111.1,
+   "vyrexload-ledge-1": 14.4,
+   "vyrexload-lworkers-1": 35.4
+  }
+ },
+ {
+  "tag": "s3000-da60d3",
+  "target_rate": 3000.0,
+  "seconds": 30.0,
+  "sent": 90000,
+  "accepted": 90000,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 3000.8,
+  "http_p95_ms": 12.8,
+  "stored": 90000,
+  "lost": 0,
+  "e2e_p50_ms": 178.5,
+  "e2e_p95_ms": 479.1,
+  "e2e_p99_ms": 523.1,
+  "e2e_max_ms": 538.0,
+  "edge_p95_ms": 7.2,
+  "broker_store_p95_ms": 473.9,
+  "memory_mb": {
+   "vyrexload-lnats-1": 152.1,
+   "vyrexload-ledge-1": 14.5,
+   "vyrexload-lworkers-1": 36.2
+  }
+ },
+ {
+  "tag": "s4000-a309dd",
+  "target_rate": 4000.0,
+  "seconds": 30.0,
+  "sent": 120000,
+  "accepted": 120000,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 4000.4,
+  "http_p95_ms": 10.4,
+  "stored": 120000,
+  "lost": 0,
+  "e2e_p50_ms": 3869.9,
+  "e2e_p95_ms": 7719.9,
+  "e2e_p99_ms": 8203.0,
+  "e2e_max_ms": 8293.0,
+  "edge_p95_ms": 6.6,
+  "broker_store_p95_ms": 7715.8,
+  "memory_mb": {
+   "vyrexload-lnats-1": 205.1,
+   "vyrexload-ledge-1": 14.1,
+   "vyrexload-lworkers-1": 36.2
+  }
+ },
+ {
+  "tag": "s6000-d7526c",
+  "target_rate": 6000.0,
+  "seconds": 30.0,
+  "sent": 180000,
+  "accepted": 180000,
+  "rejected": 0,
+  "request_errors": 0,
+  "achieved_rate": 5999.6,
+  "http_p95_ms": 10.9,
+  "stored": 180000,
+  "lost": 0,
+  "e2e_p50_ms": 14235.9,
+  "e2e_p95_ms": 26645.2,
+  "e2e_p99_ms": 27483.8,
+  "e2e_max_ms": 28171.5,
+  "edge_p95_ms": 6.8,
+  "broker_store_p95_ms": 26641.1,
+  "memory_mb": {
+   "vyrexload-lnats-1": 200.8,
+   "vyrexload-ledge-1": 14.0,
+   "vyrexload-lworkers-1": 36.0
+  }
+ }
+]
