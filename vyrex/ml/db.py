@@ -87,7 +87,7 @@ def load_findings(pg: psycopg.Connection) -> list[dict]:
         cur.execute(
             """SELECT id, asset_id, domain, rule_id, severity, cve_id, cvss_score, epss, kev,
                       first_seen, source_tool, dedup_key, observable_key, attack, threat_intel,
-                      runtime_tier, triage_status
+                      runtime_tier, triage_status, exploit_pred_pct
                FROM findings"""
         )
         return cur.fetchall()

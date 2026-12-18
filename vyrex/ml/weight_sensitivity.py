@@ -100,6 +100,24 @@ def scenarios(base_w: dict[str, float]) -> dict[str, dict[str, float]]:
     return out
 
 
+def optional_scenarios(rows, base_w, base) -> dict:
+    """FR-RSK-05: the optional exploitation factor halved, x1.5 and removed. It is not part of
+    the ten core weights (findings without it must not be charged for it), so the scenario
+    changes scoring.OPTIONAL_WEIGHTS for the duration of the call."""
+    out = {}
+    w0 = scoring.OPTIONAL_WEIGHTS.get("exploit")
+    if w0 is None:
+        return out
+    try:
+        for name, mult in (("exploit factor x0.5", 0.5), ("exploit factor x1.5", 1.5),
+                           ("without the exploit factor (before FR-RSK-05)", 0.0)):
+            scoring.OPTIONAL_WEIGHTS["exploit"] = w0 * mult
+            out[name] = compare(base, scores_for(base_w, rows))
+    finally:
+        scoring.OPTIONAL_WEIGHTS["exploit"] = w0
+    return out
+
+
 # --------------------------------------------------------------- loading ---
 def load_rows(pg) -> tuple[list[tuple[dict, dict]], list[dict]]:
     import db
@@ -129,7 +147,8 @@ def analyse(rows, base_w, seed: int, n_dirichlet: int) -> dict:
     bands = [scoring.band(x) for x in base]
     out = {"n": len(rows), "baseline": {"critical_high": int(sum(b in ("critical", "high") for b in bands)),
                                         "bands": {b: bands.count(b) for b in BANDS}},
-           "scenarios": {name: compare(base, scores_for(w, rows)) for name, w in scenarios(base_w).items()}}
+           "scenarios": {**{name: compare(base, scores_for(w, rows)) for name, w in scenarios(base_w).items()},
+                         **optional_scenarios(rows, base_w, base)}}
     if n_dirichlet:
         out["dirichlet"] = {
             "around today's weights (concentration 100)": dirichlet_runs(base_w, rows, base, 100.0, n_dirichlet, seed),
@@ -149,7 +168,7 @@ def main() -> int:
     from run import dsn
     pg = db.connect(dsn())
     rows, findings = load_rows(pg)
-    result = {"weights": scoring.WEIGHTS, "all findings": analyse(rows, scoring.WEIGHTS, args.seed, args.dirichlet)}
+    result = {"weights": scoring.WEIGHTS, "optional_weights": dict(scoring.OPTIONAL_WEIGHTS), "all findings": analyse(rows, scoring.WEIGHTS, args.seed, args.dirichlet)}
     if args.corpus:
         ids = corpus_ids(pg, args.corpus)
         sub = [r for r, f in zip(rows, findings) if f["id"] in ids]
@@ -157,7 +176,7 @@ def main() -> int:
     pg.close()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=1))
-    for pop in [k for k in result if k != "weights"]:
+    for pop in [k for k in result if k not in ("weights", "optional_weights")]:
         r = result[pop]
         print(f"\n== {pop} (n={r['n']}; baseline critical+high {r['baseline']['critical_high']}, bands {r['baseline']['bands']})")
         print(f"  {'scenario':40s} {'tau-b':>6s} {'top10':>6s} {'top50':>6s} {'band chg':>8s} {'crit+high':>9s}")

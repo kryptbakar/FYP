@@ -14,6 +14,8 @@ The fusion factors come from earlier phases' enrichment:
 """
 from __future__ import annotations
 
+import math
+
 from datetime import datetime, timezone
 
 FEATURES = ["cvss", "epss", "kev", "exposure", "threat_intel", "consensus", "attack_ctx",
@@ -110,7 +112,27 @@ def build(finding: dict, ctx: "Context") -> dict[str, float]:
         "criticality": ctx.criticality.get(asset, 0.5),
         "attack_phase": attack_phase(finding.get("domain"), finding.get("rule_id")),
         **runtime_feature(finding),
+        **exploit_feature(finding),
     }
+
+
+def exploit_tail(pct: float) -> float:
+    """Spread the top of the exploitation percentile: 0.99 -> 0.4, 0.999 -> 0.6, 0.9999 -> 0.8,
+    1.0 (known exploited) -> 1.0. A linear percentile squeezes the whole top 1% into 0.99..1.00,
+    where CVSS differences then decide the order (2024: recall@top-1% 0.32 linear vs 0.56)."""
+    return min(1.0, -math.log10(max(1.0 - pct, 1e-5)) / 5.0)
+
+
+def exploit_feature(finding: dict) -> dict[str, float]:
+    """FR-RSK-05's optional composite factor: the exploitation model's percentile among CVEs
+    not yet exploited (exploit_score.py writes it; a CVE already in CISA KEV is 1.0), through
+    `exploit_tail`. Present only for CVE findings that have been ranked, so every other finding
+    scores as before (scoring.OPTIONAL_WEIGHTS; transform and weight chosen on 2024, tested on
+    2025 by ml/composite_exploit.py)."""
+    pct = finding.get("exploit_pred_pct")
+    if not finding.get("cve_id") or pct is None:
+        return {}
+    return {"exploit": exploit_tail(max(0.0, min(1.0, _num(pct))))}
 
 
 RUNTIME_TIER_VALUE = {"listening": 1.0, "loaded": 0.6, "installed": 0.15}

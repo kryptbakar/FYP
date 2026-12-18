@@ -144,9 +144,9 @@ exploit code appeared; "no privileges required"; EPSS percentile.
 - **Same features as training:** serving uses the same feature code as training, fed from
   the mirror. A test asserts the two paths produce identical feature rows (no train/serve
   skew).
-- **Composite unchanged:** the composite risk score and its weights are not changed. That is
-  the team's decision, and the evidence above favours weighting exploitation likelihood over
-  CVSS.
+- **Composite unchanged (at the time):** the composite's weights were not changed here. The
+  evidence above favoured weighting exploitation likelihood over CVSS; FR-RSK-05 (below) later
+  added the model's percentile as a composite factor.
 
 **What may be claimed:** "VYREX's exploitation model finds about 45% more of next quarter's
 exploited CVEs than EPSS within a top-1% review budget (paired test, p = 0.001), on a test
@@ -254,8 +254,8 @@ that the two evaluations agree.
   last month whose 90-day outcome is known).
 - **Inputs come from the mirror:** `feed-sync --feeds poc,exploit,epss`. The same feature code
   serves and trains, and parity tests cover the new EPSS trajectory.
-- **Composite unchanged:** the composite risk score and its weights are not changed (the
-  team's decision).
+- **Composite:** the ten core weights are unchanged; since FR-RSK-05 the model's percentile
+  enters the composite as the optional `exploit` factor (section below).
 
 **What may be claimed:** on two years it was never tuned on, VYREX's exploitation model finds
 **54–57% of next quarter's newly exploited CVEs in the top 1% of all CVEs**. EPSS finds 15–20%,
@@ -554,6 +554,84 @@ is visible. Re-fit the thresholds when the shares move by more than half the bud
 
 Results: `eval/results/patch-by-20261218/` (`patch-by.md`, `patch-by.json`, `run.log`);
 production models `ml/models/patch-by/` (four boosters, Platt parameters, budget thresholds).
+
+## Exploitation likelihood as a composite factor (FR-RSK-05, `ml/composite_exploit.py`)
+
+The sections above showed a gap. Among its CVE-level factors the composite weighs CVSS (0.18)
+above EPSS (0.16), so it finds no more soon-exploited CVEs in its top 1% than EPSS alone.
+Meanwhile the exploitation model (v3) finds more than twice as many. FR-RSK-05 closes the gap
+by making the model's percentile (`exploit_pred_pct`) a composite factor, `exploit`.
+
+**Design.**
+- `exploit` is an **optional** factor, like `runtime` (`scoring.OPTIONAL_WEIGHTS`):
+  - a CVE finding that the model has ranked carries it;
+  - every other finding scores exactly as before;
+  - the ten core weights, and their sensitivity analysis, are unchanged.
+- **Tail transform.** A percentile squeezes the whole top 1% into 0.99–1.00, where a
+  difference in CVSS then decides the order. `features.exploit_tail` spreads the tail:
+  - 0.99 → 0.4, 0.999 → 0.6, 0.9999 → 0.8;
+  - a CVE already in KEV (percentile 1.0) → 1.0.
+
+**Protocol.** The v3 point-in-time protocol, unchanged:
+- fold A trains the three selected v3 configurations × 3 seeds on purged monthly snapshots
+  before 2024 and scores 2024's quarterly snapshots; fold B does the same for 2025;
+- label: added to KEV within 90 days;
+- the retrained ensemble reproduces v3: 0.591 and 0.528 alone, against 0.569 and 0.535
+  published;
+- the transform (linear or tail) and the weight (0 to 1.2) were **chosen on 2024 only**
+  (largest recall@top-1%; ties go to linear, then to the smaller weight);
+- 2025 was scored once.
+
+Result: tail transform, weight **0.8** (`eval/results/composite-exploit-20261218/`).
+
+| Recall @ top 1% [95% CI] | 2024 (selection year) | **2025 (held out)** |
+|---|---|---|
+| EPSS alone | 0.154 [0.08, 0.23] | 0.202 [0.13, 0.28] |
+| Composite before FR-RSK-05 (CVSS, EPSS, age) | 0.124 [0.07, 0.21] | 0.202 [0.13, 0.28] |
+| v3 percentile alone | 0.591 [0.48, 0.70] | 0.528 [0.44, 0.63] |
+| **Composite with the exploit factor** | 0.561 [0.45, 0.68] | **0.490 [0.40, 0.59]** |
+
+On 2025, the composite with the exploit factor compares as follows (paired bootstrap):
+
+- against EPSS alone: **+0.29** [+0.20, +0.39], p < 0.001;
+- against the composite before FR-RSK-05: +0.29 [+0.21, +0.39], p < 0.001.
+
+**The fit criterion is met:** the composite's recall@top-1% on 2025 (0.490) is not below
+EPSS alone (0.202).
+
+On the selection year, a linear percentile could not get past 0.32 at any weight. Below
+about 0.4, even the tail-transformed factor cannot outvote CVSS within the top 1%. That is
+why the chosen weight is large.
+
+**Weight sensitivity, re-run** (`eval/results/weight-sensitivity-20261218.json`, 1,068 live
+findings, read-only):
+
+| Scenario | Kendall τ-b | Top 10 kept | Bands changed | Critical + high |
+|---|---|---|---|---|
+| Today (exploit factor 0.8) | — | — | — | 20 |
+| Exploit factor ×0.5 | 0.87 | 0.9 | 32% | 20 |
+| Exploit factor ×1.5 | 0.94 | 1.0 | 20% | 21 |
+| **Without the exploit factor (before FR-RSK-05)** | **0.58** | 0.7 | 39% | 12 |
+| Any core weight ×0.5 / ×1.5, Dirichlet around today's (c = 100) | median 0.93 | | 17% | |
+
+- **Effect on today's ranking.** The exploit factor is now the largest single influence on
+  the order: removing it changes the ranking more than removing CVSS (τ 0.77).
+- **Weight is not fragile.** Halving or raising it by half keeps the top 10.
+- **Bands shift.** Critical and high grow from 12 to 20: KEV CVEs and top-percentile CVEs
+  rise. At the other end, 379 CVE findings whose exploitation percentile is low fall to
+  "info": adding a 0.8-weight factor with a near-zero value renormalises them down.
+  - This follows from the evidence: their predicted chance of exploitation is low.
+  - But the band thresholds (20/40/60/80) were set before this factor existed. The analysts
+    should recalibrate them, ideally on the labelled study (C1), before the bands are used
+    for SLAs.
+- **Reversible.** Setting `OPTIONAL_WEIGHTS["exploit"]` to 0 restores the previous composite
+  exactly.
+
+**What may be claimed:** the composite risk score now finds about 2.4× as many of next
+quarter's exploited CVEs in its top 1% as before, and as EPSS alone, on a year never used to
+choose it. **What may not:**
+- anything about host-context factors (this test is CVE-level);
+- that the bands are calibrated.
 
 ## Threats to validity
 

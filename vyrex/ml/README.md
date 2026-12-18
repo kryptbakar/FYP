@@ -19,6 +19,7 @@ modules by name), grouped here by role:
 | | `exploit_model_v3.py` | The v3 trainer: monthly purged snapshots, search, ensemble, two held-out test years |
 | | `exploit_score.py` | Serving: ranks every CVE not yet in KEV and writes `exploit_pred_pct` to findings |
 | | `patch_by.py` | FR-RSK-04 (b): time-to-exploitation curves (7/30/90/180 d) and budgeted patch-by dates; `exploit-predict` writes `findings.patch_by` |
+| | `composite_exploit.py` | FR-RSK-05: chooses (on 2024) and tests (on 2025) the optional `exploit` composite factor, v3 percentile through `features.exploit_tail`, weight 0.8; composite recall@top-1% 2025: 0.49 vs EPSS 0.20 |
 | **Validation and audits** (read-only) | `kev_forecast.py` | The non-circular test: do the risk factors predict a KEV listing? |
 | | `weight_sensitivity.py`, `shap_faithfulness.py` | C4 (how much the weights matter) and C3 (do the explanations match the score) |
 | | `evaluate.py`, `eval_fusion.py`, `attack_scenario.py` | The original evaluation harnesses (the ranking one is circular: see docs/METHODOLOGY.md §4.1) |

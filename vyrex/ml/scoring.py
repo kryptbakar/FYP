@@ -37,7 +37,11 @@ WEIGHTS: dict[str, float] = {
 #            not proof (a monthly cron job may load it later), and a finding is never hidden.
 # They are kept out of WEIGHTS (whose ten core weights sum to 1.0 and which the weight
 # sensitivity analysis perturbs) and appear in the components only when present.
-OPTIONAL_WEIGHTS: dict[str, float] = {"runtime": 0.06}
+#   exploit: FR-RSK-05, the exploitation model's percentile (features.exploit_tail). Weight 0.8
+#            chosen on 2024 only; on 2025 the composite's recall@top-1% at CVE level rises
+#            from 0.20 to 0.49 (EPSS alone 0.20). It is large on purpose: below ~0.4 the factor
+#            cannot outvote CVSS among the top 1% (docs/RISK-VALIDATION.md, FR-RSK-05).
+OPTIONAL_WEIGHTS: dict[str, float] = {"runtime": 0.06, "exploit": 0.8}
 OPTIONAL_FACTORS = frozenset(OPTIONAL_WEIGHTS)
 
 COMPOSITE_FACTORS = list(WEIGHTS.keys())
