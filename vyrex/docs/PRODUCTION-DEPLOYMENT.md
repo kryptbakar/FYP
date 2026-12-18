@@ -266,7 +266,8 @@ encrypted storage; they are not on these volumes in clear.
    That host carries ONLY `/v1/` and is not behind the analysts' SSO; every call needs
    the agent's own credential (a client without one gets 401). Optionally require a
    client certificate as well: `ingress.agents.clientCASecret`. The API itself accepts
-   connections only from the console and the ingress controller (FR-SEC-09).
+   connections only from the console and the ingress controller (FR-SEC-09). Both are
+   checked with real traffic on k3d by `make k3d-edge-policy` (deploy/smoke/RESULTS.md §3).
 
 ---
 
