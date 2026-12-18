@@ -13,11 +13,13 @@ spec:
     spec:
       serviceAccountName: {{ include "soc.fullname" . }}
       securityContext: {{- include "soc.podSecurity" . | nindent 8 }}
+      {{- include "soc.availability" (dict "root" . "component" "console") | nindent 6 }}
       containers:
         - name: console
           image: {{ include "soc.image" (dict "root" . "name" .Values.console.image) }}
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           securityContext: {{- include "soc.containerSecurity" . | nindent 12 }}
+          {{- include "soc.drain" . | nindent 10 }}
           ports: [{ containerPort: {{ .Values.console.port }} }]
           # read-only root filesystem: nginx renders its config, caches and keeps its pid here
           volumeMounts:

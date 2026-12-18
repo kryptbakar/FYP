@@ -13,11 +13,13 @@ spec:
     spec:
       serviceAccountName: {{ include "soc.fullname" . }}
       securityContext: {{- include "soc.podSecurity" . | nindent 8 }}
+      {{- include "soc.availability" (dict "root" . "component" "ingest-edge") | nindent 6 }}
       containers:
         - name: ingest-edge
           image: {{ include "soc.image" (dict "root" . "name" .Values.ingestEdge.image) }}
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           securityContext: {{- include "soc.containerSecurity" . | nindent 12 }}
+          {{- include "soc.drain" . | nindent 10 }}
           ports: [{ containerPort: {{ .Values.ingestEdge.port }}, name: mtls }]
           envFrom:
             - configMapRef: { name: {{ include "soc.fullname" . }}-config }

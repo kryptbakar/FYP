@@ -181,6 +181,20 @@ What K3s adds over Compose (see deploy/ and PHASE-8-NOTES):
 
 Validate the chart before a real cluster with `make k3d-smoke` (throwaway k3d).
 
+**Availability (NFR-REL-04).** Every multi-replica component (api, console, ingest-edge,
+workers) gets these from the chart's `availability.*` values:
+
+- spread across nodes (`topologySpreadConstraints` on `kubernetes.io/hostname`);
+- a PodDisruptionBudget with `minAvailable: 1`;
+- a 5 s `preStop` drain delay on the HTTP-facing pods;
+- eviction from an unreachable node after 30 s, instead of the default 300 s.
+
+`make k3d-availability` measures this on a 3-node k3d cluster (deploy/smoke/RESULTS.md §5).
+A pod delete, a node drain and a rolling restart each lost 0 requests. A hard node loss failed
+some requests for 54 s, until the node was marked NotReady, and a replacement replica was Ready
+in 92 s. Use at least 3 worker nodes and `availability.whenUnsatisfiable: DoNotSchedule` for a
+hard spread guarantee.
+
 ### Encryption in transit, hop by hop (NFR-SEC-06)
 
 Every hop that carries telemetry, commands, credentials or queries is encrypted in the K3s
@@ -278,6 +292,7 @@ encrypted storage; they are not on these volumes in clear.
 | Health / readiness | `curl /health` · `/health/ready`; Grafana "API metrics" dashboard |
 | Feed updates | re-run `mirror-sync` on staging, carry in, `docker load`, `feeds-sync` |
 | Model retraining | fold analyst feedback → `make risk-train` (monthly cadence, D-notes) |
+| Availability drill | `make k3d-availability` after changing node counts or the `availability.*` values: planned disruptions should lose 0 requests (deploy/smoke/RESULTS.md §5) |
 | Backups | Velero schedule (K3s) / `deploy/backup` (Compose); CNPG WAL archive for PITR; **test restores** (`make k3d-restore-drill`: RTO ~35 s, RPO <= 60 s on the drill data, deploy/smoke/RESULTS.md §4) |
 | Capacity watch | BENCHMARKS harnesses periodically; watch worker lag + disk growth |
 | Incident response | analyst-driven, signed containment with two-person approval (D-028) |

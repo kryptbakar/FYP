@@ -13,6 +13,7 @@ spec:
     spec:
       serviceAccountName: {{ include "soc.fullname" . }}
       securityContext: {{- include "soc.podSecurity" . | nindent 8 }}
+      {{- include "soc.availability" (dict "root" . "component" "workers") | nindent 6 }}
       containers:
         - name: workers
           image: {{ include "soc.image" (dict "root" . "name" .Values.workers.image) }}

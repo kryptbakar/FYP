@@ -1,0 +1,21 @@
+{{- /* NFR-REL-04: a voluntary disruption (node drain, cluster upgrade) never takes a
+     multi-replica component below one ready pod. */ -}}
+{{- if .Values.availability.pdb }}
+{{- range $c := list (dict "name" "api" "replicas" .Values.api.replicas)
+                      (dict "name" "console" "replicas" .Values.console.replicas)
+                      (dict "name" "ingest-edge" "replicas" .Values.ingestEdge.replicas)
+                      (dict "name" "workers" "replicas" .Values.workers.replicas) }}
+{{- if gt (int $c.replicas) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "soc.fullname" $ }}-{{ $c.name }}
+  labels: {{- include "soc.labels" $ | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {{- include "soc.selector" (dict "root" $ "component" $c.name) | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}

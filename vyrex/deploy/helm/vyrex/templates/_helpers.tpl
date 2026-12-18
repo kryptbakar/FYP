@@ -74,3 +74,34 @@ readOnlyRootFilesystem: {{ .Values.podSecurity.readOnlyRootFilesystem }}
 capabilities:
   drop: ["ALL"]
 {{- end -}}
+
+{{/* NFR-REL-04: spread a component's replicas across nodes, so one node failure or drain
+     cannot take every replica. ScheduleAnyway by default (a single-node pilot still
+     schedules); set availability.whenUnsatisfiable=DoNotSchedule on a 3-node cluster to make
+     the spread a guarantee. */}}
+{{- define "soc.availability" -}}
+{{- if .root.Values.availability.spread }}
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: {{ .root.Values.availability.whenUnsatisfiable }}
+    labelSelector:
+      matchLabels: {{- include "soc.selector" (dict "root" .root "component" .component) | nindent 8 }}
+{{- end }}
+{{- with .root.Values.availability.evictAfterSeconds }}
+# Reschedule off a dead node after this long, not the Kubernetes default of 300 s.
+tolerations:
+  - { key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: {{ . }} }
+  - { key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: {{ . }} }
+{{- end }}
+{{- end -}}
+
+{{/* NFR-REL-04: on deletion, keep serving while the endpoint is withdrawn from every node's
+     Service rules, so a rollout or drain does not route requests to a stopped process. */}}
+{{- define "soc.drain" -}}
+{{- with .Values.availability.preStopSleepSeconds }}
+lifecycle:
+  preStop:
+    sleep: { seconds: {{ . }} }
+{{- end }}
+{{- end -}}

@@ -1,4 +1,4 @@
-# k3d live-apply, Velero DR drill, edge + NetworkPolicy, CNPG restore drill — executed results
+# k3d live-apply, Velero DR drill, edge + NetworkPolicy, CNPG restore drill, availability drill — executed results
 
 These two items previously could only be lint/render-validated because they need a real
 Kubernetes cluster. They were executed for real on a k3d (K3s-in-Docker) cluster on the dev
@@ -180,6 +180,88 @@ Two findings for production, from running it:
   (the operator warns on every apply). `deploy/databases/postgres-cnpg.yaml` uses it, so it
   must move to the Barman Cloud Plugin before the operator is upgraded past 1.31. The drill
   pins chart 0.30.0 / operator 1.31.0.
+
+## 5. API availability through pod and node loss (NFR-REL-04, NFR-QUA-07)
+
+`deploy/smoke/k3d-availability.sh` (`make k3d-availability`) builds a 3-node K3s cluster:
+1 server plus 2 agents. The server is tainted, so the API can only run on the agents, and the
+probe and Postgres stay on the server, which is never killed.
+
+It applies the chart's own api Deployment and PodDisruptionBudget. The objects carry the
+chart's replica count (2), topology spread, eviction tolerations and `preStop` drain delay.
+Only the container is adapted, so it runs without the rest of the stack: the real
+`vyrex-api:latest` image over plain HTTP against a throwaway Postgres, with `/health` as the
+readiness probe. (`/health/ready` also wants OpenSearch and NATS, which are not deployed here.)
+
+A probe pod calls the api Service 5 times a second, with a 1 s timeout, for the whole run.
+Four faults are injected in turn: a graceful pod delete, a node drain, a rolling restart, and
+a hard node loss (`docker stop` of an agent, with no warning and no drain).
+
+```
+# k3d availability drill (2026-12-18T12:42:15Z)
+k3s v1.36.4+k3s1, nodes: 3
+
+PASS  three nodes Ready (NFR-QUA-07) (got 3)
+PASS  api replicas on two different nodes (topologySpreadConstraints) (got 2)
+PASS  drain completed with both replicas Running on the remaining agent (got 2)
+PASS  replicas spread over both agents again before the node kill (got 2)
+PASS  killed node reported NotReady/Unknown (got yes)
+PASS  replacement replica Ready on the surviving agent (got 1)
+
+| phase | requests | failed | failure rate | failed window (s) |
+|---|---:|---:|---:|---:|
+| baseline | 93 | 0 | 0.0% | 0 |
+| 1 graceful pod delete | 103 | 0 | 0.0% | 0 |
+| 2 node drain (PDB) | 112 | 0 | 0.0% | 0 |
+| 3 rolling restart | 131 | 0 | 0.0% | 0 |
+| re-spread (one pod delete) | 121 | 0 | 0.0% | 0 |
+| 4 hard node loss | 317 | 39 | 12.3% | 54 |
+
+hard node loss: replacement replica Ready 92 s after the kill
+
+PASS  no failed requests at baseline (got 0)
+PASS  no failed requests through a graceful pod delete (got 0)
+PASS  no failed requests through the node drain (PDB) (got 0)
+PASS  no failed requests through a rolling restart (got 0)
+
+hard node loss: 39 failed requests, replacement Ready after 92 s (re-spread step: 0 failed)
+
+10 passed, 0 failed
+```
+
+What this establishes:
+
+- **Planned disruptions cost nothing.** A pod delete, a node drain and a full rolling restart
+  each completed with 0 failed requests out of about 470 probes. During the drain the PDB
+  (`minAvailable: 1`) kept one replica serving while the other moved.
+- **An unplanned node loss is bounded, not hidden.** For 54 s the Service kept sending part
+  of the traffic to the dead pod's address: 39 of 317 requests failed. That is how long the
+  control plane takes to mark the node NotReady (`node-monitor-grace-period`, 50 s by
+  default) and drop its endpoints. After that every request succeeded on the surviving
+  replica. A replacement replica was Ready 92 s after the kill, because the chart's
+  `availability.evictAfterSeconds: 30` moves pods off an unreachable node instead of waiting
+  Kubernetes' default 300 s.
+- **The replicas really are on different nodes.** The spread constraint placed them on both
+  agents at start-up, and again after a single replacement.
+
+Two changes came from running it. The first run (`run1-no-prestop-unspread.md` in
+`eval/results/k3d-availability-20261218/`) found both of them:
+
+1. **4 failed requests during a rolling restart.** A terminating pod stopped listening before
+   every node had removed it from the Service rules. The chart now gives the api, console
+   and ingest-edge containers a 5 s `preStop` sleep (`availability.preStopSleepSeconds`).
+   With it the rolling restart failed 0 requests.
+2. **A rolling restart can leave both replicas on one node.** The spread constraint is
+   `ScheduleAnyway`, a preference, and during the surge the old pod still counts. In that run
+   the node kill took out both replicas: 107 failed requests and 91 s of full outage. The
+   drill now re-spreads by deleting one replica, which the scheduler places on the empty node.
+   For a hard guarantee, run at least 3 nodes with `availability.whenUnsatisfiable:
+   DoNotSchedule`. That setting cannot be used with 2 agents: a drain would then have nowhere
+   to put the evicted pod, and the PDB would block it.
+
+To shrink the 54 s window, lower the controller manager's `node-monitor-grace-period` (in K3s:
+`--kube-controller-manager-arg=node-monitor-grace-period=20s`). The cost is that a slow or
+briefly partitioned node gets evicted sooner.
 
 ## Teardown
 

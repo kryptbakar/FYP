@@ -60,6 +60,15 @@ retention:
   index: telemetry-v1
   timescale: { host: timescaledb, port: 5432, database: soc_telemetry, user: soc }
 
+# NFR-REL-04: replicas spread across nodes + PodDisruptionBudgets (minAvailable 1) for every
+# multi-replica component (templates/_helpers.tpl soc.availability, templates/pdb.yaml).
+availability:
+  spread: true
+  whenUnsatisfiable: ScheduleAnyway  # DoNotSchedule on a >= 3-node cluster for a hard guarantee
+  pdb: true
+  preStopSleepSeconds: 5             # keep serving while a terminating pod leaves the Service
+  evictAfterSeconds: 30              # move pods off a NotReady/unreachable node after 30 s (K8s default 300)
+
 api:
   replicas: 2
   image: vyrex-api

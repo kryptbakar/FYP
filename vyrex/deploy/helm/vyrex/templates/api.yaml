@@ -13,6 +13,7 @@ spec:
     spec:
       serviceAccountName: {{ include "soc.fullname" . }}
       securityContext: {{- include "soc.podSecurity" . | nindent 8 }}
+      {{- include "soc.availability" (dict "root" . "component" "api") | nindent 6 }}
       containers:
         - name: api
           image: {{ include "soc.image" (dict "root" . "name" .Values.api.image) }}
@@ -20,6 +21,7 @@ spec:
           securityContext: {{- include "soc.containerSecurity" . | nindent 12 }}
           command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "{{ .Values.api.port }}"
                     {{- if .Values.tls.api.enabled }}, "--ssl-keyfile", "/etc/vyrex/api-tls/tls.key", "--ssl-certfile", "/etc/vyrex/api-tls/tls.crt"{{ end }}]
+          {{- include "soc.drain" . | nindent 10 }}
           ports: [{ containerPort: {{ .Values.api.port }} }]
           envFrom:
             - configMapRef: { name: {{ include "soc.fullname" . }}-config }
