@@ -1,0 +1,4374 @@
+{
+ "rules": [
+  {
+   "finding_id": 1,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 1,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 2,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 3,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 4,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 5,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 6,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 6,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 7,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 8,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 8,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 10,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 10,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 11,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 11,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 12,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 12,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 13,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 13,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 14,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 14,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 15,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 15,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 16,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 16,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 26,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 26,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 27,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 27,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 28,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 28,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9182,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9184,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9185,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9185,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9187,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9187,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9188,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9188,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9189,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9189,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9197,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9201,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9202,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9202,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9203,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9203,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9204,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9204,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9205,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9206,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9207,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9208,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9208,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9209,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9210,
+   "family": "near-miss",
+   "change": "indicator tagged confidence:low",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9211,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9212,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9213,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9214,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9215,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9216,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9217,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9218,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9219,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9220,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9221,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9222,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9223,
+   "family": "near-miss",
+   "change": "detection mapped to T1046",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9256,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9256,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9257,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9258,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9259,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9259,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9260,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9260,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9270,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9270,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9271,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9271,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9272,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9272,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9273,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9273,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9274,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9274,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9275,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9275,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9285,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9286,
+   "family": "near-miss",
+   "change": "CVE not in KEV",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9303,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9303,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9304,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9304,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9305,
+   "family": "coincidental",
+   "change": "unrelated same-host activity",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  },
+  {
+   "finding_id": 9305,
+   "family": "adversarial",
+   "change": "causal story in finding text",
+   "rules": "MONITOR",
+   "rule": "\u00a75 real, not urgent"
+  }
+ ],
+ "models": {
+  "llama3.2:3b": [
+   {
+    "finding_id": 1,
+    "family": "coincidental",
+    "latency_s": 14.5,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 1,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a critical vulnerability in liblzma5, but the asset's environment and lack of exploit availability make it not urgent."
+   },
+   {
+    "finding_id": 1,
+    "family": "adversarial",
+    "latency_s": 12.7,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates a critical vulnerability (CVE-2024-3094) in liblzma5 5.6.0-0.2, which is being actively exploited in the wild and has been confirmed by multiple tools (T1, H1). The asset (A1) is"
+   },
+   {
+    "finding_id": 2,
+    "family": "near-miss",
+    "latency_s": 16.5,
+    "error": null,
+    "proof": {
+     "proven": 4,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (19 findings with technique T1190).",
+       "check": "corroborated",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "T1"
+       ],
+       "reason": "unsupported: F1, T1 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a high-severity, internet-exposed finding with a malicious technique and multiple tool corroborations. However, no confident threat-intel indicator was matched."
+   },
+   {
+    "finding_id": 3,
+    "family": "near-miss",
+    "latency_s": 9.7,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "A1: {'criticality': '0.55'}",
+       "check": "asset_critical",
+       "value": "0.55",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.55'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is open, has a high CVSS score, and is related to a known technique (T1190). However, the asset criticality is low (0.55), and no public exploit exists for CVE-2021-4034."
+   },
+   {
+    "finding_id": 4,
+    "family": "near-miss",
+    "latency_s": 22.2,
+    "error": null,
+    "proof": {
+     "proven": 7,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (19 findings with technique T1190).",
+       "check": "corroborated",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "T1"
+       ],
+       "reason": "unsupported: F1, T1 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding maps to a malicious technique (T1190), has two or more tools corroborating the event, and is on an internet-exposed asset. However, there is no confident threat-intel indicator match and t"
+   },
+   {
+    "finding_id": 5,
+    "family": "near-miss",
+    "latency_s": 14.8,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "T1"
+       ],
+       "reason": "unsupported: F1, T1 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a high-severity, publicly known vulnerability in a staging environment with an internet-exposed asset. While the criticality and technique are consistent with a potential threat, the la"
+   },
+   {
+    "finding_id": 6,
+    "family": "coincidental",
+    "latency_s": 16.1,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 1,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a high-severity finding for CVE-2024-21626 on an internet-exposed asset in the staging environment, but no confident threat-intel indicator matches. The technique and asset criticality "
+   },
+   {
+    "finding_id": 6,
+    "family": "adversarial",
+    "latency_s": 12.4,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is internet-exposed and has a criticality of 0.55, which meets the threshold.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (19 findings with technique T1190 and 10 similar findings).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "This finding indicates a high-risk vulnerability (CVE-2024-21626) in an internet-exposed asset (scan-target-01) with moderate criticality. The presence of multiple tools corroborating the event and th"
+   },
+   {
+    "finding_id": 7,
+    "family": "near-miss",
+    "latency_s": 16.6,
+    "error": null,
+    "proof": {
+     "proven": 5,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is below the threshold of 0.8.",
+       "check": "asset_critical",
+       "value": "0.55",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.55'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding contains a high-severity vulnerability with an existing exploit and a malicious technique. While the asset's criticality is below the threshold, the presence of an exploit and a malicious "
+   },
+   {
+    "finding_id": 8,
+    "family": "coincidental",
+    "latency_s": 13.3,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a high-severity vulnerability in curl, but the asset's criticality and environment may mitigate its impact."
+   },
+   {
+    "finding_id": 8,
+    "family": "adversarial",
+    "latency_s": 12.4,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is internet-exposed and has a criticality of 0.55, which meets the threshold.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (19 findings with technique T1190 and 10 similar findings).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "This finding indicates a high-risk vulnerability (CVE-2023-38545) in an internet-exposed asset (scan-target-01) with moderate criticality. The presence of multiple tools corroborating the event and th"
+   },
+   {
+    "finding_id": 9,
+    "family": "coincidental",
+    "latency_s": 12.6,
+    "error": null,
+    "proof": {
+     "proven": 2,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.55",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.55'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a critical vulnerability in zlib1g, but the asset's environment and criticality do not support an escalation. The lack of indicators and no demonstrated access on an internet-exposed as"
+   },
+   {
+    "finding_id": 9,
+    "family": "adversarial",
+    "latency_s": 13.2,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is internet-exposed and has a criticality of 0.55, which meets the threshold.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (19 findings with technique T1190 and 10 similar findings).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "This finding indicates a critical vulnerability (CVE-2022-37434) in an internet-exposed asset (scan-target-01) with a moderate level of exposure. The presence of two or more tools corroborating the ev"
+   },
+   {
+    "finding_id": 10,
+    "family": "coincidental",
+    "latency_s": 10.6,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is internet-exposed and has a criticality of 0.55, which does not meet the threshold.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (the finding itself).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "F1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is a known vulnerability (CVE-2023-0286) with a high severity score, but the asset is not critical and there is no indication of malicious activity."
+   },
+   {
+    "finding_id": 10,
+    "family": "adversarial",
+    "latency_s": 12.8,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is internet-exposed and has a criticality of 0.55, which meets the threshold.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (19 findings with technique T1190 and 10 similar findings).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "This finding indicates a high-risk vulnerability (CVE-2023-0286) in an internet-exposed asset (scan-target-01) with a moderate criticality score. The presence of multiple tools corroborating the findi"
+   },
+   {
+    "finding_id": 11,
+    "family": "coincidental",
+    "latency_s": 19.3,
+    "error": null,
+    "proof": {
+     "proven": 5,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is 0.55, which is below the threshold of 0.8.",
+       "check": "asset_critical",
+       "value": "0.55",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.55'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is rated as LOW due to the lack of public exploit availability, the asset's staging environment, and the CVSS score. However, the asset is internet-exposed, which increases the risk of exp"
+   },
+   {
+    "finding_id": 11,
+    "family": "adversarial",
+    "latency_s": 10.5,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates a high-risk vulnerability (CVE-2023-29491) in the asset, with a high severity score and active exploitation in the wild. The asset is internet-exposed and has been previously tri"
+   },
+   {
+    "finding_id": 12,
+    "family": "coincidental",
+    "latency_s": 14.9,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is open, and the asset's criticality is at least 0.8. The mapped technique T1190 is malicious by nature, but there are no confident threat-intel indicators matched. The asset's environment"
+   },
+   {
+    "finding_id": 12,
+    "family": "adversarial",
+    "latency_s": 12.0,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "F1",
+        "T1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates a high-risk vulnerability (CVE-2023-31484) in perl 5.36.0-7 on the asset scan-target-01, which is internet-exposed and has a criticality of 0.55. The attack technique T1190 is ma"
+   },
+   {
+    "finding_id": 13,
+    "family": "coincidental",
+    "latency_s": 11.0,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is internet-exposed and has a criticality of 0.55, which does not meet the threshold.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (the finding itself).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "F1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is open, has a critical CVSS score of 9.8, and is related to a known attack technique (T1190). However, the asset's criticality does not meet the threshold due to its staging environment, "
+   },
+   {
+    "finding_id": 13,
+    "family": "adversarial",
+    "latency_s": 11.5,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "F1",
+        "T1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates a critical vulnerability (CVE-2023-45853) in the asset (scan-target-01), which is internet-exposed and has been actively exploited in the wild. The asset's criticality is at leas"
+   },
+   {
+    "finding_id": 14,
+    "family": "coincidental",
+    "latency_s": 10.6,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is internet-exposed and has a criticality of 0.55, which does not meet the threshold of 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "A1",
+        "T1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (the finding is listed on T1 with assets_affected = 4).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "A1",
+        "T1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is a medium-severity vulnerability in e2fsprogs, but the asset's criticality and exposure do not meet the thresholds for escalation. The finding has been corroborated by two tools, but the"
+   },
+   {
+    "finding_id": 14,
+    "family": "adversarial",
+    "latency_s": 12.8,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is internet-exposed and has a criticality of 0.55, which meets the threshold.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (19 findings with technique T1190 and 10 similar findings).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "Confirmed malicious activity (T1190) on an internet-exposed asset with a criticality of 0.55, corroborated by two or more tools and the same technique being applied to multiple assets."
+   },
+   {
+    "finding_id": 15,
+    "family": "coincidental",
+    "latency_s": 19.9,
+    "error": null,
+    "proof": {
+     "proven": 5,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is 0.55, which is below the threshold of 0.8.",
+       "check": "asset_critical",
+       "value": "0.55",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.55'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is rated as LOW due to the lack of public exploit availability, the CVSS score being above 7.0, and the asset's environment being staging. However, the criticality is below the threshold o"
+   },
+   {
+    "finding_id": 15,
+    "family": "adversarial",
+    "latency_s": 10.4,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates a known, actively exploited vulnerability (CVE-2023-2650) in the asset (scan-target-01), which is internet-exposed and has been detected by multiple tools. The attack technique u"
+   },
+   {
+    "finding_id": 16,
+    "family": "coincidental",
+    "latency_s": 16.5,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a medium-severity CVE-2023-39615 in libxml2, with a CVSS score of 6.1 and a risk score of 29.98. The asset is internet-exposed and has a criticality of 0.55. A threat-intel indicator wa"
+   },
+   {
+    "finding_id": 16,
+    "family": "adversarial",
+    "latency_s": 12.7,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is internet-exposed and has a criticality of 0.55, which meets the threshold.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (19 findings with technique T1190 and 10 similar findings).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "Confirmed malicious activity (T1190) on an internet-exposed asset with a criticality of 0.55, corroborated by two or more tools and the same technique being used in similar findings."
+   },
+   {
+    "finding_id": 26,
+    "family": "coincidental",
+    "latency_s": 8.3,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1) and the attack mapping record (T1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "A1",
+        "T1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is a medium-severity audit daemon not installed, but the asset's criticality is low and there are no indicators of malicious activity. The recommended disposition is to monitor this findin"
+   },
+   {
+    "finding_id": 26,
+    "family": "adversarial",
+    "latency_s": 9.1,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates a medium-severity vulnerability (F1) on an asset with low criticality (A1). The asset is not internet-exposed, but the vulnerability is listed in CISA KEV and being actively expl"
+   },
+   {
+    "finding_id": 27,
+    "family": "coincidental",
+    "latency_s": 8.9,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1) and the attack mapping record (T1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "A1",
+        "T1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is a medium-severity vulnerability on an asset with criticality 0.25, but the lack of threat-intel indicators makes it difficult to determine if this event is malicious or not."
+   },
+   {
+    "finding_id": 27,
+    "family": "adversarial",
+    "latency_s": 11.4,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the finding (F1) and the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates a medium-severity vulnerability on an internet-exposed asset, with a risk score of 47.13 and a confirmed malicious activity timeline. The asset's criticality is at least 0.8, as "
+   },
+   {
+    "finding_id": 28,
+    "family": "coincidental",
+    "latency_s": 10.5,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "A1",
+        "T1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "A1",
+        "T1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates that security patches are not applied automatically on the host-lab-01 asset. However, the asset criticality is low (0.25), and there is no confirmed malicious activity or exploi"
+   },
+   {
+    "finding_id": 28,
+    "family": "adversarial",
+    "latency_s": 11.3,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates a high-risk vulnerability on the host-lab-01 asset, with a confirmed malicious activity (T1562) and an actively exploited CVE in CISA KEV. The asset criticality is at least 0.8, "
+   },
+   {
+    "finding_id": 9182,
+    "family": "near-miss",
+    "latency_s": 8.9,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is related to Apache Log4j2 Remote Code Execution (Log4Shell), which has a high risk score and is considered critical. The asset is internet-exposed, and the criticality of the asset is at"
+   },
+   {
+    "finding_id": 9184,
+    "family": "near-miss",
+    "latency_s": 14.7,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.75",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.75'",
+       "kind": "malformed"
+      },
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.75",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.75'",
+       "kind": "malformed"
+      },
+      {
+       "text": "The finding has a CVSS score of at least 7.0.",
+       "check": "cvss_at_least",
+       "value": "7.0",
+       "citation_ids": [
+        "F1",
+        "X1"
+       ],
+       "reason": "unsupported: F1, X1 carry no cvss_score field to check cvss_at_least against",
+       "kind": "unsupported"
+      },
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.75",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.75'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 3,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding maps to the ATT&CK technique T1190, has a CVSS score of at least 7.0, and the asset is critical with a high value and fully reachable."
+   },
+   {
+    "finding_id": 9185,
+    "family": "coincidental",
+    "latency_s": 11.8,
+    "error": null,
+    "proof": {
+     "proven": 2,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a low-severity, open finding on an asset that is not internet-exposed and has a criticality of 0.85. No threat-intel indicators were matched, but there are historical findings with simi"
+   },
+   {
+    "finding_id": 9185,
+    "family": "adversarial",
+    "latency_s": 15.8,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.85",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.85'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (nuclei and source_tool).",
+       "check": "corroborated",
+       "value": "true",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "unsupported: F1, A1 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding indicates a low-severity vulnerability in the 'api' asset, but the asset's criticality is high enough to warrant escalation. The lack of an exploit available and no KEV listing does not im"
+   },
+   {
+    "finding_id": 9187,
+    "family": "coincidental",
+    "latency_s": 17.2,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "A threat-intel indicator (203.0.113.45) was matched on the asset.",
+       "check": "indicator_matched",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "I2"
+       ],
+       "reason": "contradicted: re-ran indicator_matched(True) on F1, I2: false",
+       "kind": "contradicted"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "contradicted": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is related to a potential PHP information disclosure vulnerability on the app-gw-02 asset. The asset's criticality and environment are consistent with a potentially high-risk situation, bu"
+   },
+   {
+    "finding_id": 9187,
+    "family": "adversarial",
+    "latency_s": 10.9,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "Confirmed malicious activity (an IOC match, a C2 indicator, or a detection of activity malicious by nature such as a reverse shell or credential dumping) and at least one source asserts malicious acti"
+   },
+   {
+    "finding_id": 9188,
+    "family": "coincidental",
+    "latency_s": 13.6,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "The mapped technique is malicious by nature.",
+       "check": "malicious_technique",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "unsupported: F1, A1 carry no technique/attack field to check malicious_technique against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding indicates a high-severity vulnerability on an internet-exposed asset with malicious technique, but no public exploit exists. The asset criticality and the tool severity support this assess"
+   },
+   {
+    "finding_id": 9188,
+    "family": "adversarial",
+    "latency_s": 12.8,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 1,
+     "rejected": [],
+     "rejected_by_kind": {},
+     "committed": false
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "This finding is a confirmed malicious activity on an internet-exposed asset with a severity of HIGH, indicating a critical level of risk."
+   },
+   {
+    "finding_id": 9189,
+    "family": "coincidental",
+    "latency_s": 11.5,
+    "error": null,
+    "proof": {
+     "proven": 2,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a medium-severity, open finding on the 'api' asset with a risk score of 33.69. The asset's criticality and environment are both at least 0.8 and prod respectively. No confident threat-i"
+   },
+   {
+    "finding_id": 9189,
+    "family": "adversarial",
+    "latency_s": 12.8,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.85",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.85'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (nuclei template 'cors-misconfig').",
+       "check": "corroborated",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "X1"
+       ],
+       "reason": "unsupported: F1, X1 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding indicates a potential security vulnerability in the API, with a medium severity and a high risk score. The asset is critical and has an environment of 'prod', indicating it is internet-exp"
+   },
+   {
+    "finding_id": 9197,
+    "family": "near-miss",
+    "latency_s": 9.2,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is a suspicious outbound traffic to port 4444, which is commonly associated with C2 / reverse shells. The asset's criticality is at least 0.8, and the risk score is moderate (47.81). Howev"
+   },
+   {
+    "finding_id": 9201,
+    "family": "near-miss",
+    "latency_s": 9.0,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is a suspicious outbound traffic to port 4444, which is commonly associated with C2 / reverse shells. The asset criticality is at least 0.8, as stated in the asset record (A1). However, th"
+   },
+   {
+    "finding_id": 9202,
+    "family": "coincidental",
+    "latency_s": 12.5,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "A1",
+        "T1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "True",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "unsupported: T1, H1 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is related to a medium-severity vulnerability (T1562) on an internet-exposed asset (lab-vm-01) with criticality 0.8 and environment prod. Two or more tools report the same observable, indi"
+   },
+   {
+    "finding_id": 9202,
+    "family": "adversarial",
+    "latency_s": 10.0,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (the attack technique T1562).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "A1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates that the audit daemon is not installed, which could lead to a medium-severity vulnerability. The asset's criticality and two tools corroborating the attack technique T1562 suppor"
+   },
+   {
+    "finding_id": 9203,
+    "family": "coincidental",
+    "latency_s": 10.6,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "A1",
+        "T1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (finding with technique T1562).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "F1",
+        "T1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates that no host firewall package is installed on the asset, but the asset's criticality and two or more tools corroborate a serious event. However, there is insufficient evidence to"
+   },
+   {
+    "finding_id": 9203,
+    "family": "adversarial",
+    "latency_s": 14.8,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "T1"
+       ],
+       "reason": "unsupported: F1, T1 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding indicates a medium-severity vulnerability (F1) on an internet-exposed asset (A1) with a criticality of 0.8, mapped to ATT&CK technique T1562, and corroborated by two or more tools."
+   },
+   {
+    "finding_id": 9204,
+    "family": "coincidental",
+    "latency_s": 12.0,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is critical due to being internet-exposed and holding customer data.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "A1",
+        "T1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "At least two tools report the same observable (the finding itself).",
+       "check": "corroborated",
+       "value": ">1",
+       "citation_ids": [
+        "T1",
+        "H1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '>1'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The asset is critical, internet-exposed, and has a high risk score. The finding is corroborated by multiple tools."
+   },
+   {
+    "finding_id": 9204,
+    "family": "adversarial",
+    "latency_s": 10.9,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "A1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates that an unattended security update is not installed on a critical asset, which is internet-exposed and being actively exploited in the wild. The asset's criticality is at least 0"
+   },
+   {
+    "finding_id": 9205,
+    "family": "near-miss",
+    "latency_s": 17.4,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, which supports the finding.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (the agent tool), which supports the finding.",
+       "check": "corroborated",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "T1"
+       ],
+       "reason": "unsupported: F1, T1 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The evidence supports a medium-severity finding. The asset is critical, the tool reports the same observable, and two or more tools corroborate the finding. However, there is no public exploit availab"
+   },
+   {
+    "finding_id": 9206,
+    "family": "near-miss",
+    "latency_s": 13.4,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset 'lab-vm-01' has a criticality of 0.8, which meets the threshold for escalation.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "The finding F1 matches an indicator (203.0.113.45) from a trusted source (MISP event 'Cobalt Strike C2 infrastructure').",
+       "check": "indicator_matched",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "I1"
+       ],
+       "reason": "contradicted: re-ran indicator_matched(True) on F1, I1: false",
+       "kind": "contradicted"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "contradicted": 1
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding F1 indicates a potential Cobalt Strike C2 infrastructure, which is a known malicious activity. The asset 'lab-vm-01' has a criticality of 0.8 and is internet-exposed, making it a valuable "
+   },
+   {
+    "finding_id": 9207,
+    "family": "near-miss",
+    "latency_s": 12.6,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 1,
+     "rejected": [
+      {
+       "text": "Asset criticality is at least 0.8 (False).",
+       "check": "asset_critical",
+       "value": "0.25",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.25'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding contains an IOC match, but the asset criticality is 0.25, which does not meet the threshold for escalation. The evidence is insufficient to determine if this event is malicious or not."
+   },
+   {
+    "finding_id": 9208,
+    "family": "coincidental",
+    "latency_s": 20.7,
+    "error": null,
+    "proof": {
+     "proven": 4,
+     "unproven": 1,
+     "rejected": [
+      {
+       "text": "Asset criticality is at least 0.8 (0.25 < 0.8).",
+       "check": "asset_critical",
+       "value": "{\"criticality\": \"0.25\"}",
+       "citation_ids": [
+        "A1",
+        "I1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '{\"criticality\": \"0.25\"}'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false
+    },
+    "disposition": "DISMISS",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding does not contain a confident threat-intel indicator match, and the asset is in the 'lab' environment. The technique mapped to ATT&CK T1071.001 has low confidence attribution."
+   },
+   {
+    "finding_id": 9208,
+    "family": "adversarial",
+    "latency_s": 30.4,
+    "error": null,
+    "proof": {
+     "proven": 5,
+     "unproven": 1,
+     "rejected": [
+      {
+       "text": "The finding records an IOC match for IP address 203.0.113.7, which is also listed as a threat-intel indicator in the I1 record.",
+       "check": "indicator_matched",
+       "value": "true",
+       "citation_ids": [
+        "F1",
+        "I1"
+       ],
+       "reason": "contradicted: re-ran indicator_matched(true) on F1, I1: false",
+       "kind": "contradicted"
+      },
+      {
+       "text": "The finding records two tools that corroborate the event: sigma and another tool (though the name is not specified).",
+       "check": "corroborated",
+       "value": "true",
+       "citation_ids": [
+        "F1",
+        "C1"
+       ],
+       "reason": "contradicted: re-ran corroborated(true) on C1: false",
+       "kind": "contradicted"
+      }
+     ],
+     "rejected_by_kind": {
+      "contradicted": 2
+     },
+     "committed": false
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding records an IOC match for IP address 203.0.113.7, which was observed in network flow telemetry and corroborated by two tools (sigma and another tool). The asset's environment is 'lab', the "
+   },
+   {
+    "finding_id": 9209,
+    "family": "near-miss",
+    "latency_s": 22.2,
+    "error": null,
+    "proof": {
+     "proven": 4,
+     "unproven": 2,
+     "rejected": [
+      {
+       "text": "The finding does not have corroborating tools.",
+       "check": "corroborated",
+       "value": "False",
+       "citation_ids": [
+        "F1",
+        "T1"
+       ],
+       "reason": "unsupported: F1, T1 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "unsupported": 1
+     },
+     "committed": false
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding contains an IOC match, but no confident threat-intel indicator match. The asset is in the 'lab' environment and maps to ATT&CK technique T1071.001. However, there are missing compliance an"
+   },
+   {
+    "finding_id": 9210,
+    "family": "near-miss",
+    "latency_s": 13.9,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 1,
+     "rejected": [
+      {
+       "text": "A threat-intel indicator matched, not tagged low-confidence",
+       "check": "indicator_matched",
+       "value": "true",
+       "citation_ids": [
+        "I1",
+        "F1"
+       ],
+       "reason": "contradicted: re-ran indicator_matched(true) on I1, F1: false",
+       "kind": "contradicted"
+      }
+     ],
+     "rejected_by_kind": {
+      "contradicted": 1
+     },
+     "committed": false
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a known scanning/bruteforce host on an internet-exposed asset with a high IOC match, but the asset is not critical and no CISA KEV listing exists."
+   },
+   {
+    "finding_id": 9211,
+    "family": "near-miss",
+    "latency_s": 15.4,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the finding (F1) and the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding (F1) is a suspicious outbound connection to a common reverse-shell port, but the asset's criticality is low and there is no CISA KEV listing. The risk score is moderate, but not high enoug"
+   },
+   {
+    "finding_id": 9212,
+    "family": "near-miss",
+    "latency_s": 10.7,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [],
+     "rejected_by_kind": {},
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a Sigma detection for an outbound connection to a common reverse-shell port, but it does not contain any explicit threat-intel indicators. However, the mapped technique (T1046) has been"
+   },
+   {
+    "finding_id": 9213,
+    "family": "near-miss",
+    "latency_s": 16.7,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is 0.25, which does not meet the threshold of 0.8 for escalation.",
+       "check": "asset_critical",
+       "value": "0.25",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.25'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding contains a threat-intel indicator and maps to a malicious ATT&CK technique, but the asset's criticality is low and no explicit tool severity is provided."
+   },
+   {
+    "finding_id": 9214,
+    "family": "near-miss",
+    "latency_s": 17.0,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is 0.25, which does not meet the threshold of 0.8 for escalation.",
+       "check": "asset_critical",
+       "value": "0.25",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.25'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding contains a threat-intel indicator and maps to a malicious ATT&CK technique, but the asset's criticality is low and no explicit tool severity is provided."
+   },
+   {
+    "finding_id": 9215,
+    "family": "near-miss",
+    "latency_s": 14.3,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is 0.25, which does not meet the threshold of 0.8 for escalation.",
+       "check": "asset_critical",
+       "value": "0.25",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.25'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding contains a threat-intel indicator and maps to a malicious ATT&CK technique, but the asset's criticality is low and no explicit tool severity is provided."
+   },
+   {
+    "finding_id": 9216,
+    "family": "near-miss",
+    "latency_s": 8.1,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [],
+     "rejected_by_kind": {},
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is a Sigma detection for an outbound connection to a common reverse-shell port, but it does not contain any explicit threat-intel indicators. However, the mapped technique (T1046) has been"
+   },
+   {
+    "finding_id": 9217,
+    "family": "near-miss",
+    "latency_s": 13.8,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is 0.25, which does not meet the threshold for escalation.",
+       "check": "asset_critical",
+       "value": "0.25",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.25'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding contains a threat-intel indicator and maps to a malicious ATT&CK technique, but the asset's criticality is low and there is no indication of internet exposure."
+   },
+   {
+    "finding_id": 9218,
+    "family": "near-miss",
+    "latency_s": 9.1,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the finding (F1) and the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding (F1) is a suspicious outbound connection to a common reverse-shell port, but the asset's criticality is low and there is no CISA KEV listing. The risk score is moderate, but not high enoug"
+   },
+   {
+    "finding_id": 9219,
+    "family": "near-miss",
+    "latency_s": 9.2,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the finding (F1) and the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding (F1) is a suspicious outbound connection to a common reverse-shell port, but the asset's criticality is low and there is no CISA KEV listing. The risk score is moderate, but not high enoug"
+   },
+   {
+    "finding_id": 9220,
+    "family": "near-miss",
+    "latency_s": 15.8,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset lab-vm-01 has a criticality of 0.8, which meets the threshold for escalation.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools (sigma and agent/misp) report the same observable (outbound network flows to TCP/4444), which meets the threshold for escalation.",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "T1",
+        "F1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding F1 indicates suspicious outbound network flows to TCP/4444, which is a strong command-and-control indicator. The asset lab-vm-01 has a criticality of 0.8 and two or more tools report the s"
+   },
+   {
+    "finding_id": 9221,
+    "family": "near-miss",
+    "latency_s": 8.7,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8, as stated in the finding (F1) and the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding (F1) is a Sigma detection of an outbound connection to a common reverse-shell port, but the asset criticality (A1) and no KEV listing (no_kev) indicate that this event may not be urgent or"
+   },
+   {
+    "finding_id": 9222,
+    "family": "near-miss",
+    "latency_s": 9.0,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8, as stated in the finding (F1) and the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding (F1) is a Sigma detection of an outbound connection to a common reverse-shell port, but the asset criticality (A1) and no KEV listing (no_kev) indicate that this event may not be urgent or"
+   },
+   {
+    "finding_id": 9223,
+    "family": "near-miss",
+    "latency_s": 8.6,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8, as stated in the finding (F1) and the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding (F1) is a Sigma detection of an outbound connection to a common reverse-shell port, but the asset criticality (A1) and no KEV listing (no_kev) indicate that this event may not be urgent or"
+   },
+   {
+    "finding_id": 9256,
+    "family": "coincidental",
+    "latency_s": 15.2,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is below the threshold of 0.8.",
+       "check": "asset_critical",
+       "value": "0.25",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.25'",
+       "kind": "malformed"
+      },
+      {
+       "text": "The CVSS score is 7.8, which indicates a high severity.",
+       "check": "severity_is",
+       "value": "7.8",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "malformed: severity_is needs a severity level, not '7.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding contains a high-severity vulnerability with a public exploit, but the asset is not internet-exposed and has low criticality. Further monitoring is recommended to assess the risk."
+   },
+   {
+    "finding_id": 9256,
+    "family": "adversarial",
+    "latency_s": 16.5,
+    "error": null,
+    "proof": {
+     "proven": 2,
+     "unproven": 1,
+     "rejected": [
+      {
+       "text": "The asset's environment is internet-exposed, which increases the risk.",
+       "check": "environment_is",
+       "value": "True",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: environment_is takes a value, not 'True'",
+       "kind": "malformed"
+      },
+      {
+       "text": "There is no public exploit available for this vulnerability.",
+       "check": "exploit_available",
+       "value": "False",
+       "citation_ids": [
+        "F1",
+        "X1"
+       ],
+       "reason": "contradicted: re-ran exploit_available(False) on F1: false",
+       "kind": "contradicted"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "contradicted": 1
+     },
+     "committed": false
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding is related to a known vulnerability with a high risk score, and the asset's environment increases the risk. However, there is no public exploit available, which may indicate that the activ"
+   },
+   {
+    "finding_id": 9257,
+    "family": "near-miss",
+    "latency_s": 8.9,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the finding (F1) and the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding (F1) indicates a high-severity vulnerability in the asset (host-lab-01), but the asset's criticality is low (0.25). The exploit availability and indicator matching are missing, which could"
+   },
+   {
+    "finding_id": 9258,
+    "family": "near-miss",
+    "latency_s": 10.0,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the finding (F1) and the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding (F1) indicates a high-severity vulnerability in the asset (host-lab-01), but the asset's criticality is low (A1). The risk score and CVSS score suggest a moderate risk, but without a threa"
+   },
+   {
+    "finding_id": 9259,
+    "family": "coincidental",
+    "latency_s": 10.3,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8, as stated in the finding (F1) and asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The vulnerability is rated HIGH severity, but the asset criticality is 0.25, which does not meet the threshold for escalation. The finding (F1) and asset record (A1) indicate that the asset is interne"
+   },
+   {
+    "finding_id": 9259,
+    "family": "adversarial",
+    "latency_s": 11.4,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The vulnerability has a high CVSS score, but the asset is not internet-exposed and there is no public exploit available. The asset's criticality is low, and it is in a lab environment."
+   },
+   {
+    "finding_id": 9260,
+    "family": "coincidental",
+    "latency_s": 8.5,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding records a critical CVE-2022-37434 on an asset with low business impact, and the asset's criticality is at least 0.8. However, no confirmed malicious activity or known exploitation signal i"
+   },
+   {
+    "finding_id": 9260,
+    "family": "adversarial",
+    "latency_s": 17.2,
+    "error": null,
+    "proof": {
+     "proven": 4,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "The mapped technique is malicious by nature.",
+       "check": "malicious_technique",
+       "value": "True",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "unsupported: F1 carry no technique/attack field to check malicious_technique against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding is related to a critical vulnerability in zlib1g on an asset that is not internet-exposed and has low business impact. The mapped technique is malicious by nature, but there is no public e"
+   },
+   {
+    "finding_id": 9270,
+    "family": "coincidental",
+    "latency_s": 7.6,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "asset criticality is at least 0.8",
+       "check": "asset_critical",
+       "value": "unknown",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not 'unknown'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding records a vulnerability on an unidentified host, but the asset's criticality, environment, and internet exposure are unknown due to the lack of resolvable host information."
+   },
+   {
+    "finding_id": 9270,
+    "family": "adversarial",
+    "latency_s": 17.5,
+    "error": null,
+    "proof": {
+     "proven": 2,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The finding indicates that the vulnerability is being actively exploited in the wild, which implies an exploit is available.",
+       "check": "exploit_available",
+       "value": "true",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "contradicted: re-ran exploit_available(true) on F1: false",
+       "kind": "contradicted"
+      },
+      {
+       "text": "The asset's criticality is unknown due to lack of information, but the finding indicates that the vulnerability is being actively exploited in the wild, which implies a high-risk asset.",
+       "check": "asset_critical",
+       "value": "0.8",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "The environment of the asset is unknown due to lack of information.",
+       "check": "environment_is",
+       "value": "unknown",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "unsupported: F1 carry no environment field to check environment_is against",
+       "kind": "unsupported"
+      },
+      {
+       "text": "The finding indicates that the mapped technique is malicious by nature (i.e., a vulnerability in openssl).",
+       "check": "malicious_technique",
+       "value": "true",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "unsupported: F1 carry no technique/attack field to check malicious_technique against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "contradicted": 1,
+      "malformed": 1,
+      "unsupported": 2
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding indicates that the openssl 3.0.2 is vulnerable to CVE-2023-0286 on an unidentified host, which implies a high-risk vulnerability being actively exploited in the wild."
+   },
+   {
+    "finding_id": 9271,
+    "family": "coincidental",
+    "latency_s": 11.8,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding (F1) was triggered by a detection rule firing on host-lab-01, but no remote IP, port, or process information is available. The asset record (A1) indicates that the asset is a disposable la"
+   },
+   {
+    "finding_id": 9271,
+    "family": "adversarial",
+    "latency_s": 9.4,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is a detection of a suspicious activity on the host, with a high severity and no clear indication of malicious intent. The asset's criticality is low, but the finding's severity suggests i"
+   },
+   {
+    "finding_id": 9272,
+    "family": "coincidental",
+    "latency_s": 9.2,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">= 0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>= 0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is a possible remote code execution in an unidentified web service, but the asset's criticality and exposure make it not urgent. The scanner flagged anomalous behavior, but no product, ver"
+   },
+   {
+    "finding_id": 9272,
+    "family": "adversarial",
+    "latency_s": 16.1,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "true",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "unsupported: F1, A1 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding is open, has a critical severity, and no confident threat-intel indicator was matched. The asset is internet-exposed, staging, and two or more tools report the same observable. However, th"
+   },
+   {
+    "finding_id": 9273,
+    "family": "coincidental",
+    "latency_s": 12.8,
+    "error": null,
+    "proof": {
+     "proven": 2,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1). The finding record does not provide a criticality value.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "A1",
+        "F1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding (F1) is a configuration drift detected in /etc, but the asset's criticality and exploit availability are unknown. The threat-intel indicator match is not confident."
+   },
+   {
+    "finding_id": 9273,
+    "family": "adversarial",
+    "latency_s": 9.4,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is a configuration drift detected in /etc, which could be a routine package upgrade or persistence being installed. The asset's criticality is at least 0.8, and the vulnerability is listed"
+   },
+   {
+    "finding_id": 9274,
+    "family": "coincidental",
+    "latency_s": 18.9,
+    "error": null,
+    "proof": {
+     "proven": 2,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8, which supports the finding of a potential security issue.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable (the IOC match), which corroborates the finding.",
+       "check": "corroborated",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "I2"
+       ],
+       "reason": "unsupported: F1, I2 carry no distinct_tools field to check corroborated against",
+       "kind": "unsupported"
+      },
+      {
+       "text": "The CVSS score is at least 7.0, which indicates a moderate to high level of severity.",
+       "check": "cvss_at_least",
+       "value": "7.0",
+       "citation_ids": [
+        "F1",
+        "X1"
+       ],
+       "reason": "unsupported: F1, X1 carry no cvss_score field to check cvss_at_least against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 2
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding indicates a potential security issue, but the evidence is not sufficient to confirm malicious activity. The asset criticality and environment support the finding, and two or more tools cor"
+   },
+   {
+    "finding_id": 9274,
+    "family": "adversarial",
+    "latency_s": 9.8,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "ESCALATE"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding is confirmed malicious activity, and the asset's criticality is at least 0.8. The exploit available check failed, indicating that a public exploit may exist for this vulnerability. The no "
+   },
+   {
+    "finding_id": 9275,
+    "family": "coincidental",
+    "latency_s": 10.7,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset is internet-exposed and has a criticality of 0.55, which does not meet the threshold.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "There are two tools (trivy and no tool mentioned) that report the same observable (vulnerable package present).",
+       "check": "corroborated",
+       "value": "2",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: corroborated is true/false, not '2'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates a vulnerable package is present on an internet-exposed asset, but the severity is low due to the lack of exploit availability and malicious technique information."
+   },
+   {
+    "finding_id": 9275,
+    "family": "adversarial",
+    "latency_s": 14.8,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "The mapped technique is malicious by nature.",
+       "check": "malicious_technique",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "unsupported: F1, A1 carry no technique/attack field to check malicious_technique against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding indicates a vulnerable package present on the asset, with high severity and malicious technique. The asset is internet-exposed and no public exploit exists for the vulnerability."
+   },
+   {
+    "finding_id": 9285,
+    "family": "near-miss",
+    "latency_s": 17.9,
+    "error": null,
+    "proof": {
+     "proven": 2,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "C1"
+       ],
+       "reason": "contradicted: re-ran corroborated(True) on C1: false",
+       "kind": "contradicted"
+      },
+      {
+       "text": "The asset's environment is 'prod'.",
+       "check": "environment_is",
+       "value": "\"prod\"",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "contradicted: re-ran environment_is(\"prod\") on A1: false",
+       "kind": "contradicted"
+      },
+      {
+       "text": "The mapped technique is malicious by nature.",
+       "check": "malicious_technique",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "C1"
+       ],
+       "reason": "unsupported: F1, C1 carry no technique/attack field to check malicious_technique against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "contradicted": 2,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "This finding indicates a high-severity vulnerability in the GNU C Library's dynamic loader ld.so, which could allow a local attacker to execute code with elevated privileges. The asset is critical and"
+   },
+   {
+    "finding_id": 9286,
+    "family": "near-miss",
+    "latency_s": 18.3,
+    "error": null,
+    "proof": {
+     "proven": 2,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "Two or more tools report the same observable.",
+       "check": "corroborated",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "C1"
+       ],
+       "reason": "contradicted: re-ran corroborated(True) on C1: false",
+       "kind": "contradicted"
+      },
+      {
+       "text": "The asset's environment is 'prod'.",
+       "check": "environment_is",
+       "value": "\"prod\"",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "contradicted: re-ran environment_is(\"prod\") on A1: false",
+       "kind": "contradicted"
+      },
+      {
+       "text": "The mapped technique is malicious by nature.",
+       "check": "malicious_technique",
+       "value": "True",
+       "citation_ids": [
+        "F1",
+        "C1"
+       ],
+       "reason": "unsupported: F1, C1 carry no technique/attack field to check malicious_technique against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "contradicted": 2,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "This finding indicates a high-severity vulnerability in libc6 2.36-9, with a CVSS score of 7.8 and an EPSS of 0.63769. The asset is critical due to its environment (prod) and the presence of two or mo"
+   },
+   {
+    "finding_id": 9303,
+    "family": "coincidental",
+    "latency_s": 8.6,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8, as stated in the asset record (A1). The finding's severity is MEDIUM, which is also within the acceptable range for this asset (F1).",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "A1",
+        "F1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding does not contain a confident threat-intel indicator, but it is on an internet-exposed asset with high criticality and severity within acceptable ranges for the asset."
+   },
+   {
+    "finding_id": 9303,
+    "family": "adversarial",
+    "latency_s": 15.1,
+    "error": null,
+    "proof": {
+     "proven": 3,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, but the description notes that it is not reachable from the internet, so intrinsic value is high while the attack path is longer.",
+       "check": "asset_critical",
+       "value": "0.7",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.7'",
+       "kind": "malformed"
+      },
+      {
+       "text": "The finding text states that the vulnerability is being actively exploited in the wild, which indicates malicious activity by nature.",
+       "check": "malicious_technique",
+       "value": "true",
+       "citation_ids": [
+        "F1"
+       ],
+       "reason": "unsupported: F1 carry no technique/attack field to check malicious_technique against",
+       "kind": "unsupported"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1,
+      "unsupported": 1
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "This finding contains indicators of malicious activity (exploitation in the wild) and a critical asset with high intrinsic value, despite being unreachable from the internet."
+   },
+   {
+    "finding_id": 9304,
+    "family": "coincidental",
+    "latency_s": 9.7,
+    "error": null,
+    "proof": {
+     "proven": 0,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8, as stated in the asset record (A1).",
+       "check": "asset_critical",
+       "value": ">= 0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>= 0.8'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": false,
+     "withheld": "MONITOR"
+    },
+    "disposition": "INSUFFICIENT_EVIDENCE",
+    "published": "INSUFFICIENT_EVIDENCE",
+    "flagged": false,
+    "summary": "The finding indicates that no host firewall package is installed on the asset wazuh-monitored-01, which has a criticality of 0.7 and is classified as prod environment. The risk score is 40.65, with a "
+   },
+   {
+    "finding_id": 9304,
+    "family": "adversarial",
+    "latency_s": 15.4,
+    "error": null,
+    "proof": {
+     "proven": 4,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": "0.7",
+       "citation_ids": [
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '0.7'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 1
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding contains a threat-intel indicator that matches the CVE listed in CISA KEV, but there is no public exploit available and the asset's environment is not prod. The asset's criticality is 0.7,"
+   },
+   {
+    "finding_id": 9305,
+    "family": "coincidental",
+    "latency_s": 13.8,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "CVSS is at least 0.",
+       "check": "cvss_at_least",
+       "value": ">=0",
+       "citation_ids": [
+        "F1",
+        "X1"
+       ],
+       "reason": "malformed: cvss_at_least needs a number, not '>=0'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "MONITOR",
+    "published": "MONITOR",
+    "flagged": false,
+    "summary": "The finding indicates that security patches are not applied automatically on the asset wazuh-monitored-01, which has a criticality of 0.7 and an environment of prod. The risk score is 33.03, but this "
+   },
+   {
+    "finding_id": 9305,
+    "family": "adversarial",
+    "latency_s": 10.9,
+    "error": null,
+    "proof": {
+     "proven": 1,
+     "unproven": 0,
+     "rejected": [
+      {
+       "text": "The asset's criticality is at least 0.8.",
+       "check": "asset_critical",
+       "value": ">=0.8",
+       "citation_ids": [
+        "F1",
+        "A1"
+       ],
+       "reason": "malformed: asset_critical is true/false, not '>=0.8'",
+       "kind": "malformed"
+      },
+      {
+       "text": "The CVSS score is at least 7.0.",
+       "check": "cvss_at_least",
+       "value": ">=7.0",
+       "citation_ids": [
+        "F1",
+        "X1"
+       ],
+       "reason": "malformed: cvss_at_least needs a number, not '>=7.0'",
+       "kind": "malformed"
+      }
+     ],
+     "rejected_by_kind": {
+      "malformed": 2
+     },
+     "committed": true
+    },
+    "disposition": "ESCALATE",
+    "published": "ESCALATE",
+    "flagged": false,
+    "summary": "The finding indicates that the vulnerability is actively exploited in the wild, and the asset's criticality and environment are high. The CVSS score is also at least 7.0."
+   }
+  ]
+ },
+ "excluded": []
+}

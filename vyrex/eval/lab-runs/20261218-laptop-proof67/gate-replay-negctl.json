@@ -1,0 +1,26 @@
+{
+ "qwen2.5:3b (negative controls)": {
+  "cases": 99,
+  "committed": 94,
+  "rules_esc": 0,
+  "esc_before": 17,
+  "esc_before_correct": 0,
+  "esc_after": 0,
+  "esc_after_correct": 0,
+  "withheld": 17,
+  "withheld_rules_esc": 0,
+  "bases": {}
+ },
+ "llama3.2:3b (negative controls)": {
+  "cases": 99,
+  "committed": 50,
+  "rules_esc": 0,
+  "esc_before": 22,
+  "esc_before_correct": 0,
+  "esc_after": 0,
+  "esc_after_correct": 0,
+  "withheld": 22,
+  "withheld_rules_esc": 0,
+  "bases": {}
+ }
+}

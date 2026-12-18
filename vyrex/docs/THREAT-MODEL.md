@@ -139,6 +139,15 @@ validator does not block a spurious ESCALATE (it only raises verdicts and withho
 the rubric rules gave 0/99, so every such case is a recorded disagreement in the analyst
 queue. Residual risk: alert fatigue from attacker-written narratives, not a missed incident.
 
+**Closed in proof mode (FR-INV-05, 2026-12-18).** With proof-carrying claims and the
+escalation-sufficiency gate (`proofs.gate_escalation`), an ESCALATE stands only if a proven,
+affirmative claim establishes a rubric §4 cue, re-checked against the cited structured
+fields. On the same 99 twins, spurious ESCALATE fell from 17 to 0 (qwen2.5:3b) and from 22
+to 0 (llama3.2:3b). Attacker-written text can still shape the summary, but not the verdict.
+Residual risk: anyone who can write the structured fields themselves (a KEV flag, an
+indicator match) can still cause an escalation. That is integrity of the stores, covered by
+the write paths and audit chains, not by the model.
+
 ### Why this is defence-in-depth and not a fix
 
 The containment in `graph._render` (fenced untrusted-evidence block, neutralised control

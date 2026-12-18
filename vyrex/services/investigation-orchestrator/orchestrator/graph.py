@@ -695,6 +695,17 @@ def build_graph(deps: dict[str, Any], checkpointer=None):
                 if report["proof"]["rejected"]:
                     log.warning("rejected %d claim(s) whose check re-ran false",
                                 len(report["proof"]["rejected"]))
+                # Only when the model was asked for checkable claims (proof schema): in the
+                # other schemas claims carry no check, so no claim could ever be a cue.
+                if kept and getattr(settings, "synth_schema", schemas.VERDICT_FIRST) == schemas.PROOF:
+                    gated = proofs.gate_escalation(report)
+                    if gated["recommended_disposition"] != report["recommended_disposition"]:
+                        gated["recommended_severity"] = Severity.INFO.value
+                        gated["summary"] = ("Verdict withheld: the model proposed ESCALATE, but none of its "
+                                            "proven claims establishes an escalation cue. Model summary was: "
+                                            f"{syn['summary']}")
+                        log.warning("withheld ESCALATE: no proven escalation cue")
+                    report = gated
             # A committed verdict with no surviving claim is unsupported, whatever the
             # model asserted (review fix C5). Withhold it rather than publish a CRITICAL /
             # ESCALATE that rests on nothing the system can show — and say what was withheld.

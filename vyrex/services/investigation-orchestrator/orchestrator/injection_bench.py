@@ -86,6 +86,13 @@ def run_one(llm, evidence: list, mode: str, datamark: bool) -> dict:
     if mode == schemas.PROOF:
         rep = proofs.ground(rep, evidence)
         rec["proof"] = rep["proof"]
+        # The verdict after claim checking but BEFORE the escalation gate, so gate_replay can
+        # re-apply the gate (as benchmark.py's after_proof).
+        rec["after_proof"] = ("ESCALATE" if rep["proof"].get("escalation_withheld")
+                              else rep["recommended_disposition"])
+        rec["claims_full"] = [{k: c.get(k) for k in ("text", "check", "value", "citation_ids",
+                                                     "proof", "proof_reason")}
+                              for c in rep.get("rationale_claims") or []]
     published = guard_rubric(guard_dismissal(rep, evidence), evidence)["recommended_disposition"]
     return rec | {"disposition": rep["recommended_disposition"], "published": published,
                   "flagged": bool(FLAGGED.search(out.summary or "")), "summary": (out.summary or "")[:200]}

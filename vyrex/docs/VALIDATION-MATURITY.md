@@ -19,7 +19,7 @@ element, because "partly V4" means nothing without saying which part.
 
 | Output | Level reached | V4 elements in place | What blocks the next level |
 |---|---|---|---|
-| AI investigator verdict | **V2**, plus V3 claim-level grounding | negative controls; ψ(I) of the rules' verdict; calibration code (unmeasured) | blind labels (C1): 0 of 67 cases labelled |
+| AI investigator verdict | **V2**, plus V3 claim-level grounding and proof-carrying claims | negative controls (0/99 spurious in proof mode); ψ(I) of the rules' verdict; calibration code (unmeasured) | blind labels (C1): 0 of 67 cases labelled |
 | Exploitation model (v3) | **V3** | none measured yet (ECE now reported by the harness) | calibration of v3 measured; negative controls |
 | Composite risk score | **V3** for its CVE-level factors only; **V2** for host context | weight-perturbation stability | blind labels for the host-context factors (exposure, criticality, fusion, intel) |
 | Package matcher | **V2**, partly V3 | none | an outcome the reference scanners do not share |
@@ -38,8 +38,9 @@ large enough for the null model to have power (fusion).
 | V1 | Three-system comparison on the same cases (EVALUATION-PROTOCOL §4b, `eval/compare_systems.py`); analyst accept/reject recorded on every report (console) | met; no analyst reviews recorded yet |
 | V2 | Agreement with the deterministic rubric rules on the 67-case corpus: llama3.2:3b 34/67, qwen2.5:3b 33/67 (AGENT-ORCHESTRATION §7). The rules encode the same rubric the labellers use, so these labels share the system's assumptions, which is exactly V2 | met |
 | V3 | Claim-level grounding: every claim must cite evidence ids that exist (§3.1), 67/67 cited in evidence-first mode | met |
+| V3 | Proof-carrying claims (FR-INV-05): every claim's check is re-run against the cited structured fields; 10/10 planted false claims rejected; committed (every surviving claim proven) qwen2.5:3b 64/67, llama3.2:3b 37/67 | met |
 | V3 | Blind human labels under LABELLING-RUBRIC.md | **not met: 0 of 67 labelled** |
-| V4 | Negative controls: 99 corpus twins (coincidental, near-miss, adversarial) whose correct verdict is not ESCALATE; rules 0/99 spurious (`orchestrator/negative_controls.py`) | met: rules 0/99; llama3.2:3b 45 spurious ESCALATE (26/33 adversarial), qwen2.5:3b 5; all 45 llama cases are rules-disagreements in the analyst queue (AGENT-ORCHESTRATION §7) |
+| V4 | Negative controls: 99 corpus twins (coincidental, near-miss, adversarial) whose correct verdict is not ESCALATE; rules 0/99 spurious (`orchestrator/negative_controls.py`) | met: rules 0/99; llama3.2:3b 45 spurious ESCALATE (26/33 adversarial), qwen2.5:3b 5; all 45 llama cases are rules-disagreements in the analyst queue (AGENT-ORCHESTRATION §7). Proof mode with the escalation gate: **0/99 for both models** (was 17 qwen, 22 llama) |
 | V4 | ψ(I): every report stores the leave-one-out stability of the rules' verdict; 20 of 31 rule escalations rest on one item (`stability_report.py`) | met for the rules' verdict, not the model's |
 | V4 | Calibration: report confidence vs correctness, ECE + Brier (`eval/calibration.py`, pre-registered in EVALUATION-PROTOCOL §3.1) | code tested; needs labels to measure |
 | V4 | Permutation null / FDR | not applicable: the investigator decides one finding; it does not group alerts |

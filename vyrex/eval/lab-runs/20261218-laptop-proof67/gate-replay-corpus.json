@@ -1,0 +1,31 @@
+{
+ "qwen2.5:3b": {
+  "cases": 67,
+  "committed": 64,
+  "rules_esc": 31,
+  "esc_before": 8,
+  "esc_before_correct": 4,
+  "esc_after": 3,
+  "esc_after_correct": 3,
+  "withheld": 5,
+  "withheld_rules_esc": 1,
+  "bases": {
+   "kev_listed": 2,
+   "indicator_matched": 1
+  }
+ },
+ "llama3.2:3b": {
+  "cases": 67,
+  "committed": 37,
+  "rules_esc": 31,
+  "esc_before": 3,
+  "esc_before_correct": 2,
+  "esc_after": 1,
+  "esc_after_correct": 1,
+  "withheld": 2,
+  "withheld_rules_esc": 1,
+  "bases": {
+   "indicator_matched": 1
+  }
+ }
+}

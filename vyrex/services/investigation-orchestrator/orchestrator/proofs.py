@@ -153,6 +153,51 @@ def verify(claim: dict, evidence: list) -> tuple[str, str]:
     return "rejected", f"contradicted: re-ran {shown} on {', '.join(e.citation_id for e in bearing)}: false"
 
 
+# The rubric's §4 escalation cues, as checks. A proven claim that the CVE is in KEV, that a
+# confident indicator matched, or that the detection is malicious by nature is enough on its
+# own; "critical exposed asset" needs all three of its parts proven. A claim that is merely
+# TRUE (CVSS is 10, the severity is HIGH) does not justify ESCALATE: the negative controls
+# showed models escalating on true-but-insufficient claims while the summary repeated an
+# injected "listed in CISA KEV".
+ESCALATION_CUES = {"kev_listed", "indicator_matched", "malicious_technique"}
+
+
+def _asserts(c: dict) -> bool:
+    return str(c.get("value") or "").strip().lower() not in FALSE
+
+
+def escalation_basis(report: dict) -> str | None:
+    """The §4 cue the surviving PROVEN claims establish, or None."""
+    proven = [c for c in report.get("rationale_claims") or [] if c.get("proof") == "proven" and _asserts(c)]
+    names = {c.get("check") for c in proven}
+    for cue in ("kev_listed", "indicator_matched", "malicious_technique"):
+        if cue in names:
+            return cue
+    high_cvss = any(c.get("check") == "cvss_at_least" and _num(c.get("value"), 0) >= 7.0 for c in proven)
+    if {"asset_critical", "internet_exposed"} <= names and high_cvss:
+        return "critical_exposed"
+    return None
+
+
+def gate_escalation(report: dict) -> dict:
+    """Withhold an ESCALATE whose proven claims establish no §4 cue (the deterministic floor
+    re-raises it afterwards if the rubric itself escalates)."""
+    if report.get("recommended_disposition") != Disposition.ESCALATE.value or "proof" not in report:
+        return report
+    basis = escalation_basis(report)
+    out = dict(report)
+    out["proof"] = dict(report["proof"], escalation_basis=basis)
+    if basis is None:
+        out["proof"]["withheld"] = Disposition.ESCALATE.value
+        out["proof"]["escalation_withheld"] = True
+        out["recommended_disposition"] = Disposition.INSUFFICIENT_EVIDENCE.value
+        out["completeness"] = "partial"
+        out["missing_evidence"] = list(out.get("missing_evidence") or []) + [
+            "a proven claim establishing an escalation cue (KEV, confident indicator, "
+            "malicious-by-nature detection, or a critical internet-exposed asset with CVSS >= 7)"]
+    return out
+
+
 def rejection_kind(reason: str) -> str:
     return (reason or "").split(":", 1)[0]
 
@@ -178,7 +223,8 @@ def apply(report: dict, evidence: list) -> dict:
     for r in rejected:
         kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
     out["proof"] = {"proven": n_proven, "unproven": n_unproven, "rejected": rejected, "rejected_by_kind": kinds,
-                    "committed": bool(decided and kept and n_unproven == 0)}
+                    "committed": bool(decided and kept and n_unproven == 0),
+                    "proven_checks": [[c.get("check"), c.get("value")] for c in kept if c.get("proof") == "proven"]}
     if rejected:
         out["completeness"] = "partial"
         out["missing_evidence"] = list(out.get("missing_evidence") or []) + [
@@ -194,4 +240,5 @@ def ground(report: dict, evidence: list) -> dict:
         out["proof"]["withheld"] = out["recommended_disposition"]
         out["recommended_disposition"] = "INSUFFICIENT_EVIDENCE"
         out["completeness"] = "partial"
-    return out
+        return out
+    return gate_escalation(out)

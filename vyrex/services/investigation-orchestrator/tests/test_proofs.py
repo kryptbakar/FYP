@@ -117,11 +117,14 @@ def test_graph_rejects_a_false_claim_end_to_end():
 
     repo = FakeRepo(subject=FINDING, asset={"host_id": "lab-vm-01"},
                     attack={"findings": 1, "assets": 1, "high_sev": 0})
-    run_graph(repo, ClaimsKEV())
+    from orchestrator.config import Settings
+    run_graph(repo, ClaimsKEV(), settings=Settings(synth_schema=schemas.PROOF))
     p = repo.report["proof"]
     assert [r["check"] for r in p["rejected"]] == ["kev_listed"]     # FINDING has kev False
     assert [c["text"] for c in repo.report["rationale_claims"] if c.get("proof") == "proven"] == ["Mapped to C2."]
     assert repo.report["completeness"] == "partial"
+    # the surviving claim (a C2 mapping) is true but no escalation cue: ESCALATE is withheld
+    assert repo.report["recommended_disposition"] != "ESCALATE"
 
 
 def test_ground_withholds_a_verdict_left_without_claims():
@@ -191,3 +194,53 @@ def test_a_value_of_the_wrong_shape_is_malformed_not_contradicted():
     assert proofs.rejection_kind(proofs.verify({"check": "cvss_at_least", "value": "9", "citation_ids": ["F1"],
                                                 "text": "t"}, EV)[1]) == "contradicted"
     assert proofs.verify({"check": "severity_is", "value": "MEDIUM", "citation_ids": ["F1"], "text": "t"}, EV)[0] == "proven"
+
+
+FK = _ev("F2", SourceType.FINDING, {"asset_id": "h", "kev": "True", "cvss_score": "9.8", "severity": "CRITICAL"})
+AC = _ev("A2", SourceType.ASSET, {"host_id": "h", "internet_exposed": "True", "criticality": "0.9"})
+
+
+def test_escalation_on_true_but_insufficient_claims_is_withheld():
+    # the negative-control pattern: every claim is TRUE, none is an escalation cue
+    out = proofs.ground(_rep("ESCALATE", [
+        {"text": "CVSS 6.5", "check": "cvss_at_least", "value": "6", "citation_ids": ["F1"]},
+        {"text": "medium", "check": "severity_is", "value": "medium", "citation_ids": ["F1"]}]), EV)
+    assert out["recommended_disposition"] == "INSUFFICIENT_EVIDENCE"
+    assert out["proof"]["escalation_withheld"] and out["proof"]["committed"]
+    assert out["proof"]["proven_checks"] == [["cvss_at_least", "6"], ["severity_is", "medium"]]
+
+
+def test_escalation_with_a_proven_cue_stands():
+    out = proofs.ground(_rep("ESCALATE", [{"text": "KEV", "check": "kev_listed", "citation_ids": ["F2"]}]), [FK, AC])
+    assert out["recommended_disposition"] == "ESCALATE" and out["proof"]["escalation_basis"] == "kev_listed"
+    # critical exposed needs all three parts
+    three = [{"text": "a", "check": "asset_critical", "citation_ids": ["A2"]},
+             {"text": "b", "check": "internet_exposed", "citation_ids": ["A2"]},
+             {"text": "c", "check": "cvss_at_least", "value": "7", "citation_ids": ["F2"]}]
+    assert proofs.ground(_rep("ESCALATE", three), [FK, AC])["proof"]["escalation_basis"] == "critical_exposed"
+    two = proofs.ground(_rep("ESCALATE", three[:2]), [FK, AC])
+    assert two["recommended_disposition"] == "INSUFFICIENT_EVIDENCE"
+
+
+def test_a_negated_cue_is_not_a_basis_and_other_verdicts_are_untouched():
+    neg = proofs.ground(_rep("ESCALATE", [{"text": "not KEV", "check": "kev_listed", "value": "false",
+                                           "citation_ids": ["F1"]}]), EV)
+    assert neg["recommended_disposition"] == "INSUFFICIENT_EVIDENCE"
+    mon = proofs.ground(_rep("MONITOR", [{"text": "CVSS", "check": "cvss_at_least", "value": "6",
+                                          "citation_ids": ["F1"]}]), EV)
+    assert mon["recommended_disposition"] == "MONITOR" and "escalation_withheld" not in mon["proof"]
+
+
+def test_gate_replay_withholds_unsupported_escalation_from_stored_rows():
+    from orchestrator import gate_replay
+    rows = [
+        {"rules": "MONITOR", "after_proof": "ESCALATE", "committed": True,
+         "claims_full": [{"check": "kev_listed", "value": "False", "proof": "proven"},
+                         {"check": "severity_is", "value": "HIGH", "proof": "proven"}]},
+        {"rules": "ESCALATE", "after_proof": "ESCALATE", "committed": True,
+         "claims_full": [{"check": "kev_listed", "value": "true", "proof": "proven"}]},
+        {"rules": "MONITOR", "after_proof": "MONITOR", "committed": False, "claims_full": []},
+    ]
+    t = gate_replay.tally(rows)
+    assert (t["esc_before"], t["esc_after"], t["withheld"], t["esc_after_correct"]) == (2, 1, 1, 1)
+    assert t["bases"] == {"kev_listed": 1} and t["committed"] == 2

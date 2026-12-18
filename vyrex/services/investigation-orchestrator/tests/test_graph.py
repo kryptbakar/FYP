@@ -103,9 +103,9 @@ FINDING = {
 }
 
 
-def run_graph(repo: FakeRepo, llm=None, subject_type="finding"):
+def run_graph(repo: FakeRepo, llm=None, subject_type="finding", settings=None):
     graph = build_graph({"repo": repo, "pg": None, "llm": llm or FakeLLM(),
-                         "settings": Settings()})
+                         "settings": settings or Settings()})
     return graph.invoke({
         "investigation_id": "inv-test", "subject_type": subject_type, "subject_id": 42,
         "evidence": [], "branch_outputs": {}, "errors": [],

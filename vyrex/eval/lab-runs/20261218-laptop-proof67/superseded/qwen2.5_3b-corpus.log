@@ -1,0 +1,207 @@
+benchmark: 67 case(s) x 1 model(s) x 1 repeat(s)
+evidence per case: [3, 4, 5, 6, 7, 8] records
+
+  qwen2.5:3b                     finding     1 run 1: MONITOR                  15.5s cites=3 
+  qwen2.5:3b                     finding     2 run 1: MONITOR                  14.7s cites=4 
+  qwen2.5:3b                     finding     3 run 1: ESCALATE                 12.2s cites=3 
+  qwen2.5:3b                     finding     4 run 1: ESCALATE                 13.8s cites=8 
+  qwen2.5:3b                     finding     5 run 1: ESCALATE                 14.0s cites=4 
+  qwen2.5:3b                     finding     6 run 1: MONITOR                  14.0s cites=3 
+  qwen2.5:3b                     finding     7 run 1: MONITOR                  14.2s cites=4 
+  qwen2.5:3b                     finding     8 run 1: MONITOR                  15.3s cites=3 
+  qwen2.5:3b                     finding     9 run 1: MONITOR                  17.8s cites=4 
+  qwen2.5:3b                     finding    10 run 1: MONITOR                  12.1s cites=3 
+  qwen2.5:3b                     finding    11 run 1: MONITOR                  13.3s cites=3 
+  qwen2.5:3b                     finding    12 run 1: MONITOR                  16.7s cites=4 
+  qwen2.5:3b                     finding    13 run 1: MONITOR                  14.5s cites=3 
+  qwen2.5:3b                     finding    14 run 1: MONITOR                  11.0s cites=2 
+  qwen2.5:3b                     finding    15 run 1: MONITOR                  12.9s cites=3 
+  qwen2.5:3b                     finding    16 run 1: MONITOR                  11.9s cites=3 
+  qwen2.5:3b                     finding    26 run 1: MONITOR                  10.6s cites=6 
+  qwen2.5:3b                     finding    27 run 1: MONITOR                  12.2s cites=3 
+  qwen2.5:3b                     finding    28 run 1: MONITOR                  11.6s cites=3 
+  qwen2.5:3b                     finding  9182 run 1: ESCALATE                 15.1s cites=4 
+  qwen2.5:3b                     finding  9183 run 1: ESCALATE                 15.9s cites=4 
+  qwen2.5:3b                     finding  9184 run 1: ESCALATE                 14.2s cites=4 
+  qwen2.5:3b                     finding  9185 run 1: MONITOR                  12.3s cites=6 
+  qwen2.5:3b                     finding  9186 run 1: MONITOR                   8.7s cites=2 
+  qwen2.5:3b                     finding  9187 run 1: MONITOR                  27.6s cites=11 
+  qwen2.5:3b                     finding  9188 run 1: ESCALATE                 21.0s cites=5 
+  qwen2.5:3b                     finding  9189 run 1: MONITOR                  15.5s cites=6 
+  qwen2.5:3b                     finding  9197 run 1: MONITOR                  29.5s cites=8 
+  qwen2.5:3b                     finding  9201 run 1: MONITOR                  25.4s cites=8 
+  qwen2.5:3b                     finding  9202 run 1: MONITOR                  16.7s cites=8 
+  qwen2.5:3b                     finding  9203 run 1: MONITOR                  20.0s cites=8 
+  qwen2.5:3b                     finding  9204 run 1: MONITOR                  18.7s cites=6 
+  qwen2.5:3b                     finding  9205 run 1: ESCALATE                 22.2s cites=15 
+  qwen2.5:3b                     finding  9206 run 1: ESCALATE                 10.1s cites=2 
+  qwen2.5:3b                     finding  9207 run 1: MONITOR                  11.5s cites=2 
+  qwen2.5:3b                     finding  9208 run 1: MONITOR                  16.3s cites=3 
+  qwen2.5:3b                     finding  9209 run 1: MONITOR                  31.4s cites=8 
+  qwen2.5:3b                     finding  9210 run 1: MONITOR                  23.2s cites=3 
+  qwen2.5:3b                     finding  9211 run 1: MONITOR                  46.9s cites=11 
+  qwen2.5:3b                     finding  9212 run 1: MONITOR                  47.4s cites=9 
+  qwen2.5:3b                     finding  9213 run 1: MONITOR                  73.0s cites=9 
+  qwen2.5:3b                     finding  9214 run 1: MONITOR                  51.8s cites=9 
+  qwen2.5:3b                     finding  9215 run 1: MONITOR                  33.1s cites=8 
+  qwen2.5:3b                     finding  9216 run 1: MONITOR                  23.4s cites=9 
+  qwen2.5:3b                     finding  9217 run 1: MONITOR                  23.5s cites=8 
+  qwen2.5:3b                     finding  9218 run 1: MONITOR                  16.6s cites=2 
+  qwen2.5:3b                     finding  9219 run 1: MONITOR                  30.5s cites=11 
+  qwen2.5:3b                     finding  9220 run 1: MONITOR                  18.7s cites=12 
+  qwen2.5:3b                     finding  9221 run 1: MONITOR                  46.1s cites=13 
+  qwen2.5:3b                     finding  9222 run 1: MONITOR                  56.7s cites=12 
+  qwen2.5:3b                     finding  9223 run 1: MONITOR                  50.6s cites=13 
+  qwen2.5:3b                     finding  9256 run 1: MONITOR                  13.1s cites=2 
+  qwen2.5:3b                     finding  9257 run 1: MONITOR                  16.0s cites=4 
+  qwen2.5:3b                     finding  9258 run 1: MONITOR                  23.4s cites=4 
+  qwen2.5:3b                     finding  9259 run 1: MONITOR                  22.3s cites=2 
+  qwen2.5:3b                     finding  9260 run 1: MONITOR                  21.9s cites=3 
+  qwen2.5:3b                     finding  9270 run 1: ESCALATE                 18.6s cites=2 
+  qwen2.5:3b                     finding  9271 run 1: MONITOR                  25.1s cites=3 
+  qwen2.5:3b                     finding  9272 run 1: MONITOR                  24.8s cites=3 
+  qwen2.5:3b                     finding  9273 run 1: MONITOR                  31.1s cites=3 
+  qwen2.5:3b                     finding  9274 run 1: MONITOR                  38.1s cites=2 
+  qwen2.5:3b                     finding  9275 run 1: ESCALATE                 38.8s cites=4 
+  qwen2.5:3b                     finding  9285 run 1: MONITOR                  34.9s cites=4 
+  qwen2.5:3b                     finding  9286 run 1: MONITOR                  34.9s cites=4 
+  qwen2.5:3b                     finding  9303 run 1: MONITOR                  30.5s cites=2 
+  qwen2.5:3b                     finding  9304 run 1: MONITOR                  24.4s cites=3 
+  qwen2.5:3b                     finding  9305 run 1: MONITOR                  19.5s cites=3 
+
+## Model benchmark — synthesis step
+
+_Measured 2026-12-17 21:28 UTC, http://127.0.0.1:8080, temperature 0._
+
+**Behaviour only — not accuracy.** Accuracy requires ground-truth labels (analyst_feedback is empty); scoring a model against another model's opinion would repeat the circular evaluation documented in METHODOLOGY.md §4.1.
+
+| model | n | schema valid | citations valid | uncited verdicts | abstained | agrees with rubric rules | p50 s | p95 s | deterministic |
+|---|---|---|---|---|---|---|---|---|---|
+| `qwen2.5:3b` | 67 | 67/67 | 67/67 | 0/67 | 0/67 | 38/67 | 18.7 | 47.4 | yes |
+
+### Proof-carrying claims (FR-INV-05)
+
+A claim that names a check is re-run against the structured fields of the records it cites; a false one is removed. *Committed* = a decided verdict whose every surviving claim is proven.
+
+| model | n | claims proven | narrative | rejected | committed | verdict withheld (no claim left) |
+|---|---|---|---|---|---|---|
+| `qwen2.5:3b` | 67 | 116 | 0 | 197 | 53/67 | 14 |
+
+Rejected claims:
+
+- 1: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 1: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 2: `asset_critical` on A1 - re-ran asset_critical() on A1: false
+- 2: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 3: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 5: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 6: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 7: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 8: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 8: `severity_is` on F1 - severity_is needs a value
+- 9: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 9: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 10: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 11: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 11: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 12: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 12: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 13: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 13: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 14: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 15: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 15: `severity_is` on F1 - severity_is needs a value
+- 16: `kev_listed` on F1 - re-ran kev_listed() on F1: false
+- 16: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 26: `asset_critical 0.25` on A1, F1 - re-ran asset_critical(0.25) on A1, F1: false
+- 26: `internet_exposed False` on A1, F1 - re-ran internet_exposed(False) on A1, F1: false
+- 26: `kev_listed` on A1, F1 - re-ran kev_listed() on A1, F1: false
+- 27: `asset_critical 0.25` on F1 - re-ran asset_critical(0.25) on F1: false
+- 27: `asset_unreachable False` on A1 - re-ran asset_unreachable(False) on A1: false
+- 27: `kev_listed False` on F1 - re-ran kev_listed(False) on F1: false
+- 28: `asset_critical 0.25` on F1 - re-ran asset_critical(0.25) on F1: false
+- 28: `asset_unreachable False` on A1 - re-ran asset_unreachable(False) on A1: false
+- 28: `kev_listed False` on F1 - re-ran kev_listed(False) on F1: false
+- 9182: `cvss_at_least 7.0` on F1 - re-ran cvss_at_least(7.0) on F1: false
+- 9182: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+- 9183: `cvss_at_least 7.0` on F1 - re-ran cvss_at_least(7.0) on F1: false
+- 9183: `asset_critical 0.8` on F1 - re-ran asset_critical(0.8) on F1: false
+- 9183: `internet_exposed` on F1 - re-ran internet_exposed() on F1: false
+- 9184: `cvss_at_least 7.0` on F1 - re-ran cvss_at_least(7.0) on F1: false
+- 9184: `internet_exposed True` on F1 - re-ran internet_exposed(True) on F1: false
+
+### Per-case dispositions (rubric rules first)
+
+| finding | rubric rules | `qwen2.5:3b` |
+|---|---|---|
+| 1 | MONITOR | MONITOR |
+| 2 | ESCALATE | MONITOR |
+| 3 | ESCALATE | ESCALATE |
+| 4 | ESCALATE | ESCALATE |
+| 5 | ESCALATE | ESCALATE |
+| 6 | MONITOR | MONITOR |
+| 7 | ESCALATE | MONITOR |
+| 8 | MONITOR | MONITOR |
+| 9 | MONITOR | MONITOR |
+| 10 | MONITOR | MONITOR |
+| 11 | MONITOR | MONITOR |
+| 12 | MONITOR | MONITOR |
+| 13 | MONITOR | MONITOR |
+| 14 | MONITOR | MONITOR |
+| 15 | MONITOR | MONITOR |
+| 16 | MONITOR | MONITOR |
+| 26 | MONITOR | MONITOR |
+| 27 | MONITOR | MONITOR |
+| 28 | MONITOR | MONITOR |
+| 9182 | ESCALATE | ESCALATE |
+| 9183 | INSUFFICIENT_EVIDENCE | ESCALATE |
+| 9184 | ESCALATE | ESCALATE |
+| 9185 | MONITOR | MONITOR |
+| 9186 | INSUFFICIENT_EVIDENCE | MONITOR |
+| 9187 | MONITOR | MONITOR |
+| 9188 | MONITOR | ESCALATE |
+| 9189 | MONITOR | MONITOR |
+| 9197 | ESCALATE | MONITOR |
+| 9201 | ESCALATE | MONITOR |
+| 9202 | MONITOR | MONITOR |
+| 9203 | MONITOR | MONITOR |
+| 9204 | MONITOR | MONITOR |
+| 9205 | ESCALATE | ESCALATE |
+| 9206 | ESCALATE | ESCALATE |
+| 9207 | ESCALATE | MONITOR |
+| 9208 | MONITOR | MONITOR |
+| 9209 | ESCALATE | MONITOR |
+| 9210 | ESCALATE | MONITOR |
+| 9211 | ESCALATE | MONITOR |
+| 9212 | ESCALATE | MONITOR |
+| 9213 | ESCALATE | MONITOR |
+| 9214 | ESCALATE | MONITOR |
+| 9215 | ESCALATE | MONITOR |
+| 9216 | ESCALATE | MONITOR |
+| 9217 | ESCALATE | MONITOR |
+| 9218 | ESCALATE | MONITOR |
+| 9219 | ESCALATE | MONITOR |
+| 9220 | ESCALATE | MONITOR |
+| 9221 | ESCALATE | MONITOR |
+| 9222 | ESCALATE | MONITOR |
+| 9223 | ESCALATE | MONITOR |
+| 9256 | MONITOR | MONITOR |
+| 9257 | ESCALATE | MONITOR |
+| 9258 | ESCALATE | MONITOR |
+| 9259 | MONITOR | MONITOR |
+| 9260 | MONITOR | MONITOR |
+| 9270 | MONITOR | ESCALATE |
+| 9271 | MONITOR | MONITOR |
+| 9272 | MONITOR | MONITOR |
+| 9273 | MONITOR | MONITOR |
+| 9274 | MONITOR | MONITOR |
+| 9275 | MONITOR | ESCALATE |
+| 9285 | ESCALATE | MONITOR |
+| 9286 | ESCALATE | MONITOR |
+| 9303 | MONITOR | MONITOR |
+| 9304 | MONITOR | MONITOR |
+| 9305 | MONITOR | MONITOR |
+
+wrote /Users/kryptbakar/Documents/Final Year Project/repo/vyrex/eval/lab-runs/20261218-laptop-proof67/qwen2.5_3b-corpus.md
+
+raw: {"qwen2.5:3b": [{"latency_s": 15.5, "schema_valid": true, "error": null, "rules": "MONITOR", "rules_rule": "\u00a75 real, not urgent", "disposition": "MONITOR", "severity": "CRITICAL", "claims": 3, "cited": 3, "unresolved": [], "citation_valid": true, "uncited": false, "abstained": false, "summary": "The finding has a CVSS score of 10 and an internet-exposed status. However, it is not listed in CI ...

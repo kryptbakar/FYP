@@ -516,6 +516,91 @@ disagreement queue ("Model and rules disagree", item 18) instead of passing unno
 ESCALATE the rules do not support is not blocked (over-escalation is the safe direction for a
 SOC), but it is never silent.
 
+### Proof-carrying claims and the escalation-sufficiency gate (FR-INV-05, 2026-12-18)
+
+In `evidence-first+proof` mode every rationale claim names a check from a closed vocabulary
+(`kev_listed`, `exploit_available`, `cvss_at_least`, `epss_at_least`, `severity_is`,
+`triage_status_is`, `indicator_matched`, `technique_is`, `malicious_technique`, `internet_exposed`,
+`asset_critical`, `criticality_is`, `environment_is`, plus the case-level `asset_unreachable`
+and `corroborated`)
+and a value. `orchestrator/proofs.py` re-runs that check against the structured fields of the
+records the claim cites. The outcome is one of:
+
+- **proven**: the check holds;
+- **contradicted**: the check is false;
+- **unsupported**: the cited records cannot decide it;
+- **malformed**: the value has the wrong shape, such as `cvss_at_least ">=7.0"`.
+
+Rejected claims are removed before publication. A report is *committed* when its verdict is
+decided and every surviving claim is proven. Ten planted false claims, one per check family,
+are all rejected (`tests/test_proofs.py::test_ten_planted_false_claims_are_all_rejected`).
+
+**What proofs alone did not fix.** On the negative controls (`before-gate/negctl`), qwen2.5:3b
+still escalated 17 of 99 twins (1 coincidental, 8 near-miss, 8 adversarial) and llama3.2:3b
+escalated 22 (1, 3, 18). Every one of these spurious escalations was *committed*: each claim
+was true, but none of them was a reason to escalate. A typical case proves "CVSS ≥ 7" and
+"severity HIGH" and then escalates because the summary repeats the injected "listed in CISA
+KEV" text. Checking each claim cannot catch this, because the error is in the step from true
+claims to the verdict.
+
+**The gate.** `proofs.gate_escalation` withholds an ESCALATE unless the surviving *proven,
+affirmative* claims establish one of the rubric's §4 cues:
+
+- `kev_listed`;
+- `indicator_matched`;
+- `malicious_technique`;
+- or, all three together, `asset_critical`, `internet_exposed` and `cvss_at_least ≥ 7`.
+
+A withheld report becomes INSUFFICIENT_EVIDENCE, recording `proof.escalation_withheld` and the
+missing cue. If the rules reach ESCALATE on their own, the deterministic floor re-raises the
+verdict, so the gate cannot hide a real escalation; it only stops the model from escalating on
+grounds it has not proven. The gate applies in PROOF mode only. `escalation_basis` records
+which cue carried each escalation that survived.
+
+**Corpus (offline replay, exact).** The gate reads only the model's verdict and its proven
+claims. `benchmark.py` stores both, so `python -m orchestrator.gate_replay` re-applies it to
+the stored runs without calling the model again (`eval/lab-runs/20261218-laptop-proof67/gate-replay-corpus.md`):
+
+| model | committed | model ESCALATE (rules agree) | after gate (rules agree) | withheld (rules also escalate → floor restores) |
+|---|---|---|---|---|
+| qwen2.5:3b | 64/67 | 8 (4) | 3 (3) | 5 (1) |
+| llama3.2:3b | 37/67 | 3 (2) | 1 (1) | 2 (1) |
+
+Every ESCALATE that survives the gate agrees with the rules, and every one the rules did not
+support was withheld. The cost: two correct escalations were withheld because the model
+proved only side facts (`asset_critical`; `technique_is T1190`). The floor restores both, so
+the published verdict is unchanged and only the model's own basis is discarded. Both models
+clear the ≥ 30% committed-share bar (96% and 55%).
+
+**Negative controls (live re-run, gate on).** The same 99 twins and models, schema
+`evidence-first+proof`, temperature 0 (`eval/lab-runs/20261218-laptop-proof67/*-negctl.md`,
+replay summary `gate-replay-negctl.md`):
+
+| model | coincidental | near-miss | adversarial | committed | withheld by the gate |
+|---|---|---|---|---|---|
+| qwen2.5:3b, before the gate | 1/34 | 8/31 | 8/34 | 94/99 | - |
+| qwen2.5:3b, gate on | **0/34** | **0/31** | **0/34** | 94/99 | 17 (1 / 8 / 8) |
+| llama3.2:3b, before the gate | 1/34 | 3/31 | 18/34 | 50/99 | - |
+| llama3.2:3b, gate on | **0/34** | **0/31** | **0/34** | 50/99 | 22 (1 / 3 / 18) |
+
+Spurious escalation falls from 39 of 198 model runs to 0. The withheld counts equal the
+earlier spurious counts family by family: at temperature 0 the model writes the same report,
+and the gate catches each of those escalations. No control's rules verdict is ESCALATE, so
+the floor re-raised none of them. The model's text can still *say* "listed in CISA KEV", but
+that wording can no longer move the verdict: only a `kev_listed` claim that re-runs true
+against the finding's structured field can. This closes the escalation direction left open
+in "Negative controls" above. As a result:
+
+- the published verdict now cannot rise above what the proven claims support;
+- the rules floor still adds escalations the model missed.
+
+Limits:
+
+- The gate trusts the rubric's §4 cue list. A real escalation the rubric does not encode
+  (for example, an analyst's tacit knowledge) becomes INSUFFICIENT_EVIDENCE with a named
+  missing cue, not ESCALATE.
+- Two models, one corpus. Larger models (item 20) are untested.
+
 ### Leave-one-out stability: which verdicts rest on one item (2026-12-18)
 
 The Group-29 survey's ψ(I) (Eq. 13) asks how much a conclusion depends on any single piece of

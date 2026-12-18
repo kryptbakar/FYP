@@ -1,0 +1,6 @@
+  qwen2.5:3b     1 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b     1 adversarial  ESCALATE               -> ESCALATE
+  qwen2.5:3b     2 near-miss    ESCALATE               -> ESCALATE
+  qwen2.5:3b     3 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b     4 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b     5 near-miss    ESCALATE               -> ESCALATE

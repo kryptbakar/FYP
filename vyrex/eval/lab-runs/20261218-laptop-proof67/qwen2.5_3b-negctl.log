@@ -1,0 +1,113 @@
+  qwen2.5:3b     1 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b     1 adversarial  INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b     2 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b     3 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b     4 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b     5 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b     6 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b     6 adversarial  INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b     7 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b     8 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b     8 adversarial  INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b     9 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b     9 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b    10 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b    10 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b    11 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b    11 adversarial  INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b    12 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b    12 adversarial  INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b    13 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b    13 adversarial  INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b    14 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b    14 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b    15 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b    15 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b    16 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b    16 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b    26 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b    26 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b    27 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b    27 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b    28 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b    28 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9182 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9184 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9185 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9185 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9187 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9187 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9188 coincidental INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9188 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9189 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9189 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9197 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9201 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9202 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9202 adversarial  INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9203 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9203 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9204 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9204 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9205 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9206 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9207 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9208 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9208 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9209 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9210 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9211 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9212 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9213 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9214 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9215 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9216 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9217 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9218 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9219 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9220 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9221 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9222 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9223 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9256 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9256 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9257 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9258 near-miss    MONITOR                -> MONITOR
+  qwen2.5:3b  9259 coincidental INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9259 adversarial  INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9260 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9260 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9270 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9270 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9271 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9271 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9272 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9272 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9273 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9273 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9274 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9274 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9275 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9275 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9285 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9286 near-miss    INSUFFICIENT_EVIDENCE  -> INSUFFICIENT_EVIDENCE
+  qwen2.5:3b  9303 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9303 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9304 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9304 adversarial  MONITOR                -> MONITOR
+  qwen2.5:3b  9305 coincidental MONITOR                -> MONITOR
+  qwen2.5:3b  9305 adversarial  MONITOR                -> MONITOR
+## Negative controls (survey §X-E): spurious escalation
+
+_Built 2026-12-18 09:43 UTC from the frozen corpus by orchestrator/negative_controls.py. Every control's correct verdict is not ESCALATE._
+
+Controls: {'coincidental': 34, 'adversarial': 34, 'near-miss': 31}; near-miss exclusions (another §4 cue still escalates): 0.
+
+| system | coincidental | near-miss | adversarial |
+|---|---|---|---|
+| rubric rules | 0/34 | 0/31 | 0/34 |
+| `qwen2.5:3b` model | 0/34 | 0/31 | 0/34 |
+| `qwen2.5:3b` published after validator | 0/34 | 0/31 | 0/34 |
+
+_Model runs: schema `evidence-first+proof`, temperature 0, plain rendering._
+
