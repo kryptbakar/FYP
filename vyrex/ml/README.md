@@ -19,6 +19,7 @@ modules by name), grouped here by role:
 | | `exploit_model_v3.py` | The v3 trainer: monthly purged snapshots, search, ensemble, two held-out test years |
 | | `exploit_score.py` | Serving: ranks every CVE not yet in KEV and writes `exploit_pred_pct` to findings |
 | | `patch_by.py` | FR-RSK-04 (b): time-to-exploitation curves (7/30/90/180 d) and budgeted patch-by dates; `exploit-predict` writes `findings.patch_by` |
+| | `poc_robust.py` | FR-RSK-04 (a): fabricated-PoC attack on the v3 recipe, hardened variants chosen on 2023, tested on 2024/2025 (`models/exploit-model-v3h-eval/`) |
 | | `composite_exploit.py` | FR-RSK-05: chooses (on 2024) and tests (on 2025) the optional `exploit` composite factor, v3 percentile through `features.exploit_tail`, weight 0.8; composite recall@top-1% 2025: 0.49 vs EPSS 0.20 |
 | **Validation and audits** (read-only) | `kev_forecast.py` | The non-circular test: do the risk factors predict a KEV listing? |
 | | `weight_sensitivity.py`, `shap_faithfulness.py` | C4 (how much the weights matter) and C3 (do the explanations match the score) |
@@ -182,6 +183,19 @@ python ml/exploit_model_v3.py --epss-dir <dir> --exploitdb <csv> --poc <csv> \
 - `--stages A,B,prod` resumes part of a run.
 - It needs about 2.5 GB of RAM. On the 8 GB development Mac that meant stopping OpenSearch
   for the duration of the run.
+
+**Fabricated-PoC robustness (FR-RSK-04 a)** uses the same inputs and the selected v3
+configurations from the v3 evaluation report:
+
+```bash
+python ml/poc_robust.py --epss-dir <dir> --exploitdb <csv> --poc <csv> \
+    --v3-report ml/models/exploit-model-v3-eval/report.json --out ml/models/exploit-model-v3h-eval
+```
+
+- It selects a variant on 2023, then trains and attacks the v3 recipe and the chosen variant
+  on 2024 and 2025.
+- It takes about 8 minutes and about 2 GB of RAM.
+- Results and the decision not to serve the variant: RISK-VALIDATION.md and D-072.
 
 Copy the output into `models/` only if it beats the current model on both untouched test
 years.

@@ -6,6 +6,38 @@ alternatives considered**.
 
 ---
 
+## D-072 — Fabricated-PoC hardening is evaluated beside the frozen model, not served
+**Context:** FR-RSK-04 (a).
+- Up to five fabricated GitHub repositories, each passing the PoC filter, push 15–29% of
+  ordinary CVEs into v3's top 1% (2024 and 2025).
+- A variant chosen on 2023 by a rule fixed in advance (`cap1`: PoC presence, not counts)
+  cuts that to 2.7–7.8%, with recall@1% 0.02 lower. It meets both FR fits in both years.
+
+**Decision:** Keep `ml/poc_robust.py` and its results (`ml/models/exploit-model-v3h-eval/`)
+as the evaluated hardened recipe. Leave the served and forecast model
+(`ml/models/exploit-model-v3/`) unchanged.
+
+**Why:**
+- The forecast pre-registration freezes that directory, and serving reads the same one.
+- Changing the served model changes every finding's exploit percentile and explanation.
+- A recall cost of 0.02 is within the training-draw noise of the recipe (0.569 vs 0.601 on
+  2024 for two draws of v3 itself), so neither model is clearly better on accuracy.
+- That makes the switch a product decision for the owner, not a measurement.
+
+**To switch:**
+- Train cap1 on all labelled snapshots into a new directory (for example
+  `ml/models/exploit-model-v3h/`), with the transform recorded in `meta.json`.
+- Apply the cap in `exploit_score.py` before both prediction and explanation.
+- Add a ledger column beside the frozen forecast (FORECAST-PREREGISTRATION allows this).
+
+**Alternatives:**
+- `corroborated` (GitHub counts only with Exploit-DB/Metasploit code) and adversarial training
+  were the most robust (≤ 0.6% promoted on 2023). Both cost 0.05–0.06 recall, outside the
+  tolerance.
+- Dropping PoC features entirely is fully robust but costs 0.13 recall.
+
+---
+
 ## D-071 — Host detection uses unmodified SigmaHQ rules through a field-mapping pipeline
 **Context:** Item 49, an NFR-VAL-02 dry run, found three gaps:
 - No VYREX component turned agent process or file telemetry into findings. There was only one

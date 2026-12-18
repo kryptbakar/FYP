@@ -555,6 +555,88 @@ is visible. Re-fit the thresholds when the shares move by more than half the bud
 Results: `eval/results/patch-by-20261218/` (`patch-by.md`, `patch-by.json`, `run.log`);
 production models `ml/models/patch-by/` (four boosters, Platt parameters, budget thresholds).
 
+## Fabricated proof-of-concept repositories (FR-RSK-04 a, `ml/poc_robust.py`)
+
+**The threat.**
+- Three of v3's strongest signals count public GitHub repositories (PoC-in-GitHub): `n_poc`,
+  `n_poc_90d` and `days_since_poc`.
+- Anyone can create such a repository in a minute. A fabricated repository can therefore move
+  a CVE up the ranking, to spend a defender's patch budget on a decoy or to bury a real
+  priority under decoys.
+
+**The attack simulated.**
+- For each target CVE, k = 1–5 repositories are created 1, 14, 45 or 89 days before the
+  snapshot.
+- Each one passes `poc_filter`: it names the CVE, is dedicated to it, and was created no more
+  than 30 days before NVD publication. Where that is impossible (a very new CVE and an early
+  date), the attack is not applied.
+- Only the three PoC features change.
+- A target is **promoted** if any (k, date) puts it into the top 1% of the snapshot. It is
+  ranked against the unattacked population, so one CVE is attacked at a time.
+- Targets: 2,000 per quarterly snapshot (8,000 per year), sampled from CVEs that were not
+  exploited within 90 days and not already in the top 1%.
+- EPSS is held at its historical value. EPSS also reads GitHub exploit code, so the real
+  attack is **stronger** than this one for every model, including the hardened one.
+
+**Variants.**
+- All four are trained with the v3 recipe: its three configurations and the same purged
+  monthly data.
+  - `drop`: no PoC features.
+  - `cap1`: PoC presence only (counts capped at 1).
+  - `corroborated`: PoC features count only for CVEs that already have moderated exploit code
+    (Exploit-DB or Metasploit).
+  - `adv`: adversarial training, with 10% of the negatives copied with 1–5 fabricated
+    repositories, label 0.
+- The selection rule was written into the module before any run. It uses 2023 only:
+  - eligible: recall@1% at least v3's minus 0.03;
+  - then the lowest promotion rate;
+  - ties within 0.5 points go to higher recall, then to the simpler variant.
+
+**Selection on 2023 (one seed per configuration):**
+
+| Variant | recall@1% | PR-AUC | Promoted by ≤ 5 repos | Eligible |
+|---|---|---|---|---|
+| v3 recipe | 0.536 | 0.0213 | 14.7% (1,178/8,000) | baseline |
+| drop | 0.404 | 0.0097 | 0.0% | no (recall) |
+| **cap1** | **0.538** | 0.0152 | **4.0%** (317) | **chosen** |
+| corroborated | 0.474 | 0.0206 | 0.6% (51) | no (recall) |
+| adv | 0.483 | 0.0104 | 0.5% (42) | no (recall) |
+
+**Test years, each scored once (3 configurations × 3 seeds, as v3):**
+
+| Year | Model | recall@1% | PR-AUC | Promoted, k ≤ 5 | Promoted, k = 1 | FR fit |
+|---|---|---|---|---|---|---|
+| 2024 | v3 recipe | 0.601 | 0.0692 | 15.5% (1,243/8,000) | 2.0% | |
+| 2024 | cap1 | 0.579 (−0.022) | 0.0654 | **2.7%** (219) | 2.7% | met: 0.18× promoted; recall within 0.03 |
+| 2025 | v3 recipe | 0.539 | 0.0220 | 29.3% (2,348/8,000) | 5.0% | |
+| 2025 | cap1 | 0.520 (−0.019) | 0.0227 | **7.8%** (626) | 7.8% | met: 0.27× promoted; recall within 0.03 |
+
+**What this shows.**
+- **v3 is easy to game.** Five fake repositories push 15% (2024) to 29% (2025) of ordinary
+  CVEs into the top 1%. The model's monotone constraint on `n_poc` makes each extra repository
+  help the attacker.
+- **cap1** keeps PoC presence, which carries most of the signal, and drops the count, which is
+  what an attacker inflates cheaply. Repositories beyond the first then buy nothing, cutting
+  promotions by 3.7–5.7× at a recall cost of about 0.02.
+- **What remains:** a single fabricated repository still promotes 2.7% (2024) and 7.8% (2025)
+  of targets under cap1, slightly more than under v3 at k = 1. cap1 shifts weight onto
+  presence.
+- The `corroborated` and `adv` variants close that hole on 2023 (≤ 0.6%) but cost 0.05–0.06
+  recall, so the rule excluded them. A defender who values robustness over recall could
+  choose them; that trade-off is the owner's.
+
+**Caveats.**
+- **Training-draw noise is about as large as the tolerance.** The v3 recipe retrained here
+  (different negative subsample) scores recall@1% 0.601 in 2024. The published run scored
+  0.569, and in 2025 0.539 against 0.535. A recall gap of 0.02 is within that noise, in
+  either direction.
+- **The served model is unchanged.** The production and forecast model
+  (`ml/models/exploit-model-v3/`, pre-registered) is frozen. cap1 exists as an evaluated
+  recipe. Serving it would need a production training run and the cap applied in
+  `exploit_score.py` (the explanations too). That is an owner decision (D-072).
+
+Results: `ml/models/exploit-model-v3h-eval/` (`report.json`, `run.log`).
+
 ## Exploitation likelihood as a composite factor (FR-RSK-05, `ml/composite_exploit.py`)
 
 The sections above showed a gap. Among its CVE-level factors the composite weighs CVSS (0.18)

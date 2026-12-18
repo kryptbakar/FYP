@@ -402,6 +402,7 @@ raising — can turn a missing import into a security property quietly switching
 
 | Threat | Vector | Control | Status |
 |---|---|---|---|
+| **T** | Score manipulation with fabricated GitHub PoC repositories (anyone can create one, and the PoC rule accepts it) | Measured: ≤ 5 fake repositories promote 15–29% of ordinary CVEs into v3's top 1%. The hardened `cap1` recipe (presence, not counts) cuts that to 2.7–7.8% at −0.02 recall (`ml/poc_robust.py`, RISK-VALIDATION, D-072). A single fake repository still works on that residual share | Evaluated; the served model is unchanged (owner decision) |
 | **T** | Training-data poisoning via fake analyst feedback | Authenticated + audited; `ml/feedback.py` sanity bounds drop NaN/inf/out-of-range labels and cap feedback to ≤25% of training mass | In place (unit-tested) |
 | **I** | Model inversion leaks estate detail | Model outputs a priority score only, no raw features exposed | In place |
 
