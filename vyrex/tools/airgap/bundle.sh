@@ -204,6 +204,16 @@ mkdir -p "$OUT/config"
 cp "${COMPOSE_FILES[@]}" Makefile .env.example "$OUT/config/" 2>/dev/null || true
 cp tools/airgap/install.sh "$OUT/install.sh"
 cp tools/airgap/supplychain.sh "$OUT/supplychain.sh"
+# FR-AGT-02 (c): an agent update release (agent/packaging/sign-agent.sh release) rides inside
+# the bundle, so the bundle signature covers it too; hosts apply it with update-agent.sh.
+if [ -n "${AGENT_RELEASE_DIR:-}" ]; then
+  [ -f "$AGENT_RELEASE_DIR/RELEASE.sig" ] || { echo "!! $AGENT_RELEASE_DIR is not a signed agent release" >&2; exit 1; }
+  mkdir -p "$OUT/agent-release"
+  cp "$AGENT_RELEASE_DIR"/RELEASE "$AGENT_RELEASE_DIR"/RELEASE.sig \
+     "$AGENT_RELEASE_DIR"/vyrex-agent "$AGENT_RELEASE_DIR"/vyrex-agent.sig "$OUT/agent-release/"
+  cp agent/packaging/update-agent.sh "$OUT/agent-release/"
+  echo "    agent release $(sed -n 's/^agent_version=//p' "$AGENT_RELEASE_DIR/RELEASE") included"
+fi
 
 echo "==> writing manifest + checksums"
 {

@@ -8,6 +8,8 @@
 | `sign-agent.sh` | release side: `genkey` (Ed25519, OpenSSL 3) and `sign` a binary → `.sig` |
 | `install-agent.sh` | installs only a binary whose signature verifies against the **pinned** key |
 | `test-install.sh` | installer test in a container |
+| `update-agent.sh` | (c) applies a signed release: newer versions only, health check, automatic rollback |
+| `test-update.sh` | (c) update test in a container with **no network** |
 
 ## (a) The unit
 
@@ -48,3 +50,45 @@ The key that verifies is never taken from beside the binary. The installer verif
 was checked. `./test-install.sh`, 2026-12-18: 6/6. A signed binary installs; an unsigned
 binary, a one-byte alteration, a binary signed by another key, a valid signature from a
 different binary, and a missing pinned key are all refused, with no file left behind.
+
+## (c) Signed updates with no network
+
+Release side: `sign-agent.sh release <release.key> <binary> <X.Y.Z> <out-dir>` writes the
+binary, its signature, and a signed `RELEASE` file holding the version and the binary's
+SHA-256. Set `AGENT_RELEASE_DIR=<out-dir>` when running `make bundle`, and the release
+travels inside the offline bundle, covered by the bundle's cosign signature (FR-AIR-02).
+On each host:
+
+```sh
+sudo agent-release/update-agent.sh agent-release      # from the unpacked bundle
+```
+
+`update-agent.sh` refuses the update, and leaves the running agent untouched, when:
+
+- `RELEASE` is not signed by the pinned key;
+- the binary's hash differs from the one in `RELEASE`, or the binary's own signature fails;
+- the version is not newer than the installed one (`/etc/vyrex/agent-version`).
+
+The version check matters because a validly signed old binary with known bugs is otherwise a
+perfectly signed downgrade.
+
+To apply an update, it stages the binary, re-checks the staged copy, keeps the old binary as
+`vyrex-agent.prev`, swaps, restarts, and checks that the unit is active after 10 s. If that
+check fails, the previous binary is put back and restarted.
+
+The first install still goes through `install-agent.sh`, which also installs the unit. Such a
+host starts at version 0.0.0, so its first update may be any signed version.
+
+`./test-update.sh`, 2026-12-18: 13/13, in a container started with `--network none` (the test
+first proves it has no DNS and no route). It covers:
+
+- the update path 1.0.0 → 1.1.0 (the real agent binary from the `vyrex-agent` image,
+  installed byte for byte) → 1.2.0 → 1.3.0;
+- these cases, refused with the installed binary and version unchanged:
+  - the same version again;
+  - a validly signed downgrade;
+  - `RELEASE` edited to claim 9.9.9;
+  - a swapped binary;
+  - a release signed by another key;
+  - a missing `RELEASE.sig`;
+- a release that fails its health check, which is rolled back to 1.2.0.
