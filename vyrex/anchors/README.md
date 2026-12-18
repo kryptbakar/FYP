@@ -12,3 +12,9 @@ Each anchor is a pair, both produced outside VYREX's control:
 
 `/response/audit/verify` and `/compliance/evidence/verify` then check each chain against every
 anchor. See `services/api/app/anchors.py`.
+
+`make anchor-drill` runs the insider attack end to end on a throwaway database: a superuser
+with the HMAC key drops the append-only triggers, edits a record, rehashes the rest and puts
+the triggers back. The chain then verifies on its own; the anchor is what catches it. Records
+newer than the latest anchor are not covered, which is why a checkpoint is needed every day.
+Result: `eval/results/anchor-drill-20261219/`.
