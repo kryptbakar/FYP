@@ -61,6 +61,21 @@ class Pure(unittest.TestCase):
                 fh.write("rank,cve_id\n1,CVE-2026-9999\n")
             self.assertIn("STATEMENT.txt does not match the forecast files", FP.check_statement(entry, folder))
 
+    def test_a_back_dated_meta_fails_even_if_the_ledger_hashes_it(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = pathlib.Path(t)
+            folder, r = make_forecast(root)
+            (folder / "meta.json").write_text(json.dumps({"forecast_date": "2026-11-01", "population": 2,
+                                                          "model_sha256": "d890fca2f0f1be12" + "0" * 48}))
+            m = FP.sha256_file(folder / "meta.json")
+            (root / "LEDGER.md").write_text(
+                "| Forecast date | EPSS/feed date | CVEs ranked | ranking | meta | model |\n|---|---|---|---|---|---|\n"
+                f"| 2027-01-08 | 2027-01-08 | 2 | `{r}` | `{m}` | `d890fca2f0f1be12…` |\n")
+            (folder / FP.STATEMENT).write_text(FP.statement(folder))
+            entry = FP.parse_ledger((root / "LEDGER.md").read_text())[0]
+            self.assertEqual(FP.check_statement(entry, folder),
+                             ["forecast_date 2026-11-01 is not the ledger date 2027-01-08"])
+
     def test_ots_date_parsing(self):
         self.assertEqual(FP._OTS_OK.search("Success! Bitcoin block 812345 attests existence as of 2027-01-08 UTC").group(1), "2027-01-08")
 

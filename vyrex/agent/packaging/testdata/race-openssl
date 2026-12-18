@@ -1,0 +1,22 @@
+#!/bin/sh
+# Test double for test-update.sh: the ATTACKER who can write to the release folder, timed
+# exactly between update-agent.sh's checks. Put first on PATH; it runs the real openssl.
+#   after the 1st signature check (RELEASE): forge RELEASE (version 9.0.0, hash of the evil
+#     binary) and put the evil binary in the folder;
+#   just before the 2nd (the binary's own signature): put the genuine binary back;
+#   right after it: the evil binary again, for the install step.
+# RACE_REL (folder), RACE_GOOD, RACE_EVIL (binaries), RACE_COUNT (counter file).
+n=$(cat "$RACE_COUNT" 2>/dev/null || echo 0)
+case "$*" in *pkeyutl*) n=$((n + 1)); echo "$n" >"$RACE_COUNT" ;; esac
+case "$*" in *pkeyutl*) [ "$n" = 2 ] && cp "$RACE_GOOD" "$RACE_REL/vyrex-agent" ;; esac
+/usr/bin/openssl "$@"; rc=$?
+case "$*" in
+  *pkeyutl*)
+    if [ "$n" = 1 ]; then
+      printf 'agent_version=9.0.0\nbinary_sha256=%s\n' "$(sha256sum "$RACE_EVIL" | cut -d' ' -f1)" >"$RACE_REL/RELEASE"
+      cp "$RACE_EVIL" "$RACE_REL/vyrex-agent"
+    fi
+    [ "$n" = 2 ] && cp "$RACE_EVIL" "$RACE_REL/vyrex-agent"
+    ;;
+esac
+exit $rc

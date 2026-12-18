@@ -41,6 +41,20 @@ class SoakReport(unittest.TestCase):
         self.assertGreater(s["memory"]["edge"]["growth"], 0.10)
         self.assertTrue(s["fit"]["memory_growth_le_10pct"])
 
+    def test_a_missing_sample_neither_lowers_the_total_nor_shifts_the_windows(self):
+        # NATS grows 20% after minute 89; one end-window minute lacks the NATS sample
+        def mem(i):
+            m = {"nats": 100.0 + (20 if i >= 90 else 0), "edge": 10.0}
+            if i == 110:
+                del m["nats"]
+            return m
+        s = R.summarise(soak(120, mem=mem))
+        self.assertEqual(s["minutes_without_full_memory_sample"], 1)
+        self.assertEqual(s["memory_total"]["end_mb"], 130.0)
+        self.assertEqual(s["memory_total"]["minutes_in_windows"], [30, 29])
+        self.assertFalse(s["fit"]["memory_growth_le_10pct"])
+        self.assertEqual(s["hours"][1]["memory_total_mean_mb"], round((30 * 110 + 29 * 130) / 59, 1))
+
     def test_one_lost_event_fails(self):
         s = R.summarise(soak(120, lost=lambda i: 1 if i == 77 else 0))
         self.assertEqual(s["lost"], 1)

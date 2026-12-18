@@ -7,7 +7,7 @@ key. Everything else (the anchors, the auditor's key) is out of their reach.
 
     python anchor_drill.py setup | write N
     python anchor_drill.py verify                  # JSON: chain-only and anchored result per chain
-    python anchor_drill.py plain-update TABLE      # 0 if the append-only trigger refused it
+    python anchor_drill.py plain-update TABLE      # 0 only if the append-only trigger refused it
     python anchor_drill.py rewrite TABLE SEQ       # drop triggers, edit SEQ, rehash with the key, restore
     python anchor_drill.py truncate TABLE N        # drop triggers, delete the last N, restore
     python anchor_drill.py triggers                # JSON: the guard triggers present now
@@ -91,8 +91,10 @@ def plain_update(table: str) -> int:
         with psycopg.connect(settings.postgres_dsn, autocommit=True) as c:
             c.execute(f"UPDATE {table} SET record = record WHERE seq = (SELECT min(seq) FROM {table})")  # noqa: S608
     except psycopg.Error as e:
-        print(str(e).splitlines()[0], file=sys.stderr)
-        return 0
+        first = str(e).splitlines()[0]
+        print(first, file=sys.stderr)
+        # only the guard trigger's own refusal counts; a connection error is not a refusal
+        return 0 if f"{table} is append-only" in first else 2
     return 1
 
 

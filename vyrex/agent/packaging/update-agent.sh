@@ -9,7 +9,8 @@
 #   - RELEASE (version + binary sha256) not signed by the PINNED release key;
 #   - a binary whose sha256 differs from RELEASE, or whose own signature fails;
 #   - a version not newer than the installed one (an old, validly signed binary with known
-#     bugs would otherwise be a perfectly signed downgrade).
+#     bugs would otherwise be a perfectly signed downgrade);
+#   - an installed agent whose version was never recorded.
 # After the swap the agent is restarted and checked. If the check fails, the previous binary
 # is put back and restarted, and the update reports failure.
 #
@@ -30,8 +31,15 @@ sha() { openssl dgst -sha256 "$1" | sed 's/.*= //'; }
 
 command -v openssl >/dev/null || refuse "openssl is needed to verify the release"
 [ -f "$PUB" ] || refuse "no pinned release key at $PUB"
+# Work on a PRIVATE copy: every check and the install read the same bytes. Reading the release
+# folder more than once let anyone who can write to it swap RELEASE or the binary between
+# checks (verify one file, install another).
+SRC=$REL
+REL=$(mktemp -d); chmod 700 "$REL"
+trap 'rm -rf "$REL"' EXIT
 for f in RELEASE RELEASE.sig vyrex-agent vyrex-agent.sig; do
-  [ -f "$REL/$f" ] || refuse "release is incomplete: $f missing"
+  [ -f "$SRC/$f" ] || refuse "release is incomplete: $f missing"
+  cp "$SRC/$f" "$REL/$f"
 done
 verify "$REL/RELEASE" "$REL/RELEASE.sig" || refuse "RELEASE is not signed by the pinned release key"
 NEW=$(sed -n 's/^agent_version=//p' "$REL/RELEASE")
@@ -40,7 +48,12 @@ printf '%s' "$NEW" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || refuse "RELEASE has 
 [ "$(sha "$REL/vyrex-agent")" = "$WANT" ] || refuse "the binary does not match the signed RELEASE"
 verify "$REL/vyrex-agent" "$REL/vyrex-agent.sig" || refuse "the binary's own signature fails"
 
-OLD=$(cat "$STATE" 2>/dev/null || echo 0.0.0)
+if [ -f "$STATE" ]; then OLD=$(cat "$STATE")
+elif [ -f "$BINDIR/vyrex-agent" ]; then
+  # Unknown installed version: treating it as 0.0.0 would accept any signed downgrade.
+  refuse "the installed agent has no recorded version ($STATE); reinstall it with install-agent.sh from its signed release folder"
+else OLD=0.0.0   # nothing installed yet
+fi
 # newer = sorts last under version order and is not equal
 if [ "$NEW" = "$OLD" ] || [ "$(printf '%s\n%s\n' "$OLD" "$NEW" | sort -V | tail -1)" != "$NEW" ]; then
   refuse "version $NEW is not newer than the installed $OLD (downgrade or replay)"

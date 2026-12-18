@@ -40,6 +40,19 @@ fi
 mv -f "$TMP" "$ROOT/usr/local/bin/vyrex-agent"
 install -m 0644 "$HERE/vyrex-agent.service" "$ROOT/etc/systemd/system/vyrex-agent.service"
 install -d -m 0700 "$ROOT/etc/vyrex"
+# Record the version (update-agent.sh's downgrade check needs it) from a signed RELEASE beside
+# the binary, if it names THIS binary. Otherwise record nothing: updates are then refused
+# until the agent is reinstalled from its signed release folder.
+STATE="$ROOT/etc/vyrex/agent-version"
+RD=$(dirname "$BIN")
+rm -f "$STATE"
+if [ -f "$RD/RELEASE" ] && [ -f "$RD/RELEASE.sig" ] \
+   && openssl pkeyutl -verify -pubin -inkey "$PUB" -rawin -in "$RD/RELEASE" -sigfile "$RD/RELEASE.sig" >/dev/null 2>&1 \
+   && [ "$(sed -n 's/^binary_sha256=//p' "$RD/RELEASE")" = "$(openssl dgst -sha256 "$ROOT/usr/local/bin/vyrex-agent" | sed 's/.*= //')" ]; then
+  V=$(sed -n 's/^agent_version=//p' "$RD/RELEASE")
+  if printf '%s' "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "$V" >"$STATE"; echo "recorded agent version $V"; fi
+fi
+[ -f "$STATE" ] || echo "WARNING: no signed RELEASE for this binary beside it: version not recorded; signed updates will be refused until it is" >&2
 echo "installed $ROOT/usr/local/bin/vyrex-agent and the hardened unit"
 if [ "${NO_SYSTEMCTL:-0}" != 1 ]; then
   systemctl daemon-reload && systemctl enable --now vyrex-agent

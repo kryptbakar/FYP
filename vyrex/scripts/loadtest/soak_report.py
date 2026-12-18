@@ -35,19 +35,31 @@ def _mean(xs):
 def summarise(chunks: list[dict]) -> dict:
     n = len(chunks)
     names = sorted({k for c in chunks for k in (c.get("memory_mb") or {})})
-    mem = {k: [c["memory_mb"].get(k) for c in chunks if (c.get("memory_mb") or {}).get(k) is not None]
-           for k in names}
-    total = [sum(c["memory_mb"].get(k, 0) for k in names) for c in chunks if c.get("memory_mb")]
+    # A minute counts for memory only if EVERY container was sampled; series stay indexed by
+    # minute (None = not sampled), so a missing sample neither adds 0 to the total nor shifts
+    # the windows.
+    def sampled(c):
+        m = c.get("memory_mb") or {}
+        return all(m.get(k) is not None for k in names)
+    mem = {k: [c["memory_mb"][k] if sampled(c) else None for c in chunks] for k in names}
+    total = [sum(c["memory_mb"][k] for k in names) if sampled(c) else None for c in chunks]
+    incomplete = sum(1 for c in chunks if not sampled(c))
+
+    def ok(xs):
+        return [x for x in xs if x is not None]
 
     def growth(series):
         if len(series) < WARMUP_MIN + 2 * WINDOW_MIN:
             return None   # too short for the pre-set windows
-        base = _mean(series[WARMUP_MIN:WARMUP_MIN + WINDOW_MIN])
-        end = _mean(series[-WINDOW_MIN:])
+        base_w, end_w = ok(series[WARMUP_MIN:WARMUP_MIN + WINDOW_MIN]), ok(series[-WINDOW_MIN:])
+        if len(base_w) < WINDOW_MIN // 2 or len(end_w) < WINDOW_MIN // 2:
+            return None   # too few sampled minutes in a window to judge
+        base, end, every = _mean(base_w), _mean(end_w), ok(series)
         return {"baseline_mb": round(base, 1), "end_mb": round(end, 1),
-                "growth": round((end - base) / base, 4), "min_mb": round(min(series), 1),
-                "max_mb": round(max(series), 1),
-                "naive_first10_mb": round(_mean(series[:10]), 1), "naive_last10_mb": round(_mean(series[-10:]), 1)}
+                "growth": round((end - base) / base, 4), "min_mb": round(min(every), 1),
+                "max_mb": round(max(every), 1), "minutes_in_windows": [len(base_w), len(end_w)],
+                "naive_first10_mb": round(_mean(ok(series[:10])), 1),
+                "naive_last10_mb": round(_mean(ok(series[-10:])), 1)}
 
     per = {k: growth(v) for k, v in mem.items()}
     tot = growth(total)
@@ -63,13 +75,13 @@ def summarise(chunks: list[dict]) -> dict:
                       "e2e_p99_worst_ms": round(max(c["e2e_p99_ms"] for c in part), 1),
                       "e2e_max_ms": round(max(c["e2e_max_ms"] for c in part), 1),
                       "achieved_rate_min": round(min(c["achieved_rate"] for c in part), 1),
-                      "memory_total_mean_mb": round(_mean(total[h:h + 60]), 1)})
+                      "memory_total_mean_mb": round(_mean(ok(total[h:h + 60])), 1)})
     lost = sum(c["lost"] for c in chunks)
     sent = sum(c["sent"] for c in chunks)
     accepted = sum(c["accepted"] for c in chunks)
     stored = sum(c["stored"] for c in chunks)
     growth_ok = None if tot is None else tot["growth"] <= LIMIT
-    return {"minutes": n, "target_rate": chunks[0]["target_rate"] if chunks else None,
+    return {"minutes": n, "minutes_without_full_memory_sample": incomplete, "target_rate": chunks[0]["target_rate"] if chunks else None,
             "sent": sent, "accepted": accepted, "stored": stored, "lost": lost,
             "rejected": sum(c["rejected"] for c in chunks),
             "request_errors": sum(c.get("request_errors", 0) for c in chunks),

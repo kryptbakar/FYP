@@ -67,19 +67,27 @@ sudo agent-release/update-agent.sh agent-release      # from the unpacked bundle
 
 - `RELEASE` is not signed by the pinned key;
 - the binary's hash differs from the one in `RELEASE`, or the binary's own signature fails;
-- the version is not newer than the installed one (`/etc/vyrex/agent-version`).
+- the version is not newer than the installed one (`/etc/vyrex/agent-version`);
+- an agent is installed but its version was never recorded.
 
 The version check matters because a validly signed old binary with known bugs is otherwise a
 perfectly signed downgrade.
 
-To apply an update, it stages the binary, re-checks the staged copy, keeps the old binary as
+It first copies the release into a private folder (mode 0700) and reads only that copy, so
+files swapped in the release folder between its checks are never installed. To apply an
+update, it stages the binary, re-checks the staged copy, keeps the old binary as
 `vyrex-agent.prev`, swaps, restarts, and checks that the unit is active after 10 s. If that
 check fails, the previous binary is put back and restarted.
 
-The first install still goes through `install-agent.sh`, which also installs the unit. Such a
-host starts at version 0.0.0, so its first update may be any signed version.
+The first install still goes through `install-agent.sh`, which also installs the unit. Run it on
+the binary inside its signed release folder: it records the version from the signed `RELEASE`
+if that names this binary. Installed from a bare binary, no version is recorded (with a
+warning) and updates are refused until it is reinstalled from the release folder. Before
+2026-12-19 such a host counted as 0.0.0, so its first update could be any signed version,
+including a downgrade (found in review).
 
-`./test-update.sh`, 2026-12-18: 13/13, in a container started with `--network none` (the test
+`./test-update.sh`, 2026-12-19: 20/20 (13/13 on 2026-12-18; the old scripts fail 5 of the 7 new
+checks), in a container started with `--network none` (the test
 first proves it has no DNS and no route). It covers:
 
 - the update path 1.0.0 → 1.1.0 (the real agent binary from the `vyrex-agent` image,
@@ -91,7 +99,12 @@ first proves it has no DNS and no route). It covers:
   - a swapped binary;
   - a release signed by another key;
   - a missing `RELEASE.sig`;
-- a release that fails its health check, which is rolled back to 1.2.0.
+- a release that fails its health check, which is rolled back to 1.2.0;
+- a host installed by `install-agent.sh` (version recorded; signed downgrade refused), and one
+  installed from a bare binary (no version, update refused);
+- a race: `testdata/race-openssl` rewrites `RELEASE` and swaps the binary between the
+  signature checks; the old updater installed the unsigned binary, the new one installs the
+  signed 1.3.0.
 
 ## (d) Re-enrolment after a key compromise (FR-SEC-07 c)
 

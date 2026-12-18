@@ -100,6 +100,10 @@ def check_statement(entry: dict, folder: pathlib.Path) -> list[str]:
     if stored != statement(folder):
         probs.append("STATEMENT.txt does not match the forecast files")
     f = statement_fields(stored)
+    # Scoring uses meta.json's forecast_date; it must be the ledger's (and the folder's) date,
+    # or a back-dated meta would count KEV additions that were already known as hits.
+    if f.get("forecast_date") != entry["date"] or folder.name != entry["date"]:
+        probs.append(f"forecast_date {f.get('forecast_date')} is not the ledger date {entry['date']}")
     if f.get("ranking.csv.gz sha256") != entry["ranking_sha256"]:
         probs.append("ranking hash differs from the ledger")
     if f.get("meta.json sha256") != entry["meta_sha256"]:
