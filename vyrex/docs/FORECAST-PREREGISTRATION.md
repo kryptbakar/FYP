@@ -85,6 +85,24 @@ forecast whose window has closed by then.
 
    The email and the public commit are the timestamps. If the team agrees, publish the
    ranking files openly too (the strongest version); at minimum the hashes are public.
+4. **Timestamps the team cannot set (FR-RSK-04 c, `ml/forecast_publish.py`).** On the same
+   day, before 00:00 UTC, on the staging host:
+   ```bash
+   python ml/forecast_publish.py statement <date>              # forecasts/<date>/STATEMENT.txt
+   python ml/forecast_publish.py stamp <date>                  # OpenTimestamps proof (.ots)
+   python ml/forecast_publish.py tag <date> --repo <public>    # signed tag forecast-<date>
+   git -C <public> push origin forecast-<date>
+   ```
+   - A day later, run `ots upgrade forecasts/<date>/STATEMENT.txt.ots` and commit the
+     upgraded proof.
+   - `python ml/forecast_publish.py audit --repo <public>` checks every forecast in the
+     ledger:
+     - the statement matches the ledger and the files;
+     - the tag is signed, and its message is the statement;
+     - the Bitcoin attestation is dated on or before the forecast date (UTC), since the
+       outcome window opens the next day.
+   - A commit date is set by whoever commits, so it is not used as a timestamp. The stamp
+     sends only the statement's SHA-256 to the OpenTimestamps calendars.
 
 ## Integrity rules
 
@@ -108,6 +126,13 @@ forecast whose window has closed by then.
   independent trials.
 
 ## Change log
+
+- 2026-12-19: publication tooling for FR-RSK-04 (c) (`ml/forecast_publish.py`, step 4 above).
+  - Forecast #1 cannot meet (c). Its earliest public record in this repository is the
+    commit pushed on 2026-12-09, eight days into its window, unless the advisor email was
+    sent on 2026-12-01.
+  - No forecast for 2026-12-04, 12-11 or 12-18 is in the ledger. Per the integrity rules,
+    each is logged as missed unless it was made and sealed elsewhere (owner to confirm).
 
 - 2026-12-01: registered.
 - 2026-12-01, forecast #1, recorded as made: the online download of the GitHub PoC index
