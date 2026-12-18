@@ -20,7 +20,20 @@ spec:
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           securityContext: {{- include "soc.containerSecurity" . | nindent 12 }}
           {{- include "soc.drain" . | nindent 10 }}
-          ports: [{ containerPort: {{ .Values.ingestEdge.port }}, name: mtls }]
+          ports:
+            - { containerPort: {{ .Values.ingestEdge.port }}, name: mtls }
+            - { containerPort: 8081, name: health }     # plain HTTP, probes only (INGEST_HEALTH_ADDR)
+          # NFR-REL-04: route agent traffic only to a pod whose broker connection is up (/ready is
+          # 503 until NATS is CONNECTED), and restart a hung one. The health port needs no client
+          # certificate, unlike the mTLS listener.
+          readinessProbe:
+            httpGet: { path: /ready, port: health }
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: { path: /health, port: health }
+            initialDelaySeconds: 5
+            periodSeconds: 10
           envFrom:
             - configMapRef: { name: {{ include "soc.fullname" . }}-config }
             - secretRef: { name: soc-ingest }

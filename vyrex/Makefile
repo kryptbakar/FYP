@@ -9,7 +9,7 @@ COMPOSE_TOOLS = $(COMPOSE) -f docker-compose.yml -f docker-compose.tools.yml
 COMPOSE_AIRGAP = $(COMPOSE) -f docker-compose.yml -f docker-compose.airgap.yml
 
 .DEFAULT_GOAL := help
-.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy k3d-restore-drill k3d-availability compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline airgap-supplychain-test
+.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy k3d-restore-drill k3d-availability k3d-ingest-drain compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline airgap-supplychain-test
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -217,6 +217,9 @@ k3d-restore-drill: ## NFR-REL-03: CNPG backup to S3, destroy, recover, verify co
 
 k3d-availability: ## NFR-REL-04/NFR-QUA-07: 3-node k3d, api x2 spread + PDB; pod kill, drain, node loss under probe
 	bash deploy/smoke/k3d-availability.sh
+
+k3d-ingest-drain: ## NFR-REL-04: drain/rollout/node loss under 200 events/s; 0 accepted events lost
+	bash deploy/smoke/k3d-ingest-drain.sh
 
 k3d-edge-policy: ## FR-AIR-03/FR-SEC-09 on a live k3d cluster: agents host, SSO split, API NetworkPolicy
 	bash deploy/smoke/k3d-edge-policy.sh

@@ -43,6 +43,10 @@ spec:
           readinessProbe:
             httpGet: { path: /, port: {{ .Values.console.port }} }
             initialDelaySeconds: 4
+          livenessProbe:
+            httpGet: { path: /, port: {{ .Values.console.port }} }
+            initialDelaySeconds: 10
+            periodSeconds: 15
           resources: {{- toYaml .Values.console.resources | nindent 12 }}
       volumes:
         - { name: nginx-conf, emptyDir: {} }

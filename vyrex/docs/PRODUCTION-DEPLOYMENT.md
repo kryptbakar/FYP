@@ -220,6 +220,11 @@ some requests for 54 s, until the node was marked NotReady, and a replacement re
 in 92 s. Use at least 3 worker nodes and `availability.whenUnsatisfiable: DoNotSchedule` for a
 hard spread guarantee.
 
+On the telemetry path, `make k3d-ingest-drain` (RESULTS.md §6) drains a node under 200
+events/s. **0 accepted events were lost**, including through a hard node loss: 34,320
+accepted and 34,320 in JetStream. Events in requests that failed during the node loss stay
+in the agents' spools and are re-sent.
+
 ### Encryption in transit, hop by hop (NFR-SEC-06)
 
 Every hop that carries telemetry, commands, credentials or queries is encrypted in the K3s

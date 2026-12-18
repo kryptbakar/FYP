@@ -1,4 +1,4 @@
-# k3d live-apply, Velero DR drill, edge + NetworkPolicy, CNPG restore drill, availability drill — executed results
+# k3d live-apply, Velero DR drill, edge + NetworkPolicy, CNPG restore drill, availability + ingest drills — executed results
 
 These two items previously could only be lint/render-validated because they need a real
 Kubernetes cluster. They were executed for real on a k3d (K3s-in-Docker) cluster on the dev
@@ -277,6 +277,67 @@ Two changes came from running it. The first run (`run1-no-prestop-unspread.md` i
 To shrink the 54 s window, lower the controller manager's `node-monitor-grace-period` (in K3s:
 `--kube-controller-manager-arg=node-monitor-grace-period=20s`). The cost is that a slow or
 briefly partitioned node gets evicted sooner.
+
+## 6. Telemetry through a node drain: 0 accepted events lost (NFR-REL-04)
+
+NFR-REL-04's fit criterion is "a node drained on the lab cluster loses 0 accepted events".
+`deploy/smoke/k3d-ingest-drain.sh` (`make k3d-ingest-drain`) measures exactly that, on the
+same 3-node layout as §5.
+
+The cluster runs NATS JetStream and a sender on the untouched server node. It applies the
+chart's ingest-edge Deployment, Service and PDB: 2 replicas spread across the agents, a
+`preStop` drain delay, and readiness on `/ready`, which stays 503 until the broker
+connection is up. The real `vyrex-ingest-edge` image runs in the load test's lab mode
+(plain HTTP, no agent token).
+
+`deploy/smoke/ingest-sender.py` posts 200 events/s, as 10 agents in batches of 20, for the
+whole run. The edge acknowledges an event only after JetStream has stored it. An event that
+was acknowledged but is missing from the stream is therefore lost; one in a failed request
+is still in the agent's spool (FR-AGT-01(d)) and gets re-sent.
+
+```
+# k3d ingest drain drill (2026-12-18T13:48:13Z)
+k3s v1.36.4+k3s1, nodes: 3
+
+PASS  ingest-edge replicas on two different agents (got 2)
+PASS  drain completed, both replicas Running on the other agent (got 2)
+PASS  replicas spread over both agents before the node kill (got 2)
+PASS  replacement replica Ready on the surviving agent (got 1)
+
+| phase | events sent | accepted | failed (re-sent by a real agent) | failed window (s) |
+|---|---:|---:|---:|---:|
+| baseline | 3940 | 3940 | 0 | 0 |
+| 1 node drain (PDB) | 4200 | 4200 | 0 | 0 |
+| 2 rolling restart | 3600 | 3600 | 0 | 0 |
+| re-spread (one pod delete) | 4800 | 4800 | 0 | 0 |
+| 3 hard node loss | 19040 | 17780 | 1260 | 50 |
+
+totals: sent 35580, accepted 34320, stored in JetStream 34320, LOST 0, failed 1260
+
+PASS  accepted events lost across all faults (NFR-REL-04) (got 0)
+PASS  every accepted event is in the stream (stored >= accepted) (got yes)
+PASS  no failed requests at baseline (got 0)
+PASS  no failed requests through the node drain (got 0)
+PASS  no failed requests through the rolling restart (got 0)
+
+hard node loss: 1260 events failed (delayed: an agent re-sends them), 0 accepted events may be lost
+
+9 passed, 0 failed
+```
+
+- **Drain: 0 accepted events lost and 0 failed requests**, out of 4,200 events sent during
+  the drain. The PDB kept one replica serving while the other moved. The rolling restart
+  and the re-spread step also failed 0 requests.
+- **Across the whole run, including a hard node loss: 34,320 events accepted and 34,320
+  stored, so none lost.** The node loss failed 1,260 events over 50 s, until the control
+  plane dropped the dead pod's endpoint (§5 explains the window). Those events were never
+  acknowledged, so the agent's spool re-sends them: they arrive late, not never.
+
+Found while writing the drill: the chart's ingest-edge had **no readiness or liveness
+probes**, although the image serves `/ready` and `/health` on a plain port precisely so
+that probes need no client certificate. Without a readiness probe, a new replica receives
+agent traffic before its broker connection is up. Both probes are now in the chart, and the
+console also gained a liveness probe.
 
 ## Teardown
 
