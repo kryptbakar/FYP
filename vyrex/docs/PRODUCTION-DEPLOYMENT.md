@@ -102,8 +102,33 @@ You cannot `docker pull` inside the gap. The transfer workflow:
 > one directory. Carry that inside and run `make install-offline` (`install.sh`): it
 > **verifies the checksums fail-closed**, `docker load`s the images, restores the
 > volumes, and brings the stack up — no internet. The manual steps above are what the
-> bundler automates, kept here for transparency. (Cosign-**signing** the manifest is
-> the remaining hardening step — ROADMAP B6.)
+> bundler automates, kept here for transparency.
+>
+> **Supply-chain controls (FR-AIR-02, `tools/airgap/supplychain.sh`).**
+>
+> The bundler:
+>
+> - pins every image to its content digest (`IMAGES.lock`);
+> - re-scans every image and **fails on a fixable CRITICAL finding** unless a dated waiver
+>   in `tools/airgap/vuln-waivers.txt` covers it (`SCAN-REPORT.md`);
+> - writes a CycloneDX SBOM per image (`sbom/`);
+> - **cosign-signs `SHA256SUMS`**, which lists every file including the model weights, so
+>   one signature covers everything. Use `BUNDLE_SIGNING_KEY` plus `COSIGN_PASSWORD`, and
+>   keep the private key offline.
+>
+> The installer refuses a bundle in any of these cases:
+>
+> - the bundle is unsigned;
+> - it is signed by any key other than the site's (`VYREX_BUNDLE_PUBKEY`, received out of
+>   band);
+> - a file was altered or added;
+> - an image lacks an SBOM;
+> - the model weights do not match their recorded SHA-256;
+> - an image tag loads to a digest other than the locked one.
+>
+> Before running anything from the bundle, check its signature by hand with your own
+> `openssl`. That check covers `install.sh` itself (commands in its header). `make
+> airgap-supplychain-test` runs 18 negative tests against these controls.
 
 ---
 

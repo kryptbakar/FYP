@@ -9,6 +9,15 @@
 #   - the Ollama model volume (the LLM weights)        → volumes/vyrex_ollamadata.tar.gz
 #   - the compose files + Makefile + .env.example      → repo config to run it
 #   - SHA256SUMS over all of the above                 → integrity, verified on install
+#   - FR-AIR-02 supply chain (tools/airgap/supplychain.sh):
+#       IMAGES.lock    every image pinned to its content digest, checked after loading
+#       sbom/          a CycloneDX SBOM per image
+#       SCAN-REPORT.md the re-scan; the build FAILS on an unwaived fixable CRITICAL
+#       SHA256SUMS.sig cosign signature over SHA256SUMS (so over every file above)
+#
+# Signing key: BUNDLE_SIGNING_KEY=<cosign.key> with COSIGN_PASSWORD in the environment. Make
+# one once, keep the private half offline, and give the site cosign.pub OUT OF BAND:
+#   docker run --rm -it -v "$PWD":/k -w /k ghcr.io/sigstore/cosign/cosign:v2.5.0 generate-key-pair
 #
 # The n8n overlay is included deliberately: it carries n8n, mailpit AND ollama. Without
 # it the bundle installs a SOC with no automation engine and no LLM, and the first
@@ -33,7 +42,12 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."          # repo root = vyrex/
+# shellcheck source=tools/airgap/supplychain.sh
+. tools/airgap/supplychain.sh
 OUT="${1:-dist/vyrex-bundle}"
+# An unsigned bundle is refused by install.sh, so building one is wasted hours: check first.
+[ -f "${BUNDLE_SIGNING_KEY:-}" ] || {
+  echo "!! BUNDLE_SIGNING_KEY must name the cosign private key (see the header)." >&2; exit 1; }
 COMPOSE_FILES=(docker-compose.yml docker-compose.tools.yml docker-compose.n8n.yml docker-compose.airgap.yml)
 # EVERY profile, because `docker compose config --images` silently omits services whose
 # profile is not active — it does not warn, it just returns a shorter list. Without these
@@ -94,6 +108,16 @@ if [ "${#notbuilt[@]}" -gt 0 ]; then
   echo "     docker compose $(printf -- '-f %s ' "${COMPOSE_FILES[@]}")$(printf -- '--profile %s ' "${PROFILES[@]}")build" >&2
   exit 1
 fi
+
+echo "==> supply chain: pin digests, re-scan, SBOMs (FR-AIR-02)"
+# Before the big save: a blocked image should fail the build in minutes, not hours.
+sc_lock "$OUT" "${IMAGES[@]}"
+if ! sc_scan_gate "$OUT" "${IMAGES[@]}"; then
+  echo "!! vulnerability gate: fixable CRITICAL findings (see $OUT/SCAN-REPORT.md)." >&2
+  echo "   Rebuild/upgrade the image, or add a dated waiver to tools/airgap/vuln-waivers.txt." >&2
+  exit 1
+fi
+sc_sbom "$OUT" "${IMAGES[@]}"
 
 echo "==> saving images (this is the big one)…"
 # Compressed, because this archive is physically carried across the gap and `docker save`
@@ -179,6 +203,7 @@ echo "==> copying run config"
 mkdir -p "$OUT/config"
 cp "${COMPOSE_FILES[@]}" Makefile .env.example "$OUT/config/" 2>/dev/null || true
 cp tools/airgap/install.sh "$OUT/install.sh"
+cp tools/airgap/supplychain.sh "$OUT/supplychain.sh"
 
 echo "==> writing manifest + checksums"
 {
@@ -195,7 +220,8 @@ echo "==> writing manifest + checksums"
   echo "ollama_volume_bytes=$(stat -c %s "$OUT/volumes/vyrex_ollamadata.tar.gz" 2>/dev/null || echo 0)"
   echo "ollama_volume_sha256=$(sha256sum "$OUT/volumes/vyrex_ollamadata.tar.gz" | cut -d' ' -f1)"
 } > "$OUT/MANIFEST.txt"
-( cd "$OUT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
+( cd "$OUT" && find . -type f ! -name SHA256SUMS ! -name SHA256SUMS.sig -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
+sc_sign "$OUT" "$BUNDLE_SIGNING_KEY"
 
 echo "==> DONE. Bundle at: $OUT"
 echo "    carry it inside, then run:  bash install.sh   (from the bundle dir)"

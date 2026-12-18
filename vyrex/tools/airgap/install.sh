@@ -8,21 +8,34 @@
 # Usage (from the unpacked bundle directory):
 #   bash install.sh [TARGET_DIR]     # default TARGET_DIR=./vyrex-run
 #
-# Fails closed on any checksum mismatch — a tampered bundle is never installed.
+# Fails closed (FR-AIR-02): nothing is loaded unless
+#   - the cosign signature over SHA256SUMS verifies against the site's trusted public key
+#     (VYREX_BUNDLE_PUBKEY, received out of band, never taken from the bundle);
+#   - every file matches SHA256SUMS and none is unlisted;
+#   - every image has an SBOM;
+#   - the model weights match their recorded SHA-256.
+# After loading, every image tag must resolve to the digest in IMAGES.lock.
+# VERIFY_ONLY=1 stops after these checks (used by tools/airgap/test-supplychain.sh).
+#
+# STEP 0, BY HAND, BEFORE RUNNING THIS SCRIPT. This script and supplychain.sh arrive inside
+# the bundle, so a tampered bundle could carry a tampered verifier. Check the signature with
+# your own tools and the key you were given; both scripts are listed in SHA256SUMS, so this
+# also proves they are the ones that were signed:
+#   base64 -d SHA256SUMS.sig > /tmp/sums.der
+#   openssl dgst -sha256 -verify /path/to/trusted/cosign.pub -signature /tmp/sums.der SHA256SUMS
+#   sha256sum -c SHA256SUMS
 # =====================================================================
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET="${1:-./vyrex-run}"
 cd "$HERE"
+# shellcheck source=supplychain.sh
+. "$HERE/supplychain.sh"
 
-echo "==> 1. verify bundle integrity (SHA256SUMS)"
-[ -f SHA256SUMS ] || { echo "SHA256SUMS missing — refusing to install" >&2; exit 1; }
-if ! sha256sum -c SHA256SUMS --quiet; then
-  echo "INTEGRITY CHECK FAILED — bundle is corrupt or tampered. Aborting." >&2
-  exit 1
-fi
-echo "    integrity OK"
+echo "==> 1. verify the bundle: signature, integrity, SBOMs, model hash (FR-AIR-02)"
+sc_verify_signature "$HERE" "${VYREX_BUNDLE_PUBKEY:-}" || { echo "REFUSED: signature" >&2; exit 1; }
+sc_verify_contents "$HERE" || { echo "REFUSED: contents" >&2; exit 1; }
 [ -f MANIFEST.txt ] && cat MANIFEST.txt
 
 echo "==> 2. load images (offline)"
@@ -37,6 +50,8 @@ else
   echo "!! no images.tar.gz or images.tar in this bundle" >&2
   exit 1
 fi
+sc_verify_loaded "$HERE" || { echo "REFUSED: an image does not match its locked digest" >&2; exit 1; }
+if [ -n "${VERIFY_ONLY:-}" ]; then echo "VERIFY_ONLY: bundle verified and images loaded; stopping."; exit 0; fi
 
 echo "==> 3. restore mirror volumes"
 if [ -d volumes ]; then
@@ -89,11 +104,13 @@ if docker ps --format '{{.Names}}' | grep -qx 'vyrex-ollama'; then
     HAVE_DIGEST="$(docker exec vyrex-ollama ollama list 2>/dev/null \
                    | awk -v m="$WANT" '$1==m {print $2; exit}')"
     if [ -n "$WANT_DIGEST" ] && [ "$WANT_DIGEST" != "$HAVE_DIGEST" ]; then
-      echo "    WARNING: model digest mismatch." >&2
+      # FR-AIR-02(c): refused, not warned. Other weights than the bundle's mean verdicts
+      # nobody benchmarked; stop the analyst rather than run it on unknown weights.
+      echo "!! MODEL REFUSED: digest mismatch." >&2
       echo "      bundle recorded: $WANT_DIGEST" >&2
       echo "      installed here : ${HAVE_DIGEST:-<none>}" >&2
-      echo "    These are not the same weights. Verdicts will not be reproducible against" >&2
-      echo "    the benchmark numbers in docs/AGENT-ORCHESTRATION.md." >&2
+      docker stop vyrex-ollama >/dev/null 2>&1 || true
+      exit 1
     elif [ -n "$WANT_DIGEST" ]; then
       echo "    digest verified: $HAVE_DIGEST"
     fi

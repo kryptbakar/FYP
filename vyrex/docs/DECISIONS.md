@@ -449,6 +449,13 @@ distinct from the Ed25519 *command*-signing channel (D-028) — that authenticat
 response commands; this authenticates the *binary* itself. **Alternatives:** GPG detached
 sigs (workable but cosign fits the container/OCI story and Vault integration better);
 signing each binary separately (more signatures, same guarantee).
+**Update (2026-12-18, FR-AIR-02):** the same scheme now covers the offline installer
+bundle (`tools/airgap/supplychain.sh`). The signed manifest is the bundle's `SHA256SUMS`,
+which lists the images, the model weights, `IMAGES.lock` (digests) and the SBOMs.
+
+Verification works with `cosign verify-blob` or plain `openssl`. A cosign blob signature is
+ECDSA P-256 over SHA-256, so an air-gapped host needs no extra tool. The key file stands in
+for Vault transit until a site has Vault.
 
 ## D-047 — Vault on-prem with manual (Shamir) unseal + External Secrets; no cloud auto-unseal
 **Context:** secrets must stay on-prem and reach workloads without ever touching git, an

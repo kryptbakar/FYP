@@ -1,0 +1,11 @@
+# FR-AIR-02(d) accepted-risk waivers for the bundle's vulnerability gate (supplychain.sh).
+#
+# The gate fails the bundle on any CRITICAL finding that has a fixed version available.
+# A line below lets one such finding through, for one image, until its expiry date.
+# Once the date passes, the waiver stops counting and the bundle fails again, so every
+# accepted risk gets decided again instead of being forgotten.
+#
+# Format (whitespace separated; the reason runs to the end of the line):
+#   CVE-ID           IMAGE-SUBSTRING        EXPIRES(YYYY-MM-DD)  reason, owner
+# Example:
+#   CVE-2022-37434   alpine:3.12            2027-01-31           zlib inflate; not reachable (no untrusted gzip input), owner: platform

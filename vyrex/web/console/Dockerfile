@@ -13,7 +13,10 @@ ENV API_UPSTREAM=api:8000
 COPY web/console/05-vyrex-defaults.envsh /docker-entrypoint.d/05-vyrex-defaults.envsh
 # Unprivileged: nginx runs as its own user (uid 101). It writes only its rendered config,
 # its cache and its pid file, so those are the only paths it owns (read-only root in K3s).
-RUN chmod 0755 /docker-entrypoint.d/05-vyrex-defaults.envsh \
+# apk upgrade: take the base's patched packages at build time. The bundle's vulnerability
+# gate (FR-AIR-02) found fixable CRITICALs in nginx:1.27-alpine's libssl3/libcrypto3/brotli.
+RUN apk upgrade --no-cache \
+ && chmod 0755 /docker-entrypoint.d/05-vyrex-defaults.envsh \
  && chown -R nginx:nginx /var/cache/nginx /etc/nginx/conf.d \
  && sed -i -e 's,^pid .*,pid /tmp/nginx.pid;,' -e '/^user /d' /etc/nginx/nginx.conf \
  && rm -f /etc/nginx/conf.d/default.conf.bak
