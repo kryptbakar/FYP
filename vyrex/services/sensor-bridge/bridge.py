@@ -232,6 +232,9 @@ def read_new_lines(path: Path, state: dict) -> tuple[list[tuple[int, str]], int,
     return lines, st.st_ino, off + start, gen
 
 
+_WARNED_NOT_JSON: set[str] = set()   # files already reported as not JSON (warn once each)
+
+
 def _parse(kind: str, path: Path, text: str) -> dict | None:
     """One log line -> envelope (or None to skip). Malformed JSON is skipped, as before."""
     text = text.strip()
@@ -240,6 +243,11 @@ def _parse(kind: str, path: Path, text: str) -> dict | None:
     try:
         rec = json.loads(text)
     except json.JSONDecodeError:
+        if kind == "zeek" and str(path) not in _WARNED_NOT_JSON:
+            # Zeek's default output is TSV; every line of such a log would be skipped here.
+            _WARNED_NOT_JSON.add(str(path))
+            log.warning("%s is not JSON (Zeek writes TSV unless LogAscii::use_json=T); "
+                        "its lines are skipped", path)
         return None
     if kind == "suricata":
         return suricata_alert(rec)

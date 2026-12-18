@@ -10,6 +10,7 @@ TimescaleDB + OpenSearch — no parallel ingestion path (keeps Ground-Rule #4).
 ```
 Suricata eve.json (event_type=alert)  ──▶ kind=ids_alert        (source_tool=suricata)
 Zeek conn/dns/http/ssl/... logs       ──▶ kind=traffic_metadata (source_tool=zeek)
+Falco file_output (JSON lines)        ──▶ kind=runtime_alert    (source_tool=falco)
         │                                                   │
         └────────── sensor-bridge ──▶ JetStream telemetry.v1.<kind> ──▶ workers ──▶ stores
 ```
@@ -31,6 +32,20 @@ docker compose -f docker-compose.yml -f docker-compose.tools.yml --profile senso
 ## Config (env)
 `NATS_URL`, `INGEST_SUBJECT_PREFIX`, `SURICATA_EVE`, `ZEEK_LOG_DIR`, `SENSOR_AGENT_ID`,
 `SENSOR_HOST_ID`, `BRIDGE_POLL_SEC`.
+
+- **Zeek must write JSON** (`LogAscii::use_json=T`, as the compose service does). Zeek's
+  default TSV logs cannot be parsed: the bridge logs one warning per such file and skips it.
+
+## Tests
+
+`pytest tests/` checks, among other things, FR-TIN-02's fixture criterion. Every line of the
+Zeek fixtures (`tools/sensors/data/zeek/*.log`) and the Falco fixture
+(`tools/sensors/data/falco/events.json`) must become an envelope:
+
+- with the right `source_tool` and `kind`;
+- carrying the sensor's own event time;
+- published on `telemetry.v1.<kind>`;
+- valid against `schema/telemetry/v1/envelope.schema.json`, the schema the workers enforce.
 
 ## Verify
 ```
