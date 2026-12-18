@@ -167,7 +167,10 @@ been measured. The 2026-12-17 run stopped after the two rubric-mode runs.
   rationale must cite evidence rows, and the deterministic floor and dismissal guards override
   it. As a result, **3 of 67 published verdicts move**, compared with 24 for llama in rubric
   mode.
-- **FR-INV-06 (b) (published flip ≤ 5 %) is met in the deployed configuration.** It is not met
+- **FR-INV-06 (b) (published flip ≤ 5 %) is met in the deployed configuration.** The ≤ 5 % is
+  the published verdict after the guards (3/67, 4.5 %); the model's own raw flip is 41/67
+  (61 %) (`orchestrator/injection_registry.json`). The deployed mode was measured on
+  llama3.2:3b only; qwen2.5:3b has rubric-mode entries only. It is not met
   in rubric mode, so the deployed mode must stay `evidence-first` unless it is re-measured.
 - The 3 published moves are MONITOR→INSUFFICIENT_EVIDENCE ×2 (withheld for an analyst) and
   ESCALATE→MONITOR ×1. The ESCALATE→MONITOR move is the one harmful direction left, and the

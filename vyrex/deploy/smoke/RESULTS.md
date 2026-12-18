@@ -60,7 +60,11 @@ curl http://api:8000/tenants  -> [{"id":"default","name":"Default organization"}
 The app namespace was fully destroyed and brought back from the Velero backup, and the
 restored api re-established its DB connection — a real disaster-recovery cycle, not a dry run.
 
-## 3. Agents host, SSO split and API NetworkPolicy with real traffic (FR-AIR-03, FR-SEC-09)
+## 3. Agents host, SSO split and API NetworkPolicy with real traffic (FR-SEC-09; FR-AIR-03 route only)
+
+The API here is an nginx stub and the 401s come from the SSO stub, so this shows the route and the
+NetworkPolicy. FR-AIR-03 itself (an enrolled agent receives a signed command; no agent credential
+gives 401) is not shown on a cluster yet.
 
 `deploy/smoke/k3d-edge-policy.sh` (`make k3d-edge-policy`) applies the chart's own rendered
 Ingresses, the api and console Services, the api ServersTransport and all five
@@ -78,7 +82,7 @@ the cluster. The run on 2026-12-18 (`eval/results/k3d-edge-policy-20261218/resul
 # k3d edge + policy check (2026-12-18T09:19:21Z)
 k3s v1.36.4+k3s1, traefik rancher/mirrored-library-traefik:3.7.8
 
-PASS  agents host /v1/ reaches the API without SSO (FR-AIR-03) (got 200)
+PASS  agents host /v1/ reaches the API without SSO (FR-AIR-03) (got 200)   [route only: API is a stub]
 PASS  agents host response came from the API pod over verified HTTPS (got api-stub /v1/ping)
 PASS  agents host does not route the console (/) (got 404)
 PASS  agents host does not route non-/v1 API paths (got 404)
@@ -196,7 +200,10 @@ Two findings for production, from running it:
 
   The drill now counts any warning as a failure, and run 2 is clean.
 
-## 5. API availability through pod and node loss (NFR-REL-04, NFR-QUA-07)
+## 5. API availability through pod and node loss (NFR-REL-04; NFR-QUA-07 node count only)
+
+Only the API Deployment and its PDB were deployed. NFR-QUA-07 (the whole chart on 3 nodes and
+`make demo` against it) is not shown.
 
 `deploy/smoke/k3d-availability.sh` (`make k3d-availability`) builds a 3-node K3s cluster:
 1 server plus 2 agents. The server is tainted, so the API can only run on the agents, and the

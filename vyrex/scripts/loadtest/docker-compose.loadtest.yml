@@ -2,8 +2,9 @@
 # "vyrexload". It reuses the running TimescaleDB and OpenSearch containers but writes only to
 # a throwaway database (vyrex_load_test) and index (loadtest-v1), which loadtest.sh creates
 # and drops. The demo data (soc_telemetry, telemetry-v1) is never touched.
-# Lab mode (plain HTTP, no agent token): this measures pipeline capacity, not TLS cost
-# (TLS is measured separately by NFR-SEC-06's checks). The per-agent rate limiter stays ON.
+# Lab mode (plain HTTP, no agent token): this measures pipeline capacity, not TLS cost.
+# TLS cost is not measured anywhere yet (NFR-SEC-06's checks are render and unit tests, with no
+# latency or throughput). The per-agent rate limiter stays ON.
 name: vyrexload
 
 services:

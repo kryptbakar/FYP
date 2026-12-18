@@ -522,7 +522,8 @@ the evidence shows.
     the fit requires. The plan text predates the discovery that the item was already done.
 11. **FR-INV-05 "committed 64/67, 37/67" are pre-gate counts** (`plans/overnight-plan.md:179`).
     After the escalation-sufficiency gate, 59/67 and 35/67 remain committed
-    (`eval/lab-runs/20261218-laptop-proof67/gate-replay-corpus.md:3-4`). "Every claim proven"
+    (derived, not stored: `gate-replay-corpus.md:3-4` gives 64 and 37 committed with 5 and 2 withheld
+   by the gate; correction 2026-12-19). "Every claim proven"
     means every claim left after rejected ones are removed (121 rejected for qwen in
     `before-gate/qwen2.5_3b-corpus.md`). Both counts still clear 30%.
 

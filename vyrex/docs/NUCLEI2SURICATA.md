@@ -93,11 +93,12 @@ unchanged is dropped: it would pass without testing anything (an earlier draft h
 families, HTTP/1.0 and a leading `/./`, and every rule "passed" them). A testable rule that
 fires on **none** of its ≥ 3 variants is **unproven**.
 
-Same 728 requests against both rule sets (`variants.py --plan-rules`; `eval/results/d3var-20261218/`):
+Same 948 requests (728 of them variants, 14 rewrite families) against both rule sets (`variants.py --plan-rules`; `eval/results/d3var-20261218/`):
 
 | | rules as shipped (`http.uri.raw`, whole literals) | rules recompiled (normalised URI, split query) |
 |---|---|---|
 | variants that still fired | 97 / 728 (**13%**) | 563 / 728 (**77%**) |
+| too-few-variants (fewer than 3 rewrites apply; not judged) | 23 of 186 | 23 of 186 |
 | unproven rules (of 163 testable) | **80** | **9** |
 | robust (every variant fired) | 0 | 67 |
 | percent-encoding / dot-segment / double-slash | 0% / 0% / 0% | 91% / 91% / 93% |

@@ -561,7 +561,7 @@ which cue carried each escalation that survived.
 claims. `benchmark.py` stores both, so `python -m orchestrator.gate_replay` re-applies it to
 the stored runs without calling the model again (`eval/lab-runs/20261218-laptop-proof67/gate-replay-corpus.md`):
 
-| model | committed | model ESCALATE (rules agree) | after gate (rules agree) | withheld (rules also escalate → floor restores) |
+| model | committed (before the gate) | model ESCALATE (rules agree) | after gate (rules agree) | withheld (rules also escalate → floor restores) |
 |---|---|---|---|---|
 | qwen2.5:3b | 64/67 | 8 (4) | 3 (3) | 5 (1) |
 | llama3.2:3b | 37/67 | 3 (2) | 1 (1) | 2 (1) |
@@ -570,7 +570,9 @@ Every ESCALATE that survives the gate agrees with the rules, and every one the r
 support was withheld. The cost: two correct escalations were withheld because the model
 proved only side facts (`asset_critical`; `technique_is T1190`). The floor restores both, so
 the published verdict is unchanged and only the model's own basis is discarded. Both models
-clear the ≥ 30% committed-share bar (96% and 55%).
+clear the ≥ 30% committed-share bar: 64/67 (96%) and 37/67 (55%) before the gate. Every
+withheld escalation was committed, and a withheld report becomes INSUFFICIENT_EVIDENCE, so
+after the gate 59/67 (88%) and 35/67 (52%) remain committed.
 
 **Negative controls (live re-run, gate on).** The same 99 twins and models, schema
 `evidence-first+proof`, temperature 0 (`eval/lab-runs/20261218-laptop-proof67/*-negctl.md`,

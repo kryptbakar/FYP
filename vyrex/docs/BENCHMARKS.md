@@ -304,14 +304,20 @@ Memory, mean of the first 10 minutes against the last 10:
 | Edge | 15.8 MB | 12.8 MB |
 | Workers | 39.7 MB | 36.0 MB |
 
-There is no upward trend. NATS rises from 92 MB in the first minute to a plateau as
-JetStream's file-store cache fills, then stays between 140 and 210 MB.
+This is a first-10 vs last-10 comparison only. NATS rises from 92 MB in the first minute to
+a plateau as JetStream's file-store cache fills, then stays between 140 and 210 MB; it is 173 MB
+in the last minute. The run has 58 one-minute chunks, fewer than the 90 that the pre-set growth
+measure in `scripts/loadtest/soak_report.py` needs (30 min warm-up, then minutes 31-60 against
+the last 30), so this soak cannot be judged by that measure.
 
 **Against NFR-PERF-08.** At laptop scale, the soak met these fit criteria:
 
 - zero loss;
-- p95 well under a second;
-- flat memory over an hour.
+- p95 well under a second.
+
+Memory growth is not judged by this 1 h run: it showed no rise between the first 10 and last
+10 minutes, which is not the pre-set growth measure. The soak measured by `soak_report.py` is
+the 6 h run, `eval/results/soak-20261219-6h/`.
 
 Still with the lab hardware (item 22):
 

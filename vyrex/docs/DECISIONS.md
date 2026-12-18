@@ -11,7 +11,10 @@ alternatives considered**.
 - Up to five fabricated GitHub repositories, each passing the PoC filter, push 15–29% of
   ordinary CVEs into v3's top 1% (2024 and 2025).
 - A variant chosen on 2023 by a rule fixed in advance (`cap1`: PoC presence, not counts)
-  cuts that to 2.7–7.8%, with recall@1% 0.02 lower. It meets both FR fits in both years.
+  cuts that to 2.7–7.8%, with recall@1% 0.02 lower. It meets both FR fits in both years at the
+  fit's budget of up to five repositories. At smaller budgets it does not: at k = 1 cap1
+  promotes more than v3 (2.74% vs 2.01% in 2024, 7.83% vs 5.03% in 2025), and at k ≤ 2 in 2024
+  the ratio is 0.54 (2.74% vs 5.03%) (`promoted_by_k` in `ml/models/exploit-model-v3h-eval/report.json`).
 
 **Decision:** Keep `ml/poc_robust.py` and its results (`ml/models/exploit-model-v3h-eval/`)
 as the evaluated hardened recipe. Leave the served and forecast model

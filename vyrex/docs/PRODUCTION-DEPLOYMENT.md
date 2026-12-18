@@ -214,7 +214,9 @@ workers) gets these from the chart's `availability.*` values:
 - a 5 s `preStop` drain delay on the HTTP-facing pods;
 - eviction from an unreachable node after 30 s, instead of the default 300 s.
 
-`make k3d-availability` measures this on a 3-node k3d cluster (deploy/smoke/RESULTS.md §5).
+`make k3d-availability` measures this for the api on a 3-node k3d cluster (deploy/smoke/RESULTS.md §5).
+It deploys only the chart's api Deployment and PodDisruptionBudget; the full chart and
+`make demo` have not been run on a cluster.
 A pod delete, a node drain and a rolling restart each lost 0 requests. A hard node loss failed
 some requests for 54 s, until the node was marked NotReady, and a replacement replica was Ready
 in 92 s. Use at least 3 worker nodes and `availability.whenUnsatisfiable: DoNotSchedule` for a
@@ -310,8 +312,11 @@ encrypted storage; they are not on these volumes in clear.
    That host carries ONLY `/v1/` and is not behind the analysts' SSO; every call needs
    the agent's own credential (a client without one gets 401). Optionally require a
    client certificate as well: `ingress.agents.clientCASecret`. The API itself accepts
-   connections only from the console and the ingress controller (FR-SEC-09). Both are
-   checked with real traffic on k3d by `make k3d-edge-policy` (deploy/smoke/RESULTS.md §3).
+   connections only from the console and the ingress controller (FR-SEC-09). `make k3d-edge-policy`
+   (deploy/smoke/RESULTS.md §3) checks the agents-host route and that NetworkPolicy with real
+   traffic on k3d, but with an nginx stub in place of the API; its 401s come from the SSO stub
+   on the operator host. An enrolled agent fetching a signed command, and a 401 for a call
+   without the agent's credential, have not yet been shown on a cluster (FR-AIR-03).
 
 ---
 

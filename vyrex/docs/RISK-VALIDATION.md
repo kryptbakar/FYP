@@ -609,9 +609,9 @@ production models `ml/models/patch-by/` (four boosters, Platt parameters, budget
 | Year | Model | recall@1% | PR-AUC | Promoted, k ≤ 5 | Promoted, k = 1 | FR fit |
 |---|---|---|---|---|---|---|
 | 2024 | v3 recipe | 0.601 | 0.0692 | 15.5% (1,243/8,000) | 2.0% | |
-| 2024 | cap1 | 0.579 (−0.022) | 0.0654 | **2.7%** (219) | 2.7% | met: 0.18× promoted; recall within 0.03 |
+| 2024 | cap1 | 0.579 (−0.022) | 0.0654 | **2.7%** (219) | 2.7% | met at k ≤ 5: 0.18× promoted; recall within 0.03. Not met at k ≤ 2: 2.74% vs 5.03%, 0.54× |
 | 2025 | v3 recipe | 0.539 | 0.0220 | 29.3% (2,348/8,000) | 5.0% | |
-| 2025 | cap1 | 0.520 (−0.019) | 0.0227 | **7.8%** (626) | 7.8% | met: 0.27× promoted; recall within 0.03 |
+| 2025 | cap1 | 0.520 (−0.019) | 0.0227 | **7.8%** (626) | 7.8% | met at k ≤ 5: 0.27× promoted; recall within 0.03. Not met at k = 1: 7.83% vs 5.03% |
 
 **What this shows.**
 - **v3 is easy to game.** Five fake repositories push 15% (2024) to 29% (2025) of ordinary
@@ -621,8 +621,13 @@ production models `ml/models/patch-by/` (four boosters, Platt parameters, budget
   what an attacker inflates cheaply. Repositories beyond the first then buy nothing, cutting
   promotions by 3.7–5.7× at a recall cost of about 0.02.
 - **What remains:** a single fabricated repository still promotes 2.7% (2024) and 7.8% (2025)
-  of targets under cap1, slightly more than under v3 at k = 1. cap1 shifts weight onto
+  of targets under cap1, more than under v3 at k = 1 (2.01% and 5.03%). cap1 shifts weight onto
   presence.
+- **The half-ratio depends on the attacker's budget** (`promoted_by_k` in `report.json`,
+  cumulative). It holds at k ≤ 5, the fit's budget ("up to five"), which is the only budget
+  `fits()` in `ml/poc_robust.py` checks. In 2024 it does not hold at k ≤ 2: cap1 2.74% vs v3
+  5.03%, a ratio of 0.54 (k ≤ 3: 2.74% vs 5.73%, 0.48). In 2025 it fails only at k = 1
+  (7.83% vs 5.03%); at k ≤ 2 it is 7.83% vs 17.18%, 0.46.
 - The `corroborated` and `adv` variants close that hole on 2023 (≤ 0.6%) but cost 0.05–0.06
   recall, so the rule excluded them. A defender who values robustness over recall could
   choose them; that trade-off is the owner's.
