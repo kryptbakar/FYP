@@ -546,6 +546,11 @@ is visible. Re-fit the thresholds when the shares move by more than half the bud
 - The console shows a "patch by" chip on every open CVE finding in lists and the drawer: red
   when due within 7 days or overdue, amber within 30.
 - The finding drawer adds a "Patch by" row with the curve.
+- Coverage (`patch_by.coverage` in the job's output, `deadline_coverage`): on 2026-12-18 1,009
+  of 1,029 open CVE findings (98.1%) had a date. The 20 others are 5 krb5 CVEs that only the
+  Debian/Ubuntu advisories know; with no NVD, EPSS or KEV record there are no features, so no
+  date is given and the finding shows no chip
+  (`eval/results/patch-by-coverage-20261219/`).
 
 **Limits.**
 - KEV is the outcome, so "exploited" means "listed by CISA"; its lag behind real exploitation

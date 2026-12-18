@@ -26,7 +26,7 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | ID | Title | MET | Laptop-scale | NOT MET | LAB | GAP |
 |---|---|---:|---:|---:|---:|---:|
 | FR-TIN-02 | Remaining connectors and live tool platforms | 1 | 0 | 0 | 1 | 0 |
-| FR-RSK-04 | Forecasting extensions | 3 | 0 | 1 | 0 | 1 |
+| FR-RSK-04 | Forecasting extensions | 3 | 0 | 2 | 0 | 0 |
 | FR-INV-05 | Proof-carrying claims | 2 | 0 | 0 | 0 | 0 |
 | FR-RSP-05 | Decision support before containment | 2 | 0 | 0 | 0 | 0 |
 | FR-DET-02 | Removable-media and keystroke-injection detection | 0 | 0 | 0 | 3 | 0 |
@@ -59,10 +59,10 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | NFR-VAL-02 | Detection under attack simulation | 0 | 2 | 1 | 0 | 0 |
 | NFR-VAL-03 | Performance on lab hardware | 0 | 0 | 0 | 2 | 0 |
 | NFR-VAL-04 | Usability | 0 | 0 | 0 | 3 | 0 |
-| **Total (101 clauses)** | | **52** | **11** | **3** | **23** | **12** |
+| **Total (101 clauses)** | | **52** | **11** | **4** | **23** | **11** |
 
-FRs: 46 MET, 2 laptop-scale, 2 NOT MET, 8 LAB, 6 GAP. NFRs: 6 MET, 9 laptop-scale, 1 NOT MET,
-15 LAB, 6 GAP. No NFR is fully MET. The three NOT MET clauses are FR-RSK-04 (c), FR-DET-03 (a)
+FRs: 46 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 5 GAP. NFRs: 6 MET, 9 laptop-scale, 1 NOT MET,
+15 LAB, 6 GAP. No NFR is fully MET. The four NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c), FR-DET-03 (a)
 and NFR-VAL-02 (b).
 
 ---
@@ -92,7 +92,7 @@ Commits: 34c97ee (a), a8b187e + ed050be (b), 7cc2dcf (c).
 | (a1) ≤ half as many CVEs promoted into the top 1% (k ≤ 5 repos) | `ml/poc_robust.py` (variant `cap1`, selection rule fixed on 2023) | `ml/tests/test_poc_robust.py::test_fit_criteria`, `::test_promoted_ranks_against_the_clean_population`, `::test_selection_rule` | `ml/models/exploit-model-v3h-eval/report.json`: 2024 v3 15.5% (1,243/8,000) → cap1 2.7% (219); 2025 29.3% (2,348) → 7.8% (626). Ratios 0.18 and 0.27. At k = 1 cap1 promotes more than v3 (see Discrepancies). The served model is still v3 (D-072, `docs/DECISIONS.md`) | MET |
 | (a2) hardened recall@1% within 0.03 of frozen, 2024 and 2025 | same | same | same file: 0.601 → 0.579 (−0.022), 0.539 → 0.520 (−0.019) | MET |
 | (b1) calibration error ≤ 0.05 per horizon, held-out years | `ml/patch_by.py`, `ml/models/patch-by/` (7/30/90/180 d, Platt) | `ml/tests/test_patch_by.py::test_quantile_ece_sees_miscalibration_that_ten_bins_hide`, `::test_the_shipped_models_load_and_give_a_monotone_curve` | `eval/results/patch-by-20261218/patch-by.md`: 10-bin ECE ≤ 0.00011 in all 8 cells. The more telling ECE among p ≥ 0.01 is ≤ 0.040 (2025, 30 d, n = 3,009) | MET |
-| (b2) every CVE finding shows its patch-by date | `ml/exploit_score.py::patch_by_findings`, `findings.patch_by` (`services/api/app/schema.py:692`), `services/api/app/routers/findings.py:110`, console chip `web/console/assets/ui.js:115-127` | `ml/tests/test_patch_by.py::test_patch_by_dates_and_stickiness` (date logic only) | no recorded count of live CVE findings with or without a date, and no console test | GAP |
+| (b2) every CVE finding shows its patch-by date | `ml/exploit_score.py::patch_by_findings`, `findings.patch_by` (`services/api/app/schema.py:692`), `services/api/app/routers/findings.py:110`, console chip `web/console/assets/ui.js:115-127`; coverage reported by `exploit_score.py::deadline_coverage` (`patch_by.coverage` in `exploit-predict`'s output) | `ml/tests/test_patch_by.py::test_patch_by_dates_and_stickiness` (date logic), `ml/tests/test_exploit_score.py::test_deadline_coverage_reports_the_gap_and_its_cause`; no console test | `eval/results/patch-by-coverage-20261219/`: 1,009 of 1,029 open CVE findings (98.1%; 393 of 398 CVEs) carry a date, 994 by the model and 15 as known exploited. The other 20 findings (5 krb5 CVEs) are known only from Debian/Ubuntu advisories: no NVD, EPSS or KEV record, so there are no features to score and no date is invented | NOT MET |
 | (c) every sealed forecast has a public tag and a timestamp proof before its window | `ml/forecast_publish.py` (statement, stamp, tag, audit) | `ml/tests/test_forecast_publish.py::test_full_cycle_passes_the_fit`, `::test_late_timestamp_unsigned_tag_and_no_proof_fail` | `forecasts/LEDGER.md` holds one forecast (2026-12-01) with no tag and no OpenTimestamps proof. The audit fails forecast #1, whose first public record is the 2026-12-09 push. The 12-04, 12-11 and 12-18 weeks are missing (progress log, item 53) | NOT MET |
 
 ## FR-INV-05 Proof-carrying claims
@@ -531,8 +531,10 @@ the evidence shows.
 
 Each is small, needs no lab hardware, and closes a GAP above or makes a verdict firmer.
 
-1. **FR-RSK-04 (b2)**: record coverage in `exploit-predict`'s output: CVE findings with
-   `patch_by` set vs all open CVE findings. Store one run under `eval/results/`.
+1. ~~**FR-RSK-04 (b2)**: record coverage in `exploit-predict`'s output.~~ Done 2026-12-19
+   (`deadline_coverage`, `eval/results/patch-by-coverage-20261219/`): 98.1%, so the verdict
+   moved from GAP to NOT MET. Closing it needs a rule for CVEs outside the NVD mirror (for
+   example a distro-severity fallback with its own basis), which is an owner decision.
 2. **FR-RSK-06 (b)**: add a console test (in the style of `web/console/tests/`) asserting that
    a CVE finding with `exploit_explanation` renders the TreeSHAP panel and not the re-ranker
    `details` block.

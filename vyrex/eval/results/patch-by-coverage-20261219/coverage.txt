@@ -1,0 +1,26 @@
+   as_of    
+------------
+ 2026-12-18
+
+ cve_findings | with_patch_by | pct  
+--------------+---------------+------
+         1029 |          1009 | 98.1
+
+      basis      | findings | cves 
+-----------------+----------+------
+ known_exploited |       15 |    9
+ model           |      994 |  384
+ (none)          |       20 |    5
+
+ cves | cves_dated 
+------+------------
+  398 |        393
+
+     cve_id      | findings | in_nvd | in_epss | in_kev |    distro_advisories    
+-----------------+----------+--------+---------+--------+-------------------------
+ CVE-2026-107364 |        4 | f      | f       | f      | debian:krb5,ubuntu:krb5
+ CVE-2026-107884 |        4 | f      | f       | f      | debian:krb5,ubuntu:krb5
+ CVE-2026-118380 |        4 | f      | f       | f      | debian:krb5,ubuntu:krb5
+ CVE-2026-71199  |        4 | f      | f       | f      | debian:krb5,ubuntu:krb5
+ CVE-2026-71200  |        4 | f      | f       | f      | debian:krb5,ubuntu:krb5
+
