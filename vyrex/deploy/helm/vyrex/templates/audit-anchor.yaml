@@ -1,0 +1,102 @@
+{{- /* FR-SEC-08 (a): one auditor-signed checkpoint for every day.
+
+       The CronJob writes the day's UNSIGNED checkpoint (both chains' head seq, hash and
+       length: `python -m app.anchors checkpoint <dir>`) into a staging volume. The auditor
+       collects it, signs it on their own machine with THEIR key (minisign -Sm, or
+       tools/audit-anchor/anchor.py sign), and puts the pair on the write-once media the API
+       reads at AUDIT_ANCHOR_DIR. The auditor's secret key is never in the cluster: this job
+       gets the database credentials only (it reads two heads), not soc-audit, not the
+       command-signing key. A missed day shows as vyrex_audit_anchor_stale on /metrics and as
+       `stale` on the verify endpoints (docs/PRODUCTION-DEPLOYMENT.md "Audit-chain anchors"). */ -}}
+{{- with .Values.auditAnchor }}
+{{- if .checkpoint.enabled }}
+{{- if not .checkpoint.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "soc.fullname" $ }}-anchor-staging
+  labels: {{- include "soc.labels" $ | nindent 4 }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: {{ $.Values.global.storageClass }}
+  resources: { requests: { storage: {{ .checkpoint.storage }} } }
+---
+{{- end }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "soc.fullname" $ }}-audit-checkpoint
+  labels: {{- include "soc.labels" $ | nindent 4 }}
+spec:
+  schedule: {{ .checkpoint.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels: {{- include "soc.podLabels" (dict "root" $ "component" "audit-checkpoint") | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false   # reads Postgres only; no Kubernetes access
+          securityContext: {{- include "soc.podSecurity" $ | nindent 12 }}
+          containers:
+            - name: audit-checkpoint
+              image: {{ include "soc.image" (dict "root" $ "name" $.Values.api.image) }}
+              imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+              securityContext: {{- include "soc.containerSecurity" $ | nindent 16 }}
+              command: ["python", "-m", "app.anchors", "checkpoint", {{ .checkpoint.stagingPath | quote }}]
+              envFrom:
+                - configMapRef: { name: {{ include "soc.fullname" $ }}-config }
+                - secretRef: { name: soc-db }
+              volumeMounts:
+                - { name: staging, mountPath: {{ .checkpoint.stagingPath | quote }} }
+                {{- include "soc.caMount" $ | nindent 16 }}
+              resources: { requests: { cpu: 10m, memory: 64Mi }, limits: { cpu: 200m, memory: 128Mi } }
+          volumes:
+            - name: staging
+              persistentVolumeClaim: { claimName: {{ .checkpoint.existingClaim | default (printf "%s-anchor-staging" (include "soc.fullname" $)) }} }
+            {{- include "soc.caVolume" $ | nindent 12 }}
+{{- end }}
+{{- if .alert.enabled }}
+---
+# Needs the Prometheus Operator CRDs (kube-prometheus-stack) and a Prometheus that scrapes
+# the API's /metrics. The thresholds live in the API (AUDIT_ANCHOR_MAX_AGE_H, default 26 h),
+# so the rule only reads the flags.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "soc.fullname" $ }}-audit-anchor
+  labels:
+    {{- include "soc.labels" $ | nindent 4 }}
+    {{- with .alert.ruleLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: vyrex-audit-anchor
+      rules:
+        - alert: VyrexAuditAnchorStale
+          expr: max by (chain) (vyrex_audit_anchor_stale) == 1
+          for: {{ .alert.for }}
+          labels: { severity: warning }
+          annotations:
+            summary: "No auditor-signed checkpoint for audit chain {{ "{{ $labels.chain }}" }} within AUDIT_ANCHOR_MAX_AGE_H (FR-SEC-08 a)"
+            description: "Collect the latest checkpoint from the anchor staging volume, have the auditor sign it and put the pair on the write-once media. Records after the latest anchor are not protected against a superuser rebuild."
+        - alert: VyrexAuditAnchorInvalidFile
+          expr: max(vyrex_audit_anchor_invalid_files) > 0
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "A checkpoint on the anchor media has no valid auditor signature (FR-SEC-08)"
+            description: "Something put an unsigned or forged anchor on the write-once media; the verify endpoints fail until it is explained."
+        - alert: VyrexAuditAnchorNotConfigured
+          expr: max(vyrex_audit_anchor_configured) == 0
+          for: 1h
+          labels: { severity: warning }
+          annotations:
+            summary: "No auditor public key is pinned (AUDIT_ANCHOR_PUBKEY): the audit chains are not externally anchored"
+{{- end }}
+{{- end }}

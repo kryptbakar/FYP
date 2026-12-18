@@ -21,6 +21,11 @@ Leak resistance (FR-SEC-06):
 - **Password hashes record their algorithm and parameters**: `pbkdf2_sha256$600000$<hex>`
   (OWASP's PBKDF2-HMAC-SHA256 minimum). Legacy bare-hex hashes are 120,000 iterations; they
   still verify and are re-hashed at 600,000 the next time that user signs in.
+- Accounts that never sign in again would keep a weak hash forever, so
+  `python -m app.passwords weak-hashes [--force-reset]` lists them (and can retire their
+  hash), and the API logs how many there are at startup (app/passwords.py). A retired hash
+  is the marker `reset_required$0$`: nothing verifies against it, sign-in answers 403 with
+  what to do, and an administrator sets a new password (`python -m app.passwords set-password`).
 - The role is read from `users` on every request (auth_guard), not from the session.
 """
 from __future__ import annotations
@@ -61,6 +66,13 @@ _DUMMY_SALT = os.urandom(16).hex()
 PBKDF2_ITERATIONS = 600_000          # OWASP Password Storage Cheat Sheet, PBKDF2-HMAC-SHA256
 LEGACY_ITERATIONS = 120_000          # what bare-hex hashes (before FR-SEC-06) used
 HASH_ALG = "pbkdf2_sha256"
+# A hash retired by `python -m app.passwords weak-hashes --force-reset`: it holds no digest,
+# so no password matches it, and sign-in says that an administrator must set a new one.
+RESET_ALG = "reset_required"
+RESET_MARKER = f"{RESET_ALG}$0$"
+RESET_MESSAGE = ("this account's password was retired by an administrator because its stored hash "
+                 "was below the password policy: ask an administrator to set a new one "
+                 "(python -m app.passwords set-password <username>)")
 
 
 def _hash(password: str, salt_hex: str, iterations: int = PBKDF2_ITERATIONS) -> str:
@@ -72,8 +84,11 @@ def _hash(password: str, salt_hex: str, iterations: int = PBKDF2_ITERATIONS) -> 
 def hash_params(stored: str) -> tuple[str, int]:
     """(algorithm, iterations) of a stored hash; bare hex is the legacy 120,000-iteration form."""
     if "$" in stored:
-        alg, iters, _ = stored.split("$", 2)
-        return alg, int(iters)
+        parts = stored.split("$", 2)
+        try:
+            return parts[0], int(parts[1])
+        except (IndexError, ValueError):     # a foreign format (e.g. bcrypt's $2b$...): never verifies
+            return "unknown", 0
     return HASH_ALG, LEGACY_ITERATIONS
 
 
@@ -205,6 +220,10 @@ async def _verify(username: str, password: str) -> dict | None:
         "SELECT username, password_hash, salt, role, totp_secret, coalesce(totp_enabled, false) AS totp_enabled, "
         "totp_last_step FROM users WHERE username=%(u)s", {"u": username})
     ok = _check(password, u["salt"] if u else _DUMMY_SALT, u["password_hash"] if u else _DUMMY_HASH)
+    if u and hash_params(u["password_hash"])[0] == RESET_ALG:
+        # Retired weak hash (FR-SEC-06 c): no password can match, so say what to do instead
+        # of a bare 401 that would send the user round the throttle.
+        raise HTTPException(403, RESET_MESSAGE)
     if not (u and ok):
         return None
     if hash_params(u["password_hash"]) != (HASH_ALG, PBKDF2_ITERATIONS):

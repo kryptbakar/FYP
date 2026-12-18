@@ -149,6 +149,55 @@ def test_the_auditor_tool_and_the_api_agree_on_the_format(auditor_key, tmp_path)
     auditor.verify(f, tmp_path / "auditor.pub")                # raises on failure
 
 
+# ------------------------------------------------------------------ (a) staleness metric
+def _scrape() -> str:
+    from prometheus_client import CollectorRegistry, generate_latest
+
+    from app import metrics
+    reg = CollectorRegistry()
+    reg.register(metrics.AnchorCollector(ttl=0))
+    return generate_latest(reg).decode()
+
+
+def test_freshness_reports_a_missed_day_per_chain(auditor_key):
+    sk, adir = auditor_key
+    _anchor(adir, sk, _chain(3), chain="action_audit",
+            when=datetime.now(timezone.utc) - timedelta(hours=settings.audit_anchor_max_age_h + 4))
+    _anchor(adir, sk, _chain(2), chain="compliance_evidence", when=datetime.now(timezone.utc) - timedelta(hours=1))
+    found, problems = anchors.load_anchors()
+    f = anchors.freshness(found, problems)
+    assert f["configured"] is True and f["invalid_files"] == 0
+    assert f["chains"]["action_audit"]["stale"] is True
+    assert f["chains"]["compliance_evidence"]["stale"] is False
+    assert 0.9 < f["chains"]["compliance_evidence"]["age_hours"] < 1.1
+
+
+def test_a_chain_with_no_anchor_at_all_is_stale(auditor_key):
+    f = anchors.freshness([], [])
+    assert all(c == {"age_hours": None, "stale": True} for c in f["chains"].values())
+
+
+def test_the_metrics_endpoint_exports_staleness_for_alerting(auditor_key):
+    sk, adir = auditor_key
+    _anchor(adir, sk, _chain(3), chain="action_audit",
+            when=datetime.now(timezone.utc) - timedelta(hours=settings.audit_anchor_max_age_h + 4))
+    (adir / "checkpoint-forged.json").write_text("{}")         # unsigned file on the media
+    text = _scrape()
+    assert "vyrex_audit_anchor_configured 1.0" in text
+    assert "vyrex_audit_anchor_invalid_files 1.0" in text
+    assert 'vyrex_audit_anchor_stale{chain="action_audit"} 1.0' in text
+    assert 'vyrex_audit_anchor_stale{chain="compliance_evidence"} 1.0' in text
+    assert 'vyrex_audit_anchor_age_hours{chain="action_audit"}' in text
+
+
+def test_the_metric_says_unconfigured_without_an_auditor_key(monkeypatch):
+    monkeypatch.setattr(settings, "audit_anchor_pubkey", "")
+    text = _scrape()
+    assert "vyrex_audit_anchor_configured 0.0" in text
+    assert "vyrex_audit_anchor_invalid_files 0.0" in text
+    assert 'vyrex_audit_anchor_stale{' not in text           # nothing can be anchored without the key
+
+
 # ------------------------------------------------------------------ live endpoint
 def _db_available() -> bool:
     import psycopg

@@ -19,7 +19,12 @@ perfectly from genesis. The defence has to live outside their reach:
    rebuilt with the key, differs at the anchor; a truncated one lacks the record.
 
 Anchors also show their age: with none in the last ``AUDIT_ANCHOR_MAX_AGE_H`` hours the
-result says ``stale`` (fit criterion (a): one for every day).
+result says ``stale`` (fit criterion (a): one for every day). The same age is exported at
+``/metrics`` (app/metrics.py: ``vyrex_audit_anchor_stale``, ``vyrex_audit_anchor_age_hours``,
+``vyrex_audit_anchor_configured``, ``vyrex_audit_anchor_invalid_files``) so Prometheus can
+alert on a missed day. In K3s the daily unsigned checkpoint is written by the chart's
+``auditAnchor.checkpoint`` CronJob into a staging volume for the auditor to collect and sign;
+the API never holds the auditor's key.
 """
 from __future__ import annotations
 
@@ -123,6 +128,30 @@ def check(chain: str, rows: list, anchors: list[dict], problems: list[str] | Non
     else:
         out["stale"] = True
         out["note"] = "no signed checkpoint covers this chain yet"
+    return out
+
+
+# ----------------------------------------------------------------------- freshness ---
+def freshness(anchors: list[dict], problems: list[str] | None = None, now: datetime | None = None) -> dict:
+    """Age of the latest valid anchor per chain, for monitoring (no database needed).
+
+    ``{"configured": bool, "invalid_files": n, "chains": {chain: {"age_hours": h | None,
+    "stale": bool}}}``. A chain with no anchor at all has age None and is stale. Same
+    threshold as ``check`` (``AUDIT_ANCHOR_MAX_AGE_H``), so the metric and the verify
+    endpoints agree.
+    """
+    now = now or datetime.now(timezone.utc)
+    configured = bool(settings.audit_anchor_pubkey)
+    # Without a pinned key every file "fails" verification; that is `configured: false`, not forgery.
+    out = {"configured": configured, "invalid_files": len(problems or []) if configured else 0, "chains": {}}
+    for chain in CHAINS:
+        mine = [a for a in anchors if chain in (a.get("chains") or {})]
+        if not mine:
+            out["chains"][chain] = {"age_hours": None, "stale": True}
+            continue
+        created = datetime.fromisoformat(mine[-1]["created_at"].replace("Z", "+00:00"))
+        age_h = (now - created).total_seconds() / 3600
+        out["chains"][chain] = {"age_hours": age_h, "stale": age_h > settings.audit_anchor_max_age_h}
     return out
 
 

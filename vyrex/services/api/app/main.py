@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import access_audit, auth_guard, db, metrics, schema
+from . import access_audit, auth_guard, db, metrics, passwords, schema
 from .config import settings
 from .routers import (
     agent,
@@ -60,6 +60,8 @@ async def lifespan(_app: FastAPI):
     schema.ensure_schema()  # incident/response tables (idempotent)
     auth.seed_users()       # seed admin/analyst/viewer if absent
     await db.open_pool()    # shared connections for every request (benchmark B3)
+    # FR-SEC-06 (c): how many accounts still hold a hash below policy (count only, no names).
+    await passwords.warn_weak_hashes()
     try:
         yield
     finally:

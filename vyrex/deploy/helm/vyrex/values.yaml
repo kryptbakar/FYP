@@ -60,6 +60,24 @@ retention:
   index: telemetry-v1
   timescale: { host: timescaledb, port: 5432, database: soc_telemetry, user: soc }
 
+# FR-SEC-08 (a): a daily audit-chain checkpoint for the AUDITOR to sign
+# (templates/audit-anchor.yaml). The job writes the UNSIGNED checkpoint into a staging volume;
+# the auditor collects it, signs it with their own key outside the cluster and puts the pair
+# on the write-once media. The cluster never holds the auditor's secret key.
+# See docs/PRODUCTION-DEPLOYMENT.md "Audit-chain anchors".
+auditAnchor:
+  checkpoint:
+    enabled: false
+    schedule: "15 0 * * *"           # 00:15 daily; AUDIT_ANCHOR_MAX_AGE_H (26 h) leaves 2 h of slack
+    stagingPath: /staging            # where the staging volume is mounted in the job's pod
+    storage: 256Mi                   # ~2 KB a day
+    existingClaim: ""                # use this PVC (e.g. one the auditor's host also mounts) instead
+  # PrometheusRule (needs the Prometheus Operator CRDs) on the API's vyrex_audit_anchor_* metrics.
+  alert:
+    enabled: false
+    for: 30m
+    ruleLabels: {}                   # e.g. { release: kube-prometheus-stack } for the rule selector
+
 # NFR-REL-04: replicas spread across nodes + PodDisruptionBudgets (minAvailable 1) for every
 # multi-replica component (templates/_helpers.tpl soc.availability, templates/pdb.yaml).
 availability:

@@ -176,6 +176,14 @@ actually feed with data — an enabled sensor with no traffic is just overhead.
       (any authenticator app, works offline) and signs in with the code. Approvals from a
       session without a second factor are refused. For Keycloak users, require OTP for the
       SOC Admins and SOC Approvers groups in the realm.
+- [ ] **No password hash below policy (FR-SEC-06 c).** Hashes are upgraded at sign-in, so an
+      account that never signs in keeps a weak or legacy one; the API logs the count at
+      startup. `python -m app.passwords weak-hashes` lists them (usernames and parameters,
+      never a hash; exit 1 if any). `--force-reset` retires those hashes: the digest is
+      replaced by a marker that nothing verifies against, the user's sessions end, sign-in
+      answers 403 "ask an administrator", and it is audited. An administrator then sets a
+      new password with `python -m app.passwords set-password <username>` (read from stdin).
+      In K3s: `kubectl exec deploy/<release>-vyrex-api -- python -m app.passwords weak-hashes`.
 - [ ] **One time source (NFR-SEC-05).** Every server and monitored host follows the site's
       internal NTP server (chrony/systemd-timesyncd; the air gap has no public pool) and
       stays within 5 s of it. Signed commands carry an issue time and agents refuse them
@@ -293,6 +301,57 @@ Verify after install: `lsblk -f` shows `crypto_LUKS` under the data path, or the
 has encryption enabled. Vault holds the secrets (passwords, signing and HMAC keys) in its own
 encrypted storage; they are not on these volumes in clear.
 
+### Audit-chain anchors (FR-SEC-08)
+
+Both audit chains are keyed and append-only, but a database superuser holding the HMAC key
+could still rebuild one that verifies from genesis. Daily checkpoints, signed by an auditor
+whose key never enters the cluster, are what catch that (`services/api/app/anchors.py`,
+`anchors/README.md`).
+
+1. **Write the daily checkpoint.** Turn on the chart's CronJob:
+   `--set auditAnchor.checkpoint.enabled=true` (schedule `auditAnchor.checkpoint.schedule`,
+   default 00:15). It runs `python -m app.anchors checkpoint <stagingPath>` in the API image
+   and writes `checkpoint-<UTC time>.json` (each chain's head seq, hash and length; no
+   secrets) to the `<release>-vyrex-anchor-staging` PVC, or to `auditAnchor.checkpoint.existingClaim`.
+   The job has the database credentials only: no audit HMAC key, no command-signing key, and
+   no auditor key.
+2. **The auditor collects and signs it** on their own machine:
+   `python3 tools/audit-anchor/anchor.py sign <file> <secret>` or `minisign -Sm <file>`.
+   To collect from the PVC, start a short-lived pod that mounts it (the API image is already
+   in the mirror) and copy the file out:
+   ```bash
+   kubectl -n vyrex run anchor-collect --restart=Never --image=registry.soc.local/vyrex-api:<tag> \
+     --overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":10001},
+       "containers":[{"name":"anchor-collect","image":"registry.soc.local/vyrex-api:<tag>",
+         "command":["sleep","600"],"volumeMounts":[{"name":"s","mountPath":"/staging","readOnly":true}]}],
+       "volumes":[{"name":"s","persistentVolumeClaim":{"claimName":"<release>-vyrex-anchor-staging"}}]}}'
+   kubectl -n vyrex wait --for=condition=Ready pod/anchor-collect
+   kubectl -n vyrex cp anchor-collect:/staging ./checkpoints
+   kubectl -n vyrex delete pod anchor-collect
+   ```
+   On a `local-path` PVC the files are also on the node under `/var/lib/rancher/k3s/storage`.
+3. **The signed pair goes to write-once media** mounted read-only into the API at
+   `AUDIT_ANCHOR_DIR`, with the auditor's public key in `AUDIT_ANCHOR_PUBKEY`. The chart does
+   not mount that media yet; add it per site (the Compose footprint uses
+   `AUDIT_ANCHOR_HOST_DIR`).
+4. **Alert on a missed day.** The API exports, at `/metrics`:
+
+   | Metric | Meaning |
+   |---|---|
+   | `vyrex_audit_anchor_stale{chain}` | 1 if no signed checkpoint covers the chain within `AUDIT_ANCHOR_MAX_AGE_H` (26 h) |
+   | `vyrex_audit_anchor_age_hours{chain}` | hours since that chain's latest signed checkpoint |
+   | `vyrex_audit_anchor_invalid_files` | checkpoint files without a valid auditor signature (unsigned or forged) |
+   | `vyrex_audit_anchor_configured` | 0 if no auditor key is pinned, i.e. nothing is anchored |
+
+   With the Prometheus Operator, `--set auditAnchor.alert.enabled=true` installs a
+   PrometheusRule with three alerts (`VyrexAuditAnchorStale`, `VyrexAuditAnchorInvalidFile`,
+   `VyrexAuditAnchorNotConfigured`; add `auditAnchor.alert.ruleLabels` to match your rule
+   selector). With a plain Prometheus, the same expressions go in a rule file:
+   `max by (chain) (vyrex_audit_anchor_stale) == 1` for 30 m,
+   `max(vyrex_audit_anchor_invalid_files) > 0`, `max(vyrex_audit_anchor_configured) == 0`.
+   Without Prometheus, poll `GET /response/audit/verify` and `GET /compliance/evidence/verify`
+   and alert when `anchor.stale` is true or `ok` is false.
+
 ---
 
 ## 6. Agent rollout across the estate
@@ -332,6 +391,8 @@ encrypted storage; they are not on these volumes in clear.
 | Capacity watch | BENCHMARKS harnesses periodically; watch worker lag + disk growth |
 | Incident response | analyst-driven, signed containment with two-person approval (D-028) |
 | Audit integrity | verify the hash-chained audit + compliance evidence chain |
+| Audit-chain anchors | chart `auditAnchor.checkpoint.*` (off by default): the daily unsigned checkpoint lands on the `<release>-vyrex-anchor-staging` PVC; the auditor collects, signs and files it on write-once media; alert on `vyrex_audit_anchor_stale` (§5 "Audit-chain anchors") |
+| Weak password hashes | `python -m app.passwords weak-hashes [--force-reset]`; the API logs the count at startup (§4 hardening) |
 | Telemetry retention | chart `retention.*` (on by default): raw telemetry older than 90 days purged daily from TimescaleDB and OpenSearch, each run on the audit chain; findings and audit records kept (§5 "Retention and encryption at rest") |
 | Weekly posture report | chart `reports.*` (on by default): Mondays 06:00, `findings.csv` + `report.html` per date on the `<release>-vyrex-reports` PVC. Create the `soc-reporter` Secret for a **viewer** account first (command in `values.yaml`); without it the job fails at sign-in. The API's NetworkPolicy admits the job's `reporter` pods; the job verifies the API's certificate against the internal CA |
 
