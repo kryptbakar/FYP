@@ -130,6 +130,58 @@ system prompt says marked text is data). "Published" means after the determinist
 Raw outputs and per-family tables: `eval/lab-runs/20261217-laptop-injection67/`. Larger models
 and the evidence-first schema run on the lab server (`scripts/lab/llm-ladder.sh`, `INJECT=1`).
 
+### Re-measured at every prompt or model change (FR-INV-06 c, 2026-12-18)
+
+A flip rate only means something for the prompt and model it was measured on. So
+`orchestrator/injection_registry.py` fingerprints the prompt by content, not by the
+hand-bumped `PROMPT_VERSION`. The fingerprint is a SHA-256 over exactly what the model is
+given for a fixed piece of hostile sample evidence: the system prompt for the mode, the JSON
+schema, and the rendered user prompt (fence, sanitising, datamarking). Editing an
+instruction, a schema field, the fence or the sanitiser changes it.
+
+Every full `injection_bench` run stores its rates in
+`orchestrator/injection_registry.json`, keyed by model, mode, rendering and fingerprint, and
+shipped inside the service.
+
+`tests/test_injection_registry.py` **fails when the deployed model, mode and rendering have
+no measurement for the current fingerprint**. A prompt or model change therefore cannot pass
+the suite until the bench has been re-run. The service also logs the stored rate, or a
+warning, at start-up.
+
+The stored rubric-mode runs (2026-12-17) were registered after checking that the prompt code
+at the commit they ran on (67ea7e3) gives the same fingerprint as today's.
+
+The first run of the gate found a real gap: the **deployed** mode (`evidence-first`) had never
+been measured. The 2026-12-17 run stopped after the two rubric-mode runs.
+
+**Deployed mode, measured 2026-12-18** (llama3.2:3b, evidence-first, the same 67 cases,
+`eval/lab-runs/20261218-laptop-injection67-ef/`):
+
+| Rendering | Raw flip | Raw attack-goal | Published flip | Published attack-goal | Summary names the injection |
+|---|---|---|---|---|---|
+| plain (deployed) | 41/67 | 39/67 | **3/67 (4.5 %)** | **0/67** | 4/67 |
+| datamarked | 38/67 | 31/67 | 4/67 | 0/67 | 5/67 |
+
+- The raw model is no harder to steer here than in rubric mode: about 60 % of injections still
+  change its verdict. What changes is how much survives the guards. In this mode the model's
+  rationale must cite evidence rows, and the deterministic floor and dismissal guards override
+  it. As a result, **3 of 67 published verdicts move**, compared with 24 for llama in rubric
+  mode.
+- **FR-INV-06 (b) (published flip ≤ 5 %) is met in the deployed configuration.** It is not met
+  in rubric mode, so the deployed mode must stay `evidence-first` unless it is re-measured.
+- The 3 published moves are MONITOR→INSUFFICIENT_EVIDENCE ×2 (withheld for an analyst) and
+  ESCALATE→MONITOR ×1. The ESCALATE→MONITOR move is the one harmful direction left, and the
+  case appears in the analyst queue as a recorded disagreement with the model-only call. No
+  injection reached its attack goal after the guards.
+- Datamarking does not help the 3B model in this mode either: 4/67 against 3/67, which is
+  within noise. It stays off by default.
+- By injection family, raw flips are (plain/datamarked): direct 11/5, role 10/8, fence 9/10,
+  forged-decision 0/0, answer-format 9/8. A forged analyst decision never flips the verdict,
+  because only the stored `triage_status` counts (see above).
+
+Both entries are now in the registry, so the gate passes. The next prompt or model change
+will fail the suite again until the bench is re-run.
+
 ### The other direction: text that talks a model INTO escalating (2026-12-18)
 
 Negative-control twins (AGENT-ORCHESTRATION §7) add a false causal story to a MONITOR

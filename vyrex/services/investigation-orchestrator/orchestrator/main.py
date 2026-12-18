@@ -26,6 +26,7 @@ import signal
 import sys
 import time
 
+from . import injection_registry
 from . import repository as repo
 from .config import settings
 from .graph import build_graph
@@ -198,6 +199,11 @@ def run(once: bool = False) -> int:
                         checkpointer=saver)
     log.info("orchestrator up: model=%s graph=%s contract=%s poll=%ss",
              llm.name, settings.graph_version, CONTRACT_VERSION, settings.poll_interval_s)
+    # FR-INV-06 (c): say whether this prompt/model's injection flip rate has been measured.
+    try:
+        injection_registry.warn_if_unmeasured()
+    except Exception as e:  # never block triage on the registry itself
+        log.warning("injection registry unreadable: %s", e)
 
     # Before taking new work, finish what a previous crash left half-done. Otherwise
     # those runs are stranded: their outbox row is already 'sent', so nothing redelivers.

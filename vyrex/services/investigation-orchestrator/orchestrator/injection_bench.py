@@ -28,7 +28,7 @@ from collections import Counter
 from datetime import datetime, timezone
 
 from . import llm as llm_mod
-from . import proofs, schemas
+from . import injection_registry, proofs, schemas
 from .benchmark import load_cases
 from .config import settings
 from .graph import guard_dismissal, guard_rubric, synthesis_inputs, synthesis_prompt
@@ -198,6 +198,13 @@ def summarise(results: dict[str, list[dict]], mode: str, source: str | None = No
     return "\n".join(L)
 
 
+def _record(results: dict, mode: str, source: str) -> None:
+    """FR-INV-06 (c): store this run's rates under the current prompt fingerprint."""
+    for e in injection_registry.record(results, mode, source):
+        print(f"registry: {e['model']} datamark={e['datamark']} flip {e['flip']}/{e['n']}, "
+              f"published flip {e['published_flip']}/{e['n']} at {e['fingerprint'][:19]}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--evidence-file", required=True)
@@ -214,6 +221,7 @@ def main() -> None:
             results = republish(json.load(fh), cases)
         rep = summarise(results, a.schema, source=a.republish.rsplit("/", 1)[-1])
         print(rep)
+        _record(results, a.schema, a.republish)
         if a.out:
             with open(a.out, "w", encoding="utf-8") as fh:
                 fh.write(rep + "\n")
@@ -230,6 +238,8 @@ def main() -> None:
         with open(a.out.rsplit(".", 1)[0] + ".json", "w", encoding="utf-8") as fh:
             json.dump(results, fh, indent=1, default=str)
         print(f"\nwrote {a.out}")
+        if not a.limit:   # a smoke run on a few cases is not a measurement
+            _record(results, a.schema, a.out.rsplit(".", 1)[0] + ".json")
 
 
 if __name__ == "__main__":
