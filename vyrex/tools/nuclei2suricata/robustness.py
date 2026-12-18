@@ -95,8 +95,41 @@ def verdicts(report: dict) -> dict[int, dict]:
     for r in report.get("per_rule", []):
         st = r.get("status") or status(r.get("baseline"), r.get("variants") or {})
         out[int(r["sid"])] = {"status": st, "caught": r.get("caught"), "tried": r.get("tried"),
-                              "families": sorted(r.get("variants") or {})}
+                              "families": sorted(r.get("variants") or {}),
+                              "baseline": r.get("baseline"), "fired": dict(r.get("variants") or {})}
     return out
+
+
+def recheck(by_sid: dict[int, dict], plan_rules: str, stamped_rules: str) -> dict[int, str]:
+    """Re-judge each verdict against the rule it will be STAMPED on.
+
+    A report made with --plan-rules replayed requests built from OTHER rules (same sids). Its
+    'every literal intact -> drop' guard ran against those plan rules, so a rewrite could leave
+    the stamped rule's own literals untouched and count as a pass (review finding 2026-12-19:
+    5 of the 186 rules of d2-20261218). Rebuild each rule's rewrites from the plan rules, drop
+    the families that leave the stamped rule's literals intact, and recompute the status from
+    the stored outcomes. Updates by_sid in place; returns {sid: old -> new} for those that change.
+    """
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # also under python -I
+    import variants as V  # noqa: E402  (lazy: variants imports this module)
+
+    def parsed(text):
+        return {p["sid"]: p for p in map(V.parse_rule, (l for l in text.splitlines() if l.startswith("alert "))) if p}
+
+    stamped, changed = parsed(stamped_rules), {}
+    for sid, p in parsed(plan_rules).items():
+        v = by_sid.get(sid)
+        if v is None or sid not in stamped:
+            continue
+        moot = {f for f, var in V.variants(V.base_request(p), p["parts"]).items()
+                if V.leaves_literals_intact(var, stamped[sid]["parts"])}
+        fired = {f: ok for f, ok in v["fired"].items() if f not in moot}
+        new = status(v["baseline"], fired)
+        if new != v["status"]:
+            changed[sid] = f"{v['status']} -> {new}"
+        v.update(status=new, fired=fired, families=sorted(fired),
+                 caught=sum(bool(x) for x in fired.values()), tried=len(fired))
+    return changed
 
 
 def annotate_file(rules_text: str, by_sid: dict[int, dict]) -> tuple[str, dict[int, str]]:
@@ -141,17 +174,31 @@ def main() -> int:
     an.add_argument("--rules", type=pathlib.Path, required=True)
     an.add_argument("--report", type=pathlib.Path, required=True)
     an.add_argument("--out", type=pathlib.Path, required=True)
+    an.add_argument("--plan-rules", type=pathlib.Path, default=None,
+                    help="the rules the report's requests were BUILT from (variants.py --plan-rules): "
+                         "re-judge each verdict against the stamped rule's own literals")
     sub.add_parser("stamp-missing", help="stdin rules -> stdout, a rule without a verdict marked untested")
     a = ap.parse_args()
     if a.cmd == "stamp-missing":
         for line in sys.stdin.read().splitlines():
             print(stamp_missing(line))
         return 0
-    by_sid = verdicts(json.loads(a.report.read_text()))
+    rep = json.loads(a.report.read_text())
+    by_sid = verdicts(rep)
+    plan = a.plan_rules or (pathlib.Path(rep["plan_rules"]) if rep.get("plan_rules") else None)
+    changed = recheck(by_sid, plan.read_text(), a.rules.read_text()) if plan else {}
+    for sid, how in sorted(changed.items()):
+        print(f"sid {sid}: {how} (rewrites that leave this rule's literals intact dropped)", file=sys.stderr)
     text, got = annotate_file(a.rules.read_text(), by_sid)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "verified.rules").write_text(text)
-    (a.out / "summary.md").write_text(summary(got, by_sid, str(a.rules), str(a.report)))
+    md = summary(got, by_sid, str(a.rules), str(a.report))
+    if plan:
+        md += (f"\n## Re-judged against these rules' own literals\n\nThe report's requests were built from "
+               f"`{plan}`. Rewrites that leave the stamped rule's literals intact were dropped; "
+               f"{len(changed)} verdict(s) changed:\n\n"
+               + "".join(f"- sid {sid}: {how}\n" for sid, how in sorted(changed.items())))
+    (a.out / "summary.md").write_text(md)
     print(json.dumps({s: sum(v == s for v in got.values()) for s in STATUSES + (UNTESTED,)}))
     return 0
 

@@ -321,12 +321,18 @@ def main() -> int:
     rules = [r for r in a.rules.read_text().splitlines() if r.startswith("alert ")]
     plan_src = [r for r in (a.plan_rules or a.rules).read_text().splitlines() if r.startswith("alert ")]
     parsed = [p for p in map(parse_rule, plan_src) if p]
+    # With --plan-rules the requests come from OTHER rules: a rewrite must also change a literal
+    # of the rule actually replayed, or it tests nothing for that rule (review finding 2026-12-19).
+    replayed = {p["sid"]: p for p in map(parse_rule, rules) if p}
     (run / "rules.rules").write_text("\n".join(rules) + "\n")
 
     plan, lines, port = [], [], FIRST_PORT
     for p in parsed:
         base = base_request(p)
-        for fam, v in [("baseline", {"req": base})] + list(variants(base, p["parts"]).items()):
+        vs = variants(base, p["parts"])
+        if p["sid"] in replayed:
+            vs = {f: v for f, v in vs.items() if not leaves_literals_intact(v, replayed[p["sid"]]["parts"])}
+        for fam, v in [("baseline", {"req": base})] + list(vs.items()):
             raw = render(v["req"], port, v.get("version", "HTTP/1.1"), v.get("chunked", False),
                          v.get("lower_headers", False))
             plan.append({"sid": p["sid"], "cve": p["cve"], "family": fam, "port": port,
@@ -372,6 +378,7 @@ def main() -> int:
     status = {s: sum(r["status"] == s for r in per_rule.values())
               for s in ("robust", "partial", "unproven", "too-few-variants", "untestable")}
     report = {"rules": len(per_rule), "requests": len(plan), "status": status, "by_family": fam,
+              "replayed_rules": str(a.rules), "plan_rules": str(a.plan_rules) if a.plan_rules else None,
               "min_variants_per_testable_rule": min((r["tried"] for r in testable), default=0),
               "per_rule": sorted(per_rule.values(), key=lambda r: r["sid"])}
     (out / "report.json").write_text(json.dumps(report, indent=1))

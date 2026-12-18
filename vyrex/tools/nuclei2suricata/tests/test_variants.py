@@ -166,3 +166,30 @@ def test_offer_ships_the_verdict_in_rule_and_verification(tmp_path=None):
     ins = [line for line in sql.splitlines() if line.startswith("INSERT")]
     assert "vyrex_robustness unproven;" in ins[0] and '"status": "unproven"' in ins[0]
     assert "vyrex_robustness untested;" in ins[1] and '"status": "untested"' in ins[1]
+
+
+# Review finding (2026-12-19): an A/B report (variants.py --plan-rules) built its rewrites from the
+# OLD rule's literals. param-first/param-swap reorder the query, which breaks the old whole-URI
+# literal but leaves the recompiled rule's split literals intact, so the recompiled rule "caught"
+# them trivially and was marked robust. sid 9105200 of d2-20261202 -> d2-20261218, verbatim.
+PLAN_9105200 = ('alert http any any -> any any (msg:"x"; flow:established,to_server; http.method; content:"GET"; '
+                'http.uri.raw; content:"/?username=zyfwp&password=PrOw!aN_fXp"; sid:9105200; rev:1;)')
+STAMP_9105200 = ('alert http any any -> any any (msg:"x"; flow:established,to_server; http.method; content:"GET"; '
+                 'http.uri; content:"/?"; http.uri; content:"username=zyfwp"; http.uri; '
+                 'content:"password=PrOw!aN_fXp"; sid:9105200; rev:2;)')
+
+
+def test_recheck_drops_rewrites_that_leave_the_stamped_rules_literals_intact():
+    by_sid = R.verdicts({"per_rule": [{"sid": 9105200, "baseline": True, "variants": {
+        "pct-encode": True, "param-first": True, "param-swap": True}}]})
+    assert by_sid[9105200]["status"] == "robust"
+    changed = R.recheck(by_sid, PLAN_9105200, STAMP_9105200)
+    assert changed == {9105200: "robust -> too-few-variants"}
+    assert by_sid[9105200]["families"] == ["pct-encode"] and by_sid[9105200]["tried"] == 1
+
+
+def test_recheck_keeps_a_verdict_when_plan_and_stamped_rule_are_the_same():
+    by_sid = R.verdicts({"per_rule": [{"sid": 9105200, "baseline": True, "variants": {
+        "pct-encode": True, "param-first": False, "param-swap": True}}]})
+    assert R.recheck(by_sid, PLAN_9105200, PLAN_9105200) == {}
+    assert by_sid[9105200]["status"] == "partial"

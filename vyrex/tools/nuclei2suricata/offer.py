@@ -38,9 +38,17 @@ def main() -> int:
     ap.add_argument("--compiled", type=pathlib.Path, required=True)
     ap.add_argument("--robustness", type=pathlib.Path, default=None,
                     help="variants.py report.json for these rules (FR-DET-03 verdict per sid)")
+    ap.add_argument("--plan-rules", type=pathlib.Path, default=None,
+                    help="rules the report's requests were built from, if not these (re-judges each verdict)")
     a = ap.parse_args()
     report = json.loads((a.results / "report.json").read_text())
-    rob = robustness.verdicts(json.loads(a.robustness.read_text())) if a.robustness else {}
+    rep = json.loads(a.robustness.read_text()) if a.robustness else {}
+    rob = robustness.verdicts(rep)
+    plan = a.plan_rules or (pathlib.Path(rep["plan_rules"]) if rep.get("plan_rules") else None)
+    if rob and plan:
+        for sid, how in sorted(robustness.recheck(rob, plan.read_text(),
+                                                  (a.results / "verified.rules").read_text()).items()):
+            print(f"sid {sid}: {how}", file=sys.stderr)
     verified = {}
     for line in (a.results / "verified.rules").read_text().splitlines():
         m = re.search(r"\bsid:(\d+);", line)

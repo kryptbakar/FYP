@@ -121,8 +121,15 @@ metadata, `vyrex_robustness robust | partial | unproven | too_few_variants | unt
 `verification.robustness`. A rule with no verdict is marked `untested`, at offer time and again by
 `make deploy-generated-rules`, so it never looks proven. `make d3-annotate` writes the marked
 file offline: `eval/results/d2rob-20261219/` is `d2-20261218/verified.rules` with the
-`d3var-20261218/hybrid` verdicts (67 robust, 87 partial, 9 unproven, 23 too-few-variants), and
-its `summary.md` lists every unproven and too-few-variants rule by sid with the rewrites tried.
+`d3var-20261218/hybrid` verdicts, re-judged against each stamped rule's own literals
+(`D3_PLAN_RULES=eval/results/d2-20261202/verified.rules`): 63 robust, 86 partial, 9 unproven,
+28 too-few-variants. The hybrid run built its requests from the OLD rules, so its "literal
+intact -> drop" guard ran against the old literals: `param-first`/`param-swap` reorder a query
+that the old rule matched whole, but leave the recompiled rule's split literals intact, so 5
+rules "caught" rewrites that tested nothing (sids 9105200, 9105800, 9112800, 9117900 robust and
+9117000 partial in the report; review finding 2026-12-19). `variants.py` now applies the guard to
+the replayed rule too, and records `plan_rules` in its report so `annotate` and `offer.py` re-judge
+automatically. Its `summary.md` lists every unproven and too-few-variants rule by sid with the rewrites tried.
 Rows already in `generated_rules` keep their old text (re-offering never rewrites a row).
 
 **Still open.** 23 rules have fewer than 3 applicable rewrites (a single short path such as

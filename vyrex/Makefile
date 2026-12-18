@@ -73,7 +73,7 @@ d3-variants: ## FR-DET-03: replay equivalent rewrites of each verified rule's at
 D3_REPORT ?= $(firstword $(wildcard eval/results/d3var-$(D2_STAMP)/report.json eval/results/d3var-$(D2_STAMP)/hybrid/report.json))
 d3-annotate: ## FR-DET-03: write D2_STAMP's verified rules with each rule's vyrex_robustness verdict (pure, offline)
 	python3 -I tools/nuclei2suricata/robustness.py annotate --rules eval/results/d2-$(D2_STAMP)/verified.rules \
-	  --report $(D3_REPORT) --out eval/results/d2rob-$(shell date +%Y%m%d)
+	  --report $(D3_REPORT) $(if $(D3_PLAN_RULES),--plan-rules $(D3_PLAN_RULES)) --out eval/results/d2rob-$(shell date +%Y%m%d)
 
 d2-offer: ## D2: offer the verified rules for two-person approval (API /detections/generated)
 	bash tools/nuclei2suricata/run.sh offer "$(D2_DATA)" "$(D2_STAMP)"

@@ -28,7 +28,9 @@ case "$STEP" in
   offer)
     # FR-DET-03 verdicts: D3_REPORT, else make d3-variants' report for this stamp (hybrid/ is the
     # A/B run whose rules are the recompiled ones in d2-<stamp>). None found: every rule is
-    # offered marked vyrex_robustness untested.
+    # offered marked vyrex_robustness untested. An A/B report replayed requests built from other
+    # rules: D3_PLAN_RULES names them (d3var-20261218/hybrid: eval/results/d2-20261202/verified.rules)
+    # so each verdict is re-judged against the offered rule's own literals.
     rob="${D3_REPORT:-}"
     for f in "eval/results/d3var-$STAMP/report.json" "eval/results/d3var-$STAMP/hybrid/report.json"; do
       [ -n "$rob" ] || { [ -f "$f" ] && rob="$f"; }
@@ -36,7 +38,8 @@ case "$STEP" in
     if [ -n "$rob" ]; then echo "robustness verdicts from $rob" >&2; else
       echo "WARNING: no variants report for $STAMP (make d3-variants): rules offered as untested" >&2; fi
     python3 -I tools/nuclei2suricata/offer.py --results "eval/results/d2-$STAMP" --compiled "$DATA/compiled.json" \
-      ${rob:+--robustness "$rob"} | docker exec -i "$PG" psql -U soc -d soc_central -q
+      ${rob:+--robustness "$rob"} ${D3_PLAN_RULES:+--plan-rules "$D3_PLAN_RULES"} \
+      | docker exec -i "$PG" psql -U soc -d soc_central -q
     ;;
   deploy)
     out=tools/suricata/rules/vyrex-generated.rules
