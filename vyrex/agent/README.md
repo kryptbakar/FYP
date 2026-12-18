@@ -14,7 +14,7 @@ Windows parity is a later roadmap item.
 | `sysinfo` | `system_info` | `/proc/stat`, `/proc/meminfo`, `/proc/loadavg`, self RSS | ✅ |
 | `network` | `network_flow` | `/proc/net/tcp` (listening + established) | ✅ |
 | `osquery` | `osquery_result` | shells out to `osqueryi --json` (os_version, listening_ports, deb_packages, kernel_info, logged_in_users) | ✅ (degrades if osqueryi absent) |
-| `fim` | `fim_event` | polling SHA-256 + mode/owner baseline over watched paths (globs allowed); `attr` on chmod/chown (setuid) | ✅ |
+| `fim` | `fim_event` | polling SHA-256 + mode/owner baseline over watched paths (globs allowed); `attr` on chmod/chown (setuid); setuid/setgid-only watch on `/tmp`, `/var/tmp`, `/dev/shm` | ✅ |
 | `procmon` | `process_event` | kernel process-event connector (exec, in real time), `/proc` poll fallback | ✅ on by default (see "Process starts") |
 | `runtime` | `runtime_package` | `/proc/<pid>/maps` + dpkg: packages in use, ghost libraries | ✅ |
 | `yara` | `yara_match` | pure-Go literal/hex IOC scan of `/tmp`, `/var/tmp`, `/dev/shm` | 🟡 off by default |
@@ -69,7 +69,7 @@ docker compose exec agent sh -c 'echo x >> /watch/test.sh'   # next scan emits a
 Identity: `AGENT_ID`, `AGENT_HOST_ID`. Shipping: `INGEST_URL`, `INGEST_AGENT_TOKEN`,
 `CA_CERT`, `CLIENT_CERT`, `CLIENT_KEY`, `AGENT_BATCH_SIZE`, `AGENT_FLUSH_SEC`.
 Toggles: `ENABLE_SYSINFO|NETWORK|OSQUERY|FIM|PROCMON|YARA|DEVICE` (`ENABLE_EBPF` is the old name for `ENABLE_PROCMON`). Procmon: `PROCMON_INTERVAL_SEC` (1, how often queued exec events are shipped), `PROCMON_POLL_SEC` (5, fallback poll). Device: `DEVICE_INTERVAL_SEC` (2), `DEVICE_KEY_WINDOW_SEC` (30). Intervals:
-`*_INTERVAL_SEC`; package/OS inventory: `OSQUERY_INVENTORY_INTERVAL_SEC` (default 3600, whole package list with source package, sent as one numbered snapshot). FIM: `FIM_PATHS` (default: `/etc`, root's and users' `.ssh`, `.bashrc`, `.profile`, `/var/spool/cron`, `/usr/local/bin`, `/usr/bin`, `/usr/sbin`), `FIM_MAX_FILES` (per path; files over it are counted in the `fim_files_unwatched` metric). Caps: `AGENT_MAX_PROCS`,
+`*_INTERVAL_SEC`; package/OS inventory: `OSQUERY_INVENTORY_INTERVAL_SEC` (default 3600, whole package list with source package, sent as one numbered snapshot). FIM: `FIM_PATHS` (default: `/etc`, root's and users' `.ssh`, `.bashrc`, `.profile`, `/var/spool/cron`, `/usr/local/bin`, `/usr/bin`, `/usr/sbin`), `FIM_MAX_FILES` (per path; files over it are counted in the `fim_files_unwatched` metric). `FIM_SETID_PATHS` (default `/tmp,/var/tmp,/dev/shm`): busy directories that are only stat'ed, never hashed; a file there that gains setuid/setgid (or is created with it) is reported as `attr` with its mode. Content changes and deletions there are not reported. Caps: `AGENT_MAX_PROCS`,
 `AGENT_MEM_LIMIT_MB`.
 
 ### Process starts (NFR-VAL-02, item 49)

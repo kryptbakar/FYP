@@ -1,0 +1,24 @@
+title: Sudoers Configuration Changed
+id: 7a2f4c10-49a1-4b7e-9c31-0d5e2b6f8a0a
+status: experimental
+description: The sudo policy (/etc/sudoers or a file in /etc/sudoers.d/) was created or
+  changed. Attackers add NOPASSWD rules or turn off tty_tickets to keep or widen root access
+  (T1548.003). SigmaHQ's sudoers.d rule needs the writing process's Image, which file
+  integrity monitoring cannot see, so this rule covers the same paths from the file side.
+author: VYREX (item 51, written after the 2026-12-18 attack-simulation run; see its README)
+logsource: {product: vyrex, category: file_change}
+detection:
+  selection:
+    kind: fim_event
+    payload.change: [created, modified]
+    payload.path:
+      - /etc/sudoers
+      - /etc/sudo.conf
+  selection_dir:
+    kind: fim_event
+    payload.change: [created, modified]
+    payload.path|startswith: /etc/sudoers.d/
+  condition: 1 of selection*
+falsepositives: [Administrators editing sudo policy with visudo; sudo package upgrades]
+level: medium
+tags: [attack.privilege_escalation, attack.defense_evasion, attack.t1548.003]

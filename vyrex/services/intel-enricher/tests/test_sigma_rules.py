@@ -157,6 +157,9 @@ POSITIVE = [
     (fim("/usr/local/bin/helper", "attr", "4755"), {"fim_setuid_setgid.yml"}),
     (fim("/etc/systemd/system/art.service"), {"fim_systemd_unit.yml"}),
     (fim("/etc/ld.so.preload", "modified"), {"fim_ld_preload.yml"}),
+    (fim("/etc/sudoers", "modified", "0440"), {"fim_sudoers.yml"}),
+    (fim("/etc/sudoers.d/90-art"), {"fim_sudoers.yml"}),
+    (fim("/tmp/evilBinary", "attr", "4755"), {"fim_setuid_setgid.yml"}),   # FIM_SETID_PATHS (item 51)
     (flow("203.0.113.9", 4444), {"susp_egress.yml", "net_connection_lnx_susp_malware_callback_port.yml"}),
 ]
 # Routine administration that no rule at level medium or above may flag.
@@ -165,7 +168,7 @@ BENIGN = [
     proc("systemctl status nginx", "/usr/bin/systemctl"), proc("tar czf /backup/srv.tgz /srv", "/usr/bin/tar"),
     proc("python3 /opt/app/manage.py migrate", "/usr/bin/python3"),
     proc("curl -fsS https://repo.internal/health", "/usr/bin/curl"),
-    fim("/etc/hostname", "modified"), fim("/usr/bin/vim.basic", "modified", "0755"),
+    fim("/etc/hostname", "modified"), fim("/etc/sudo_logsrvd.conf", "modified"), fim("/usr/bin/vim.basic", "modified", "0755"),
     flow("10.0.0.20", 5432),
 ]
 

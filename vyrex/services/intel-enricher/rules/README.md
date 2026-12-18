@@ -6,7 +6,7 @@ pySigma through `../sigma_pipeline.py` and run against the telemetry index.
 | Folder | What | Licence |
 |---|---|---|
 | `sigmahq/linux/{process_creation,file_event,network_connection}` | Unmodified rules from SigmaHQ release **r2026-07-01**: 135 rules. The tarball's SHA-256 is `c9be92eecb216941f681504eb5cf917598377bee665b344a0456e90093f8023d` | Detection Rule License 1.1 (`sigmahq/LICENSE`); each rule keeps its author field |
-| `vyrex/` | VYREX's own rules (`product: vyrex`) for what SigmaHQ covers only through auditd: file-integrity persistence, setuid, YARA. They also hold the original egress rule. Written before the item 49 attack simulation, without looking at its results | project |
+| `vyrex/` | VYREX's own rules (`product: vyrex`) for what SigmaHQ covers only through auditd: file-integrity persistence, setuid, YARA. They also hold the original egress rule. Written before the item 49 attack simulation, without looking at its results, except `fim_sudoers.yml`, which was added afterwards (item 51) for the gap that run exposed | project |
 
 Of the 135 SigmaHQ rules, 8 do not compile. Each needs a field the agent does not collect, such
 as the process that wrote a file or opened a connection. `sigma_eval` logs each one as

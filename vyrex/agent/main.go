@@ -119,7 +119,8 @@ func buildCollectors(cfg Config, log *slog.Logger) []Collector {
 		cs = append(cs, newRuntimeCollector(cfg.InventoryEvery))
 	}
 	if cfg.EnableFIM {
-		cs = append(cs, &FIMCollector{every: cfg.FIMEvery, paths: cfg.FIMPaths, maxFiles: cfg.FIMMaxFiles})
+		cs = append(cs, &FIMCollector{every: cfg.FIMEvery, paths: cfg.FIMPaths, maxFiles: cfg.FIMMaxFiles,
+			setid: cfg.FIMSetidPaths})
 	}
 	if cfg.EnableProcmon || cfg.EnableEBPF {
 		// Process starts: kernel process-event connector, /proc poll fallback (col_procmon.go).

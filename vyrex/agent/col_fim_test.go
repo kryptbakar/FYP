@@ -96,3 +96,58 @@ func TestFIMExpandsGlobWatchPaths(t *testing.T) {
 		t.Fatal("authorized_keys in a new home directory was not seen")
 	}
 }
+
+func TestFIMSetidPathsReportOnlyFilesGainingSetuidOrSetgid(t *testing.T) {
+	d := t.TempDir()
+	tmp := filepath.Join(d, "tmp")
+	_ = os.Mkdir(tmp, 0o755)
+	evil, junk := filepath.Join(tmp, "evilBinary"), filepath.Join(tmp, "cache.dat")
+	_ = os.WriteFile(evil, []byte("x"), 0o755)
+	_ = os.WriteFile(junk, []byte("x"), 0o644)
+	c := &FIMCollector{every: time.Second, paths: nil, setid: []string{tmp}, maxFiles: 100}
+	if got := fimChanges(t, c); len(got) != 0 {
+		t.Fatalf("baseline must be silent: %v", got)
+	}
+	// busy-directory churn is not reported: content changes, new and deleted plain files
+	_ = os.WriteFile(junk, []byte("changed"), 0o644)
+	_ = os.WriteFile(filepath.Join(tmp, "new.tmp"), []byte("x"), 0o644)
+	if got := fimChanges(t, c); len(got) != 0 {
+		t.Fatalf("plain files in a setid-only path must stay quiet: %v", got)
+	}
+	// chmod u+s (Atomic T1548.001)
+	if err := os.Chmod(evil, 0o755|os.ModeSetuid); err != nil {
+		t.Fatal(err)
+	}
+	got := fimChanges(t, c)
+	e := got["evilBinary"]
+	if e == nil || e["change"] != "attr" || e["mode"] != "4755" {
+		t.Fatalf("setuid gain must be an attr event with mode 4755: %v", got)
+	}
+	if _, hashed := e["sha256"]; hashed {
+		t.Fatal("setid-only files are never hashed")
+	}
+	// a file created with setgid is reported too; nothing repeats on the next scan
+	sg := filepath.Join(tmp, "sg")
+	_ = os.WriteFile(sg, []byte("x"), 0o755)
+	_ = os.Chmod(sg, 0o755|os.ModeSetgid)
+	if got := fimChanges(t, c); got["sg"] == nil || got["sg"]["mode"] != "2755" || len(got) != 1 {
+		t.Fatalf("setgid file: %v", got)
+	}
+	// losing the bit or being deleted is not reported from a setid-only path
+	_ = os.Remove(evil)
+	if got := fimChanges(t, c); len(got) != 0 {
+		t.Fatalf("removal must stay quiet: %v", got)
+	}
+}
+
+func TestFIMSetidWalkIsBounded(t *testing.T) {
+	d := t.TempDir()
+	for i := 0; i < 30; i++ {
+		_ = os.WriteFile(filepath.Join(d, string(rune('a'+i%26))+string(rune('a'+i/26))), []byte("x"), 0o644)
+	}
+	c := &FIMCollector{every: time.Second, setid: []string{d}, maxFiles: 1} // bound: 20 entries
+	_ = fimChanges(t, c)
+	if got := fimChanges(t, c); got["#fim_files_unwatched"] == nil {
+		t.Fatalf("a walk over its bound must be reported in fim_files_unwatched: %v", got)
+	}
+}

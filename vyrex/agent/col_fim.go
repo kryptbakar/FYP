@@ -15,6 +15,12 @@ import (
 
 const fimMaxHashBytes = 5 << 20 // hash files up to 5 MiB; larger -> size+mtime fingerprint
 
+// setidFP marks a file tracked from a setid-only path: its content is never read.
+const setidFP = "setid"
+
+// fimSetidWalkFactor bounds a setid-only walk at this many entries per file budget.
+const fimSetidWalkFactor = 20
+
 // FIMCollector does file-integrity monitoring by polling: it walks the watched
 // paths, fingerprints each file, and emits fim_event samples for files that were
 // created / modified / deleted since the last scan, and "attr" when only the
@@ -26,6 +32,11 @@ const fimMaxHashBytes = 5 << 20 // hash files up to 5 MiB; larger -> size+mtime 
 // files over budget are counted in a fim_files_unwatched metric, never dropped
 // silently.
 //
+// Setid-only paths (FIM_SETID_PATHS: /tmp, /var/tmp, /dev/shm by default) are too busy to
+// hash. There the agent only stats each file and tracks the ones carrying the setuid or setgid
+// bit. A file that enters that set, by chmod u+s or created with the bit, is reported as
+// "attr" with its mode; content changes and deletions there are not reported.
+//
 // MVP note: polling is simple, container-friendly, and needs no privileges. The
 // production path is event-driven fanotify/auditd (no full rescan, instant
 // detection) — see DECISIONS D-015. The interface here doesn't change when we
@@ -34,6 +45,7 @@ type FIMCollector struct {
 	every    time.Duration
 	paths    []string
 	maxFiles int // per watched path
+	setid    []string
 	baseline map[string]fileState
 	primed   bool
 }
@@ -60,6 +72,8 @@ func (c *FIMCollector) Collect(_ context.Context) ([]Sample, error) {
 	for path, st := range current {
 		old, existed := c.baseline[path]
 		switch {
+		case !existed && st.fp == setidFP:
+			out = append(out, fimEvent(path, "attr", st)) // gained setuid/setgid, or created with it
 		case !existed:
 			out = append(out, fimEvent(path, "created", st))
 		case old.fp != st.fp:
@@ -68,8 +82,8 @@ func (c *FIMCollector) Collect(_ context.Context) ([]Sample, error) {
 			out = append(out, fimEvent(path, "attr", st))
 		}
 	}
-	for path := range c.baseline {
-		if _, ok := current[path]; !ok {
+	for path, old := range c.baseline {
+		if _, ok := current[path]; !ok && old.fp != setidFP {
 			out = append(out, fimEvent(path, "deleted", fileState{uid: -1}))
 		}
 	}
@@ -82,7 +96,7 @@ func (c *FIMCollector) Collect(_ context.Context) ([]Sample, error) {
 
 func fimEvent(path, change string, st fileState) Sample {
 	p := map[string]any{"path": path, "change": change}
-	if st.fp != "" {
+	if st.fp != "" && st.fp != setidFP {
 		p["sha256"] = st.fp
 	}
 	if change != "deleted" {
@@ -137,7 +151,41 @@ func (c *FIMCollector) scan() (map[string]fileState, int) {
 			return nil
 		})
 	}
+	unwatched += c.scanSetid(out)
 	return out, unwatched
+}
+
+// scanSetid adds the setuid/setgid files under the setid-only paths, stat only. Returns the
+// number of entries left unvisited because a walk hit its bound.
+func (c *FIMCollector) scanSetid(out map[string]fileState) int {
+	unvisited := 0
+	for _, root := range expandWatchPaths(c.setid) {
+		found, visited := 0, 0
+		_ = filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
+			if err != nil {
+				return nil
+			}
+			visited++
+			if visited > fimSetidWalkFactor*c.maxFiles {
+				unvisited++
+				return filepath.SkipAll
+			}
+			if !info.Mode().IsRegular() || info.Mode()&(os.ModeSetuid|os.ModeSetgid) == 0 {
+				return nil
+			}
+			if _, seen := out[path]; seen || found >= c.maxFiles {
+				return nil
+			}
+			st := fileState{fp: setidFP, mode: info.Mode(), uid: -1, gid: -1}
+			if s, ok := info.Sys().(*syscall.Stat_t); ok {
+				st.uid, st.gid = int(s.Uid), int(s.Gid)
+			}
+			out[path] = st
+			found++
+			return nil
+		})
+	}
+	return unvisited
 }
 
 // expandWatchPaths resolves glob patterns (e.g. /home/*/.ssh) at each scan, so a home

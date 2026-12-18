@@ -54,8 +54,9 @@ type Config struct {
 	DeviceWindow   time.Duration // how long a new keyboard's key timing is observed
 
 	// FIM watch paths.
-	FIMPaths    []string
-	FIMMaxFiles int
+	FIMPaths      []string
+	FIMSetidPaths []string
+	FIMMaxFiles   int
 
 	// YARA IOC scanning (col_yara.go): rule file + paths to scan.
 	YARARulesPath string
@@ -130,6 +131,8 @@ func loadConfig() Config {
 		FIMPaths: splitCSV(env("FIM_PATHS", "/etc,/root/.ssh,/root/.bashrc,/root/.profile,"+
 			"/home/*/.ssh,/home/*/.bashrc,/home/*/.profile,/var/spool/cron,/usr/local/bin,/usr/bin,/usr/sbin")),
 		FIMMaxFiles: envInt("FIM_MAX_FILES", 2000),
+		// Busy temporary directories: stat only, report files that carry setuid/setgid.
+		FIMSetidPaths: splitCSV(env("FIM_SETID_PATHS", "/tmp,/var/tmp,/dev/shm")),
 
 		YARARulesPath: env("YARA_RULES_PATH", "/etc/soc-agent/yara-rules.json"),
 		YARAPaths:     splitCSV(env("YARA_PATHS", "/tmp,/var/tmp,/dev/shm")),
