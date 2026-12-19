@@ -2,14 +2,15 @@
 """Make the `rta` attack set of the confirmation run (v2/CONFIRMATION.md) from Elastic's
 Red Team Automation scripts (github.com/elastic/cortado).
 
-    python3 select_rta.py CORTADO_DIR OUT_DIR
+    python3 select_rta.py CORTADO_DIR OUT_DIR            # `rta`
+    python3 select_rta.py CORTADO_DIR OUT_DIR helper     # `rta-helper`: the scripts left out there
 
 Writes OUT_DIR/rta.json (runner format) and OUT_DIR/launch.py, which goes beside the package on the
-victim. The scripts are under the Elastic License 2.0 and are not copied into this repository; only
+victim (with `helper`: rta-helper.json and launch-helper.py). The scripts are under the Elastic License 2.0 and are not copied into this repository; only
 the commit and the hash of the list are recorded (v2/rta.sha256).
 
 Taken: every script for Linux, except those that need the bundled helper program, which exists for
-x86-64 only. Nobody chose among them. A script is started by number: its name would otherwise stand
+x86-64 only. They form `rta-helper`, which runs with a native stand-in (v2/vm/rta_helper.c). Nobody chose among them. A script is started by number: its name would otherwise stand
 on a command line, where a rule could match the name instead of the behaviour.
 """
 import ast
@@ -43,6 +44,8 @@ def facts(text: str) -> dict:
 
 def main() -> None:
     src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+    kind = "rta-helper" if sys.argv[3:] == ["helper"] else "rta"
+    launcher = "launch-helper.py" if kind == "rta-helper" else "launch.py"
     commit = (src / "COMMIT").read_text().strip()
     names, tests, left = [], [], 0
     for f in sorted((src / "cortado/rtas").glob("*.py")):
@@ -52,20 +55,20 @@ def main() -> None:
         d = facts(text)
         if not d["linux"]:
             continue
-        if "linux.ditto_and_spawn" in text or "linux_ditto" in text:
+        if ("linux.ditto_and_spawn" in text or "linux_ditto" in text) != (kind == "rta-helper"):
             left += 1
             continue
         names.append(f.stem)
-        tests.append({"id": d["id"], "source": "elastic-cortado", "split": "rta", "kind": "attack",
+        tests.append({"id": d["id"], "source": "elastic-cortado", "split": kind, "kind": "attack",
                       "technique": (d["techniques"] or ["none"])[0], "name": f"script {len(names)}", "executor": "sh",
-                      "command": f"python3 /opt/cortado/launch.py {len(names)}", "cleanup": "", "inputs": {}, "deps": [],
+                      "command": f"python3 /opt/cortado/{launcher} {len(names)}", "cleanup": "", "inputs": {}, "deps": [],
                       "dep_executor": "sh"})
-    (out / "launch.py").write_text(LAUNCH % json.dumps(names))
-    (out / "rta.json").write_text(json.dumps(tests))
-    digest = hashlib.sha256((out / "rta.json").read_bytes() + (out / "launch.py").read_bytes()).hexdigest()
-    (pathlib.Path(__file__).parent / "v2/rta.sha256").write_text(
-        f"{commit}  elastic/cortado commit\n{digest}  rta.json + launch.py\n")
-    print(len(tests), "scripts,", left, "left out (need the x86-64 helper),",
+    (out / launcher).write_text(LAUNCH % json.dumps(names))
+    (out / f"{kind}.json").write_text(json.dumps(tests))
+    digest = hashlib.sha256((out / f"{kind}.json").read_bytes() + (out / launcher).read_bytes()).hexdigest()
+    (pathlib.Path(__file__).parent / f"v2/{kind}.sha256").write_text(
+        f"{commit}  elastic/cortado commit\n{digest}  {kind}.json + {launcher}\n")
+    print(len(tests), "scripts,", left, "left out,",
           len({t["technique"] for t in tests}), "techniques,", sum(t["technique"] == "none" for t in tests), "without one")
 
 

@@ -118,6 +118,7 @@ def main() -> None:
     ap.add_argument("--prefix", default="", help="text put before every script, e.g. a cd for the benign set")
     ap.add_argument("--empty-script", default="true", help="what an empty window runs: the launcher, doing nothing")
     ap.add_argument("--strict-exit", action="store_true", help="any non-zero exit code makes a test invalid")
+    ap.add_argument("--invalid-if", help="regular expression: a test that failed with this in its output is invalid")
     ap.add_argument("--only")
     a = ap.parse_args()
     tests = [t for t in json.loads(pathlib.Path(a.attacks).read_text()) if t["split"] == a.set]
@@ -148,7 +149,9 @@ def main() -> None:
         shell = "bash" if t["executor"] == "bash" else "sh"
         w = window(t.get("kind", "attack"), shell, fill(t["command"], t["inputs"]), id=t["id"], technique=t["technique"],
                    name=t["name"], prereqs=pre)
-        w["valid"] = all(pre) and w["rc"] not in (126, 127) and not (a.strict_exit and w["rc"] not in (0, "timeout"))
+        failed = w["rc"] not in (0, "timeout")
+        w["valid"] = (all(pre) and w["rc"] not in (126, 127) and not (a.strict_exit and failed)
+                      and not (a.invalid_if and failed and re.search(a.invalid_if, out)))
         w["answered_after"] = w["kind"] == "benign" and w["rc"] not in (255, "timeout") or v.alive()
         if w["kind"] != "benign" or w["rc"] == "timeout":
             v.raw(END_SESSIONS, timeout=20)
