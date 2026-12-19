@@ -12,13 +12,15 @@
 #   CAP_DAC_OVERRIDE      quarantine/restore move files they do not own; usermod writes shadow
 #   CAP_FOWNER, CAP_CHOWN usermod and restore keep files' owners and modes
 #   CAP_NET_ADMIN         network_isolate loads/removes the `inet vyrex_isolate` nft table
+#   CAP_AUDIT_CONTROL     the audit source loads its rules and registers for records (D-073)
+#   CAP_AUDIT_READ        ... or listens beside an auditd that is already there
 #   CAP_AUDIT_WRITE       usermod records the lock/unlock in the host's audit log
 #
 # Verify: systemd-analyze security vyrex-agent.service   (FR-AGT-02 fit: <= 4.0)
 [Unit]
 Description=VYREX endpoint agent
 Documentation=file:///usr/share/doc/vyrex-agent/README.md
-After=network-online.target
+After=network-online.target auditd.service
 Wants=network-online.target
 
 [Service]
@@ -29,7 +31,7 @@ Restart=always
 RestartSec=5
 
 # --- privilege ---------------------------------------------------------------------------
-CapabilityBoundingSet=CAP_KILL CAP_SYS_PTRACE CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN CAP_NET_ADMIN CAP_AUDIT_WRITE
+CapabilityBoundingSet=CAP_KILL CAP_SYS_PTRACE CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN CAP_NET_ADMIN CAP_AUDIT_CONTROL CAP_AUDIT_READ CAP_AUDIT_WRITE
 AmbientCapabilities=
 NoNewPrivileges=true
 SecureBits=noroot-locked

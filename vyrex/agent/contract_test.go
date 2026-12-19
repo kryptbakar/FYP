@@ -34,6 +34,7 @@ func contractSamples(t *testing.T) []Sample {
 			parentExe: "/usr/sbin/sshd", parentCmd: "sshd: root@pts/0"}),
 		procEvent(procInfo{pid: 4243, uid: -1, name: "kworker"}),
 		rt[0],
+		auditContractSample(t),
 		yaraMatch("webshell_php", "/tmp/x.php", 12),
 		osqueryRow("listening_ports", map[string]any{"port": "22", "pid": "1"}, nil, 1),
 		osqueryRow("deb_packages", map[string]any{"name": "bash", "version": "5.2"}, &snap, 300),

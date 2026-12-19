@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"runtime/debug"
 	"sync"
@@ -36,7 +37,11 @@ func main() {
 		_ = json.NewEncoder(os.Stdout).Encode(payloads)
 		return
 	}
-	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	logTo := os.Stdout
+	if len(os.Args) > 1 && os.Args[1] == "record" {
+		logTo = os.Stderr
+	}
+	log := slog.New(slog.NewJSONHandler(logTo, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	cfg := loadConfig()
 
 	// --- Resource caps: be a polite guest on monitored hosts. ---
@@ -50,6 +55,11 @@ func main() {
 		"agent_id", cfg.AgentID, "host", cfg.Hostname,
 		"gomaxprocs", runtime.GOMAXPROCS(0), "mem_limit_mb", cfg.MemLimitMB,
 		"ingest", cfg.IngestURL)
+
+	if len(os.Args) > 1 && os.Args[1] == "record" {
+		record(cfg, log)
+		return
+	}
 
 	shipper, err := newShipper(cfg, log)
 	if err != nil {
@@ -102,6 +112,31 @@ func main() {
 	log.Info("stopped")
 }
 
+// record is `agent record`: the same collectors, with every envelope printed as one JSON line
+// instead of shipped. For checking what a host reports, and for recording telemetry that
+// detection rules are then developed against offline.
+func record(cfg Config, log *slog.Logger) {
+	sh := &Shipper{ch: make(chan Envelope, 4096), log: log}
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		newScheduler(newFactory(cfg), sh, log, buildCollectors(cfg, log)...).Run(ctx)
+		close(sh.ch)
+	}()
+	for e := range sh.ch {
+		// Not json.Encoder: it keeps its first write error for ever, so one full disk would
+		// silence the recording for good.
+		if b, err := json.Marshal(e); err == nil {
+			if _, err := os.Stdout.Write(append(b, '\n')); err != nil {
+				log.Warn("record: event not written", "err", err)
+			}
+		}
+	}
+	<-done
+}
+
 // buildCollectors assembles the enabled collectors from config.
 func buildCollectors(cfg Config, log *slog.Logger) []Collector {
 	var cs []Collector
@@ -123,8 +158,13 @@ func buildCollectors(cfg Config, log *slog.Logger) []Collector {
 			setid: cfg.FIMSetidPaths})
 	}
 	if cfg.EnableProcmon || cfg.EnableEBPF {
-		// Process starts: kernel process-event connector, /proc poll fallback (col_procmon.go).
-		cs = append(cs, newProcmonCollector(cfg.ProcmonEvery, cfg.ProcmonPoll, log))
+		// Process starts and security events: kernel audit, then the process-event connector,
+		// then a /proc poll (col_procmon.go).
+		p := newProcmonCollector(cfg.ProcmonEvery, cfg.ProcmonPoll, log)
+		if cfg.EnableAudit {
+			p.audit = &auditOptions{read: cfg.AuditRead, write: cfg.AuditWrite, pidFile: filepath.Join(cfg.StateDir, "audit.pid")}
+		}
+		cs = append(cs, p)
 	}
 	if cfg.EnableYARA {
 		cs = append(cs, newYARACollector(cfg.OsqueryEvery, cfg.YARAPaths, cfg.YARAMaxFiles, cfg.YARARulesPath, log))

@@ -74,7 +74,10 @@ class TransientStorageError(RuntimeError):
 _KEYWORD = {"type": "keyword", "ignore_above": 8191, "fields": {"text": {"type": "text"}}}
 _IP = {"type": "ip", "ignore_malformed": True, "fields": {"keyword": {"type": "keyword"}}}
 _KEYWORD_FIELDS = ("cmdline", "exe", "cwd", "name", "parent_name", "parent_exe", "parent_cmdline",
-                   "user", "path", "change", "mode")
+                   "user", "path", "change", "mode",
+                   # D-073: the kernel audit source (audit_event, and more on process_event)
+                   "lineage", "argv", "login_user", "tty", "action", "type", "syscall", "account",
+                   "operation", "unit", "terminal", "device", "table")
 _OS_INDEX_BODY = {
     "settings": {"number_of_shards": 1, "number_of_replicas": 0},
     "mappings": {
@@ -153,8 +156,24 @@ class Storage:
             log.info("opensearch index %s created", self._os_index)
         elif resp.status_code == 400 and "resource_already_exists" in resp.text:
             log.info("opensearch index %s already exists", self._os_index)
+            await self._extend_mapping()
         else:
             resp.raise_for_status()
+
+    async def _extend_mapping(self) -> None:
+        """Add detection fields this version knows and an older index lacks. Fields that are
+        already mapped are left as they are: a mapping cannot be changed in place."""
+        url = f"{self._os_url}/{self._os_index}/_mapping"
+        r = await self._http.get(url)
+        if r.status_code != 200:
+            return
+        have = next(iter(r.json().values()), {}).get("mappings", {}).get("properties", {}) \
+            .get("payload", {}).get("properties", {})
+        new = {k: v for k, v in _OS_INDEX_BODY["mappings"]["properties"]["payload"]["properties"].items()
+               if k not in have}
+        if new:
+            r = await self._http.put(url, json={"properties": {"payload": {"properties": new}}})
+            log.info("opensearch index %s: %d new field mappings (HTTP %s)", self._os_index, len(new), r.status_code)
 
     async def write_timescale(self, rows: list[tuple]) -> dict[int, str]:
         """Insert rows idempotently. Returns {row index: reason} for rows rejected as bad data.

@@ -40,6 +40,11 @@ func (sc *Scheduler) Run(ctx context.Context) {
 	for range sc.collectors {
 		<-done
 	}
+	for _, c := range sc.collectors {
+		if cl, ok := c.(interface{ Close() }); ok {
+			cl.Close()
+		}
+	}
 }
 
 func (sc *Scheduler) runOne(ctx context.Context, c Collector) {

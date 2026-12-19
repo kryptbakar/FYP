@@ -14,8 +14,14 @@ import (
 
 // ProcmonCollector reports process starts as process_event samples (action "exec").
 //
-// Two sources, chosen at start-up (NFR-VAL-02 / item 49):
+// Three sources, tried in this order at start-up (NFR-VAL-02, DECISIONS D-073):
 //
+//   - audit: the kernel's audit subsystem (audit_linux.go). The kernel records the program, its
+//     full arguments, the parent, the login account and the session at the moment of the exec,
+//     so nothing is read back from /proc and no command is too short to see. The same stream
+//     reports reads of credential files, changes to system files, connections and a few
+//     security-relevant syscalls as audit_event samples. Needs CAP_AUDIT_CONTROL in the initial
+//     user and PID namespaces.
 //   - netlink: the kernel's process-event connector (NETLINK_CONNECTOR, CN_IDX_PROC). The
 //     kernel pushes an event at every exec, so short-lived commands (`cat /etc/shadow`,
 //     `id`, a one-line reverse shell) are seen; the agent reads /proc/<pid> as soon as the
@@ -27,8 +33,7 @@ import (
 //     misses any process that starts and exits between two polls, which is most attack
 //     one-liners; procmon_mode in the agent log says which source is running.
 //
-// Neither source sees syscalls inside a process or file reads; those stay with FIM, YARA and
-// the network collector. Real eBPF remains the production upgrade (DECISIONS D-015).
+// netlink and poll see no syscalls inside a process and no file reads.
 type ProcmonCollector struct {
 	every    time.Duration // drain interval (netlink) / poll interval (poll)
 	pollUs   time.Duration
@@ -37,7 +42,13 @@ type ProcmonCollector struct {
 	maxQueue int
 
 	startOnce sync.Once
-	mode      string // "netlink" or "poll"
+	mode      string // "audit", "netlink" or "poll"
+
+	audit     *auditOptions // nil = do not use the audit source
+	asm       *auditAssembler
+	auditSrc  *auditSource
+	lostSeen  uint32
+	lostCheck time.Time
 
 	mu      sync.Mutex
 	pending []Sample
@@ -76,6 +87,17 @@ func (c *ProcmonCollector) Mode() string { return c.mode }
 func (c *ProcmonCollector) Collect(ctx context.Context) ([]Sample, error) {
 	c.startOnce.Do(func() {
 		why := procConnectorUsable(c.proc)
+		if why == "" && c.audit != nil {
+			c.asm = newAuditAssembler(c.users, c.lookup, hostSyscalls.names(), os.Getpid(), c.log)
+			src, err := startAudit(ctx, c.asm, *c.audit, c.onOverflow, c.log)
+			if err == nil {
+				c.auditSrc, c.mode = src, "audit"
+				c.lostSeen, _ = src.lost()
+				c.log.Info("procmon source", "procmon_mode", c.mode, "reason", "")
+				return
+			}
+			c.log.Warn("kernel audit not usable, falling back", "err", err)
+		}
 		if why == "" {
 			if err := startProcConnector(ctx, c.onExec, c.onOverflow); err != nil {
 				why = err.Error()
@@ -88,6 +110,9 @@ func (c *ProcmonCollector) Collect(ctx context.Context) ([]Sample, error) {
 		}
 		c.log.Info("procmon source", "procmon_mode", c.mode, "reason", why)
 	})
+	if c.mode == "audit" {
+		return c.drainAudit(time.Now()), nil
+	}
 	if c.mode == "netlink" {
 		return c.drain(), nil
 	}
@@ -134,6 +159,48 @@ func (c *ProcmonCollector) drain() []Sample {
 		out = append(out, metric("procmon_exited_before_read", float64(gone), "events"))
 	}
 	return out
+}
+
+func (c *ProcmonCollector) drainAudit(now time.Time) []Sample {
+	out, dropped := c.asm.drain(now)
+	if dropped > 0 {
+		out = append(out, metric("procmon_dropped", float64(dropped), "events"))
+	}
+	if now.Sub(c.lostCheck) > 30*time.Second {
+		c.lostCheck = now
+		if n, err := c.auditSrc.lost(); err == nil {
+			if n != c.lostSeen { // records the kernel could not deliver: a flood can hide an event
+				out = append(out, metric("audit_records_lost", float64(n-c.lostSeen), "records"))
+				c.log.Warn("audit records lost in the kernel", "lost", n-c.lostSeen)
+			}
+			c.lostSeen = n
+		}
+	}
+	return append(out, c.drain()...)
+}
+
+// Close waits until the audit rules are out of the kernel, so that a stopped agent leaves
+// nothing behind that keeps producing records.
+func (c *ProcmonCollector) Close() {
+	if c.auditSrc != nil {
+		select {
+		case <-c.auditSrc.closed:
+		case <-time.After(15 * time.Second): // about 15 ms per rule, in the kernel
+		}
+	}
+}
+
+// lookup describes a process that started before the agent did.
+func (c *ProcmonCollector) lookup(pid int) (procInfo, bool) {
+	s, ok := c.describe(pid)
+	if !ok {
+		return procInfo{}, false
+	}
+	str := func(k string) string { v, _ := s.Payload[k].(string); return v }
+	p := procInfo{pid: pid, uid: -1, name: str("name"), cmdline: str("cmdline"), exe: str("exe"),
+		cwd: str("cwd"), user: str("user"), parent: str("parent_name"), parentExe: str("parent_exe"), parentCmd: str("parent_cmdline")}
+	p.ppid, _ = s.Payload["ppid"].(int)
+	return p, true
 }
 
 func (c *ProcmonCollector) poll() []Sample {
@@ -195,6 +262,8 @@ type procInfo struct {
 	pid, ppid, uid                int // uid -1 = unknown
 	name, cmdline, exe, cwd, user string
 	parent, parentExe, parentCmd  string
+	argv                          []string // separate arguments (audit source only)
+	lineage                       string   // ancestors' program names, oldest first: "systemd/sshd/bash"
 }
 
 // maxCmdline bounds one command line in telemetry (the OpenSearch keyword limit is 32 KiB).
@@ -215,11 +284,26 @@ func procEvent(pi procInfo) Sample {
 			p[k] = v
 		}
 	}
+	if len(pi.argv) > 0 {
+		p["argv"] = clipArgs(pi.argv)
+	}
+	if pi.lineage != "" {
+		p["lineage"] = pi.lineage
+	}
 	if pi.uid >= 0 {
 		p["uid"] = pi.uid
 		p["user"] = pi.user
 	}
 	return Sample{Kind: "process_event", Payload: p}
+}
+
+// clipArgs bounds the argument list: the first 24, 512 characters each.
+func clipArgs(a []string) []string {
+	out := make([]string, 0, min(len(a), 24))
+	for _, x := range a[:min(len(a), 24)] {
+		out = append(out, x[:min(len(x), 512)])
+	}
+	return out
 }
 
 func clip(s string) string {

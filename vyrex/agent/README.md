@@ -15,7 +15,7 @@ Windows parity is a later roadmap item.
 | `network` | `network_flow` | `/proc/net/tcp` (listening + established) | ✅ |
 | `osquery` | `osquery_result` | shells out to `osqueryi --json` (os_version, listening_ports, deb_packages, kernel_info, logged_in_users) | ✅ (degrades if osqueryi absent) |
 | `fim` | `fim_event` | polling SHA-256 + mode/owner baseline over watched paths (globs allowed); `attr` on chmod/chown (setuid); setuid/setgid-only watch on `/tmp`, `/var/tmp`, `/dev/shm` | ✅ |
-| `procmon` | `process_event` | kernel process-event connector (exec, in real time), `/proc` poll fallback | ✅ on by default (see "Process starts") |
+| `procmon` | `process_event`, `audit_event` | Linux kernel Audit; without it the process-event connector; without that a `/proc` poll | ✅ on by default (see "Kernel audit source" and "Process starts") |
 | `runtime` | `runtime_package` | `/proc/<pid>/maps` + dpkg: packages in use, ghost libraries | ✅ |
 | `yara` | `yara_match` | pure-Go literal/hex IOC scan of `/tmp`, `/var/tmp`, `/dev/shm` | 🟡 off by default |
 | `device` | `device_event` | `/sys/bus/usb/devices` diff (interface class: storage / keyboard); key-press **timing** of a newly attached keyboard from `/dev/input/eventN` (never key content) | ✅ FR-DET-02 (fixture-tested; lab re-enactment needs hardware) |
@@ -68,11 +68,54 @@ docker compose exec agent sh -c 'echo x >> /watch/test.sh'   # next scan emits a
 
 Identity: `AGENT_ID`, `AGENT_HOST_ID`. Shipping: `INGEST_URL`, `INGEST_AGENT_TOKEN`,
 `CA_CERT`, `CLIENT_CERT`, `CLIENT_KEY`, `AGENT_BATCH_SIZE`, `AGENT_FLUSH_SEC`.
-Toggles: `ENABLE_SYSINFO|NETWORK|OSQUERY|FIM|PROCMON|YARA|DEVICE` (`ENABLE_EBPF` is the old name for `ENABLE_PROCMON`). Procmon: `PROCMON_INTERVAL_SEC` (1, how often queued exec events are shipped), `PROCMON_POLL_SEC` (5, fallback poll). Device: `DEVICE_INTERVAL_SEC` (2), `DEVICE_KEY_WINDOW_SEC` (30). Intervals:
+Toggles: `ENABLE_SYSINFO|NETWORK|OSQUERY|FIM|PROCMON|YARA|DEVICE` (`ENABLE_EBPF` is the old name for `ENABLE_PROCMON`). `ENABLE_AUDIT` (true): the kernel audit source; `AUDIT_READ_PATHS`, `AUDIT_WRITE_PATHS` add paths to watch. Procmon: `PROCMON_INTERVAL_SEC` (1, how often queued exec events are shipped), `PROCMON_POLL_SEC` (5, fallback poll). Device: `DEVICE_INTERVAL_SEC` (2), `DEVICE_KEY_WINDOW_SEC` (30). Intervals:
 `*_INTERVAL_SEC`; package/OS inventory: `OSQUERY_INVENTORY_INTERVAL_SEC` (default 3600, whole package list with source package, sent as one numbered snapshot). FIM: `FIM_PATHS` (default: `/etc`, root's and users' `.ssh`, `.bashrc`, `.profile`, `/var/spool/cron`, `/usr/local/bin`, `/usr/bin`, `/usr/sbin`), `FIM_MAX_FILES` (per path; files over it are counted in the `fim_files_unwatched` metric). `FIM_SETID_PATHS` (default `/tmp,/var/tmp,/dev/shm`): busy directories that are only stat'ed, never hashed; a file there that gains setuid/setgid (or is created with it) is reported as `attr` with its mode. Content changes and deletions there are not reported. Caps: `AGENT_MAX_PROCS`,
 `AGENT_MEM_LIMIT_MB`.
 
-### Process starts (NFR-VAL-02, item 49)
+### Kernel audit source (NFR-VAL-02, DECISIONS D-073)
+
+The agent speaks to the Linux audit subsystem itself, over netlink and in plain Go: no `auditd`,
+no kernel module, no eBPF. It reports:
+
+- every program start as a `process_event`, complete even for a process that lives a
+  millisecond, with all arguments, the chain of parent programs (`lineage`), the account that
+  logged in (`login_user`, kept through `sudo` and `su`) and the login session;
+- as `audit_event`: who read a credential file, who wrote a file that matters (accounts, sudo,
+  PAM, cron, systemd, shell start-up files, SSH keys, logs, system programs), outbound
+  connections and listening ports with the program behind them, one program contacting many
+  ports, ptrace, memory written into another process, kernel modules, `memfd`, setuid bits,
+  namespaces, mounts, clock and host name changes, and the login and account records that PAM
+  and the account tools write.
+
+How it behaves on a real host:
+- **It never slows the host.** `backlog_wait_time` is set to 0: if the agent falls behind, the
+  kernel drops audit records and counts them, and the agent ships the count
+  (`audit_records_lost`).
+- **It works beside `auditd`.** If an audit daemon is registered, the agent only adds its rules
+  and listens on the read-only multicast group. Otherwise it registers itself. Its rules carry
+  the key prefix `vyrex-` and are removed when it stops.
+- **It notices when it is being blinded.** If someone switches auditing off (`auditctl -e 0`),
+  throttles it, or removes the agent's rules (`auditctl -D`), the agent reports `sensor_tamper`
+  with the login that did it and puts everything back within a second. A check every 5 s covers
+  changes the kernel does not announce. It cannot undo a locked configuration (`auditctl -e 2`);
+  that is reported once and lasts until the host restarts.
+- To use `auditd` as well, let it start first (the unit is ordered after it). The kernel accepts
+  one registered daemon, so an `auditd` started later fails until the agent is restarted after it.
+- **It does not report itself**, nor the files that `dpkg` and `rpm` unpack under `/usr`.
+- It needs CAP_AUDIT_CONTROL and CAP_AUDIT_READ (granted by the unit) and the initial PID
+  namespace, so it runs on hosts and VMs but not inside an ordinary container. Without it the
+  agent falls back to the connector described below, and the log line `procmon source` says so.
+- On systemd hosts `journald` also copies audit records into the journal. If that is not wanted:
+  `systemctl mask --now systemd-journald-audit.socket`.
+
+Not visible: commands that a shell carries out itself (`history -c`, `unset HISTFILE`) when they
+arrive on standard input, because no program is started. They are seen when given as `sh -c '...'`
+or when they touch a watched file.
+
+`vyrex-agent record` prints the envelopes as JSON lines instead of shipping them, for testing
+rules against a real host.
+
+### Process starts without audit (item 49)
 
 `procmon` subscribes to the kernel's process-event connector (`NETLINK_CONNECTOR`,
 `CN_IDX_PROC`) and reads `/proc/<pid>` as soon as an exec event arrives. Short-lived commands

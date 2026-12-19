@@ -38,6 +38,7 @@ type Config struct {
 	EnableRuntime bool // A1/A2: /proc maps -> packages in use + ghost (replaced) libraries
 	EnableEBPF    bool // legacy name for EnableProcmon (either turns it on)
 	EnableProcmon bool // process starts: netlink process connector, /proc poll fallback
+	EnableAudit   bool // procmon's first choice: the kernel audit stream (audit_linux.go)
 	EnableYARA    bool // stage-in (off by default in the MVP)
 	EnableDevice  bool // FR-DET-02: USB storage / keyboards + keystroke-injection timing
 
@@ -52,6 +53,10 @@ type Config struct {
 	ProcmonPoll    time.Duration // poll-fallback interval
 	DeviceEvery    time.Duration
 	DeviceWindow   time.Duration // how long a new keyboard's key timing is observed
+
+	// Kernel audit: files whose reads are reported, and places whose changes are.
+	AuditRead  []string
+	AuditWrite []string
 
 	// FIM watch paths.
 	FIMPaths      []string
@@ -114,6 +119,7 @@ func loadConfig() Config {
 		EnableRuntime: envBool("ENABLE_RUNTIME", true),
 		EnableEBPF:    envBool("ENABLE_EBPF", false),
 		EnableProcmon: envBool("ENABLE_PROCMON", true),
+		EnableAudit:   envBool("ENABLE_AUDIT", true),
 		EnableYARA:    envBool("ENABLE_YARA", false),
 		EnableDevice:  envBool("ENABLE_DEVICE", true),
 
@@ -126,6 +132,9 @@ func loadConfig() Config {
 		ProcmonPoll:    envSec("PROCMON_POLL_SEC", 5),
 		DeviceEvery:    envSec("DEVICE_INTERVAL_SEC", 2),
 		DeviceWindow:   envSec("DEVICE_KEY_WINDOW_SEC", 30),
+
+		AuditRead:  splitCSV(env("AUDIT_READ_PATHS", strings.Join(defaultAuditRead, ","))),
+		AuditWrite: splitCSV(env("AUDIT_WRITE_PATHS", strings.Join(defaultAuditWrite, ","))),
 
 		// Persistence and credential locations first (each path has its own budget).
 		FIMPaths: splitCSV(env("FIM_PATHS", "/etc,/root/.ssh,/root/.bashrc,/root/.profile,"+

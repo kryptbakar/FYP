@@ -49,7 +49,7 @@
       "type": "string",
       "enum": ["system_info", "process_event", "network_flow", "fim_event", "osquery_result",
                "ids_alert", "traffic_metadata", "scan_finding", "ioc_match", "runtime_alert", "yara_match",
-               "device_event", "runtime_package"]
+               "device_event", "runtime_package", "audit_event"]
     },
     "source_tool": {
       "description": "Which producer emitted this (e.g. agent, suricata, zeek, nuclei, trivy, wazuh, falco, sigma). Defaults to the agent when absent.",
@@ -91,6 +91,12 @@
               "parent_exe": { "type": "string" },
               "parent_cmdline": { "type": "string" },
               "cwd": { "type": "string" },
+              "euid": { "type": "integer", "minimum": 0 },
+              "login_user": { "description": "Account that logged in (survives sudo and su).", "type": "string" },
+              "session": { "description": "Kernel login session number.", "type": "integer", "minimum": 0 },
+              "tty": { "type": "string" },
+              "argv": { "type": "array", "maxItems": 64, "items": { "type": "string" } },
+              "lineage": { "description": "Ancestors' program names, oldest first, joined by /.", "type": "string" },
               "action": { "type": "string", "enum": ["exec", "fork", "exit"] }
             }
           }
@@ -196,6 +202,42 @@
               "window_s": { "type": "integer", "minimum": 0 }
             },
             "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "audit_event" } } },
+      "then": {
+        "properties": {
+          "payload": {
+            "type": "object",
+            "description": "One security-relevant event from the host's kernel audit stream that is not a program start: a credential file read, a system file changed, a connection, a security-relevant syscall, a login, sudo, account or service record.",
+            "required": ["action"],
+            "properties": {
+              "action": { "type": "string", "pattern": "^[a-z0-9_-]{1,64}$" },
+              "type": { "type": "string", "maxLength": 32 },
+              "success": { "type": "boolean" },
+              "pid": { "type": "integer", "minimum": 0 },
+              "ppid": { "type": "integer" },
+              "uid": { "type": "integer", "minimum": 0 },
+              "euid": { "type": "integer", "minimum": 0 },
+              "user": { "type": "string" },
+              "login_user": { "type": "string" },
+              "session": { "type": "integer", "minimum": 0 },
+              "exe": { "type": "string" },
+              "name": { "type": "string" },
+              "cmdline": { "type": "string" },
+              "path": { "type": "string" },
+              "lineage": { "type": "string" },
+              "change": { "type": "string", "enum": ["created", "modified", "deleted", "attr"] },
+              "direction": { "type": "string", "enum": ["inbound", "outbound"] },
+              "syscall": { "type": "string" },
+              "remote_ip": { "type": "string" },
+              "remote_port": { "type": "integer", "minimum": 0, "maximum": 65535 },
+              "local_ip": { "type": "string" },
+              "local_port": { "type": "integer", "minimum": 0, "maximum": 65535 }
+            }
           }
         }
       }
