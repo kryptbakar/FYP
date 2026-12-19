@@ -9,7 +9,8 @@ logsource:
 detection:
   selection:
     kind: process_event
-    payload.cmdline|re: (cat|grep|less|more|head|tail|strings|cp|awk|sed|sort|find|tee|xargs|base64) .*(_history|\.history|HISTFILE)
+    payload.cmdline|re: (cat|grep|less|more|head|tail|strings|cp|awk|sed|sort|find|tee|xargs|base64) .*(_history|[/
+      *]\.[a-z]*history|HISTFILE)
   condition: selection
 falsepositives:
 - Administration

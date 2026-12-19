@@ -25,7 +25,9 @@ detection:
     - /ntpdate
     - /hwclock
     - /systemd-executor
-  condition: selection and not sys
+  svc:
+    payload.lineage: systemd
+  condition: selection and not sys and not svc
 falsepositives:
 - Administration
 level: medium

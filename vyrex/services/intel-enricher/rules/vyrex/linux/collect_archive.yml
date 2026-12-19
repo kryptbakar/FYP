@@ -19,10 +19,9 @@ detection:
     - /gzip
     - /bzip2
     - /xz
-    - /cpio
     - /ar
   what:
-    payload.cmdline|re: ( (/etc|/home|/root|/var/(lib|mail|log|www)|/boot)\b|\$HOME| ~| /\*|(zip|7z|7za|7zr|rar)
+    payload.cmdline|re: ( (/etc|/home|/root|/var/(lib|mail|log)|/boot)\b|\$HOME| ~| /\*|(zip|7z|7za|7zr|rar)
       .* -(P|p|hp|e|-password|-encrypt))
   x:
     payload.cmdline|re: (tar (-?[a-zA-Z]*x|--extract)| -d )

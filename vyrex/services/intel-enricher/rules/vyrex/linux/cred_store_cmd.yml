@@ -65,7 +65,13 @@ detection:
     payload.lineage|contains:
     - dpkg
     - cloud-init
-  condition: tool and what and not fine
+  mkdir:
+    payload.exe|endswith:
+    - /install
+    payload.cmdline|contains:
+    - ' -d'
+    - ' --directory'
+  condition: tool and what and not fine and not mkdir
 falsepositives:
 - Administrators copying their own keys
 level: medium

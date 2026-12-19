@@ -1,0 +1,27 @@
+title: Internet Reachability Checked
+id: f78aea66-e9e6-5f9e-be04-1990d601d14e
+status: experimental
+description: ping, traceroute or a similar tool aimed at a well-known public address.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /ping
+    - /ping6
+    - /traceroute
+    - /tracepath
+    - /mtr
+    - /fping
+    payload.cmdline|re: ( |//|www\.)(8\.8\.8\.8|8\.8\.4\.4|1\.1\.1\.1|1\.0\.0\.1|9\.9\.9\.9|208\.67\.22[02]\.22[02]|(www\.)?(google|cloudflare|microsoft|bing|yahoo|facebook|amazon|example|baidu)\.(com|org|net)|2001:4860:4860::88(88|44)|2606:4700:4700::1111)(
+      |$)
+  condition: selection
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.discovery
+- attack.t1016.001

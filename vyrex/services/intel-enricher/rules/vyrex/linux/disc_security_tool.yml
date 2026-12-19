@@ -35,8 +35,13 @@ detection:
     - /var/lib/dpkg
   own:
     payload.cmdline|contains:
-    - /var/lib/vyrex-agent/
-  condition: filter and not pkg and not own
+    - /var/lib/vyrex-agent
+  each:
+    payload.exe|endswith:
+    - /stat
+    - /ls
+    payload.lineage|endswith: /find
+  condition: filter and not pkg and not own and not each
 falsepositives:
 - Administration
 level: medium

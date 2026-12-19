@@ -12,9 +12,9 @@ detection:
     payload.exe|endswith:
     - /rm
     - /find
-    payload.cmdline|re: (rm (-[^ ]+ )+(--no-preserve-root )?(/|/\*|~/?|/home[^ ]*|/root/?|/etc[^ ]*|/usr[^
-      ]*|/var/?|/var/(lib|www|backups?)[^ ]*|/boot[^ ]*|/srv/?|/opt/?)( |$)|find /(etc|home|root|var|usr|opt|srv)?(
-      .*)? -delete)
+    payload.cmdline|re: (rm (-[^ ]+ )+(--no-preserve-root )?(/|/\*|~/?|/home[^ ]*|/root/?|/etc[^ ]*|/usr/?|/usr/(s?bin|lib(64|exec)?)[^
+      ]*|/usr/(share|local)/?|/var/?|/var/(lib|www|backups?)[^ ]*|/boot[^ ]*|/srv/?|/opt/?)( |$)|find
+      /(etc|home|root|var|usr|opt|srv)?( .*)? -delete)
   b:
     kind: process_event
     payload.cmdline|re: (btrfs subvolume delete|lvremove|zfs destroy|zpool destroy|timeshift --delete|snapper

@@ -10,9 +10,9 @@ detection:
   selection:
     kind: process_event
     payload.cmdline|re: (^|[ /;&|])(find .*-(exec|ok)(dir)? (/(usr/)?bin/)?(ba|da|z|k)?sh( -[ip]+)*( ;|
-      \\;| \+|$)|find .*-exec(dir)? (python|perl|ruby|nc)\b.*-[ce]|(rvim|vim?|view|nvim|ex|vimdiff) .*(-c|\+|--cmd)[
-      ']*:?(!|py|lua|shell|set shell)|(g|m)?awk .*(BEGIN|END) ?\{ ?system|(g|m)?awk .*(BEGIN|END) ?\{.*\|
-      ?getline|tar .*--checkpoint-action|tar .*(-I|--use-compress-program|--to-command|--rmt-command)[
+      \\;| \+|$)|find .*-exec(dir)? (python[0-9.]*|perl|ruby|nc)\b.* -[ce] .*(system|exec|socket|spawn|pty|/(ba|da)?sh\b)|(rvim|vim?|view|nvim|ex|vimdiff)
+      .*(-c|\+|--cmd)[ ']*:?(!|py|lua|shell|set shell)|(g|m)?awk .*(BEGIN|END) ?\{ ?system|(g|m)?awk .*(BEGIN|END)
+      ?\{.*\| ?getline|tar .*--checkpoint-action|tar .*(-I|--use-compress-program|--to-command|--rmt-command)[
       =]?['\"]?[^ ]*sh\b|zip .*(-TT|--unzip-command)|nmap .*--interactive|nmap .*--script[= ][^ ]*/(tmp|dev/shm|home)|env
       (-i )?(/bin/)?(ba|da|z|k)?sh( -p)?$|nice (-n ?[0-9-]+ )?(/bin/)?(ba|da)?sh( -p)?$|timeout .*[ /](ba|da)?sh(
       -p)?$|flock .*(/| )(ba|da)?sh( -p)?$|(strace|ltrace) .*-o /dev/null .*sh|gdb .*-ex[ =].*(!|shell|python)|(less|more|man)

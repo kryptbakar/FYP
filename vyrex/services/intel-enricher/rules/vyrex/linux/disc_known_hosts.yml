@@ -1,0 +1,39 @@
+title: List of Known SSH Hosts Read
+id: 8bbf01da-d300-51b9-b903-446b04bf056d
+status: experimental
+description: 'A text tool reads known_hosts: where this account has logged in before is where an intruder
+  goes next.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /cat
+    - /grep
+    - /awk
+    - /cut
+    - /head
+    - /tail
+    - /less
+    - /more
+    - /strings
+    - /sed
+    - /sort
+    - /ssh-keygen
+    payload.cmdline|contains:
+    - known_hosts
+  rm:
+    payload.cmdline|contains:
+    - ' -R '
+  condition: selection and not rm
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.discovery
+- attack.lateral_movement
+- attack.t1018
+- attack.t1021.004
