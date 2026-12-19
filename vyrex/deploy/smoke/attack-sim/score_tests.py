@@ -10,6 +10,7 @@ to detect is the first such finding stored minus the start of the test. Runs wit
 are scored together.
 """
 import collections
+import gzip
 import json
 import math
 import statistics
@@ -109,7 +110,9 @@ def markdown(title: str, rows: list[dict], s: dict) -> str:
 
 def main() -> None:
     out = Path(sys.argv[1])
-    trace = [json.loads(line) for line in (out / "trace.jsonl").read_text().splitlines()]
+    packed = out / "trace.jsonl.gz"   # how a finished run is kept
+    text = gzip.decompress(packed.read_bytes()).decode() if packed.exists() else (out / "trace.jsonl").read_text()
+    trace = [json.loads(line) for line in text.splitlines()]
     stored = {f["fingerprint"] for f in json.loads((out / "findings.json").read_text())}
     sets = collections.defaultdict(list)
     for arg in sys.argv[2:]:

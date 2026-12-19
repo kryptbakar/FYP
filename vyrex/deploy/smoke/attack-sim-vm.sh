@@ -82,7 +82,7 @@ finish)
   sleep "${SETTLE_S:-60}"
   pg "SELECT coalesce(json_agg(json_build_object('fingerprint',fingerprint,'host',asset_id,'severity',severity,'rule_id',rule_id,'title',title,'attack',attack)),'[]') FROM findings WHERE source_tool='sigma'" vyrex_sim > "$OUT/findings.json"
   ts "SELECT host_id, kind, count(*) FROM telemetry_raw GROUP BY 1,2 ORDER BY 1,2" vyrex_sim_ts > "$OUT/telemetry-counts.txt"
-  "${DC[@]}" logs --no-color sintel 2>/dev/null | grep -E "rules run|failed|Traceback|Error" | sort | uniq -c | head -20 > "$OUT/detector.log" || true
+  "${DC[@]}" logs --no-color sintel 2>/dev/null | grep -E "rules run|failed|Traceback|Error" | sort | uniq -c | head -20 > "$OUT/detector.txt" || true
   if [ "${KEEP:-0}" != 1 ]; then
     "${DC[@]}" down -v --remove-orphans >/dev/null 2>&1
     pg "DROP DATABASE IF EXISTS vyrex_sim WITH (FORCE)"; ts "DROP DATABASE IF EXISTS vyrex_sim_ts WITH (FORCE)"
