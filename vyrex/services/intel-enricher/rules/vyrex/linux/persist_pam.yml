@@ -1,0 +1,30 @@
+title: PAM or Name Service Configuration Changed
+id: 8061f173-8e01-5751-962b-637262ff3c16
+status: experimental
+description: 'The authentication stack was changed: PAM files, PAM modules, nsswitch.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    - attr
+    payload.path|re: ^(?:(/etc/pam\.d/.*|/etc/pam\.conf|.*/security/pam_[^/]*\.so.*|/etc/nsswitch\.conf|/etc/security/.*))$
+  pkg:
+    payload.exe|endswith:
+    - /dpkg
+    - /pam-auth-update
+    - /perl
+  condition: selection and not pkg
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.persistence
+- attack.credential_access
+- attack.t1556.003
+x_subject: payload.path

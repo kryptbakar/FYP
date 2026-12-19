@@ -1,0 +1,38 @@
+title: SELinux, AppArmor, ASLR or Another Kernel Protection Turned Off
+id: f40f3ec8-4192-5fb6-81a6-2af7d3dde132
+status: experimental
+description: A command or file change weakens a kernel protection.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  cmd:
+    kind: process_event
+    payload.cmdline|re: (setenforce (0|[Pp]ermissive)|SELINUX=(disabled|permissive)|aa-(disable|complain|teardown)|apparmor_parser
+      -R|randomize_va_space|setarch .*-R|kptr_restrict|dmesg_restrict|yama.*ptrace|suid_dumpable|unprivileged_(bpf|userns)|modules_disabled|perf_event_paranoid|sysrq|mitigations=off|ip_forward|core_pattern)
+  file:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|startswith:
+    - /etc/selinux/
+    - /etc/apparmor
+    - /etc/sysctl.conf
+    - /etc/default/grub
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  pkg2:
+    payload.exe|endswith:
+    - /dpkg
+    - /apparmor_parser
+  condition: (cmd or file) and not 1 of pkg*
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1562

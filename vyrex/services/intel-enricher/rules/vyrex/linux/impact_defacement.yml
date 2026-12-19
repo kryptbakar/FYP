@@ -1,0 +1,30 @@
+title: Login Banner or Web Page Replaced
+id: 3df83615-94ef-58c6-92ca-ca3d3d60c4c0
+status: experimental
+description: The login message or the default web page was rewritten.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    - deleted
+    payload.path|re: ^(?:/etc/(motd|issue|issue\.net)|/var/www/(html/)?index\.[a-z]+)$
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  pkg2:
+    payload.exe|endswith:
+    - /dpkg
+  condition: selection and not 1 of pkg*
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.impact
+- attack.t1491.001
+x_subject: payload.path

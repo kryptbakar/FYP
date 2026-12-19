@@ -2,10 +2,8 @@
 psycopg[binary]==3.2.3
 httpx==0.28.1
 pyyaml==6.0.5
-# pySigma compiles every rule (sigma_pipeline.py maps the Sigma Linux taxonomy onto VYREX
-# telemetry). The earlier pin (backend 1.1.4) never existed, so pySigma was never installed and
-# every rule ran its hand-written fallback query. The image build now fails without it.
+# pySigma parses every rule and sigma_pipeline.py maps it to VYREX telemetry; matcher.py runs it
+# in this process, regular expressions on RE2 (linear time). The image build fails without them.
 pysigma==2.5.0
-pysigma-backend-elasticsearch==2.3.0
-pysigma-backend-opensearch==2.2.0
+google-re2==1.1.20261208
 pytest==8.3.4

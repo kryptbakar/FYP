@@ -1,0 +1,49 @@
+title: Shell Reading Its Commands From a Pipe
+id: d5ead718-28ab-5af4-a180-909ab3c875cc
+status: experimental
+description: A shell was started by another shell with no script, no command and no terminal, so its commands
+  come through a pipe or file.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /bash
+    - /sh
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /fish
+    - /tcsh
+    - /csh
+    - /busybox
+    payload.cmdline|re: ^(?:(/(usr/)?bin/)?(ba|da|z|k|a|c|tc|fi)?sh)$
+    payload.parent_exe|endswith:
+    - /bash
+    - /sh
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /fish
+    - /tcsh
+    - /csh
+    - /busybox
+  tty:
+    payload.tty|startswith:
+    - pts
+    - tty
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  condition: selection and not tty and not pkg
+falsepositives:
+- Scripts that feed a shell
+level: low
+tags:
+- attack.execution
+- attack.t1059.004

@@ -1,0 +1,28 @@
+title: Reverse or Bind Shell Command
+id: 1edcd08f-40cf-521d-9af7-23144306dcaf
+status: experimental
+description: A command line built to connect a shell to a network socket.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.cmdline|re: (/dev/(tcp|udp)/|\b(nc|ncat|netcat|nc\.traditional|nc\.openbsd|socat|telnet) .*(
+      -[a-z]*[ec]\b|--sh-exec|--exec|EXEC:|SYSTEM:|exec:|system:).*|mkfifo .*\b(nc|ncat|telnet|openssl|socat)\b|mknod
+      .* p.*\b(nc|ncat|telnet)\b|openssl s_client .*\|.*sh|socket\.socket.*(subprocess|pty\.spawn|dup2)|(subprocess|pty\.spawn|dup2).*socket|fsockopen|TCPSocket|IO::Socket::INET|Socket;.*exec|bash
+      -i|sh -i .*>&|0<&[0-9]+|>& ?/dev/|0>&1|xterm -display|lua.*socket|awk.*/inet/|gawk.*/inet/|ruby
+      -rsocket|ztcp|zsh/net/tcp|julia .*connect\(|tclsh.*socket|socket -[a-z]*p|perl -MIO|java\.net\.Socket|net\.Socket\(|child_process.*net)
+  list:
+    payload.cmdline|contains:
+    - '/usr/bin/ldd '
+  condition: a and not list
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.execution
+- attack.command_and_control
+- attack.t1059.004
+- attack.t1071

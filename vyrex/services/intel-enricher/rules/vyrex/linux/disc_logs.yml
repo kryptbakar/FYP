@@ -1,0 +1,53 @@
+title: Logs Read or Searched
+id: b823d726-01d6-576f-ae5e-906b5b3b3f82
+status: experimental
+description: journalctl, dmesg, ausearch, or a reader on /var/log.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.exe|endswith:
+    - /journalctl
+    - /dmesg
+    - /ausearch
+    - /aureport
+    - /last
+    - /lastb
+    - /utmpdump
+    - /zcat
+    - /zgrep
+  b:
+    kind: process_event
+    payload.exe|endswith:
+    - /cat
+    - /grep
+    - /egrep
+    - /less
+    - /more
+    - /tail
+    - /head
+    - /awk
+    - /mawk
+    - /strings
+    - /sed
+    - /cp
+    - /tar
+    payload.cmdline|contains:
+    - /var/log/
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (a or b) and not pkg
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.discovery
+- attack.t1654
+- attack.t1552

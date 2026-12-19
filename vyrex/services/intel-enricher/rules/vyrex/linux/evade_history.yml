@@ -1,0 +1,38 @@
+title: Shell History Disabled or Cleared
+id: fb7da155-2b03-5325-a069-6d68bfcb23a9
+status: experimental
+description: A command turns off, redirects or deletes shell history.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  cmd:
+    kind: process_event
+    payload.cmdline|re: (history -(c|w|d|r)|unset HISTFILE|HISTFILE=|HISTSIZE=0|HISTFILESIZE=0|HISTCONTROL=|set
+      \+o history|HISTIGNORE=|(rm|shred|ln|truncate|cp|mv|cat /dev/null|unlink).*_history|export HIST)
+  file:
+    kind: audit_event
+    payload.change:
+    - deleted
+    - modified
+    - created
+    - attr
+    payload.path|endswith:
+    - /.bash_history
+    - /.zsh_history
+    - /.sh_history
+  sh:
+    payload.exe|endswith:
+    - /bash
+    - /zsh
+    - /sh
+    payload.tty|startswith: pts
+  condition: cmd or (file and not sh)
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.t1070.003
+- attack.t1562.003

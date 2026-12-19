@@ -1,0 +1,19 @@
+title: Resource Exhaustion Command
+id: 00a70f45-4e38-564c-89e0-2da939104e28
+status: experimental
+description: A fork bomb, a disk filler or a flood tool.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (hping3|slowloris|fallocate -l [0-9]+G|:\(\)|ab -n [0-9]{5,}|siege|goldeneye|LOIC)
+  condition: selection
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.impact
+- attack.t1499

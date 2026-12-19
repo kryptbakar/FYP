@@ -1,0 +1,29 @@
+title: Passwords Tried in a Loop
+id: 6079268a-f639-5f2c-9458-7bf75d048377
+status: experimental
+description: A loop feeds passwords to sudo, su, ssh, ldap or a login form.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  spray:
+    kind: process_event
+    payload.cmdline|contains:
+    - sshpass
+  loop:
+    kind: process_event
+    payload.cmdline|re: (for |while ).*(sudo -S|su -c|su - |sshpass|ldapwhoami|kinit|smbclient|mysql -u|curl
+      .*-u |login)
+  sudo:
+    kind: process_event
+    payload.cmdline|re: sudo (-k )?-S
+  condition: 1 of *
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.credential_access
+- attack.t1110.001
+- attack.t1110.003
+- attack.t1110.004

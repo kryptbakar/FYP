@@ -1,0 +1,22 @@
+title: Credential Dumping or Cracking Tool
+id: ef390329-668f-54c9-802d-75b939433492
+status: experimental
+description: A known tool for taking or cracking credentials was started.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (mimipenguin|[Ll]a[Zz]agne|swapdigger|mimikatz|unshadow|john( |$)|johnny|hashcat|hydra
+      |medusa |ncrack|patator|3snake|truffle[Hh]og|gitleaks|firefox_decrypt|chrome_decrypt|keytabextract|tickey|linikatz|responder\.py|sshLooter|sudo_killer|crowbar
+      |brutespray|kerbrute|GetNPUsers|secretsdump|impacket)
+  condition: selection
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.credential_access
+- attack.t1003
+- attack.t1110.002

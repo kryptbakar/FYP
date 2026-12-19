@@ -1,0 +1,31 @@
+title: SetUID or SetGID Bit Set
+id: 344f69a9-55bd-59b5-b7ff-76583c5832de
+status: experimental
+description: chmod gave a file the setuid or setgid bit. Seen at the syscall, for any file and any program.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: setid
+    payload.success: true
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  pkg2:
+    payload.exe|endswith:
+    - /dpkg
+    - /tar
+    - /install
+    - /systemd-tmpfiles
+    - /systemd
+  condition: selection and not 1 of pkg*
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.privilege_escalation
+- attack.t1548.001
+x_subject: payload.path

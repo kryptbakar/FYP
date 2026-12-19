@@ -1,0 +1,31 @@
+title: Log or Login Record Deleted or Emptied
+id: 0a0e72da-52fd-561d-8007-4dbe16b6ac8c
+status: experimental
+description: A log file was deleted, truncated or rewritten by a general-purpose program instead of the
+  logging service.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  file:
+    kind: audit_event
+    payload.change:
+    - deleted
+    - modified
+    payload.path|startswith:
+    - /var/log/
+    - /var/run/utmp
+    - /run/utmp
+    - /var/mail/
+    - /var/spool/mail/
+  svc:
+    payload.exe|re: (?:.*/(rsyslogd|syslog-ng|systemd-journald|journalctl|logrotate|gzip|xz|bzip2|zstd|login|sshd|sshd-session|agetty|systemd|systemd-update-utmp|systemd-logind|systemd-tmpfiles|cron|dpkg|apt|apt-get|apt-.*|unattended-upgr.*|python3[0-9.]*|nginx|apache2|apachectl|exim4.*|chrony.*|useradd|lastlog|mysqld|mariadbd|postgres|pg_.*|redis-server|perl|vyrex-agent|start-stop-daemon|su|sudo|tee|install|chfn|update-alternatives|savelog|mandb|sendmail|postdrop|local|procmail|maildrop|dovecot.*|mail|mailx|ufw.*|fontconfig.*))$
+  condition: file and not svc
+falsepositives:
+- Manual log maintenance
+level: high
+tags:
+- attack.defense_evasion
+- attack.t1070.002
+x_subject: payload.path

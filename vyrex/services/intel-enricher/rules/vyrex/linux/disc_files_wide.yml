@@ -1,0 +1,52 @@
+title: Whole File System or Home Directories Listed
+id: 975394c6-fd11-5470-99e8-fa861397e167
+status: experimental
+description: find, ls -R, tree or locate over /, /home, /root or /etc.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  find:
+    kind: process_event
+    payload.exe|endswith:
+    - /find
+    - /fdfind
+    - /fd
+    payload.cmdline|re: find (-[HLP] )?(/|/home[^ ]*|/root[^ ]*|/etc[^ ]*|/Users[^ ]*|~[^ ]*|/var|/opt|/mnt|/media)(
+      |$)
+  ls:
+    kind: process_event
+    payload.exe|endswith:
+    - /ls
+    - /dir
+    - /vdir
+    payload.cmdline|re: (ls|dir) (.* )?-[a-zA-Z]*R
+  tree:
+    kind: process_event
+    payload.exe|endswith:
+    - /tree
+    - /locate
+    - /plocate
+    - /mlocate
+    - /updatedb
+  home:
+    kind: process_event
+    payload.exe|endswith:
+    - /ls
+    payload.cmdline|re: ls (-[^ ]+ )*(/home|/root|/Users)
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (find or ls or tree or home) and not pkg
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.discovery
+- attack.collection
+- attack.t1083
+- attack.t1005

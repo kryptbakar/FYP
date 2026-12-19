@@ -1,0 +1,24 @@
+title: Command Clears Logs
+id: d77cf205-b9ef-5161-8b84-e38a7fc40025
+status: experimental
+description: A command that empties or removes logs, the journal, mail or the kernel ring buffer.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (^|[;&|(`\n] ?|\bsudo (-[^ ]+ )*|\bdo |\bthen |sh -[a-z]*c ['\"]?)(/[^ ]*/)?((rm|shred|unlink|truncate|srm|wipe)
+      [^;&|\n]*(/var/log|/var/mail|/var/spool/mail|/var/adm|wtmp|btmp|lastlog|utmp)|journalctl [^;&|\n]*--(vacuum|rotate|flush)|dmesg
+      (-c|-C|--clear|--read-clear)|(cat|cp) /dev/null.*/var/(log|mail|spool)|((echo|printf|:|true|cat)[^;&|\n]*)?>
+      ?/var/(log|mail|spool/mail)/|logtamper|wtmpclean|sed -i[^;&|\n]*/var/log)
+  condition: selection
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.defense_evasion
+- attack.t1070.002
+- attack.t1070.003
+- attack.t1070

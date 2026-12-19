@@ -1,0 +1,32 @@
+title: Long Wait Before the Next Step
+id: 43557324-18c7-5861-870e-b9d34d461643
+status: experimental
+description: sleep of a minute or more, or ping used as a timer, started from a shell command.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.exe|endswith:
+    - /sleep
+    payload.cmdline|re: sleep ([0-9]{3,}|[6-9][0-9]|[0-9]+[mhd])( |$)
+  b:
+    kind: process_event
+    payload.exe|endswith:
+    - /ping
+    payload.cmdline|re: ' -(c|n|w) ?[0-9]{2,}'
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (a or b) and not pkg
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.defense_evasion
+- attack.t1497.003

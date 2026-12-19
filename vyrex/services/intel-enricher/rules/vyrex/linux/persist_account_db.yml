@@ -1,0 +1,51 @@
+title: Account Database Written by Something Other Than the Account Tools
+id: 23b461d6-5282-5891-972a-7587a80d9f38
+status: experimental
+description: /etc/passwd, /etc/shadow, /etc/group or /etc/sudoers written directly (an editor, a redirect,
+  a script).
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|re: ^(?:/etc/(passwd|shadow|group|gshadow|sudoers|sudoers\.d/.*|doas\.conf))$
+  tool:
+    payload.exe|endswith:
+    - /useradd
+    - /userdel
+    - /usermod
+    - /groupadd
+    - /groupdel
+    - /groupmod
+    - /gpasswd
+    - /passwd
+    - /chpasswd
+    - /chage
+    - /chfn
+    - /chsh
+    - /pwck
+    - /grpck
+    - /vipw
+    - /visudo
+    - /dpkg
+    - /pwconv
+    - /pwunconv
+    - /grpconv
+    - /systemd-sysusers
+    - /adduser
+    - /cloud-init
+    - /newusers
+  condition: selection and not tool
+falsepositives:
+- Configuration management
+level: high
+tags:
+- attack.persistence
+- attack.t1136.001
+- attack.t1098
+x_subject: payload.cmdline

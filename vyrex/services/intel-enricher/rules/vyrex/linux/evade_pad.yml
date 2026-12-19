@@ -1,0 +1,24 @@
+title: File Padded to Change Its Hash or Size
+id: 4a773f63-02a3-5886-89f4-12ca83bb23d2
+status: experimental
+description: dd or truncate used to append to an existing file.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  dd:
+    kind: process_event
+    payload.cmdline|re: dd .*(conv=notrunc|oflag=append|>> ?[^ ]+)
+  tr:
+    kind: process_event
+    payload.exe|endswith:
+    - /truncate
+    payload.cmdline|re: ' (-s|--size)[ =]?\+[0-9]'
+  condition: 1 of *
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.t1027.001

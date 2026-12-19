@@ -1,0 +1,30 @@
+title: Downloaded or Decoded Text Piped to an Interpreter
+id: 15567a76-7464-58a5-9467-792f26c01fa4
+status: experimental
+description: curl, wget, base64, xxd, openssl or similar piped straight into a shell or interpreter.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (curl|wget|fetch|base64|base32|xxd|openssl|gunzip|zcat|gzip|rev|tr |uudecode|printf|lynx|GET
+      |nc ).*\|\s*(sudo )?(/(usr/)?bin/)?(ba|da|z|k|a|c|tc|fi)?sh\b
+  interp:
+    kind: process_event
+    payload.cmdline|re: (curl|wget|base64|xxd|openssl).*\|\s*(sudo )?(/(usr/)?bin/)?(python|perl|ruby|php|node|lua)[0-9.]*\b
+  subst:
+    kind: process_event
+    payload.cmdline|re: ((ba|da|z)?sh|eval|source|\.) (-c )?[\"']?(<\(|\$\(|`)\s*(curl|wget|base64|echo
+      .*\| ?base64)
+  condition: 1 of *
+falsepositives:
+- Vendor install scripts run as curl | sh
+level: high
+tags:
+- attack.execution
+- attack.command_and_control
+- attack.t1059.004
+- attack.t1105
+- attack.t1140

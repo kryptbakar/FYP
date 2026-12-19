@@ -1,0 +1,33 @@
+title: Interpreter Opened a Network Connection
+id: 49dc9dfb-b0f0-5ef3-bb87-7b01e6951398
+status: experimental
+description: Python, Perl, Ruby, PHP, Lua, Node or Java connected to another host.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: connect
+    payload.exe|re: (?:.*/(python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|php[0-9.]*|lua[0-9.]*|node|java|julia|tclsh[0-9.]*|go|curl|wget|ssh|scp|sftp|ftp|rsync|git))$
+  lo:
+    payload.remote_ip|cidr:
+    - 127.0.0.0/8
+    - ::1/128
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: selection and not lo and not pkg
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.command_and_control
+- attack.execution
+- attack.t1071
+- attack.t1059
+x_subject: payload.cmdline

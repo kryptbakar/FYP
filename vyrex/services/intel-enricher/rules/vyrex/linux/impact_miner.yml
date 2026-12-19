@@ -1,0 +1,24 @@
+title: Cryptocurrency Miner or CPU Burner
+id: bfaa8ea6-0e7d-5b00-b592-03635beb32b9
+status: experimental
+description: A miner's name or options, or a loop that only burns CPU.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.cmdline|re: (xmrig|minerd|cpuminer|ethminer|cgminer|stratum\+|--donate-level|cryptonight|nicehash|minergate|yes
+      ?> ?/dev/null|yes > /dev/null|dd if=/dev/zero of=/dev/null|stress(-ng)? )
+  b:
+    kind: process_event
+    payload.exe|endswith:
+    - /yes
+  condition: 1 of *
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.impact
+- attack.t1496

@@ -1,0 +1,76 @@
+title: Command Copies or Reads a Credential Store
+id: 7acc2931-31d3-5abc-af21-ce9f4787d543
+status: experimental
+description: A general-purpose program is given the path of a key ring, private key, cloud credential,
+  password database or browser profile.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  tool:
+    kind: process_event
+    payload.exe|endswith:
+    - /cat
+    - /cp
+    - /mv
+    - /tar
+    - /zip
+    - /7z
+    - /7za
+    - /rsync
+    - /scp
+    - /sftp
+    - /head
+    - /tail
+    - /less
+    - /more
+    - /strings
+    - /base64
+    - /xxd
+    - /od
+    - /hexdump
+    - /dd
+    - /gzip
+    - /bzip2
+    - /xz
+    - /nc
+    - /ncat
+    - /curl
+    - /wget
+    - /find
+    - /grep
+    - /sed
+    - /awk
+    - /mawk
+    - /gawk
+    - /python3
+    - /perl
+    - /sqlite3
+    - /install
+    - /ln
+    - /openssl
+    - /tee
+    - /sort
+    - /cut
+    - /tac
+    - /nl
+    - /rev
+  what:
+    payload.cmdline|re: (/\.gnupg|/\.ssh/(id_|identity|.*key)|/\.ssh(/|\*|/\*)?( |$)|id_(rsa|dsa|ecdsa|ed25519)(
+      |$|\*)|\.aws(/|$)|/gcloud|\.azure(/|$)|\.kube(/|$)|\.docker/config|\.netrc|\.pgpass|\.my\.cnf|\.git-credentials|\.npmrc|\.pypirc|\.password-store|\.kdbx|\.keytab|/krb5cc_|\.keystore|\.jks\b|\.p12|\.pfx|\.ppk|\.ovpn|/etc/shadow|/etc/gshadow|/etc/security/opasswd|/etc/wireguard|wpa_supplicant.*\.conf|/system-connections|logins\.json|key[34]\.db|cookies\.sqlite|[Ll]ogin[
+      \\]*[Dd]ata|keyrings/|\.vault-token|terraform\.tfstate|credentials\.(json|xml|yml|yaml|db|tdb)|/proc/[^
+      ]*/environ|ssh_host_[a-z0-9]+_key( |$)|/serviceaccount/token|169\.254\.169\.254|metadata\.google)
+  fine:
+    payload.lineage|contains:
+    - dpkg
+    - cloud-init
+  condition: tool and what and not fine
+falsepositives:
+- Administrators copying their own keys
+level: medium
+tags:
+- attack.credential_access
+- attack.t1552.001
+- attack.t1552.004
+- attack.t1555

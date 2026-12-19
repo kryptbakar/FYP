@@ -1,0 +1,21 @@
+title: File Overwritten With shred
+id: c99d2539-a6fe-52cc-9d4d-2c6be8312056
+status: experimental
+description: shred used on any file.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /shred
+  condition: selection
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.defense_evasion
+- attack.t1070.004
+- attack.t1485

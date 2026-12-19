@@ -1,0 +1,33 @@
+title: Search for Accounts With Root Rights
+id: 6e269cde-ecfb-5aab-ad2c-d37d89780667
+status: experimental
+description: The account file is searched for user id 0, to find root accounts or check that a planted
+  one works.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  grep:
+    kind: process_event
+    payload.exe|endswith:
+    - /grep
+    - /egrep
+    - /fgrep
+    - /rg
+    payload.cmdline|contains:
+    - /etc/passwd
+    payload.cmdline|re: ':0+:'
+  awk:
+    kind: process_event
+    payload.cmdline|contains:
+    - /etc/passwd
+    payload.cmdline|re: awk .*\$3 *(==|~) *\"?\^?0
+  condition: 1 of *
+falsepositives:
+- Account audits
+level: medium
+tags:
+- attack.discovery
+- attack.t1087.001
+- attack.t1078.003

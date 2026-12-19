@@ -1,0 +1,37 @@
+title: Clock or Host Name Changed
+id: 2efbb4e7-02f0-58c7-a35b-c3182f1876c6
+status: experimental
+description: The system clock or host name was changed outside the time service.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action:
+    - time_change
+    - hostname_change
+    payload.success: true
+  sys:
+    payload.exe|endswith:
+    - /systemd-timesyncd
+    - /chronyd
+    - /ntpd
+    - /systemd
+    - /systemd-hostnamed
+    - /systemd-timedated
+    - /cloud-init
+    - /ntpdate
+    - /hwclock
+    - /systemd-executor
+  condition: selection and not sys
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.impact
+- attack.t1070.006
+- attack.t1565
+x_subject: payload.exe

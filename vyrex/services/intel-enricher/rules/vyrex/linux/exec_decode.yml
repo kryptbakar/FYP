@@ -1,0 +1,49 @@
+title: Data Decoded on the Command Line
+id: 835bd3dd-2261-53c2-91ba-55e8c4b1cbeb
+status: experimental
+description: base64, xxd, uudecode, openssl or similar used to decode data into a file or pipe.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.exe|endswith:
+    - /base64
+    - /base32
+    - /basenc
+    payload.argv|re: ^(?:-(-decode|d|D|di|id))$
+  b:
+    kind: process_event
+    payload.exe|endswith:
+    - /xxd
+    payload.cmdline|contains:
+    - -r
+  c:
+    kind: process_event
+    payload.exe|endswith:
+    - /uudecode
+  d:
+    kind: process_event
+    payload.exe|endswith:
+    - /openssl
+    payload.cmdline|re: (enc|base64|aes|des|rc4|camellia)[^|]* -d\b
+  e:
+    kind: process_event
+    payload.cmdline|re: (base64|base32) (-d|--decode|-D)\b
+  f:
+    kind: process_event
+    payload.exe|endswith:
+    - /hexdump
+    - /od
+    payload.cmdline|contains:
+    - -e
+  condition: 1 of *
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.t1140
+- attack.t1027

@@ -1,0 +1,22 @@
+title: Host Audit Sensor Switched Off or Stripped
+id: 53a8b4ac-6aa3-57c1-80db-eb79f61081ec
+status: experimental
+description: Kernel auditing was disabled, throttled or locked, or the agent's audit rules were removed.
+  The agent puts them back; whoever did this wanted to work unseen.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: sensor_tamper
+  condition: selection
+falsepositives:
+- Reconfiguring or stopping auditd
+level: high
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1562.012
+x_subject: payload.operation

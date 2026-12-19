@@ -1,0 +1,42 @@
+title: Memory of Another Process Read Through /proc
+id: af288772-0713-542f-8827-2492c6547a71
+status: experimental
+description: A command reads /proc/<pid>/mem or maps, or dumps a process with gcore, gdb or procdump.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  mem:
+    kind: process_event
+    payload.cmdline|re: /proc/[^ ]*/(mem|maps|map)\b
+  dump:
+    kind: process_event
+    payload.exe|endswith:
+    - /gcore
+    - /procdump
+    - /avml
+    - /memdump
+  gdb:
+    kind: process_event
+    payload.exe|endswith:
+    - /gdb
+    payload.cmdline|contains:
+    - dump memory
+    - attach
+    - '-p '
+    - --pid
+  lime:
+    kind: process_event
+    payload.cmdline|contains:
+    - /dev/mem
+    - /dev/kmem
+    - /proc/kcore
+    - lime.ko
+  condition: 1 of *
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.credential_access
+- attack.t1003.007

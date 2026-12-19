@@ -1,0 +1,21 @@
+title: File Given an Explicit Time
+id: f076f589-8536-5c59-8adc-ced2febd7986
+status: experimental
+description: touch with a date or time of the user's choice.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /touch
+    payload.argv|re: ^(?:(-[acmhf]*[dt].*|--date.*|--time.*))$
+  condition: selection
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.defense_evasion
+- attack.t1070.006

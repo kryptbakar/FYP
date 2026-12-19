@@ -1,0 +1,23 @@
+title: Service Stopped or Disabled by Hand
+id: 1d2c154f-76a9-5672-a56d-890b208a68cf
+status: experimental
+description: systemctl, service or kill-by-name stopping a service.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (systemctl .*(stop|disable|mask|kill|isolate) |service [^ ]+ stop|update-rc\.d
+      .*(remove|disable)|chkconfig .* off|(pkill|killall) )
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  condition: selection and not pkg
+falsepositives:
+- Maintenance
+level: low
+tags:
+- attack.impact
+- attack.t1489

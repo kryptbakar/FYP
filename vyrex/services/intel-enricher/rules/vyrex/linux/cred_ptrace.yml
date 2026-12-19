@@ -1,0 +1,25 @@
+title: Process Attached to Another Process
+id: 45564c0d-b218-57e4-9e67-7f824d040958
+status: experimental
+description: A program attached to, or wrote into, another process with ptrace or process_vm_writev.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action:
+    - ptrace
+    - process_write
+    payload.success: true
+  condition: selection
+falsepositives:
+- Debuggers and tracers used by developers
+level: high
+tags:
+- attack.defense_evasion
+- attack.privilege_escalation
+- attack.t1055.008
+- attack.t1056
+x_subject: payload.exe

@@ -1,0 +1,34 @@
+title: Shell Started Only to Start Another Shell
+id: 417aef18-6a8e-5301-ad33-b8c9a2aec918
+status: experimental
+description: 'sh -c was given nothing but a shell: how system() in another program opens one for an intruder.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /bash
+    - /sh
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /fish
+    - /tcsh
+    - /csh
+    - /busybox
+    payload.cmdline|re: ^([^ ]*/)?(ba|da|z|k)?sh -c (exec )?/(usr/)?bin/(ba|da|z|k)?sh( -[ip]+)*( ?&|
+      ?;|( [0-9]?[<>]&?[0-9a-z/]+)+)?$
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  condition: selection and not pkg
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.execution
+- attack.t1059.004

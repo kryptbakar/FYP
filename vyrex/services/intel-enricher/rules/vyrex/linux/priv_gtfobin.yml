@@ -1,0 +1,50 @@
+title: Shell Escape Through a Utility
+id: 30240354-4c8f-5e3f-9ec9-6bc85cb74284
+status: experimental
+description: An ordinary utility used with the option that makes it start a shell or any command (GTFOBins).
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (^|[ /;&|])(find .*-(exec|ok)(dir)? (/(usr/)?bin/)?(ba|da|z|k)?sh( -[ip]+)*( ;|
+      \\;| \+|$)|find .*-exec(dir)? (python|perl|ruby|nc)\b.*-[ce]|(rvim|vim?|view|nvim|ex|vimdiff) .*(-c|\+|--cmd)[
+      ']*:?(!|py|lua|shell|set shell)|(g|m)?awk .*(BEGIN|END) ?\{ ?system|(g|m)?awk .*(BEGIN|END) ?\{.*\|
+      ?getline|tar .*--checkpoint-action|tar .*(-I|--use-compress-program|--to-command|--rmt-command)[
+      =]?['\"]?[^ ]*sh\b|zip .*(-TT|--unzip-command)|nmap .*--interactive|nmap .*--script[= ][^ ]*/(tmp|dev/shm|home)|env
+      (-i )?(/bin/)?(ba|da|z|k)?sh( -p)?$|nice (-n ?[0-9-]+ )?(/bin/)?(ba|da)?sh( -p)?$|timeout .*[ /](ba|da)?sh(
+      -p)?$|flock .*(/| )(ba|da)?sh( -p)?$|(strace|ltrace) .*-o /dev/null .*sh|gdb .*-ex[ =].*(!|shell|python)|(less|more|man)
+      .*!|busybox (sh|ash|nc|wget|httpd|telnetd|tftp)|git .*(core\.pager|core\.sshCommand|core\.fsmonitor|PAGER=)|ssh
+      .*(ProxyCommand|[ '\"o]LocalCommand)[ =]['\"]?[^n]|rsync .*-e ?['\"]?(sh|/bin/sh|bash)|scp .*-S
+      |xargs .*[ /](ba|da)?sh$|script .*-q.*/dev/null|watch .*-x (ba|da)?sh|taskset .*[ /](ba|da)?sh(
+      -p)?$|capsh .*--( |$)|setarch .*[ /](ba|da)?sh( -p)?$|unshare .*(-[a-zA-Z]*r|--map-root)|start-stop-daemon
+      .*(-x|--exec|-S).*sh$|openvpn .*--up|ionice .*[ /](ba|da)?sh( -p)?$|stdbuf .*[ /](ba|da)?sh( -p)?$|logsave
+      .*[ /](ba|da)?sh|expect -c.*spawn|make .*--eval|perl .*-e.*exec|ruby .*-e.*exec|lua.*os\.execute|php
+      .*-r.*(system|exec|passthru|pcntl)|apt(-get)? .*(Pre-Invoke|Post-Invoke|Pager=)|(emacs|emacsclient).*(term|shell|ansi-term)|ed
+      .*!|sed .*(1e|[0-9]+e) |crash -h|gimp .*-b|pico -s|nano -s|jrunscript|jjs|journalctl .*!|systemctl
+      .*!|mysql .*-e.*\\!|sqlite3 .*\.shell|psql .*\\!|tcpdump .*-z |docker run .*(-v|--volume|--mount)[
+      =][^ ]*(/:|source=/,)|docker .*--privileged|kubectl .*hostPID|doas -u|cpulimit .*-f|multitime|run-mailcap|rlwrap
+      (/bin/)?(ba|da)?sh)
+  loader:
+    kind: process_event
+    payload.cmdline|re: ^[^ ]*(ld\.so|ld-linux[^ ]*) (--[^ ]+ )*(/(tmp|var/tmp|dev/shm|home)/|/(usr/)?bin/(ba|da|z|k)?sh(
+      |$))
+  ldd:
+    payload.exe|contains: /ld-linux
+    payload.lineage|endswith:
+    - /ldd
+  ldd2:
+    payload.exe|contains: /ld-linux
+    payload.lineage: null
+  condition: (selection or loader) and not 1 of ldd*
+falsepositives:
+- Administrators and build scripts that use these options on purpose
+level: high
+tags:
+- attack.privilege_escalation
+- attack.execution
+- attack.t1548.003
+- attack.t1218
+- attack.t1059.004

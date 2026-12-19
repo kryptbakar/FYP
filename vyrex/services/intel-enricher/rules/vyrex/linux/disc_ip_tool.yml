@@ -1,0 +1,26 @@
+title: Network Configuration Read With ip or iw
+id: d8922499-f1a4-597d-ab7d-2412ecd6723b
+status: experimental
+description: The ip command listing addresses, routes, neighbours or connection metrics.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /ip
+    - /iw
+    - /bridge
+    - /ethtool
+    - /mii-tool
+    - /tc
+  condition: selection
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.discovery
+- attack.t1016
+- attack.t1018

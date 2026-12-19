@@ -1,0 +1,22 @@
+title: File Deleted From a Temporary, Home or Shared Directory
+id: 643943a8-c257-5121-aec0-b59e26301c1c
+status: experimental
+description: rm, unlink or shred removing files.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /rm
+    - /unlink
+    - /rmdir
+  condition: selection
+falsepositives:
+- Administration
+level: informational
+tags:
+- attack.defense_evasion
+- attack.t1070.004

@@ -1,0 +1,36 @@
+title: Account Created or Given Administrator Rights
+id: 05721bc0-b095-518a-91fe-86fd11b91641
+status: experimental
+description: An account tool created a user, set user id 0, or added someone to a group that gives root.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  new:
+    kind: process_event
+    payload.exe|endswith:
+    - /useradd
+    - /adduser
+    - /newusers
+  rights:
+    kind: process_event
+    payload.cmdline|re: (usermod|gpasswd|adduser|addgroup|useradd|pw) .*\b(sudo|wheel|root|adm|docker|shadow|disk|lxd|admin)\b
+  zero:
+    kind: process_event
+    payload.cmdline|re: (usermod|useradd) .*(-o|--non-unique|-u ?0\b|--uid[ =]0\b)
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  status:
+    payload.argv:
+    - -D
+    - --defaults
+  condition: (new or rights or zero) and not pkg and not status
+falsepositives:
+- Account administration
+level: medium
+tags:
+- attack.persistence
+- attack.t1136.001
+- attack.t1098

@@ -1,0 +1,24 @@
+title: File Times Changed
+id: 32ebfa5e-ca9b-55c4-a763-57c667f423b4
+status: experimental
+description: touch copying the times of another file, or the system clock set by hand.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  touch:
+    kind: process_event
+    payload.exe|endswith:
+    - /touch
+    payload.argv|re: ^(?:(-[acmhf]*r.*|--reference.*))$
+  clock:
+    kind: process_event
+    payload.cmdline|re: (^|[ /])(date (-s|--set)|timedatectl set-time|hwclock --set|debugfs .*set_inode)
+  condition: 1 of *
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.t1070.006

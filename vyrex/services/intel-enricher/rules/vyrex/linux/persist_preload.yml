@@ -1,0 +1,36 @@
+title: Library Preloading Configured or Used
+id: 4298c1ee-70ab-5490-87d4-78de60a24168
+status: experimental
+description: ld.so.preload written, or LD_PRELOAD/LD_LIBRARY_PATH/LD_AUDIT set on a command line.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  file:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|startswith:
+    - /etc/ld.so
+  pkg:
+    payload.exe|endswith:
+    - /dpkg
+    - /ldconfig
+  cmd:
+    kind: process_event
+    payload.cmdline|contains:
+    - LD_PRELOAD=
+    - LD_AUDIT=
+    - LD_LIBRARY_PATH=/tmp
+    - LD_LIBRARY_PATH=/dev/shm
+    - /etc/ld.so.preload
+  condition: (file and not pkg) or cmd
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.persistence
+- attack.defense_evasion
+- attack.t1574.006

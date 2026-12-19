@@ -1,0 +1,24 @@
+title: Forced Recursive Delete
+id: 730c0928-145b-5f6c-b4e9-7fd07e527a38
+status: experimental
+description: rm with both force and recursive options.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /rm
+    payload.cmdline|re: ^(?:[^ ]*rm (-[a-zA-Z]+ )*-([a-zA-Z]*r[a-zA-Z]*f|[a-zA-Z]*f[a-zA-Z]*r|r -f|f -r)[a-zA-Z]*
+      .*)
+  condition: selection
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.impact
+- attack.defense_evasion
+- attack.t1485
+- attack.t1070.004

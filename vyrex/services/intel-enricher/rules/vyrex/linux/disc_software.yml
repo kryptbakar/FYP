@@ -1,0 +1,26 @@
+title: Installed Software or Services Listed
+id: 80f7c131-8254-5e7b-8815-536835ec738b
+status: experimental
+description: Listing installed packages, running services or scheduled jobs.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  pkg:
+    kind: process_event
+    payload.cmdline|re: (dpkg (-l|--list|-s |--get-selections)|dpkg-query|apt list|apt-cache|rpm -q|yum
+      list|dnf list|pacman -Q|snap list|flatpak list|pip3? (list|freeze)|npm (ls|list)|brew list)
+  svc:
+    kind: process_event
+    payload.cmdline|re: (systemctl.* (list-|status|show|is-active|is-enabled|cat )|service .*status|service
+      --status-all|chkconfig --list|initctl list|rc-status|crontab -l|atq|at -l|launchctl list)
+  condition: 1 of *
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.discovery
+- attack.t1518
+- attack.t1007
+- attack.t1518.001

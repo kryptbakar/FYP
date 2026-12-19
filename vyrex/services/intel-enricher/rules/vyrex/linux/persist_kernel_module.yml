@@ -1,0 +1,59 @@
+title: Kernel Module Loaded, Removed or Set to Load
+id: e3f6ab32-bd16-5a18-aed1-64de68221d6f
+status: experimental
+description: A kernel module was loaded or unloaded by hand, or configured to load at boot.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  cmd:
+    kind: process_event
+    payload.exe|endswith:
+    - /insmod
+    - /modprobe
+    - /rmmod
+    - /depmod
+    - /dkms
+    - /kmod
+    payload.a0|endswith:
+    - insmod
+    - modprobe
+    - rmmod
+    - dkms
+  sysd:
+    payload.parent_exe|endswith:
+    - /systemd
+    - /systemd-udevd
+    - /kthreadd
+    - /systemd-modules-load
+  sysl:
+    payload.lineage|contains:
+    - dpkg
+    - udevd
+    - initramfs
+  auto:
+    payload.cmdline|startswith:
+    - /sbin/modprobe -q
+    - modprobe -q
+  file:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|startswith:
+    - /etc/modules
+    - /etc/modprobe.d/
+    - /etc/modules-load.d/
+  pkg:
+    payload.exe|endswith:
+    - /dpkg
+  condition: (cmd and not 1 of sys* and not auto) or (file and not pkg)
+falsepositives:
+- Hardware administration
+level: high
+tags:
+- attack.persistence
+- attack.defense_evasion
+- attack.t1547.006
+- attack.t1014

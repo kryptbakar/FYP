@@ -1,23 +1,39 @@
 # Sigma rules evaluated by intel-enricher
 
-`sigma_eval.py` loads every `*.yml` below this folder, recursively. Each rule is compiled with
-pySigma through `../sigma_pipeline.py` and run against the telemetry index.
+`sigma_eval.py` loads every `*.yml` below this folder, recursively. pySigma parses each rule,
+`../sigma_pipeline.py` maps it to VYREX telemetry, and `../matcher.py` runs it on every event in
+the service's own process (DECISIONS D-074).
 
 | Folder | What | Licence |
 |---|---|---|
-| `sigmahq/linux/{process_creation,file_event,network_connection}` | Unmodified rules from SigmaHQ release **r2026-07-01**: 135 rules. The tarball's SHA-256 is `c9be92eecb216941f681504eb5cf917598377bee665b344a0456e90093f8023d` | Detection Rule License 1.1 (`sigmahq/LICENSE`); each rule keeps its author field |
-| `vyrex/` | VYREX's own rules (`product: vyrex`) for what SigmaHQ covers only through auditd: file-integrity persistence, setuid, YARA. They also hold the original egress rule. Written before the item 49 attack simulation, without looking at its results, except `fim_sudoers.yml`, which was added afterwards (item 51) for the gap that run exposed | project |
+| `sigmahq/` | Unmodified rules from SigmaHQ commit `5ba74f214919cf937f1f1c37ea0044940913eca0`: `linux/` (process creation, file events, network connections, auditd) and the Linux rules of `threat-hunting/` and `emerging-threats/` | Detection Rule License 1.1 (`sigmahq/LICENSE`); each rule keeps its author field |
+| `vyrex/` | File integrity, setuid, YARA and egress rules from before the kernel audit source | project |
+| `vyrex/linux/` | Rules written for the kernel audit source and for detection measurement 2. Prefix = purpose: `disc_` discovery, `cred_` credentials, `exec_` execution, `persist_`, `priv_` privilege, `evade_`, `collect_`, `exfil_`, `c2_`, `impact_`, `corr_` correlation | project |
+| `tuning.txt` | What this site changes about a published rule: `off`, or another level, with the reason. The rule files themselves are never edited | project |
 
-Of the 135 SigmaHQ rules, 8 do not compile. Each needs a field the agent does not collect, such
-as the process that wrote a file or opened a connection. `sigma_eval` logs each one as
-unsupported, with its reason. The test suite (`tests/test_sigma_rules.py`) keeps that list
-explicit.
+Some SigmaHQ rules cannot run. Each needs a log the agent does not collect (syslog, web server
+logs, DNS names on connections) or raw syscall arguments. `sigma_eval` logs each with its reason,
+and `tests/test_sigma_rules.py` keeps the list explicit, so a rule cannot stop working unnoticed.
 
-To update the SigmaHQ copy, replace the three folders with those from a newer release tag.
-Record the tag and the tarball's SHA-256 here, then run `bash scripts/test-live.sh intel`.
-SigmaHQ's `auditd`, `builtin` and `ESXi` rules are not copied: no VYREX collector produces
-those log sources.
+## Levels
 
-Matching is case-sensitive. Telemetry fields are exact keywords, and Linux paths are
-case-sensitive anyway. Sigma's default is case-insensitive, so a rule that relies on mixed-case
-command lines can miss.
+- **LOW**: ordinary administration that an intruder also does (listing users, copying files with
+  `scp`). Kept as context. Three different LOW rules from three different programs in one login
+  session within five minutes become one MEDIUM finding (`../correlate.py`).
+- **MEDIUM and above**: something an analyst should look at. A rule belongs here only if routine
+  work rarely triggers it. That is measured on benign commands
+  (`deploy/smoke/attack-sim/v2/PREREGISTRATION.md`).
+- LOW, informational and correlation rules skip the system's own work: login banners, `dpkg`,
+  `apt`, and daemons such as `sshd` and `cron`. MEDIUM and above fire in any context.
+
+## Matching
+
+As the Sigma specification says, text is compared without regard to case unless a rule uses
+`|cased`; regular expressions are case-sensitive unless they use `|re|i`. They run on RE2, which
+has no look-around or back-references; a rule that needs one is reported as unsupported.
+
+## Updating the SigmaHQ copy
+
+Replace the folders with those of a newer commit, record it above, and run
+`bash scripts/test-live.sh intel`. New unsupported rules must be added to the list in the test,
+with what they need.

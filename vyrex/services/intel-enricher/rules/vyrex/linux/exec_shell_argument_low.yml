@@ -1,0 +1,28 @@
+title: Wrapper or Container Told to Run a Shell
+id: 91a92120-23a6-5cba-a90b-711643a6acd5
+status: experimental
+description: find, xargs, ssh, docker, make or similar was given a shell to run.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  arg:
+    kind: process_event
+    payload.exe|endswith:
+    - /find
+    - /xargs
+    - /docker
+    - /kubectl
+    - /podman
+    - /make
+    - /gmake
+    - /ssh
+    payload.cmdline|re: '[ =''\"](/(usr/)?bin/)?(ba|da|z|k|a|c)?sh\b'
+  condition: 1 of *
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.execution
+- attack.t1059.004

@@ -1,0 +1,20 @@
+title: Package Removed
+id: 82c749be-f395-5d36-bb9c-1bd4be57636e
+status: experimental
+description: apt, dpkg, yum or rpm removing software.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (apt(-get)? .*(remove|purge|autoremove)|dpkg .*(-r|-P|--purge|--remove)|(yum|dnf|zypper)
+      .*(remove|erase)|rpm .*(-e|--erase)|snap remove)
+  condition: selection
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.defense_evasion
+- attack.t1562.001

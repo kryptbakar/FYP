@@ -1,0 +1,40 @@
+title: Archive Made From System or Home Files
+id: 2923b4fa-4118-54f3-ba49-fa597b2c63f6
+status: experimental
+description: tar, zip, 7z or rar packing /etc, /home, /root, /var or with a password.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /tar
+    - /zip
+    - /7z
+    - /7za
+    - /7zr
+    - /rar
+    - /gzip
+    - /bzip2
+    - /xz
+    - /cpio
+    - /ar
+  what:
+    payload.cmdline|re: ( (/etc|/home|/root|/var/(lib|mail|log|www)|/boot)\b|\$HOME| ~| /\*|(zip|7z|7za|7zr|rar)
+      .* -(P|p|hp|e|-password|-encrypt))
+  x:
+    payload.cmdline|re: (tar (-?[a-zA-Z]*x|--extract)| -d )
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - logrotate
+  condition: selection and what and not x and not pkg
+falsepositives:
+- Backups
+level: medium
+tags:
+- attack.collection
+- attack.t1560.001
+- attack.t1074.001

@@ -1,0 +1,42 @@
+title: Check for a Virtual Machine or Sandbox
+id: 6630780c-0305-5669-a6b9-5bb01149e58c
+status: experimental
+description: A command looks for signs that it runs in a virtual machine, container or sandbox.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  direct:
+    kind: process_event
+    payload.cmdline|contains:
+    - systemd-detect-virt
+    - virt-what
+    - /sys/class/dmi/id/product_name
+    - /sys/class/dmi/id/sys_vendor
+    - /sys/class/dmi/id/bios_
+    - /sys/class/dmi/id/board_
+    - /sys/class/dmi/id/chassis_
+    - /sys/hypervisor
+    - /.dockerenv
+    - hypervisor /proc/cpuinfo
+  quiet:
+    payload.cmdline|contains:
+    - --quiet
+    - ' -q'
+  many:
+    payload.cmdline|contains:
+    - '/usr/bin/ldd '
+    - '--verify '
+    - /ld-linux-
+  grep:
+    kind: process_event
+    payload.cmdline|re: (grep|awk|dmidecode|dmesg|lspci|lsmod|lscpu|hostnamectl).*([Vv]irtual[Bb]ox|VBOX|vbox|[Vv][Mm]ware|QEMU|qemu|KVM|kvm|[Xx]en|virtio|[Hh]yper-?[Vv]|[Hh]ypervisor|Parallels|bochs)
+  condition: (direct or grep) and not quiet and not many
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.discovery
+- attack.t1497.001

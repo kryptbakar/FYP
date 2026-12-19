@@ -187,10 +187,15 @@ run_bridges() {
 }
 
 run_intel() {
-  echo "== intel-enricher: Sigma pipeline + rules (throwaway OpenSearch index) =="
-  # The image carries pySigma and pytest (requirements.txt); the fixtures get their own index,
-  # deleted afterwards, never telemetry-v1.
-  docker run --rm --network "$NET" -e PYTHONDONTWRITEBYTECODE=1 -e OPENSEARCH_URL=http://opensearch:9200 \
+  echo "== intel-enricher: Sigma rules, matcher, event reader (throwaway database vyrex_ts_test) =="
+  # The image carries pySigma, RE2 and pytest (requirements.txt). The reader's test uses a
+  # temporary table, so the telemetry of the running stack is never touched.
+  docker exec "$P-timescaledb-1" psql -U soc -d soc_telemetry -tAc \
+    "SELECT 1 FROM pg_database WHERE datname='vyrex_ts_test'" | grep -q 1 \
+    || docker exec "$P-timescaledb-1" psql -U soc -d soc_telemetry -qc "CREATE DATABASE vyrex_ts_test" >/dev/null
+  local pw; pw="$(svc_var workers TIMESCALE_PASSWORD)"
+  docker run --rm --network "$NET" -e PYTHONDONTWRITEBYTECODE=1 \
+    -e TIMESCALE_TEST_DSN="host=timescaledb port=5432 dbname=vyrex_ts_test user=soc password=$pw" \
     -v "$ROOT:/repo:ro" -w /repo/services/intel-enricher --entrypoint python \
     "${INTEL_IMAGE:-vyrex-intel-enricher:latest}" -m pytest -p no:cacheprovider -q tests "$@"
 }

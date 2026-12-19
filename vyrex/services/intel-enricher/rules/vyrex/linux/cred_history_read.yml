@@ -1,0 +1,37 @@
+title: Shell History File Read
+id: 09993a99-6f06-56a3-a8d9-4616abcb0376
+status: experimental
+description: A shell or database history file was opened by something other than the shell itself; people
+  type passwords on command lines.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  path:
+    kind: audit_event
+    payload.action: file_read
+    payload.path|endswith:
+    - /.bash_history
+    - /.zsh_history
+    - /.sh_history
+    - /.mysql_history
+    - /.psql_history
+    - /.python_history
+    - /.history
+  shell:
+    payload.exe|endswith:
+    - /bash
+    - /zsh
+    - /mysql
+    - /mariadb
+    - /psql
+    - /sshd
+  condition: path and not shell
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.credential_access
+- attack.t1552.003
+x_subject: payload.cmdline

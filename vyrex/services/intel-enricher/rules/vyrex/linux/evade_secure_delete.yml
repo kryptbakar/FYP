@@ -1,0 +1,55 @@
+title: Files Overwritten or Deleted to Destroy Evidence
+id: 27e9da23-1b55-5797-8acc-47fe821cab19
+status: experimental
+description: shred with removal or on a device or log, srm, wipe, or dd from zero or random data over
+  a file.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  shred:
+    kind: process_event
+    payload.exe|endswith:
+    - /shred
+    payload.cmdline|re: ( -[a-z]*u| --remove|/dev/|/var/|/etc/|/root|/home|history)
+  tool:
+    kind: process_event
+    payload.exe|endswith:
+    - /srm
+    - /wipe
+    - /scrub
+    - /sfill
+    - /sswap
+    - /badblocks
+    - /wipefs
+    - /blkdiscard
+    - /mkfs
+    - /mkswap
+  dd:
+    kind: process_event
+    payload.exe|endswith:
+    - /dd
+    payload.cmdline|contains:
+    - if=/dev/zero
+    - if=/dev/urandom
+    - if=/dev/random
+    - if=/dev/null
+  trunc:
+    kind: process_event
+    payload.exe|endswith:
+    - /truncate
+    payload.cmdline|contains:
+    - -s 0
+    - -s0
+    - --size=0
+    - --size 0
+  condition: 1 of *
+falsepositives:
+- Creating swap or test files with dd
+level: medium
+tags:
+- attack.defense_evasion
+- attack.impact
+- attack.t1070.004
+- attack.t1485

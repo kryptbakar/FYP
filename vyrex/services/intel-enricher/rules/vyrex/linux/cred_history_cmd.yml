@@ -1,0 +1,19 @@
+title: Command Reads a Shell History File
+id: 754fe833-c771-5bec-9e2d-f37b1587f7cb
+status: experimental
+description: A command line names a history file together with a reading or searching tool.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (cat|grep|less|more|head|tail|strings|cp|awk|sed|sort|find|tee|xargs|base64) .*(_history|\.history|HISTFILE)
+  condition: selection
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.credential_access
+- attack.t1552.003

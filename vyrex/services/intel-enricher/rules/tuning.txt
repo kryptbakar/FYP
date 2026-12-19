@@ -1,0 +1,8 @@
+# Site tuning of rules, one per line: file  off|level  # reason. The rule files stay as published.
+sigmahq/emerging-threats/proc_creation_lnx_exploit_cve_2024_3094_sshd_child_process.yml  off     # fires on every root command over SSH; the xz backdoor is found by package version (enrichment) instead
+sigmahq/linux/process_creation/proc_creation_lnx_nohup.yml                               low     # ordinary way to start a long job
+sigmahq/linux/auditd/lnx_auditd_hidden_binary_execution.yml                              off     # fires on any dot file touched; running and creating hidden files are exec_tmp_program and evade_hidden_file
+sigmahq/linux/process_creation/proc_creation_lnx_services_stop_and_disable.yml           low     # ordinary administration; stopping a security service is evade_service_stop, high
+sigmahq/linux/auditd/lnx_auditd_systemd_service_creation.yml                        low     # every "systemctl enable"; a unit written by hand is persist_systemd, medium
+sigmahq/linux/auditd/lnx_auditd_change_file_time_attr.yml                         low     # every touch -d; a copied time (-r) is evade_timestomp, medium
+sigmahq/threat-hunting/file_event_lnx_python_path_configuration_files.yml              low     # every "python -m venv"

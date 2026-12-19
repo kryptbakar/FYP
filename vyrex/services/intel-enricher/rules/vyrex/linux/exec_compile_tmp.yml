@@ -1,0 +1,24 @@
+title: Compiler Builds Into a Temporary Directory
+id: 0b38feed-c070-5a72-960b-797232084d56
+status: experimental
+description: 'gcc, cc, clang or go produces a program in a temporary directory: code brought as source
+  and built on the target.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|re: (?:.*/([a-z0-9_]+-linux-gnu-)?(gcc|g\+\+|cc|c\+\+|clang|clang\+\+|tcc|go|rustc|nasm|as|ld)(-[0-9.]+)?)$
+    payload.cmdline|re: -o ?(/tmp|/var/tmp|/dev/shm)/
+  inner:
+    payload.parent_exe|re: (?:.*(gcc|g\+\+|cc1|collect2|clang|/go|make|ninja|cmake|rustc|cargo|dpkg|pip.*|python.*)(-[0-9.]+)?)$
+  condition: selection and not inner
+falsepositives:
+- Developers
+level: medium
+tags:
+- attack.defense_evasion
+- attack.resource_development
+- attack.t1027.004

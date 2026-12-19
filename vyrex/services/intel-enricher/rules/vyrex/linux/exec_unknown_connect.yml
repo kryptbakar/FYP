@@ -1,0 +1,30 @@
+title: Unpackaged Program Opened a Network Connection
+id: 2eb31e6f-1d77-55b3-a769-9cf062fc5aaa
+status: experimental
+description: A program outside the installed system directories connected to another host.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action:
+    - connect
+    - bind
+    payload.exe|re: ^(?:/(root|home|tmp|var/tmp|dev/shm|srv|opt|mnt|media|run|var/(www|lib/[^/]+/[^/]*))/.*)
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (selection) and not pkg
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.command_and_control
+- attack.t1071
+- attack.t1095
+x_subject: payload.exe

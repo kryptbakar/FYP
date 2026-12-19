@@ -67,6 +67,28 @@ def network_rows(ts: psycopg.Connection, window: str = "30 days", limit: int = 2
         return cur.fetchall()
 
 
+def new_events(ts: psycopg.Connection, lookback: str | None, seen: dict):
+    """Telemetry ingested within `lookback` ("15m"; None for all) that is not in `seen`, oldest
+    first. `seen` maps event id -> ingest time; it is updated here and forgets what left the window."""
+    where = "WHERE ingested_at > now() - %s::interval" if lookback else ""
+    with ts.cursor() as cur:
+        cur.execute(f"SELECT event_id, ingested_at FROM telemetry_raw {where} ORDER BY ingested_at",  # noqa: S608
+                    (lookback,) if lookback else None)
+        window = {r["event_id"]: r["ingested_at"] for r in cur}
+    fresh = [(i, t) for i, t in window.items() if i not in seen]
+    for k in seen.keys() - window.keys():
+        del seen[k]
+    for at in range(0, len(fresh), 2000):
+        page = fresh[at:at + 2000]
+        with ts.cursor() as cur:
+            # ingested_at is the hypertable's partition key: without the bounds every chunk is read.
+            cur.execute("""SELECT event_id, kind, host_id, collected_at, ingested_at, payload FROM telemetry_raw
+                           WHERE event_id = ANY(%s) AND ingested_at BETWEEN %s AND %s ORDER BY ingested_at, event_id""",
+                        ([i for i, _ in page], page[0][1], page[-1][1]))
+            yield from cur.fetchall()
+        seen.update(page)
+
+
 def upsert_finding(pg: psycopg.Connection, f: dict) -> None:
     with pg.cursor() as cur:
         cur.execute(

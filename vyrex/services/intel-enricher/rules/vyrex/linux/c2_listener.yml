@@ -1,0 +1,28 @@
+title: Listener Opened by a General-Purpose Tool
+id: f1020f4f-cfae-596c-a09b-efe88e6fe9f8
+status: experimental
+description: An interpreter or network tool is listening on a port.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  bind:
+    kind: audit_event
+    payload.action: bind
+    payload.exe|re: (?:.*/(nc|ncat|nc\.openbsd|nc\.traditional|socat|python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|php[0-9.]*|busybox|bash|lua[0-9.]*|telnetd|openssl))$
+  cmd:
+    kind: process_event
+    payload.cmdline|re: (\b(nc|ncat|netcat|nc\.openbsd|nc\.traditional) .*-[a-z]*l|http\.server|SimpleHTTPServer|php
+      -S|ruby -run|busybox (httpd|nc)|socat .*LISTEN|openssl s_server)
+  z:
+    payload.local_port: 0
+  condition: (bind and not z) or cmd
+falsepositives:
+- Developers running a test server
+level: medium
+tags:
+- attack.command_and_control
+- attack.t1571
+- attack.t1095
+- attack.t1105

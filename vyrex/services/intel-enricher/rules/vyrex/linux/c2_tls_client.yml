@@ -1,0 +1,46 @@
+title: Encrypted Channel Opened With a General Tool
+id: 41312f40-11ae-598e-81e8-70646814a11f
+status: experimental
+description: openssl s_client, gnutls-cli, socat, ncat --ssl, stunnel or ping with a payload.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.cmdline|re: (openssl s_client|gnutls-cli|stunnel|socat .*(OPENSSL|SSL|openssl|TCP|UDP|SCTP|tcp|udp)|ncat
+      .*--ssl|cryptcat|sbd |ptunnel|icmpsh|hans |nping |hping)
+  b:
+    kind: process_event
+    payload.exe|endswith:
+    - /ping
+    - /ping6
+    payload.cmdline|re: ' (-p|--pattern) '
+  c:
+    kind: process_event
+    payload.exe|endswith:
+    - /nc
+    - /ncat
+    - /netcat
+    - /nc.traditional
+    - /nc.openbsd
+    - /telnet
+    - /telnet.netkit
+    - /socat
+    - /cryptcat
+    - /knock
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (a or b or c) and not pkg
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.command_and_control
+- attack.t1573
+- attack.t1095

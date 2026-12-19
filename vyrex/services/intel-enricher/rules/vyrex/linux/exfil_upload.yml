@@ -1,0 +1,62 @@
+title: File Sent Out With a Command-Line Client
+id: 27956e6b-f367-521b-88dd-1e212c19bb03
+status: experimental
+description: curl, wget, ftp, scp, rsync, nc, rclone or a mail program sending a local file to another
+  host.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  curl:
+    kind: process_event
+    payload.exe|endswith:
+    - /curl
+    payload.cmdline|re: ( -T| --upload-file|-F ?['\"]?[^ ]*@|--form[ =][^ ]*@|--data(-binary|-raw|-urlencode)?[
+      =]['\"]?@|-d ?['\"]?@| --data-binary |-X ?(POST|PUT) .*(@|\$\())
+  wget:
+    kind: process_event
+    payload.exe|endswith:
+    - /wget
+    payload.cmdline|contains:
+    - --post-file
+    - --body-file
+  pipe:
+    kind: process_event
+    payload.cmdline|re: '(tar|cat|gzip|base64|dd|openssl|zip|mysqldump|pg_dump)[^|]*\|.*\b(nc|ncat|netcat|curl|ssh|socat|telnet|ftp|openssl
+      s_client|sendmail|mail|mutt) '
+  tool:
+    kind: process_event
+    payload.exe|endswith:
+    - /rclone
+    - /mega-put
+    - /megaput
+    - /gdrive
+    - /dropbox_uploader.sh
+    - /transfer.sh
+    - /magic-wormhole
+    - /wormhole
+    - /croc
+    - /s3cmd
+    - /mutt
+    - /swaks
+    - /lftp
+    - /ncftpput
+    - /tftp
+    - /atftp
+  dns:
+    kind: process_event
+    payload.cmdline|re: (\b(for|while|base64|xxd)\b.*[;|(`\n&] ?(do )?(dig|nslookup|host) |xargs( -[^
+      ]+( [0-9{}%]+)?)* (dig|nslookup|host) )
+  pserv:
+    kind: process_event
+    payload.cmdline|re: (ftplib|smtplib|pyftpdlib|requests\.post|paramiko)
+  condition: 1 of *
+falsepositives:
+- Scripts that post data to an API
+level: high
+tags:
+- attack.exfiltration
+- attack.t1048
+- attack.t1567
+- attack.t1041

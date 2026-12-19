@@ -1,0 +1,35 @@
+title: Kernel Interface Used to Change the Running System
+id: 8f516a49-2b1b-56b0-96bc-bccc3cce6a9f
+status: experimental
+description: A module was loaded or removed, or a new kernel was staged, by a program that does not normally
+  do it.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action:
+    - module_load
+    - module_unload
+    - kexec
+    payload.success: true
+  sys:
+    payload.exe|endswith:
+    - /kmod
+    - /systemd-udevd
+    - /systemd-modules-load
+    - /systemd
+    - /modprobe
+  condition: selection and not sys
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.defense_evasion
+- attack.persistence
+- attack.t1547.006
+- attack.t1601
+- attack.t1014
+x_subject: payload.exe

@@ -1,0 +1,33 @@
+title: File Name With a Trailing Space, Unicode Trick or Many Dots
+id: 954b1c66-e003-5cd2-bd46-6bb36eea73b5
+status: experimental
+description: A program or file whose name ends in a space, starts with several dots, or holds a right-to-left
+  mark.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.exe|re: .*( |/\.\.\.+|\x{202E}|\x{200B})[^/]*$
+  b:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|re: .*(/\.\.\.+[^/]*| )$
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (a or b) and not pkg
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.t1036.006
+- attack.t1564.001

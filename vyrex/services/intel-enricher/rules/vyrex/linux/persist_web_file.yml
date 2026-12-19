@@ -1,0 +1,33 @@
+title: Script Written Into a Web Directory
+id: 48c63cd0-fca3-5a2e-9160-089a7c26fa44
+status: experimental
+description: A server-side script was created under a web root.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|re: ^(?:/(var/www|srv/(www|http)|usr/share/nginx)/.*\.(php[0-9]?|phtml|jsp|jspx|asp|aspx|cgi|pl|py|sh))$
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  pkg2:
+    payload.exe|endswith:
+    - /dpkg
+    - /git
+    - /rsync
+    - /pip
+    - /npm
+  condition: selection and not 1 of pkg*
+falsepositives:
+- Site deployments
+level: medium
+tags:
+- attack.persistence
+- attack.t1505.003
+x_subject: payload.path

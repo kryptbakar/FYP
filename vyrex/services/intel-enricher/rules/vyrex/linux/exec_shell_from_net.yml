@@ -1,0 +1,36 @@
+title: Shell Started by a Server or Network Program
+id: 1a7f930d-1a7d-5703-ab60-218b67c593b4
+status: experimental
+description: A web, database or mail server, or a network tool, started a shell.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  shell:
+    kind: process_event
+    payload.exe|endswith:
+    - /bash
+    - /sh
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /fish
+    - /tcsh
+    - /csh
+    - /busybox
+  parent:
+    payload.parent_exe|re: (?:.*/(nc|ncat|nc\.traditional|nc\.openbsd|netcat|socat|telnet|apache2|httpd|nginx|php-fpm[0-9.]*|php-cgi[0-9.]*|lighttpd|caddy|java|tomcat[0-9]*|mysqld|mariadbd|postgres|redis-server|mongod|vsftpd|proftpd|named|smbd|nmap|tcpdump|ftp|cupsd|uwsgi|gunicorn|openssl))$
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - npm
+  condition: shell and parent and not pkg
+falsepositives:
+- Applications that run helper scripts (npm, java wrappers)
+level: medium
+tags:
+- attack.execution
+- attack.t1059
+- attack.t1190

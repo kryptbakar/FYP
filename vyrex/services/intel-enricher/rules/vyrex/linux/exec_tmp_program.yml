@@ -1,0 +1,75 @@
+title: Program Started From a Temporary or Hidden Directory
+id: 2753dcea-48ec-55b3-82d1-e2f706d17da5
+status: experimental
+description: An executable ran from /tmp, /var/tmp, /dev/shm or a hidden directory. Installed software
+  does not live there.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  tmp:
+    kind: process_event
+    payload.exe|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+    - /run/shm/
+    - /dev/mqueue/
+    - /run/user/
+  hidden:
+    kind: process_event
+    payload.exe|re: ^(?:/(.*/)?\.[^/.][^/]*(/.*)?)$
+  memfd:
+    kind: process_event
+    payload.exe|contains:
+    - 'memfd:'
+    - (deleted)
+  script:
+    kind: process_event
+    payload.exe|endswith:
+    - /bash
+    - /sh
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /fish
+    - /tcsh
+    - /csh
+    - /busybox
+    - /python3
+    - /perl
+    payload.a1|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+    - ./.
+  ok:
+    payload.exe|contains:
+    - /.local/
+    - /.cargo/
+    - /.nvm/
+    - /.vscode
+    - /.cache/
+    - /.pyenv/
+    - /.rustup/
+    - /.npm/
+    - /.config/
+    - /.venv/
+    - /node_modules/.bin
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - apt-get
+  condition: (1 of tmp* or hidden or memfd or script) and not ok and not pkg
+falsepositives:
+- Build systems and installers that unpack to /tmp
+level: medium
+tags:
+- attack.execution
+- attack.defense_evasion
+- attack.t1036.005
+- attack.t1564.001
+- attack.t1204.002
+x_subject: payload.cmdline

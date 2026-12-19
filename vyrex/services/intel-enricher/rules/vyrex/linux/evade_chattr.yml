@@ -1,0 +1,21 @@
+title: Immutable Attribute Changed
+id: 29f4ee4d-63e9-556c-87f6-925be3e870c2
+status: experimental
+description: chattr setting or removing attributes such as immutable or append-only.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /chattr
+    payload.cmdline|re: chattr .*[-+=][a-zA-Z]+
+  condition: selection
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.t1222.002

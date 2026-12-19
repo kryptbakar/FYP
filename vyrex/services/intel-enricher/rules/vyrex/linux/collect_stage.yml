@@ -1,0 +1,37 @@
+title: Files Gathered Into One Place
+id: 44ee7da6-955a-5f3c-9608-8b0a92d24650
+status: experimental
+description: A loop or find copies files into a temporary or hidden directory.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.cmdline|re: find .*-exec(dir)? (cp|mv|tar|zip|cat|rsync|scp|curl) .*(/tmp|/var/tmp|/dev/shm|/\.[a-z])
+  b:
+    kind: process_event
+    payload.cmdline|re: (for|while) .*(cp|mv|cat|tar|zip) [^;]*(/tmp|/var/tmp|/dev/shm)
+  c:
+    kind: process_event
+    payload.exe|endswith:
+    - /cp
+    - /mv
+    - /rsync
+    - /install
+    payload.cmdline|re: ' (/etc|/home|/root|/var/(log|lib|mail|www))/[^ ]* .*(/tmp|/var/tmp|/dev/shm)'
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (a or b or c) and not pkg
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.collection
+- attack.t1074.001
+- attack.t1119

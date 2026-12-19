@@ -1,0 +1,35 @@
+title: File Copied to or From Another Host
+id: cb5b7654-0624-567b-a8f5-5e1f2a401e17
+status: experimental
+description: scp, sftp, rsync or ftp with a remote host.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.exe|endswith:
+    - /scp
+    - /sftp
+    - /ftp
+    - /rcp
+    - /tnftp
+    - /lftp
+  b:
+    kind: process_event
+    payload.exe|endswith:
+    - /rsync
+    payload.cmdline|re: (rsync://|[A-Za-z0-9._-]+@?[A-Za-z0-9._-]+:[^ ]*|::)
+  condition: 1 of *
+falsepositives:
+- Deployments and backups over SSH
+level: low
+tags:
+- attack.exfiltration
+- attack.lateral_movement
+- attack.command_and_control
+- attack.t1048
+- attack.t1105
+- attack.t1570
+- attack.t1021.004

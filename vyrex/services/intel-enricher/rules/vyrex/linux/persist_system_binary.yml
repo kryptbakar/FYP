@@ -1,0 +1,40 @@
+title: System Program Added or Replaced Outside a Package
+id: ad5d4b10-65a9-5f4a-98d3-9756bb0468c2
+status: experimental
+description: A file in a system program directory was written by something other than the package manager.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|re: ^(?:/(usr/)?(s?bin)/.*)
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - apt-get
+  pkg2:
+    payload.exe|endswith:
+    - /dpkg
+    - /rpm
+    - /update-alternatives
+  venv:
+    payload.exe|re: (?:.*/python[0-9.]*)$
+    payload.path|contains: /python
+  link:
+    payload.exe|endswith: /ln
+  condition: selection and not 1 of pkg* and not venv and not link
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.persistence
+- attack.defense_evasion
+- attack.t1554
+- attack.t1036.005
+- attack.t1574
+x_subject: payload.path

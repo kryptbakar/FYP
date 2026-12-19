@@ -1,0 +1,30 @@
+title: File Split Into Pieces
+id: 40005d9d-071e-5533-ac3b-114dcd015d5c
+status: experimental
+description: split or csplit cutting a file into parts, or a transfer limited in rate.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.exe|endswith:
+    - /split
+    - /csplit
+  b:
+    kind: process_event
+    payload.cmdline|re: (curl|wget|rsync|scp) .*(--limit-rate|--bwlimit| -l [0-9])
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (a or b) and not pkg
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.exfiltration
+- attack.t1030

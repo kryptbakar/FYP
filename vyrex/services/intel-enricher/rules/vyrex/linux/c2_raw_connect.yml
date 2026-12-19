@@ -1,0 +1,26 @@
+title: Connection Made by a Shell or Copied Tool
+id: fff59d8c-5c5f-52c3-8407-f51cc3cd9d96
+status: experimental
+description: bash, nc, telnet, or a program in a temporary directory opened a network connection.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: connect
+    payload.exe|re: ^(?:(.*/(bash|dash|sh|zsh|nc|ncat|nc\.openbsd|nc\.traditional|socat|telnet|telnet\.netkit|busybox|gawk|openssl)|/(tmp|var/tmp|dev/shm)/.*))$
+  lo:
+    payload.remote_ip|startswith:
+    - 127.0.0.53
+  condition: selection and not lo
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.command_and_control
+- attack.t1095
+- attack.t1071
+- attack.t1571
+x_subject: payload.cmdline

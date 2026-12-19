@@ -1,0 +1,30 @@
+title: VYREX Agent or Audit Interfered With
+id: 0ed6e754-8c9b-5aa3-a91e-4432505b4603
+status: experimental
+description: The audit configuration was changed, or a command aims at the agent itself.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  tool:
+    kind: process_event
+    payload.cmdline|re: (^|[;&|(`\n] ?|\bsudo (-[^ ]+ )*|\bdo |\bthen |sh -[a-z]*c ['\"]?)(/[^ ]*/)?(auditctl|augenrules)\b
+  aim:
+    kind: process_event
+    payload.cmdline|re: (^|[;&|(`\n] ?|\bsudo (-[^ ]+ )*|\bdo |\bthen |sh -[a-z]*c ['\"]?)(/[^ ]*/)?(rm|kill|pkill|killall|systemctl|service|mv|chmod|chattr|truncate|shred|gdb|strace|mount|iptables|dpkg|apt|apt-get)
+      [^;&|\n]*(vyrex|auditd|audit\.rules)
+  look:
+    payload.cmdline|re: (systemctl (--[a-z-]+ )*(status|show|is-active|cat|list-[a-z]+)|service [^ ]+
+      status|auditctl (-l|-s)|dpkg (-s|-l|-L))
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  condition: (tool or aim) and not look and not pkg
+falsepositives:
+- Administration
+level: critical
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1562.012

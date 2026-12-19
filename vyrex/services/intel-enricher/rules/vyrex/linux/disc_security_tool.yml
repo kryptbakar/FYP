@@ -1,0 +1,45 @@
+title: Search for Security Software
+id: 82fc317b-352f-5ac2-9554-b809e91f04d0
+status: experimental
+description: A process or file listing is filtered for the names of security products, to learn what is
+  watching.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  filter:
+    kind: process_event
+    payload.exe|endswith:
+    - /grep
+    - /egrep
+    - /fgrep
+    - /pgrep
+    - /pidof
+    - /awk
+    - /mawk
+    - /gawk
+    - /which
+    - /find
+    - /locate
+    - /bash
+    - /sh
+    - /dash
+    - /ls
+    - /stat
+    - /systemctl
+    - /service
+    payload.cmdline|re: (?i)(^|[^a-z])(falcon(d|-sensor|ctl)?|crowdstrike|carbon ?black|cbagent[a-z]*|cbdaemon|cbsensor|sentinel(one|ctl|agent)?|osqueryd?|ossec[a-z-]*|wazuh[a-z-]*|auditd|clamav|clamd|freshclam|sophos|savd|mcafee|symantec|trendmicro|ds_agent|rkhunter|chkrootkit|tripwire|aide|samhain|snort|suricata|zeek|falco|sysmon|filebeat|auditbeat|elastic-agent|splunkd?|nessusd?|qualys[a-z-]*|rapid7|ir_agent|cylance[a-z]*|xagt|fireeye|taniumclient|traps_pmd|cortex-xdr|vyrex-agent|selinux|defender|mdatp|edr|fail2ban|limacharlie|lacework|aqua|sysdig|tetragon|nxlog|rsyslogd?)([^a-z]|$)
+  pkg:
+    payload.cmdline|contains:
+    - /var/lib/dpkg
+  own:
+    payload.cmdline|contains:
+    - /var/lib/vyrex-agent/
+  condition: filter and not pkg and not own
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.discovery
+- attack.t1518.001

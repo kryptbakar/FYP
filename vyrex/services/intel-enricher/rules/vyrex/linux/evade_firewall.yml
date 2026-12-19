@@ -1,0 +1,40 @@
+title: Host Firewall Changed or Turned Off
+id: 10f957ac-2465-52ac-8901-628b910caee7
+status: experimental
+description: iptables, nft, ufw or firewalld rules flushed, deleted, added or the firewall disabled.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  cmd:
+    kind: process_event
+    payload.cmdline|re: (^|[;&|(`\n] ?|\bsudo (-[^ ]+ )*|\bdo |\bthen |sh -[a-z]*c ['\"]?)(/[^ ]*/)?((ip6?tables|nft|ebtables|arptables)(-legacy|-nft)?
+      .*(-F|-X|-D|-A|-I|-P|-Z|--flush|--delete|--append|--insert|--policy|flush|delete|add|insert)|ufw
+      .*(disable|reset|delete|allow|deny|logging|default|insert)|firewall-cmd .*(--add|--remove|--panic|--set)|iptables-restore|nft
+      -f)
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  file:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    - deleted
+    payload.path|startswith:
+    - /etc/ufw/
+    - /etc/iptables
+    - /etc/nftables
+    - /etc/firewalld/
+  fx:
+    payload.exe|endswith:
+    - /dpkg
+    - /ufw
+  condition: (cmd and not pkg) or (file and not fx and not pkg)
+falsepositives:
+- Firewall administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.t1562.004

@@ -1,0 +1,24 @@
+title: File Created Only in Memory
+id: b76ab127-50db-5204-ae13-ac9e94ad51b8
+status: experimental
+description: 'memfd_create by a script interpreter or an unpackaged program: code that never touches the
+  disk.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: memfd
+  lang:
+    payload.exe|re: .*/(python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|php[0-9.]*|node|bash|sh|dash)|/(tmp|var/tmp|dev/shm|home|root)/.*
+  condition: all of *
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.t1620
+- attack.t1027.011
+x_subject: payload.exe

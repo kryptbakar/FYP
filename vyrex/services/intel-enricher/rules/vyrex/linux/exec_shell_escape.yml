@@ -1,0 +1,45 @@
+title: Interactive Shell Started From an Ordinary Program
+id: d530523b-cc19-5245-b046-131b7c12f60f
+status: experimental
+description: 'A bare shell, with no script and no command, was started by a program that does not normally
+  open one (not a login, terminal, multiplexer, sudo or another shell): a shell escape.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  shell:
+    kind: process_event
+    payload.exe|endswith:
+    - /bash
+    - /sh
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /fish
+    - /tcsh
+    - /csh
+    - /busybox
+    payload.cmdline|re: ^(?:(-|/(usr/)?bin/)?(ba|da|z|k|a|c|tc|fi)?sh( -[ip]+| --norc| --noprofile| --login|
+      -l)*)$
+  usual:
+    payload.parent_exe|re: '(?:.*/(bash|dash|sh|zsh|ksh[0-9a-z]*|ash|fish|csh|tcsh|busybox|sshd|sshd-session|login|su|sudo|sudo-rs|doas|runuser|agetty|getty|systemd|systemd-executor|init|tini|dumb-init|docker-init|containerd-shim.*|runc|crun|conmon|cron|crond|atd|tmux(:
+      server)?|screen|byobu.*|zellij|script|sftp-server|mosh-server|xterm|uxterm|rxvt.*|urxvt.*|konsole|yakuake|gnome-terminal.*|kgx|ptyxis.*|xfce4-terminal|mate-terminal|lxterminal|terminator|tilix|alacritty|kitty|wezterm.*|foot|st|code|code-server.*|codium|cursor|node|ttyd|wetty|waagent|amazon-ssm-.*|google_guest.*|lima-guestagent|qemu-ga|cloud-init|newgrp|sg|dbus-launch|ssh-agent|dbus-run-session|gdm.*|lightdm|sddm.*|startx|xinit))$'
+  known:
+    payload.parent_exe: '*'
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+  condition: shell and known and not usual and not pkg
+falsepositives:
+- Users who open a shell from their editor
+- A terminal program that is not in the list
+level: medium
+tags:
+- attack.execution
+- attack.privilege_escalation
+- attack.t1059.004
+- attack.t1548

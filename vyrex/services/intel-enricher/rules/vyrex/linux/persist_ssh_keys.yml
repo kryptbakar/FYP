@@ -1,0 +1,28 @@
+title: SSH Keys or Server Settings Changed
+id: 626b07f4-c6cf-5590-8c1a-b31cb0d0b2c9
+status: experimental
+description: authorized_keys, an SSH client configuration or the server's settings were written.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    - attr
+    payload.path|re: ^(?:(/(home/[^/]+|root)/\.ssh/(authorized_keys2?|config|rc|environment)|/etc/ssh/.*))$
+  pkg:
+    payload.exe|endswith:
+    - /dpkg
+  condition: selection and not pkg
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.persistence
+- attack.t1098.004
+- attack.t1021.004
+x_subject: payload.path

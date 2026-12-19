@@ -1,0 +1,31 @@
+title: udev Rule, Git Hook or Package Hook Added
+id: 57d28899-800c-539e-9266-a969758294be
+status: experimental
+description: 'A place that runs commands when something else happens: udev rules, apt and dpkg hooks,
+  D-Bus services, NetworkManager dispatchers.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|re: ^(?:(/etc/udev/.*|/usr/lib/udev/.*|/etc/apt/apt\.conf\.d/.*|/etc/dpkg/.*|/etc/NetworkManager/dispatcher\.d/.*|/etc/network/if-[^/]*\.d/.*|/etc/dbus-1/.*|/usr/share/dbus-1/.*|/etc/logrotate\.d/.*|/etc/dhcp/.*|/etc/acpi/.*|/etc/emacs/.*|/etc/vim/.*|/etc/python[0-9.]*/.*|/usr/(local/)?lib/python[0-9.]*/.*\.pth|/(home/[^/]+|root)/\.local/lib/python.*\.pth|.*/sitecustomize\.py))$
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  pkg2:
+    payload.exe|endswith:
+    - /dpkg
+  condition: selection and not 1 of pkg*
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.persistence
+- attack.t1546.017
+- attack.t1546
+x_subject: payload.path

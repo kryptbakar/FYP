@@ -33,10 +33,6 @@ def ts_dsn() -> str:
             f"password={e('TIMESCALE_PASSWORD', 'soc')}")
 
 
-def os_url() -> str:
-    return f"http://{e('OPENSEARCH_HOST', 'opensearch')}:{e('OPENSEARCH_PORT_INTERNAL', '9200')}"
-
-
 def run_once(lookback: str | None = None) -> None:
     ts = db.connect(ts_dsn())
     pg = db.connect(pg_dsn())
@@ -44,7 +40,7 @@ def run_once(lookback: str | None = None) -> None:
         db.ensure(pg)
         n_ioc = ioc.run(pg, ts)            # MISP
         n_dev = devices.run(pg, ts)        # FR-DET-02: removable media / keystroke injection
-        n_sigma = sigma_eval.run(pg, os_url(), lookback)  # Sigma (before attack so sigma findings get tagged)
+        n_sigma = sigma_eval.run(pg, ts, lookback)  # Sigma (before attack so sigma findings get tagged)
         n_attack = attack.run(pg)          # OpenCTI ATT&CK
         log.info("intel-enrich done: ioc=%d devices=%d sigma=%d attack_tags=%d", n_ioc, n_dev, n_sigma, n_attack)
         with pg.cursor() as cur:

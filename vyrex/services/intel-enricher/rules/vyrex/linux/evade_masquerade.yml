@@ -1,0 +1,37 @@
+title: System Program Copied or Renamed
+id: ac94146a-5b3a-5d35-a7f9-45f35c3dd5c9
+status: experimental
+description: A shell or utility copied, moved or linked to another name, or a process that renames itself.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  copy:
+    kind: process_event
+    payload.exe|endswith:
+    - /cp
+    - /mv
+    - /ln
+    - /install
+    - /dd
+    - /rsync
+    payload.cmdline|re: ' (/usr)?/s?bin/[a-z0-9._-]+ '
+  execa:
+    kind: process_event
+    payload.cmdline|re: 'exec -a '
+  mismatch:
+    kind: process_event
+    payload.a0|re: ^(?:\[.*\])$
+    payload.exe|startswith: /
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  condition: (copy or execa or mismatch) and not pkg
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.t1036.003
+- attack.t1036.005

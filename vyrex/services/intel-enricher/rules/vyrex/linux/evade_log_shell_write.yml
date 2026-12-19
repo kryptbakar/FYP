@@ -1,0 +1,54 @@
+title: Log File Written or Created by a Shell or Text Tool
+id: 5400792a-e318-5f21-ade6-bc804d024c3f
+status: experimental
+description: 'Something other than a logging service wrote into the log directory: a forged, padded or
+  overwritten log.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|startswith:
+    - /var/log/
+    - /var/spool/mail/
+    - /var/mail/
+    payload.exe|endswith:
+    - /bash
+    - /sh
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /fish
+    - /tcsh
+    - /csh
+    - /busybox
+    - /cat
+    - /tee
+    - /dd
+    - /cp
+    - /mv
+    - /sed
+    - /perl
+    - /vim
+    - /ed
+    - /printf
+    - /echo
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - logrotate
+  condition: selection and not pkg
+falsepositives:
+- Scripts that keep their own log with a redirection
+level: low
+tags:
+- attack.defense_evasion
+- attack.t1070.002
+- attack.t1565.001
+x_subject: payload.path

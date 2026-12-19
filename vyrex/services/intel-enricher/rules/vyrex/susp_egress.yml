@@ -15,5 +15,3 @@ level: high
 tags:
   - attack.command_and_control
   - attack.t1571
-# Fallback OpenSearch query used if pySigma compilation is unavailable (intel-enricher reads this).
-x_opensearch_query: "kind:network_flow AND payload.remote_port:4444"

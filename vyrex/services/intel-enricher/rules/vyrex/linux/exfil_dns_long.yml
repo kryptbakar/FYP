@@ -1,0 +1,27 @@
+title: Data Carried in a DNS Query
+id: 385b8710-3b80-5022-8a88-4dcfcd8cf6ad
+status: experimental
+description: A DNS lookup whose first label is long and looks encoded.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /dig
+    - /host
+    - /nslookup
+    - /drill
+    - /kdig
+    payload.cmdline|re: ' [A-Za-z0-9+/=_-]{24,}\.'
+  condition: selection
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.exfiltration
+- attack.command_and_control
+- attack.t1048.003
+- attack.t1071.004

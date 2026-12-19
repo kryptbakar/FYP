@@ -1,0 +1,38 @@
+title: One Program Contacted Many Ports or Hosts
+id: 30f258a0-abf0-51a4-b557-d3fd57abd8f3
+status: experimental
+description: 'A program tried at least 20 different address and port pairs within a minute: a scan, whatever
+  the program is called.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: connect_fanout
+  known:
+    payload.exe|endswith:
+    - /apt-get
+    - /http
+    - /https
+    - /node
+    - /npm
+    - /chrome
+    - /firefox
+    - /git-remote-http
+    - /sshd
+    - /systemd-resolved
+    - /unattended-upgrade
+    - /dnsmasq
+    - /named
+    - /unbound
+  condition: selection and not known
+falsepositives:
+- A web crawler, a monitoring server
+level: medium
+tags:
+- attack.discovery
+- attack.t1046
+- attack.t1018
+x_subject: payload.exe

@@ -1,0 +1,33 @@
+title: Ping or Port Sweep in a Shell Loop
+id: 84cb4cad-d20e-5f7b-9afe-bb5b18125d35
+status: experimental
+description: A loop that pings or connects to a range of addresses or ports.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  loop:
+    kind: process_event
+    payload.cmdline|re: (for |while |seq |\{1\.\.).*(ping |ping6|nc |ncat |/dev/tcp/|curl |arping|host
+      |nslookup |dig )
+  s:
+    payload.exe|endswith:
+    - /bash
+    - /sh
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /fish
+    - /tcsh
+    - /csh
+    - /busybox
+  condition: all of *
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.discovery
+- attack.t1018
+- attack.t1046

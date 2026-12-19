@@ -1,0 +1,19 @@
+title: Security Package Removed
+id: c13ea116-7eb3-5f00-9ebc-857391892737
+status: experimental
+description: A package manager removing a security product.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (remove|purge|erase|-r|-P|-e|uninstall) .*(auditd|rsyslog|clamav|falcon|crowdstrike|osquery|wazuh|ossec|falco|sysmon|apparmor|selinux|ufw|firewalld|fail2ban|cbagent|sentinel|defender|mdatp|suricata|rkhunter|chkrootkit|vyrex)
+  condition: selection
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.defense_evasion
+- attack.t1562.001

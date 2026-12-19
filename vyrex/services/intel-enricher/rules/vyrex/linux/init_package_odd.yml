@@ -1,0 +1,30 @@
+title: Package Installed From a File, a URL or an Unusual Index
+id: 4605c1fa-fb9c-53c3-a863-9b8353ed9a93
+status: experimental
+description: dpkg -i, rpm -i, or pip, npm or gem pointed at a file, URL or private index.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.cmdline|re: (dpkg (-i|--install) |rpm .*-[a-zA-Z]*[iU][a-zA-Z]* .*\.rpm|(yum|dnf) .*install
+      .*\.rpm|pip[0-9.]* install .*(https?://|git\+|--index-url|-i |--extra-index-url|/tmp/)|npm (i|install)
+      .*(https?://|--registry)|gem install .*\.gem|apt(-get)? .*install .*(/|\.)[^ ]*\.deb|curl .*\.(deb|rpm)(
+      |$)|wget .*\.(deb|rpm)( |$))
+  pkg:
+    payload.parent_exe|endswith:
+    - /apt-get
+    - /apt
+    - /unattended-upgrade
+  condition: a and not pkg
+falsepositives:
+- Vendor packages installed by hand
+level: medium
+tags:
+- attack.execution
+- attack.initial_access
+- attack.t1195.001
+- attack.t1195.002
+- attack.t1072

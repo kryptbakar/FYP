@@ -1,0 +1,26 @@
+title: Permissions or Owner Changed
+id: 67315242-facb-557a-8e29-cf57a3c61fbe
+status: experimental
+description: chmod, chown, chgrp or setfacl.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /chmod
+    - /chown
+    - /chgrp
+    - /setfacl
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  condition: selection and not pkg
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.defense_evasion
+- attack.t1222.002

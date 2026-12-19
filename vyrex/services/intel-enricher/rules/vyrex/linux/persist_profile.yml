@@ -1,0 +1,37 @@
+title: Shell Start-up File Changed
+id: af769abb-197e-5561-afbb-15923044b1cb
+status: experimental
+description: A file every login shell reads was written.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|re: ^(?:(/etc/(profile|bash\.bashrc|bashrc|zsh.*|environment|csh\..*)|/etc/profile\.d/.*|/etc/skel/.*|/(home/[^/]+|root)/\.(bashrc|bash_profile|bash_login|profile|bash_logout|bash_aliases|zshrc|zprofile|zshenv|kshrc|cshrc|tcshrc|xinitrc|xprofile|xsession|xsessionrc|shrc|login|logout|zlogin|zlogout|pam_environment|vimrc|inputrc|config/fish/.*)))$
+  pkg:
+    payload.exe|endswith:
+    - /dpkg
+    - /useradd
+    - /adduser
+  lin:
+    payload.lineage|contains:
+    - dpkg
+    - adduser
+    - useradd
+  old:
+    payload.path|endswith:
+    - .dpkg-new
+    - .dpkg-tmp
+  condition: selection and not pkg and not lin and not old
+falsepositives:
+- Users editing their own shell settings
+level: medium
+tags:
+- attack.persistence
+- attack.t1546.004
+x_subject: payload.path

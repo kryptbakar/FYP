@@ -1,0 +1,27 @@
+title: Files Encrypted in Bulk
+id: 44dbf3d9-ecc2-54f5-8068-19abea35a216
+status: experimental
+description: gpg, openssl, ccrypt or 7z encrypting files, above all in a loop or with the original deleted.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.cmdline|re: (^|[;&|(`\n] ?|\bsudo (-[^ ]+ )*|\bdo |\bthen |sh -[a-z]*c ['\"]?)(/[^ ]*/)?(gpg2?
+      .*( -[a-z]*[ce]\b|--symmetric|--encrypt)|openssl .*(enc|rsautl|pkeyutl|smime) .*(-e |-encrypt|-in
+      |-salt|-pass)|ccrypt |ccencrypt |7z a .*-p|zip [^;&|\n]*( -P| -e|--password|--encrypt))
+  d:
+    payload.cmdline|re: ' (-d|--decrypt|--verify|--import)( .*|$)'
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - apt-get
+  condition: a and not d and not pkg
+falsepositives:
+- Backups that are encrypted on purpose
+level: critical
+tags:
+- attack.impact
+- attack.t1486

@@ -1,0 +1,39 @@
+title: Command Run as Another Account
+id: 651021ee-a8d9-54d0-b572-fbaf17aa4ea0
+status: experimental
+description: su, runuser, or sudo with a user name.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.exe|endswith:
+    - /su
+    - /runuser
+    - /doas
+    - /pkexec
+    - /newgrp
+    - /sg
+    - /setpriv
+  b:
+    kind: process_event
+    payload.exe|endswith:
+    - /sudo
+    payload.cmdline|re: sudo .*(-u|--user|-g|-i|-s)\b
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (a or b) and not pkg
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.privilege_escalation
+- attack.defense_evasion
+- attack.t1078.003
+- attack.t1548.003

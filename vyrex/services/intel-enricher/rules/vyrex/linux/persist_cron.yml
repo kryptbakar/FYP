@@ -1,0 +1,48 @@
+title: Cron or at Job Added or Changed
+id: 69461769-4ab4-52dd-bb6d-5859b41e7d5e
+status: experimental
+description: A file that cron, at or anacron runs was written.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    - attr
+    payload.path|startswith:
+    - /etc/cron
+    - /etc/anacrontab
+    - /var/spool/cron
+    - /var/spool/at
+    - /var/spool/anacron
+    - /etc/at.
+  pkg:
+    payload.exe|endswith:
+    - /dpkg
+    - /rpm
+    - /anacron
+    - /cron
+    - /atd
+  tmpf:
+    payload.path|endswith:
+    - .dpkg-new
+    - .dpkg-tmp
+    - .SEQ
+    - .placeholder
+  lin:
+    payload.lineage|contains:
+    - dpkg
+  condition: selection and not pkg and not tmpf and not lin
+falsepositives:
+- Administrators adding jobs
+level: low
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1053.003
+- attack.t1053.002
+x_subject: payload.path

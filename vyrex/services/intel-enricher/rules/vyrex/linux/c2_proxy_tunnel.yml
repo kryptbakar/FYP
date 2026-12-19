@@ -1,0 +1,32 @@
+title: Tunnel, Proxy or Remote Access Tool
+id: e01efa64-c3b4-50d1-8f2b-16d20ffe6efa
+status: experimental
+description: A tunnelling, proxy or remote control program, or SSH port forwarding.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  tool:
+    kind: process_event
+    payload.cmdline|re: (^|[ /])(tor|torify|torsocks|proxychains[0-9]*|chisel|ngrok|frpc?|frps|iodine|iodined|dnscat2?|ptunnel|gost|ligolo[^
+      ]*|cloudflared|bore|rathole|sshuttle|anydesk|teamviewer[^ ]*|rustdesk|meshagent|x11vnc|vncserver|gsocket|gs-netcat|merlin[^
+      ]*|sliver[^ ]*|pwncat[^ ]*|msfconsole|msfvenom|empire|sandcat[^ ]*|microsocks|3proxy|redsocks|stunnel4?|autossh)(
+      |$)
+  ssh:
+    kind: process_event
+    payload.exe|endswith:
+    - /ssh
+    payload.argv|re: ^(?:-[fNnTqgCv46]*[RDLWw].*)
+  env:
+    kind: process_event
+    payload.cmdline|re: (https?|all|HTTPS?|ALL)_(proxy|PROXY)=
+  condition: 1 of *
+falsepositives:
+- Administrators using SSH port forwarding
+level: high
+tags:
+- attack.command_and_control
+- attack.t1090
+- attack.t1572
+- attack.t1219

@@ -1,0 +1,35 @@
+title: Service, Timer or Init Script Added or Changed
+id: f412e01b-5990-58b8-b13b-a6f830ac627f
+status: experimental
+description: A systemd unit, generator, timer or an init script was written outside a package installation.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|re: ^(?:(/etc/systemd/.*|/usr/lib/systemd/.*|/lib/systemd/.*|/usr/local/lib/systemd/.*|/run/systemd/(system|generator|transient)/.*|/(home/[^/]+|root)/\.(config|local/share)/systemd/.*|/etc/init\.d/.*|/etc/rc[0-9S.].*|/etc/rc\.local|/etc/init/.*|/etc/update-motd\.d/.*|/etc/xdg/autostart/.*|/usr/share/autostart/.*|/(home/[^/]+|root)/\.config/autostart.*))$
+  pkg:
+    payload.exe|endswith:
+    - /dpkg
+    - /rpm
+    - /systemd
+    - /deb-systemd-helper
+    - /update-rc.d
+  pkg2:
+    payload.lineage|contains:
+    - dpkg
+  condition: selection and not 1 of pkg*
+falsepositives:
+- Software deployed without a package
+level: medium
+tags:
+- attack.persistence
+- attack.t1543.002
+- attack.t1053.006
+- attack.t1037
+x_subject: payload.path

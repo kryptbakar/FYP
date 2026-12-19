@@ -1,0 +1,47 @@
+title: Account or Group Changed
+id: 9bd88064-01d1-5c26-9700-85d437df4315
+status: experimental
+description: An account tool changed, locked or removed an account, a group or a password.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  tool:
+    kind: process_event
+    payload.exe|endswith:
+    - /usermod
+    - /userdel
+    - /deluser
+    - /groupadd
+    - /addgroup
+    - /groupmod
+    - /groupdel
+    - /delgroup
+    - /gpasswd
+    - /chpasswd
+    - /vipw
+    - /vigr
+    - /pw
+    - /chsh
+    - /chfn
+    - /passwd
+    - /chage
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  status:
+    payload.argv:
+    - -S
+    - --status
+    - -l
+    - --list
+  condition: tool and not pkg and not status
+falsepositives:
+- Account administration
+level: low
+tags:
+- attack.persistence
+- attack.impact
+- attack.t1098
+- attack.t1531

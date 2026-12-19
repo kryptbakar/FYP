@@ -1,0 +1,24 @@
+title: Security or Logging Service Stopped
+id: 2b1ad4f6-9975-51a5-8236-39ba1775e49c
+status: experimental
+description: A command stops, disables, masks or kills a security, logging or audit service.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (^|[;&|(`\n] ?|\bsudo (-[^ ]+ )*|\bdo |\bthen |sh -[a-z]*c ['\"]?)(/[^ ]*/)?((systemctl|service|initctl|update-rc\.d|chkconfig|rc-service|launchctl|invoke-rc\.d)
+      [^;&|\n]*(stop|disable|mask|off|kill|remove)[^;&|\n]*|(systemctl|service|initctl|rc-service) [^;&|\n]*|(pkill|killall|kill)
+      [^;&|\n]*)(audit|syslog|rsyslog|journald|falcon|crowdstrike|cbdaemon|cbagent|carbon|sentinel|osquery|ossec|wazuh|clam|sophos|sav-protect|mcafee|ds_agent|firewall|ufw|iptables|nftables|apparmor|selinux|fail2ban|falco|sysmon|filebeat|auditbeat|elastic|splunk|snort|suricata|aide|tripwire|vyrex|nessus|qualys|defend|mdatp|tanium|cylance|xagt|cortex|sysdig|lacework)[^;&|\n]*
+  need:
+    payload.cmdline|re: (stop|disable|mask|off|kill|remove)
+  condition: all of *
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1489

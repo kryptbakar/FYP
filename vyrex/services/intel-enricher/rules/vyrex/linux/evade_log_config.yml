@@ -1,0 +1,46 @@
+title: Logging Configuration Changed
+id: a2a629d7-38b6-5178-a8e8-c92acd6ade59
+status: experimental
+description: The journal, syslog, audit or log rotation settings were written outside a package installation.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    - deleted
+    payload.path|re: ^(?:/etc/(rsyslog|syslog|systemd/journald|audit|audisp|logrotate).*)
+  cmd:
+    kind: process_event
+    payload.exe|endswith:
+    - /sed
+    - /tee
+    - /ed
+    - /perl
+    - /vi
+    - /vim.basic
+    - /nano
+    - /cp
+    - /mv
+    - /rm
+    payload.cmdline|re: /etc/(rsyslog|syslog|systemd/journald|audit|logrotate)
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  pkg2:
+    payload.exe|endswith:
+    - /dpkg
+    - /augenrules
+  condition: (selection or cmd) and not 1 of pkg*
+falsepositives:
+- Log administration
+level: high
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+- attack.t1562.006
+- attack.t1562.012

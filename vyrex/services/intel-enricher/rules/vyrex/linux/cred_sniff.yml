@@ -1,0 +1,41 @@
+title: Network Traffic Captured
+id: 74d2feb8-1cf0-53cc-acc7-5be5f2ee1dbb
+status: experimental
+description: A packet capture program was started, or an interface was switched to promiscuous mode.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  tool:
+    kind: process_event
+    payload.exe|endswith:
+    - /tcpdump
+    - /tshark
+    - /dumpcap
+    - /wireshark
+    - /ngrep
+    - /dsniff
+    - /ettercap
+    - /bettercap
+    - /tcpflow
+    - /ssldump
+    - /netsniff-ng
+  promisc:
+    kind: audit_event
+    payload.type: ANOM_PROMISCUOUS
+  raw:
+    kind: process_event
+    payload.cmdline|contains:
+    - AF_PACKET
+    - PF_PACKET
+    - SOCK_RAW
+    - ETH_P_ALL
+  condition: 1 of *
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.credential_access
+- attack.discovery
+- attack.t1040

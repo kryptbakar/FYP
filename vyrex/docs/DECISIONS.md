@@ -6,6 +6,69 @@ alternatives considered**.
 
 ---
 
+## D-074 — Detection rules are evaluated in-process on every event, not as OpenSearch queries
+**Context:** With the kernel sensor (D-073) in place, the queries themselves became the weak part:
+- Lucene could not express the rules exactly. Compared with a direct evaluation of the same
+  rules on the same events, 12 of 318 gave a different answer, and each time the query was wrong.
+- OpenSearch refused some queries for lack of memory, and the detector lost those rules silently.
+- A finding waited for index refresh plus a query per rule and pass.
+
+**Decision:**
+- `sigma_eval.py` reads each event once from TimescaleDB (`telemetry_raw`) and runs it through
+  every rule. pySigma still parses the rules and `sigma_pipeline.py` still maps the fields;
+  `matcher.py` turns the parsed rule into a plain function. OpenSearch remains the search index.
+- Regular expressions run on RE2, whose running time is linear in the input, because command lines
+  are written by the attacker. A rule that needs look-around is reported as unsupported.
+- Vendor SigmaHQ's Linux `auditd` and threat-hunting rules as well, unmodified and pinned by commit.
+  What we change about a vendored rule (off, or another level) is one line with a reason in
+  `rules/tuning.txt`, never an edit of the rule.
+- Add our own rules in `rules/vyrex/linux/` for what SigmaHQ leaves out. They are written from the
+  development set, GTFOBins and the ATT&CK technique pages.
+- Two levels with one meaning each: LOW is ordinary administration worth keeping as context, MEDIUM
+  and above asks an analyst to look. Three different LOW rules from three different programs of one
+  login session within five minutes raise one MEDIUM finding.
+
+**Why:** a rule now means the same in the tests and in production, every event is judged, and no
+rule can drop out unnoticed.
+
+**What this gives up:** D-071 argued that only third-party rules give a number that can be defended.
+With our own rules that argument no longer holds by itself, so the number now rests on sealed test
+sets, a second author's attacks (Caldera) and a false-alarm limit, all fixed in advance
+(`deploy/smoke/attack-sim/v2/PREREGISTRATION.md`).
+
+**Alternatives:**
+- A larger OpenSearch heap and hand-written queries: the translation stays inexact.
+- A stream engine (Flink, Sigma on Kafka): a new service for a volume one process handles.
+
+---
+
+## D-073 — The agent reads the Linux kernel audit stream itself
+**Context:** The first detection measurement found 6 of 29 attacks. Most misses had no telemetry to
+match: a process list does not show which file was read, who opened a connection, or a program that
+lived for a few milliseconds.
+
+**Decision:** The agent speaks to the kernel audit subsystem over netlink, in Go, with no `auditd`,
+kernel module or eBPF (`agent/audit_*.go`). It reports every program start with its arguments and
+chain of parents, and as `audit_event` the reads, writes, connections and system calls that matter
+for detection. This reverses the last alternative rejected in D-071.
+
+**Why:** the two objections there have answers:
+- *It conflicts with a host's own auditd.* If one is registered, the agent adds its rules and reads
+  the multicast copy. Otherwise it registers itself.
+- *It changes the host's rules.* Ours carry the key prefix `vyrex-` and are removed on stop.
+
+`backlog_wait_time` is 0, so a slow agent loses records, which it counts and reports, and never
+slows the host.
+
+**Alternatives:**
+- eBPF: sees more, including shell built-ins, but needs a kernel with BTF and CAP_BPF or root.
+- Requiring `auditd` or Sysmon for Linux: another service to install and configure on every host.
+
+**Limits:** not inside an ordinary container, where the agent falls back to process events. A shell
+built-in that arrives on standard input starts no program and stays invisible.
+
+---
+
 ## D-072 — Fabricated-PoC hardening is evaluated beside the frozen model, not served
 **Context:** FR-RSK-04 (a).
 - Up to five fabricated GitHub repositories, each passing the PoC filter, push 15–29% of
@@ -42,6 +105,8 @@ as the evaluated hardened recipe. Leave the served and forecast model
 ---
 
 ## D-071 — Host detection uses unmodified SigmaHQ rules through a field-mapping pipeline
+**Partly superseded** by D-073 (audit source) and D-074 (own rules, in-process evaluation).
+
 **Context:** Item 49, an NFR-VAL-02 dry run, found three gaps:
 - No VYREX component turned agent process or file telemetry into findings. There was only one
   hand-written Sigma rule, for egress to :4444.

@@ -1,0 +1,122 @@
+title: Ordinary Program Told to Run a Shell
+id: 62f875bc-c55e-58ba-9a2c-8133909a1852
+status: experimental
+description: A program other than a shell or login tool was given a bare shell as the command to run,
+  the common form of a GTFOBins escape.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  arg:
+    kind: process_event
+    payload.cmdline|re: '[^ ]+ .*(^|[ =:,!(''\"{|])!?(/usr)?(/bin/)(ba|da|z|k|a|c)?sh( -[ip]+)*[ #\\''\")}\];,0-9<>&$/a-z]{0,40}$'
+  fine:
+    payload.exe|endswith:
+    - /bash
+    - /sh
+    - /dash
+    - /zsh
+    - /ksh
+    - /ash
+    - /fish
+    - /tcsh
+    - /csh
+    - /busybox
+    - /sudo
+    - /su
+    - /runuser
+    - /doas
+    - /login
+    - /sshd
+    - /useradd
+    - /adduser
+    - /usermod
+    - /chsh
+    - /ls
+    - /stat
+    - /file
+    - /readlink
+    - /realpath
+    - /which
+    - /whereis
+    - /grep
+    - /cat
+    - /cp
+    - /mv
+    - /ln
+    - /rm
+    - /chmod
+    - /chown
+    - /dpkg
+    - /dpkg-divert
+    - /apt-get
+    - /apt
+    - /update-alternatives
+    - /add-shell
+    - /remove-shell
+    - /update-shells
+    - /cmp
+    - /diff
+    - /md5sum
+    - /sha256sum
+    - /sha1sum
+    - /echo
+    - /printf
+    - /test
+    - /ldd
+    - /strings
+    - /docker
+    - /kubectl
+    - /podman
+    - /tmux
+    - /screen
+    - /script
+    - /man
+    - /basename
+    - /dirname
+    - /getent
+    - /sed
+    - /awk
+    - /mawk
+    - /debsums
+    - /useradd
+    - /getcap
+    - /setcap
+    - /install
+    - /agetty
+    - /sort
+    - /head
+    - /tail
+    - /wc
+    - /xargs
+    - /find
+    - /ssh
+    - /mkinitramfs
+    - /copy_exec
+    - /lsof
+    - /fuser
+    - /ps
+    - /pgrep
+    - /pkill
+    - /make
+    - /gmake
+    - /configure
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+  ldd:
+    payload.cmdline|contains:
+    - '--verify '
+  condition: arg and not fine and not pkg and not ldd
+falsepositives:
+- Containers and wrappers that open a shell on purpose
+level: medium
+tags:
+- attack.execution
+- attack.privilege_escalation
+- attack.t1218
+- attack.t1548.003
+- attack.t1059.004

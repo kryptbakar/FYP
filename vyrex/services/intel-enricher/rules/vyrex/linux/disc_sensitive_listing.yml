@@ -1,0 +1,111 @@
+title: System Description File Read by a Command
+id: 5052b9f6-2865-53a9-abb3-54892e954788
+status: experimental
+description: A command line that names a file describing the host, its accounts or its network.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|contains:
+    - /etc/passwd
+    - /etc/group
+    - /etc/issue
+    - -release
+    - /etc/hosts
+    - /etc/resolv.conf
+    - /etc/fstab
+    - /etc/shells
+    - /etc/crontab
+    - /proc/version
+    - /proc/cpuinfo
+    - /proc/meminfo
+    - /proc/net/
+    - /proc/mounts
+    - /proc/modules
+    - /proc/cmdline
+    - /proc/self/
+    - /proc/1/
+    - /sys/class/dmi
+    - /sys/class/net
+    - /sys/devices/virtual/dmi
+    - /sys/hypervisor
+    - /proc/scsi
+    - /var/log/wtmp
+    - /var/run/utmp
+    - /etc/login.defs
+    - /etc/security/
+    - /etc/pam.d
+    - /etc/ssh/sshd_config
+    - /etc/sudoers
+    - /etc/exports
+    - /etc/services
+    - /etc/protocols
+    - /etc/networks
+    - /etc/nsswitch
+    - /etc/krb5
+    - /etc/samba
+    - /proc/sys/
+    - /etc/init.d
+    - /etc/rc0.d
+    - /etc/rc1.d
+    - /etc/rc2.d
+    - /etc/rc3.d
+    - /etc/rc.d
+    - /etc/default/
+    - /etc/locale
+    - /etc/timezone
+    - /etc/localtime
+    - /etc/machine-id
+    - /etc/hostname
+    - /etc/cron
+    - /var/spool/cron
+    - /etc/systemd
+    - /lib/systemd
+    - /etc/apt/sources
+    - /var/lib/dpkg
+    - /var/log/
+    - /boot/
+    - /proc/partitions
+    - /proc/swaps
+    - /proc/uptime
+    - /proc/loadavg
+    - /proc/devices
+    - /proc/filesystems
+    - /proc/self
+    - /sys/block
+    - /sys/class
+    - /etc/inittab
+    - /etc/profile
+    - /etc/skel
+    - /etc/sysctl
+    - /etc/ld.so
+    - /etc/ssh/
+    - /etc/ssl
+    - /etc/mysql
+    - /etc/apache2
+    - /etc/nginx
+    - /etc/NetworkManager
+    - /etc/wireguard
+    - /etc/openvpn
+    - /etc/docker
+    - /etc/kubernetes
+    - /etc/passwd-
+    - /etc/subuid
+  editor:
+    payload.exe|endswith:
+    - /sshd
+    - /visudo
+    - /pam_unix
+    - /unix_chkpwd
+  condition: selection and not editor
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.discovery
+- attack.t1082
+- attack.t1087.001
+- attack.t1016

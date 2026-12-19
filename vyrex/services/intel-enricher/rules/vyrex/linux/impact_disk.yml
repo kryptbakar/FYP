@@ -1,0 +1,30 @@
+title: Disk or Partition Written Directly
+id: 848a1027-7ef3-507c-adcc-e71f62d3ca4e
+status: experimental
+description: dd, cp, shred or mkfs aimed at a block device.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: ((dd|cp|cat|shred|tee|wipefs|blkdiscard|sgdisk|mkfs[.a-z0-9]*|mkswap|sfdisk|fdisk|parted|hdparm)
+      .*(/dev/(sd[a-z]|vd[a-z]|xvd[a-z]|nvme|hd[a-z]|mmcblk|disk|dm-|mapper)))
+  look:
+    payload.cmdline|re: ( -l| --list| print| -s)( |$)
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: selection and not look and not pkg
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.impact
+- attack.t1561
+- attack.t1485
+- attack.t1529

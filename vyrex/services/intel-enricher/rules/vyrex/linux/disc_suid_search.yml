@@ -1,0 +1,30 @@
+title: Search for SetUID Files or Capabilities
+id: b16a9e2d-8147-5fe1-ac04-dd8fc056a624
+status: experimental
+description: 'find looking for setuid or setgid programs, or getcap over the file system: the first step
+  of local privilege escalation.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  find:
+    kind: process_event
+    payload.exe|endswith:
+    - /find
+    payload.cmdline|re: ' -perm [''\"]?[-/+]?(u[=+]s|g[=+]s|ug[=+]s|[ugo]*\+s|0?[24567][0-7]{3})\b'
+  cap:
+    kind: process_event
+    payload.exe|endswith:
+    - /getcap
+    payload.cmdline|contains:
+    - -r
+  condition: 1 of *
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.privilege_escalation
+- attack.discovery
+- attack.t1548.001
+- attack.t1083

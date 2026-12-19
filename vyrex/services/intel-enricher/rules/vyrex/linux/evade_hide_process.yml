@@ -1,0 +1,20 @@
+title: Process or User Hidden
+id: 80646e6f-0a6f-5671-8475-34ea4fe62261
+status: experimental
+description: A mount over /proc/<pid>, hidepid, or an account kept out of the login list.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.cmdline|re: (mount .*/proc/[0-9$(]|hidepid|SystemAccount=true|libprocesshider|kill -(31|63|64)\b)
+  condition: 1 of *
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.defense_evasion
+- attack.t1564
+- attack.t1564.002

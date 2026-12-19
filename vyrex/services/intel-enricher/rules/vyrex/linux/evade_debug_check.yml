@@ -1,0 +1,27 @@
+title: Debugger or Analysis Check
+id: 5c007514-006a-5b01-bc30-4e7dce6d2d83
+status: experimental
+description: A command reads TracerPid, or checks uptime, users or files to decide whether to run.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: (TracerPid|/proc/self/status|ptrace_scope|/proc/uptime)
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (selection) and not pkg
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.defense_evasion
+- attack.t1622
+- attack.t1497
+- attack.t1480

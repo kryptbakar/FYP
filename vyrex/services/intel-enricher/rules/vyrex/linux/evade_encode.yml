@@ -1,0 +1,45 @@
+title: File Encoded, Encrypted or Packed
+id: f44424c1-7c4c-5948-8d7a-ba3b8a624737
+status: experimental
+description: base64, openssl, gpg, upx, steghide or similar used on a file.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /base64
+    - /base32
+    - /basenc
+    - /xxd
+    - /uuencode
+    - /gpg
+    - /gpg2
+    - /upx
+    - /upx-ucl
+    - /steghide
+    - /openssl
+    - /ccrypt
+    - /mcrypt
+    - /age
+    - /outguess
+    - /stegsnow
+    - /exiftool
+    - /zsteg
+    - /qpdf
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - apt
+  condition: selection and not pkg
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.defense_evasion
+- attack.collection
+- attack.t1027
+- attack.t1560.001
+- attack.t1027.002

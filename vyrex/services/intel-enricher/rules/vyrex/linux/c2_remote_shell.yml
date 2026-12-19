@@ -1,0 +1,43 @@
+title: Remote Shell Client Run From This Host
+id: 88a2572d-c5c0-53e9-b751-df381a095d68
+status: experimental
+description: ssh, rsh or a remote desktop client started from a monitored server.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /ssh
+    - /rsh
+    - /rlogin
+    - /rexec
+    - /telnet
+    - /xfreerdp
+    - /rdesktop
+    - /vncviewer
+    - /evil-winrm
+    - /psexec.py
+    - /pwsh
+    - /mosh
+    - /ansible
+  git:
+    payload.parent_exe|endswith:
+    - /git
+    - /rsync
+    - /scp
+    - /sftp
+  v:
+    payload.argv:
+    - -V
+    - --version
+  condition: selection and not git and not v
+falsepositives:
+- Jump hosts
+level: medium
+tags:
+- attack.lateral_movement
+- attack.t1021.004
+- attack.t1021

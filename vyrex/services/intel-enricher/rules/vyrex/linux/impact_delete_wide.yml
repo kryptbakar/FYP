@@ -1,0 +1,35 @@
+title: System, Home or Backup Data Deleted in Bulk
+id: 4cc42198-a412-572b-b9cb-9501cfdbd063
+status: experimental
+description: rm -rf over a system or home directory, or snapshots and backups removed.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.exe|endswith:
+    - /rm
+    - /find
+    payload.cmdline|re: (rm (-[^ ]+ )+(--no-preserve-root )?(/|/\*|~/?|/home[^ ]*|/root/?|/etc[^ ]*|/usr[^
+      ]*|/var/?|/var/(lib|www|backups?)[^ ]*|/boot[^ ]*|/srv/?|/opt/?)( |$)|find /(etc|home|root|var|usr|opt|srv)?(
+      .*)? -delete)
+  b:
+    kind: process_event
+    payload.cmdline|re: (btrfs subvolume delete|lvremove|zfs destroy|zpool destroy|timeshift --delete|snapper
+      .*delete|restic forget|borg (delete|prune)|virsh snapshot-delete)
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (a or b) and not pkg
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.impact
+- attack.t1485
+- attack.t1490

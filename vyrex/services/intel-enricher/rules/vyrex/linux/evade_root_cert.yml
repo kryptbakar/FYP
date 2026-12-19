@@ -1,0 +1,31 @@
+title: Root Certificate Installed
+id: a805a30c-4d83-5568-9c1a-a04be77b1704
+status: experimental
+description: A certificate was added to the system's trusted store.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  cmd:
+    kind: process_event
+    payload.exe|endswith:
+    - /update-ca-certificates
+    - /update-ca-trust
+    - /trust
+  file:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    payload.path|re: ^(?:(/usr/local/share/ca-certificates/.*|/etc/pki/ca-trust/source/.*|/etc/ca-certificates/trust-source/.*))$
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  condition: (cmd or file) and not pkg
+falsepositives:
+- Company certificate roll-out
+level: high
+tags:
+- attack.defense_evasion
+- attack.t1553.004

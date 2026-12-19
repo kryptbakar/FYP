@@ -1,0 +1,38 @@
+title: Screen, Clipboard, Audio or Camera Captured
+id: 5dece1a5-8e91-588e-aca8-1636e70d8db3
+status: experimental
+description: A program that reads the screen, the clipboard, the microphone or the camera was started.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.exe|endswith:
+    - /xwd
+    - /import
+    - /scrot
+    - /gnome-screenshot
+    - /xclip
+    - /xsel
+    - /arecord
+    - /parecord
+    - /ffmpeg
+    - /fswebcam
+    - /maim
+    - /grim
+    - /flameshot
+    - /wl-paste
+    - /streamer
+    - /spectacle
+  condition: 1 of *
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.collection
+- attack.t1113
+- attack.t1115
+- attack.t1123
+- attack.t1125

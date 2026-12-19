@@ -1,0 +1,23 @@
+title: Failed Logins for Accounts
+id: 1b90b35d-5757-535c-9754-50e1fd122d70
+status: experimental
+description: The login system recorded a failed authentication.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.type:
+    - USER_AUTH
+    - USER_LOGIN
+    payload.success: false
+  condition: selection
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.credential_access
+- attack.t1110
+x_subject: payload.account

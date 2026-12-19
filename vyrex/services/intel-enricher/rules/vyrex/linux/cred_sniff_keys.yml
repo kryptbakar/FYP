@@ -1,0 +1,35 @@
+title: Process Environment, Keyring or Agent Socket Inspected
+id: efaf699f-9cf1-5849-a810-153143604470
+status: experimental
+description: Reading another process's environment, kernel keyrings, secret-tool, or an SSH agent or tmux
+  socket of someone else.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.cmdline|re: (/proc/[^ ]*/environ|\bkeyctl\b|secret-tool|gnome-keyring|kwallet|seahorse|\bpass
+      (show|ls|find)|SSH_AUTH_SOCK=|/tmp/ssh-[^ ]*/agent|tmux .*-S /|screen -x |bw (unlock|list|get)|op
+      item|vault (kv|read|token)|lpass (show|export)|truffle|noseyparker|trivy .*secret)
+  t:
+    payload.exe|endswith:
+    - /tmux
+    - /ssh
+    - /ssh-agent
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: a and not t and not pkg
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.credential_access
+- attack.t1552.001
+- attack.t1555
+- attack.t1563.001

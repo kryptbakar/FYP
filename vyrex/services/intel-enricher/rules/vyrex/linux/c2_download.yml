@@ -1,0 +1,39 @@
+title: File Downloaded With a Command-Line Client
+id: fcf38e09-98fb-5bc1-8299-96580dab5e6e
+status: experimental
+description: curl, wget or similar fetching a URL.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.exe|endswith:
+    - /curl
+    - /wget
+    - /wget2
+    - /aria2c
+    - /axel
+    - /lynx
+    - /fetch
+    - /links
+    - /elinks
+    - /w3m
+    - /httpie
+    - /http
+    - /lwp-download
+    - /lwp-request
+    - /GET
+    - /whois
+    - /finger
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+  condition: selection and not pkg
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.command_and_control
+- attack.t1105

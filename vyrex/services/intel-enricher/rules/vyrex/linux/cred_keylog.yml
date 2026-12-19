@@ -1,0 +1,21 @@
+title: Keystroke or Terminal Recording
+id: 0ccf6b73-e79d-5fe6-89b4-c9a88903fa17
+status: experimental
+description: Terminal logging through PAM, a prompt hook, or a key logger.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  cmd:
+    kind: process_event
+    payload.cmdline|re: (pam_tty_audit|PROMPT_COMMAND=|trap .*DEBUG|logkeys|xinput (test|--test)|xspy|/dev/input/event|keylog|script
+      -(q|f|a))
+  condition: 1 of *
+falsepositives:
+- Administration
+level: high
+tags:
+- attack.credential_access
+- attack.collection
+- attack.t1056.001

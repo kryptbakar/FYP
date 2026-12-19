@@ -1,0 +1,52 @@
+title: Boot Loader, Kernel or Firmware Files Changed
+id: 1d68b345-7e81-56dc-b814-b037baf1fcfe
+status: experimental
+description: A file under /boot or a GRUB or initramfs setting was written by hand.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  file:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    - deleted
+    payload.path|startswith:
+    - /boot/
+    - /etc/default/grub
+    - /etc/grub.d/
+    - /etc/initramfs-tools/
+    - /etc/dracut
+  cmd:
+    kind: process_event
+    payload.exe|endswith:
+    - /grub-install
+    - /update-grub
+    - /grub-mkconfig
+    - /efibootmgr
+    - /mokutil
+    - /flashrom
+    - /fwupdmgr
+    - /update-initramfs
+    - /dracut
+  ker:
+    payload.exe|endswith:
+    - /dpkg
+    - /mkinitramfs
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - run-parts
+    - apt-get
+    - cloud-init
+  condition: (file or cmd) and not pkg and not ker
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.persistence
+- attack.defense_evasion
+- attack.t1542
+- attack.t1601

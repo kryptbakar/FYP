@@ -1,0 +1,33 @@
+title: Crontab Replaced From a File or Pipe
+id: 4c5499da-015f-5ce2-9f28-bfed42bd0ed9
+status: experimental
+description: crontab reading a new table from standard input or a file, or at queuing a job.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  a:
+    kind: process_event
+    payload.exe|endswith:
+    - /crontab
+    payload.argv|re: ^(?:(-|/.*|[^-].*))$
+  list:
+    payload.argv:
+    - -l
+  b:
+    kind: process_event
+    payload.exe|endswith:
+    - /at
+    - /batch
+  bl:
+    payload.argv:
+    - -l
+    - -c
+  condition: (a and not list) or (b and not bl)
+falsepositives:
+- Administrators adding jobs
+level: low
+tags:
+- attack.persistence
+- attack.t1053.003

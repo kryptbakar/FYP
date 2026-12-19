@@ -1,0 +1,29 @@
+title: Interpreter Runs Code Given on the Command Line That Touches the System
+id: 051772ba-c93d-5c88-9c67-2f422492a08a
+status: experimental
+description: Python, Perl, Ruby, PHP, Lua or Node given inline code that starts programs, opens sockets,
+  decodes or downloads.
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  interp:
+    kind: process_event
+    payload.exe|re: (?:.*/(python[0-9.]*|pypy[0-9.]*|perl[0-9.]*|ruby[0-9.]*|php[0-9.]*|lua[0-9.]*|luajit|node|nodejs|deno|tclsh[0-9.]*|gawk|mawk))$
+  inline:
+    payload.argv|re: ^(?:-[A-Za-z]*[cerE])$
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - /apt
+  code:
+    payload.cmdline|re: (os\.system|os\.popen|subprocess|pty\.|os\.exec|os\.set[ug]id|socket|urllib|urlopen|requests\.|http\.server|SimpleHTTPServer|b64decode|base64|marshal|zlib|exec\(|eval\(|compile\(|__import__|shell_exec|passthru|system\(|proc_open|popen|child_process|POSIX::set|setuid|LWP|IO::Socket|Net::|decode_base64|ctypes|mprotect|memfd|chr\(|os\.(remove|unlink|rename|chmod|chown|environ)|shutil|pynput|evdev|crypt|keyring|getpass)
+  condition: interp and code and inline and not pkg
+falsepositives:
+- Administration
+level: medium
+tags:
+- attack.execution
+- attack.t1059.006
+- attack.t1059

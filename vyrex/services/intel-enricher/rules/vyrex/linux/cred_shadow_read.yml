@@ -1,0 +1,85 @@
+title: Password Hash File Read by an Unusual Program
+id: b739a373-998c-55be-8c45-aaea7ec2c635
+status: experimental
+description: A program other than the login and account tools opened /etc/shadow, gshadow or a backup
+  of them. Seen at the file, so it does not matter how the command was written.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: file_read
+    payload.path|startswith:
+    - /etc/shadow
+    - /etc/gshadow
+    - /etc/security/opasswd
+  normal:
+    payload.exe|endswith:
+    - /sshd
+    - /login
+    - /su
+    - /sudo
+    - /unix_chkpwd
+    - /passwd
+    - /useradd
+    - /userdel
+    - /usermod
+    - /groupadd
+    - /groupdel
+    - /groupmod
+    - /gpasswd
+    - /newgrp
+    - /chpasswd
+    - /chage
+    - /adduser
+    - /addgroup
+    - /pwck
+    - /grpck
+    - /pwconv
+    - /grpconv
+    - /vipw
+    - /cron
+    - /crond
+    - /atd
+    - /systemd
+    - /systemd-logind
+    - /systemd-executor
+    - /systemd-sysusers
+    - /polkitd
+    - /polkit-agent-helper-1
+    - /vsftpd
+    - /dovecot
+    - /auth
+    - /exim4
+    - /nscd
+    - /nslcd
+    - /sssd
+    - /lightdm
+    - /gdm-session-worker
+    - /accounts-daemon
+    - /getent
+    - /chfn
+    - /chsh
+    - /dpkg
+    - /cloud-init
+    - /runuser
+    - /sddm-helper
+    - /sshd-session
+    - /postgres
+    - /expiry
+  pkg:
+    payload.lineage|contains:
+    - dpkg
+    - adduser
+    - deluser
+    - apt-get
+  condition: selection and not normal and not pkg
+falsepositives:
+- Backup agents, configuration management
+level: high
+tags:
+- attack.credential_access
+- attack.t1003.008
+x_subject: payload.exe
