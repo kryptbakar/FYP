@@ -37,6 +37,9 @@ func main() {
 		_ = json.NewEncoder(os.Stdout).Encode(payloads)
 		return
 	}
+	// The log goes to journald through a pipe. Without this, stopping journald would end the
+	// agent at its next log line: one ordinary command to silence a host.
+	signal.Ignore(syscall.SIGPIPE)
 	logTo := os.Stdout
 	if len(os.Args) > 1 && os.Args[1] == "record" {
 		logTo = os.Stderr
@@ -82,9 +85,12 @@ func main() {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
+	// The shipper outlives the collectors, so what they saw last is sent: usually that is the
+	// command that stops the agent.
+	shipCtx, stopShipping := context.WithCancel(context.Background())
 	wg.Add(2)
-	go func() { defer wg.Done(); shipper.Run(ctx) }()
-	go func() { defer wg.Done(); sched.Run(ctx) }()
+	go func() { defer wg.Done(); shipper.Run(shipCtx) }()
+	go func() { defer wg.Done(); defer stopShipping(); sched.Run(ctx) }()
 
 	// Active-response responder (signed command channel).
 	if cfg.ResponseEnabled {

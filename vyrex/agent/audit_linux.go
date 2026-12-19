@@ -121,6 +121,11 @@ func (c *auditControl) set(mask, value uint32) error {
 	return err
 }
 
+func bootID() string {
+	b, _ := os.ReadFile("/proc/sys/kernel/random/boot_id")
+	return strings.TrimSpace(string(b))
+}
+
 func auditSocket(groups uint32, rcvbuf int) (int, error) {
 	fd, err := syscall.Socket(syscall.AF_NETLINK, syscall.SOCK_RAW|syscall.SOCK_CLOEXEC, netlinkAudit)
 	if err != nil {
@@ -191,8 +196,12 @@ func startAudit(ctx context.Context, asm *auditAssembler, opt auditOptions, onOv
 	if !locked {
 		// A killed agent leaves its "ignore this process" rules behind. Its process id will be
 		// given to another program, which must not inherit them.
+		// The file is removed at an orderly stop, so finding it also means nobody stopped the
+		// last agent: it was killed (or it crashed). After a restart of the host that says nothing.
 		if b, err := os.ReadFile(opt.pidFile); err == nil {
-			if old, _ := strconv.Atoi(strings.TrimSpace(string(b))); old > 0 {
+			pid, boot, _ := strings.Cut(strings.TrimSpace(string(b)), " ")
+			if old, _ := strconv.Atoi(pid); old > 0 && boot == bootID() {
+				asm.agentKilled(old, time.Now())
 				for _, r := range auditSyscallRules(hostSyscalls, old) {
 					if r.namesProcess(old) {
 						_, _ = ctl.request(auditDelRule, loadedForm(r.encode()))
@@ -200,7 +209,7 @@ func startAudit(ctx context.Context, asm *auditAssembler, opt auditOptions, onOv
 				}
 			}
 		}
-		if err := os.WriteFile(opt.pidFile, []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
+		if err := os.WriteFile(opt.pidFile, []byte(strconv.Itoa(os.Getpid())+" "+bootID()), 0o600); err != nil {
 			log.Warn("audit process file not written", "err", err)
 		}
 		for _, r := range auditSyscallRules(hostSyscalls, os.Getpid()) {
@@ -359,7 +368,12 @@ func startAudit(ctx context.Context, asm *auditAssembler, opt auditOptions, onOv
 			case <-ctx.Done():
 				if !locked {
 					for _, b := range rules {
-						_, _ = ctl.request(auditDelRule, loadedForm(b))
+						// More than once: a directory deleted and made again can leave its rule double.
+						for i := 0; i < 4; i++ {
+							if _, err := ctl.request(auditDelRule, loadedForm(b)); err != nil {
+								break
+							}
+						}
 					}
 				}
 				if !daemon {
@@ -367,6 +381,9 @@ func startAudit(ctx context.Context, asm *auditAssembler, opt auditOptions, onOv
 				}
 				if !locked && st.enabled == 0 {
 					_ = ctl.set(statusEnabled, 0)
+				}
+				if !locked {
+					_ = os.Remove(opt.pidFile)
 				}
 				stopping.Store(true)
 				<-done

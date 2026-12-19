@@ -41,8 +41,25 @@ func (sc *Scheduler) Run(ctx context.Context) {
 		<-done
 	}
 	for _, c := range sc.collectors {
+		if f, ok := c.(interface{ Final() []Sample }); ok {
+			sc.submitLast(f.Final())
+		}
 		if cl, ok := c.(interface{ Close() }); ok {
 			cl.Close()
+		}
+	}
+}
+
+// submitLast hands over what a collector still held when the agent was told to stop. It gives up
+// after a few seconds, so a full buffer cannot hold up the shutdown.
+func (sc *Scheduler) submitLast(samples []Sample) {
+	limit := time.After(5 * time.Second)
+	for i, s := range samples {
+		select {
+		case sc.shipper.ch <- sc.factory.wrap(s):
+		case <-limit:
+			sc.log.Warn("events not sent at shutdown", "count", len(samples)-i)
+			return
 		}
 	}
 }

@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
 	"encoding/binary"
 	"fmt"
+	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -247,5 +250,28 @@ func TestOnlyTheIgnoreRulesNameTheAgentsProcess(t *testing.T) {
 	}
 	if n != 2 {
 		t.Fatalf("%d rules name the process, want 2 (itself and its children)", n)
+	}
+}
+
+type holdingCollector struct{ closed bool }
+
+func (*holdingCollector) Name() string            { return "holding" }
+func (*holdingCollector) Interval() time.Duration { return time.Hour }
+func (*holdingCollector) Collect(context.Context) ([]Sample, error) {
+	return nil, nil
+}
+func (h *holdingCollector) Final() []Sample {
+	return []Sample{{Kind: "process_event", Payload: map[string]any{"cmdline": "systemctl stop vyrex-agent"}}}
+}
+func (h *holdingCollector) Close() { h.closed = true }
+
+func TestTheCommandThatStopsTheAgentIsStillSent(t *testing.T) {
+	sh := &Shipper{ch: make(chan Envelope, 4)}
+	h := &holdingCollector{}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	newScheduler(newFactory(Config{AgentID: "a", HostID: "h"}), sh, slog.New(slog.NewTextHandler(io.Discard, nil)), h).Run(ctx)
+	if len(sh.ch) != 1 || !h.closed {
+		t.Fatalf("%d events sent, closed %v", len(sh.ch), h.closed)
 	}
 }

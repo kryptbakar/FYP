@@ -503,6 +503,14 @@ func (a *auditAssembler) tamperLocked(what string, p map[string]any, at time.Tim
 	}
 }
 
+// agentKilled reports that the previous agent ended without being stopped.
+func (a *auditAssembler) agentKilled(pid int, at time.Time) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.emit(Sample{Kind: "audit_event", At: at, Payload: map[string]any{
+		"action": "sensor_tamper", "operation": "agent_killed", "type": "STATUS", "pid": pid, "success": true}})
+}
+
 // accountToolTemp: the lock, backup and temporary files useradd, passwd and vipw make beside
 // the account databases. The databases themselves are still reported.
 func accountToolTemp(p string) bool {

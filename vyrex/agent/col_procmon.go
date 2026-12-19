@@ -179,6 +179,16 @@ func (c *ProcmonCollector) drainAudit(now time.Time) []Sample {
 	return append(out, c.drain()...)
 }
 
+// Final returns what was seen since the last Collect, when the agent stops.
+func (c *ProcmonCollector) Final() []Sample {
+	if c.auditSrc == nil {
+		return c.drain()
+	}
+	time.Sleep(100 * time.Millisecond) // records already on their way
+	out, _ := c.asm.drain(time.Now().Add(time.Minute))
+	return append(out, c.drain()...)
+}
+
 // Close waits until the audit rules are out of the kernel, so that a stopped agent leaves
 // nothing behind that keeps producing records.
 func (c *ProcmonCollector) Close() {

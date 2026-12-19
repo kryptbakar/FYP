@@ -99,6 +99,9 @@ How it behaves on a real host:
   with the login that did it and puts everything back within a second. A check every 5 s covers
   changes the kernel does not announce. It cannot undo a locked configuration (`auditctl -e 2`);
   that is reported once and lasts until the host restarts.
+- **Silencing it leaves a trace.** When it is stopped, it first sends what it still holds, which
+  includes the command that stopped it. When it is killed, systemd starts it again after 5 s and
+  it reports `sensor_tamper` / `agent_killed`. Stopping `journald` does not affect it.
 - To use `auditd` as well, let it start first (the unit is ordered after it). The kernel accepts
   one registered daemon, so an `auditd` started later fails until the agent is restarted after it.
 - **It does not report itself**, nor the files that `dpkg` and `rpm` unpack under `/usr`.
