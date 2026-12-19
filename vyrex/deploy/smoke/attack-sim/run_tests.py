@@ -119,11 +119,13 @@ def main() -> None:
     ap.add_argument("--empty-script", default="true", help="what an empty window runs: the launcher, doing nothing")
     ap.add_argument("--strict-exit", action="store_true", help="any non-zero exit code makes a test invalid")
     ap.add_argument("--invalid-if", help="regular expression: a test that failed with this in its output is invalid")
+    ap.add_argument("--skip", type=int, default=0, help="leave out the first N tests: they were run before")
     ap.add_argument("--only")
     a = ap.parse_args()
     tests = [t for t in json.loads(pathlib.Path(a.attacks).read_text()) if t["split"] == a.set]
     if a.only:
         tests = [t for t in tests if re.search(a.only, t["technique"] + " " + t["id"])]
+    tests = tests[a.skip:]
     v = Victim(a.ssh, a.recover)
     v.raw(f"mkdir -p {ATOMICS}/../ExternalPayloads")
     log = {"set": a.set, "delivery": a.delivery, "started": time.time() + v.offset, "windows": []}
@@ -137,7 +139,7 @@ def main() -> None:
         time.sleep(a.tail)
         w = {"kind": kind, "start": t0, "end": t1 + a.tail, "rc": rc, "out_tail": out[-600:], "script": script, **extra}
         log["windows"].append(w)
-        return w
+        return w, out
 
     for i, t in enumerate(tests):
         if a.empty_every and i % a.empty_every == 0:
@@ -147,8 +149,8 @@ def main() -> None:
         if pre:
             time.sleep(a.gap)
         shell = "bash" if t["executor"] == "bash" else "sh"
-        w = window(t.get("kind", "attack"), shell, fill(t["command"], t["inputs"]), id=t["id"], technique=t["technique"],
-                   name=t["name"], prereqs=pre)
+        w, out = window(t.get("kind", "attack"), shell, fill(t["command"], t["inputs"]), id=t["id"], technique=t["technique"],
+                        name=t["name"], prereqs=pre)
         failed = w["rc"] not in (0, "timeout")
         w["valid"] = (all(pre) and w["rc"] not in (126, 127) and not (a.strict_exit and failed)
                       and not (a.invalid_if and failed and re.search(a.invalid_if, out)))
