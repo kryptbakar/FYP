@@ -76,3 +76,18 @@ def test_only_the_rows_a_package_needs_are_loaded(conn):
     m.match_package("libmdb1", "1.5-1", None, ("debian", "mdbrel"))
     assert set(m.by_product) <= {"libmdb1", "mdbprod"} and set(m.cve_meta) <= {"CVE-MDB-2"}
     assert domains.assess_application("h", [{"name": "libmdb1", "version": "1.5-1"}], m, ("debian", "mdbrel"))
+
+
+def test_a_fresh_install_without_a_mirror_is_reported_not_a_crash(conn):
+    """K3s drill, 2026-12-19: enrichment (every 6 h) runs before the first weekly feed-sync."""
+    conn.execute("CREATE SCHEMA IF NOT EXISTS fresh_install")
+    conn.execute("SET search_path TO fresh_install")
+    try:
+        assert Matcher.load(conn).has_mirror is False          # no tables at all
+        conn.execute(MIRROR)
+        assert Matcher.load(conn).has_mirror is False          # tables, no rows
+        conn.execute("INSERT INTO distro_coverage VALUES ('debian', 'x', 2, 'test', now())")
+        assert Matcher.load(conn).has_mirror is True           # a distro feed alone is enough
+    finally:
+        conn.execute("SET search_path TO public")
+        conn.execute("DROP SCHEMA fresh_install CASCADE")

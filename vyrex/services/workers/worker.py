@@ -59,6 +59,13 @@ RETRY_BACKOFF_S = float(env("WORKER_RETRY_BACKOFF_S", "2"))
 DLQ_STREAM = env("WORKER_DLQ_STREAM", "TELEMETRY_DLQ")
 DLQ_PREFIX = env("WORKER_DLQ_PREFIX", "deadletter.telemetry")
 
+
+def insecure_db_password() -> bool:
+    """Production must be given the telemetry store's password, never fall back to soc/soc."""
+    return (env("SOC_ENV", "development").lower() == "production"
+            and env("TIMESCALE_PASSWORD", "soc") == "soc")
+
+
 def nats_tls() -> dict:
     """TLS options for nats.connect (the broker requires TLS: deploy/nats/nats.conf).
 
@@ -174,6 +181,9 @@ async def run() -> None:
         # The workers read EVERY source's telemetry: never over a plaintext broker link.
         raise SystemExit("refusing to start in production: NATS_CA_FILE is empty, so the "
                          "broker connection would not be TLS")
+    if insecure_db_password():
+        raise SystemExit("refusing to start in production: TIMESCALE_PASSWORD is missing or the "
+                         "development default")
     storage = Storage(PG_DSN, OS_URL, OS_INDEX, ca_file=OS_CA_FILE, auth=OS_AUTH)
     await storage.init()
 

@@ -166,7 +166,7 @@ actually feed with data — an enabled sensor with no traffic is just overhead.
       principal (Keycloak/oauth2-proxy header or a local session token) + RBAC on every
       non-public route. Verify: an unauthenticated `GET /findings` returns 401.
 - [ ] TLS on the console/API ingress (not plain :3001/:8000).
-- [ ] K3s: `soc-internal-ca`, `soc-api-tls` created; K3s installed with `--flannel-backend=wireguard-native` (NFR-SEC-06 table in §5).
+- [ ] K3s: `soc-internal-ca`, `soc-api-tls`, `soc-timescale-tls` created, `deploy/databases/` applied; `make k3d-data-jobs` passes; K3s installed with `--flannel-backend=wireguard-native` (NFR-SEC-06 table in §5).
 - [ ] Set TimescaleDB/OpenSearch retention to fit disk (BENCHMARKS §3).
 - [ ] Configure Velero/`deploy/backup` for the stores; test a restore.
 - [ ] Run `make airgap-verify` and the security-review skill; fix findings.
@@ -248,6 +248,7 @@ a connection (`tls.internalCA` in `values.yaml`).
 | 2 | Agent → Traefik (agents host) | command polls, results, hunts | HTTPS, optional client-cert mTLS | `ingress.agents` |
 | 3 | Agent → ingest-edge | telemetry | mTLS + bearer token | `make certs`, `ingest-edge.yaml` |
 | 4 | ingest-edge / workers → NATS | telemetry | TLS, broker CA verified | `deploy/nats/nats.conf`, `NATS_CA_FILE` |
+| 4b | workers, enrichment, API → TimescaleDB | raw telemetry | TLS `verify-full`; the server rejects non-TLS logins | `deploy/databases/timescaledb.yaml` (secret `soc-timescale-tls`, SAN `timescaledb`) |
 | 5 | Console nginx → API | every API call | HTTPS, verified against the internal CA | `tls.api`, `API_SCHEME`/`API_SSL_VERIFY`/`API_CA_FILE` |
 | 6 | Traefik → API (`/v1/` agent route) | agent commands and results | HTTPS, verified (`ServersTransport`) | `templates/api.yaml` |
 | 7 | API, workers, jobs, orchestrator → Postgres | all case data, credentials | TLS `verify-full`; the server rejects non-TLS logins | `tls.postgresSslMode` (libpq `PGSSLMODE`), CNPG `pg_hba` |
@@ -389,7 +390,8 @@ whose key never enters the cluster, are what catch that (`services/api/app/ancho
 | Task | How |
 |---|---|
 | Health / readiness | `curl /health` · `/health/ready`; Grafana "API metrics" dashboard |
-| Feed updates | re-run `mirror-sync` on staging, carry in, `docker load`, `feeds-sync` |
+| Feed updates (K3s) | chart `jobs.feedSync`: online weekly into the `<release>-vyrex-feeds-cache` PVC, or at an air-gap site `--from-cache` from a read-only volume with the carried, signed cache (`jobs.feedSync.cache.*` in `values.yaml`) |
+| Feed updates (Compose) | re-run `mirror-sync` on staging, carry in, `docker load`, `feeds-sync` |
 | Model retraining | fold analyst feedback → `make risk-train` (monthly cadence, D-notes) |
 | Availability drill | `make k3d-availability` after changing node counts or the `availability.*` values: planned disruptions should lose 0 requests (deploy/smoke/RESULTS.md §5) |
 | Backups | Velero schedule (K3s) / `deploy/backup` (Compose); CNPG WAL archive for PITR through the Barman Cloud Plugin (needs cert-manager; `deploy/databases/postgres-cnpg.yaml`); **test restores** (`make k3d-restore-drill`: RTO ~60 s, RPO <= 60 s on the drill data, deploy/smoke/RESULTS.md §4) |

@@ -9,7 +9,7 @@ COMPOSE_TOOLS = $(COMPOSE) -f docker-compose.yml -f docker-compose.tools.yml
 COMPOSE_AIRGAP = $(COMPOSE) -f docker-compose.yml -f docker-compose.airgap.yml
 
 .DEFAULT_GOAL := help
-.PHONY: audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d3-annotate d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy k3d-restore-drill k3d-availability k3d-ingest-drain compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline airgap-supplychain-test image-bump-compat key-compromise-drill attack-sim anchor-drill
+.PHONY: k3d-data-jobs audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d3-annotate d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy k3d-restore-drill k3d-availability k3d-ingest-drain compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline airgap-supplychain-test image-bump-compat key-compromise-drill attack-sim anchor-drill
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -240,6 +240,9 @@ k3d-ingest-drain: ## NFR-REL-04: drain/rollout/node loss under 200 events/s; 0 a
 
 k3d-edge-policy: ## FR-AIR-03/FR-SEC-09 on a live k3d cluster: agents host, SSO split, API NetworkPolicy
 	bash deploy/smoke/k3d-edge-policy.sh
+
+k3d-data-jobs: ## Chart jobs, workers and TimescaleDB on a live k3d cluster (credentials, TLS, storage)
+	bash deploy/smoke/k3d-data-jobs.sh
 
 compose-smoke: ## End-to-end smoke on Compose: ingest → assess → score → assert findings
 	bash deploy/smoke/compose-smoke.sh

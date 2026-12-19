@@ -1,0 +1,14 @@
+k3d data-path check, 2026-12-19T18:22Z
+PASS  worker signs in to TimescaleDB and creates the telemetry table (got 1)
+PASS  TimescaleDB refuses a login without TLS (got reject)
+PASS  enrichment job, before any feed (got Complete)
+PASS  enrichment read TimescaleDB and wrote the host to Postgres (got 1)
+PASS  feed-sync job (KEV, online) (got Complete)
+PASS  KEV entries were stored (got yes)
+PASS  enrichment job again, after the feed (got Complete)
+PASS  risk-train job (got Complete)
+PASS  risk-score job (got Complete)
+PASS  the scorer found the trainer's model in the shared volume (got 0)
+PASS  the feed cache outlives its job (got 1)
+PASS  the model outlives its job (got 1)
+12 passed, 0 failed

@@ -24,6 +24,7 @@ spec:
             - secretRef: { name: soc-db }
             - secretRef: { name: soc-opensearch }
           env:
+            {{- include "soc.timescalePassword" . | nindent 12 }}
             # Own broker user, limited to what this service does (deploy/nats/nats.conf);
             # overrides the credential-less NATS_URL in the shared configmap.
             - name: NATS_URL

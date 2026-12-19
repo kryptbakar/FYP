@@ -140,11 +140,21 @@ class Matcher:
         self._bins_loaded: set[tuple[str, str, str]] = set()
         self._cve_pkgs: dict[tuple[str, str, str], set[str]] = {}    # (d, rel, cve) -> source packages
         self.distro_tables = True
+        # False = the mirror was never filled (a fresh install before the first feed-sync):
+        # "no CVE matched" then says nothing about the host. See load() and main.run_once().
+        self.has_mirror = True
 
     @classmethod
     def load(cls, conn: psycopg.Connection) -> "Matcher":
         m = cls(conn)
         with conn.cursor() as cur:
+            cur.execute("SELECT count(to_regclass(t)) FROM unnest(%s::text[]) t",
+                        (["epss", "kev", "pkg_product_alias", "nvd_cve", "nvd_affected"],))
+            if cur.fetchone()[0] < 5:
+                m.has_mirror = m.distro_tables = False
+                log.warning("no vulnerability mirror yet (run feed-sync): hosts and compliance are "
+                            "assessed, packages are NOT matched against CVEs")
+                return m
             cur.execute("SELECT count(*) FROM epss")       # EPSS is fetched with each CVE (all CVEs: ~300k)
             n_epss = cur.fetchone()[0]
             cur.execute("SELECT cve_id, due_date FROM kev")
@@ -172,6 +182,9 @@ class Matcher:
                             "backported fixes cannot be recognised, so patched packages may be reported")
             cur.execute("SELECT count(*) FROM nvd_cve")
             n_cve = cur.fetchone()[0]
+        m.has_mirror = bool(n_cve or m.distro_coverage)
+        if not m.has_mirror:
+            log.warning("the vulnerability mirror is empty (run feed-sync): packages are NOT matched against CVEs")
         log.info("mirror: nvd_cves=%d (ranges loaded per product) epss=%d kev=%d exploit=%d aliases=%d "
                  "distro_releases=%s", n_cve, n_epss, len(m.kev), len(m.exploit), len(m.alias),
                  ",".join(f"{d}:{r}" for d, r in sorted(m.distro_coverage)) or "none")

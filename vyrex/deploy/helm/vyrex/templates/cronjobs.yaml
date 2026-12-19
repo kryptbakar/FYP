@@ -41,19 +41,71 @@ spec:
                 # Only AUDIT_HMAC_KEY (compliance evidence chain), not the command-signing key.
                 - secretRef: { name: soc-audit, optional: true }
                 {{- end }}
+              {{- if or .timescale .env }}
+              env:
+                {{- if .timescale }}
+                {{- include "soc.timescalePassword" .root | nindent 16 }}
+                {{- end }}
+                {{- range $k, $v := .env }}
+                - { name: {{ $k }}, value: {{ $v | quote }} }
+                {{- end }}
+              {{- end }}
               volumeMounts:
+                {{- if .volume }}
+                # The root filesystem is read-only: what the job keeps between runs goes here.
+                - { name: work, mountPath: {{ .volume.mountPath }}{{ if .volume.readOnly }}, readOnly: true{{ end }} }
+                {{- end }}
                 {{- include "soc.caMount" .root | nindent 16 }}
                 {{- include "soc.tmpMount" .root | nindent 16 }}
           volumes:
+            {{- if .volume }}
+            - name: work
+              persistentVolumeClaim: { claimName: {{ .volume.claim }}{{ if .volume.readOnly }}, readOnly: true{{ end }} }
+            {{- end }}
             {{- include "soc.caVolume" .root | nindent 12 }}
             {{- include "soc.tmpVolume" (dict "size" "512Mi") | nindent 12 }}
 {{- end -}}
 
-{{- /* feed-sync: the AIR-GAPPED UPDATE CHANNEL (the only egress-allowed workload) */ -}}
-{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-feed-sync" (include "soc.fullname" .)) "component" "feed-sync" "image" .Values.jobs.feedSync.image "schedule" .Values.jobs.feedSync.schedule "args" .Values.jobs.feedSync.args "egress" .Values.jobs.feedSync.allowEgress) }}
+{{- $name := include "soc.fullname" . -}}
+{{- $cache := .Values.jobs.feedSync.cache -}}
+{{- $feeds := dict "claim" (default (printf "%s-feeds-cache" $name) $cache.existingClaim) "mountPath" "/feeds-cache" "readOnly" $cache.readOnly -}}
+{{- $models := dict "claim" (default (printf "%s-models" $name) .Values.jobs.riskEngine.models.existingClaim) "mountPath" "/models" -}}
+{{- $feedEnv := dict "FEED_CACHE_DIR" "/feeds-cache" "FEED_CACHE_REQUIRE_READONLY" (ternary "1" "0" $cache.readOnly) -}}
+{{- if $cache.signingPubkey }}{{ $_ := set $feedEnv "FEED_SIGNING_PUBKEY" $cache.signingPubkey }}{{ end -}}
+
+{{- /* Storage the jobs keep between runs. Without it feed-sync and the trainer fail: the pods
+       run with a read-only root filesystem. ReadWriteOnce is enough: the trainer (monthly,
+       04:30) and the scorer (daily, 05:00) do not overlap, and the scheduler puts a pod on
+       the node that holds its local-path volume. */ -}}
+{{- if not $cache.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-feeds-cache
+  labels: {{- include "soc.labels" . | nindent 4 }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: {{ .Values.global.storageClass }}
+  resources: { requests: { storage: {{ $cache.storage }} } }
 ---
-{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-enrichment" (include "soc.fullname" .)) "component" "enrichment" "image" .Values.jobs.enrichment.image "schedule" .Values.jobs.enrichment.schedule "args" .Values.jobs.enrichment.args "egress" false "auditKey" true) }}
+{{- end }}
+{{- if not .Values.jobs.riskEngine.models.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-models
+  labels: {{- include "soc.labels" . | nindent 4 }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: {{ .Values.global.storageClass }}
+  resources: { requests: { storage: {{ .Values.jobs.riskEngine.models.storage }} } }
 ---
-{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-risk-train" (include "soc.fullname" .)) "component" "risk-engine" "image" .Values.jobs.riskEngine.image "schedule" .Values.jobs.riskEngine.schedule "args" .Values.jobs.riskEngine.args "egress" false) }}
+{{- end }}
+# feed-sync: the AIR-GAPPED UPDATE CHANNEL (the only egress-allowed workload)
+{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-feed-sync" (include "soc.fullname" .)) "component" "feed-sync" "image" .Values.jobs.feedSync.image "schedule" .Values.jobs.feedSync.schedule "args" .Values.jobs.feedSync.args "egress" .Values.jobs.feedSync.allowEgress "volume" $feeds "env" $feedEnv) }}
 ---
-{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-risk-score" (include "soc.fullname" .)) "component" "risk-engine" "image" .Values.jobs.riskEngine.image "schedule" .Values.jobs.riskEngine.score.schedule "args" .Values.jobs.riskEngine.score.args "egress" false) }}
+{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-enrichment" (include "soc.fullname" .)) "component" "enrichment" "image" .Values.jobs.enrichment.image "schedule" .Values.jobs.enrichment.schedule "args" .Values.jobs.enrichment.args "egress" false "auditKey" true "timescale" true) }}
+---
+{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-risk-train" (include "soc.fullname" .)) "component" "risk-engine" "image" .Values.jobs.riskEngine.image "schedule" .Values.jobs.riskEngine.schedule "args" .Values.jobs.riskEngine.args "egress" false "volume" $models "env" (dict "MODEL_DIR" "/models")) }}
+---
+{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-risk-score" (include "soc.fullname" .)) "component" "risk-engine" "image" .Values.jobs.riskEngine.image "schedule" .Values.jobs.riskEngine.score.schedule "args" .Values.jobs.riskEngine.score.args "egress" false "volume" $models "env" (dict "MODEL_DIR" "/models")) }}

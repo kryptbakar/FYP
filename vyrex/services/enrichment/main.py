@@ -41,12 +41,14 @@ def pg_dsn() -> str:
 
 
 def insecure_config() -> list[str]:
-    """Production refuses to write evidence that someone with DB access could rewrite."""
+    """Production refuses to write evidence that someone with DB access could rewrite, and
+    never falls back to the development database password (a chart that forgets to pass
+    TIMESCALE_PASSWORD must fail loudly, not log in as soc/soc or loop on a refused login)."""
     if env("SOC_ENV", "development").lower() != "production":
         return []
     key = evidence.hmac_key()
-    weak = "change_me" in key.lower() or len(key) < 24
-    return ["AUDIT_HMAC_KEY"] if weak else []
+    bad = ["AUDIT_HMAC_KEY"] if "change_me" in key.lower() or len(key) < 24 else []
+    return bad + [k for k in ("POSTGRES_PASSWORD", "TIMESCALE_PASSWORD") if env(k, "soc") == "soc"]
 
 
 def run_once() -> None:
@@ -74,17 +76,20 @@ def run_once() -> None:
             release = detect_release(os_info)
             suppressed: list[dict] = []
             findings = []
-            findings += domains.assess_application(host_id, packages, matcher, release, suppressed)
+            if matcher.has_mirror:
+                findings += domains.assess_application(host_id, packages, matcher, release, suppressed)
             # A1/A2: processes still running replaced code, and how exposed each package is.
             runtime = db.runtime_for(ts, host_id)
-            findings += domains.assess_runtime(host_id, runtime, packages, matcher, release)
+            if matcher.has_mirror:
+                findings += domains.assess_runtime(host_id, runtime, packages, matcher, release)
             domains.apply_runtime_tiers(findings, domains.runtime_index(runtime),
                                         db.runtime_window(ts, host_id) if runtime is not None else None)
             findings += domains.assess_system(host_id, installed, os_info, inventory_complete)
             findings += domains.assess_network(host_id, flows)
             n = db.upsert_findings(pg, findings)
             total += n
-            if inventory_complete:
+            # Without a mirror nothing matches, which must not close what an earlier run found.
+            if inventory_complete and matcher.has_mirror:
                 closed = db.auto_resolve(pg, host_id, {f["fingerprint"] for f in findings
                                                        if f["domain"] in ("application", "system")}, run_id,
                                          runtime_observed=runtime is not None)
@@ -182,7 +187,8 @@ def main() -> None:
     bad = insecure_config()
     if bad:
         raise SystemExit(f"refusing to start in production: {', '.join(bad)} missing or weak "
-                         "(the compliance evidence chain would be rewritable without it)")
+                         "(AUDIT_HMAC_KEY keys the compliance evidence chain; the passwords must "
+                         "not be the development default)")
     if not evidence.hmac_key():
         log.warning("AUDIT_HMAC_KEY not set: evidence records are unkeyed SHA-256, which anyone "
                     "with database write access can rewrite undetected")

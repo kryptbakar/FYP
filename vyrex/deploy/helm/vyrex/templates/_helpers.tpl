@@ -9,6 +9,12 @@
 - { name: tmp, mountPath: /tmp }
 {{- end -}}
 
+{{- /* The telemetry store's password, for pods that open TimescaleDB with TIMESCALE_*. */ -}}
+{{- define "soc.timescalePassword" -}}
+- name: TIMESCALE_PASSWORD
+  valueFrom: { secretKeyRef: { name: soc-db, key: password } }
+{{- end -}}
+
 {{- define "soc.caVolume" -}}
 {{- if .Values.tls.internalCA.enabled }}
 - name: internal-ca

@@ -9,6 +9,14 @@ data:
   POSTGRES_HOST: {{ .Values.postgres.host | quote }}
   POSTGRES_PORT: {{ .Values.postgres.port | quote }}
   POSTGRES_DB: {{ .Values.postgres.database | quote }}
+  # Telemetry store (workers write it, enrichment reads it). The password is NOT here: each
+  # pod that needs it takes TIMESCALE_PASSWORD from the soc-db Secret (soc.timescalePassword).
+  {{- with .Values.retention.timescale }}
+  TIMESCALE_HOST: {{ .host | quote }}
+  TIMESCALE_PORT_INTERNAL: {{ .port | quote }}
+  TIMESCALE_DB: {{ .database | quote }}
+  TIMESCALE_USER: {{ .user | quote }}
+  {{- end }}
   OPENSEARCH_HOST: {{ .Values.opensearch.host | quote }}
   OPENSEARCH_PORT: {{ .Values.opensearch.port | quote }}
   OPENSEARCH_SCHEME: {{ .Values.opensearch.scheme | quote }}

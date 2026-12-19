@@ -46,6 +46,7 @@ ALTER TABLE assets   ADD COLUMN IF NOT EXISTS criticality     numeric DEFAULT 0.
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS attack         text;    -- intel-enricher
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS threat_intel   jsonb;   -- intel-enricher
 ALTER TABLE findings ADD COLUMN IF NOT EXISTS observable_key text;    -- enrichment
+ALTER TABLE findings ADD COLUMN IF NOT EXISTS exploit_pred_pct numeric; -- exploit_score.py, API
 
 CREATE TABLE IF NOT EXISTS finding_explanations (
     finding_id     bigint PRIMARY KEY REFERENCES findings(id) ON DELETE CASCADE,

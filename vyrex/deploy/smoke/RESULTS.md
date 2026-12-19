@@ -346,6 +346,28 @@ that probes need no client certificate. Without a readiness probe, a new replica
 agent traffic before its broker connection is up. Both probes are now in the chart, and the
 console also gained a liveness probe.
 
+## 7. The data path as the chart ships it (19 December 2026)
+
+`make k3d-data-jobs` runs the chart's own CronJobs, workers Deployment, volumes and network
+policies against Postgres and `deploy/databases/timescaledb.yaml`, with a random password and
+`verify-full` TLS. Raw output: `eval/results/k3d-data-jobs-20261219.txt` (12 passed, 0 failed).
+
+Four defects, all invisible on Compose, were found by writing it:
+
+1. **No pod received `TIMESCALE_PASSWORD`.** Workers and enrichment fell back to the
+   development password, so with a real one no telemetry would have been stored and no finding
+   produced. The chart now passes it, and both services refuse to start in production on a
+   missing or default password.
+2. **feed-sync and the risk trainer wrote to a read-only root filesystem** and failed. Each has
+   a volume now; the scorer reads the trainer's model from the same one.
+3. **Enrichment crashed until the first weekly feed-sync**, because only feed-sync creates the
+   mirror tables. It now assesses hosts and compliance without them, says that packages are not
+   matched, and closes no finding on the strength of an empty mirror.
+4. **TimescaleDB had no manifest for K3s.**
+
+Not covered: OpenSearch and NATS (the worker is checked up to its TimescaleDB login and table),
+and a full `helm install`.
+
 ## Teardown
 
 ```

@@ -48,7 +48,7 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | FR-SEC-09 | Proxy-only reachability of the API | 2 | 0 | 0 | 0 | 0 |
 | FR-AIR-03 | Agent command route in production | 2 | 0 | 0 | 0 | 0 |
 | NFR-PERF-08 | Latency and stability under load | 0 | 2 | 0 | 1 | 0 |
-| NFR-SEC-06 | Encryption of every hop in production | 0 | 3 | 0 | 0 | 2 |
+| NFR-SEC-06 | Encryption of every hop in production | 0 | 4 | 0 | 0 | 1 |
 | NFR-SEC-04 | Protection and retention of telemetry | 3 | 0 | 0 | 1 | 0 |
 | NFR-SEC-05 | Clock synchronisation | 1 | 0 | 0 | 1 | 0 |
 | NFR-REL-03 | Backup and restore | 2 | 2 | 0 | 0 | 0 |
@@ -59,10 +59,10 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | NFR-VAL-02 | Detection under attack simulation | 0 | 2 | 1 | 0 | 0 |
 | NFR-VAL-03 | Performance on lab hardware | 0 | 0 | 0 | 2 | 0 |
 | NFR-VAL-04 | Usability | 0 | 0 | 0 | 3 | 0 |
-| **Total (101 clauses)** | | **57** | **12** | **4** | **23** | **5** |
+| **Total (101 clauses)** | | **57** | **13** | **4** | **23** | **4** |
 
-FRs: 51 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 0 GAP. NFRs: 6 MET, 10 laptop-scale, 1 NOT MET,
-15 LAB, 5 GAP. No NFR is fully MET. The four NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c), FR-DET-03 (a)
+FRs: 51 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 0 GAP. NFRs: 6 MET, 11 laptop-scale, 1 NOT MET,
+15 LAB, 4 GAP. No NFR is fully MET. The four NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c), FR-DET-03 (a)
 and NFR-VAL-02 (b).
 
 ---
@@ -351,7 +351,7 @@ HTTPS, TLS to PostgreSQL, TimescaleDB and OpenSearch. Commit: 6af6258. Hop table
 | (a) console and API behind a TLS ingress | chart `ingress.tls`, `tls.api`, Traefik `ServersTransport` (`templates/api.yaml`), console `nginx.conf` `API_SCHEME` | `deploy/smoke/k3d-edge-policy.sh` | k3d: both hosts served over HTTPS (curl `-k`); Traefik → API pod over verified HTTPS (stub API) | MET-LAPTOP-SCALE |
 | (b) agent command polls over HTTPS | `ingress.agents`, optional client-cert `TLSOption` | same | k3d: agents host `/v1/` over HTTPS → API pod, verified (stub) | MET-LAPTOP-SCALE |
 | (c) TLS to PostgreSQL | `templates/configmap.yaml` (`PGSSLMODE` = `verify-full`, CA), `deploy/databases/postgres-cnpg.yaml` (`hostssl`) | `deploy/smoke/k3d-agent-command.sh` | the API ran against a TLS Postgres with `verify-full` on k3d; a plain-text login being refused by CNPG is not exercised | MET-LAPTOP-SCALE |
-| (d) TLS to TimescaleDB | clients get `PGSSLMODE` from the same ConfigMap | none | the repo has no TimescaleDB server manifest for K3s (`deploy/databases/` has only Postgres and OpenSearch; `values.yaml:61` names host `timescaledb`), so server TLS is not defined | GAP |
+| (d) TLS to TimescaleDB | `deploy/databases/timescaledb.yaml` (`hostssl` only, TLS 1.2+), `PGSSLMODE` = `verify-full` from the ConfigMap | `deploy/smoke/k3d-data-jobs.sh` | k3d: workers and enrichment connect with `verify-full`; a login without TLS is rejected (`eval/results/k3d-data-jobs-20261219.txt`) | MET-LAPTOP-SCALE |
 | (e) TLS to OpenSearch | `deploy/databases/opensearch-cluster.yaml`, `OPENSEARCH_SCHEME/CA_FILE` in api and workers | `services/api/tests/test_opensearch_tls.py::test_a_ca_file_gives_a_verifying_context_for_httpx_and_urllib`; `services/workers/tests/test_opensearch_tls.py::test_without_a_ca_the_system_store_is_used_never_no_verification` | client configuration only, no TLS connection made | GAP |
 
 Note: row 12 of the hop table (Traefik → console, Traefik → oauth2-proxy, orchestrator →
@@ -552,7 +552,7 @@ Each is small, needs no lab hardware, and closes a GAP above or makes a verdict 
    and fetch it through the agents host. Then call `/v1/` with no credential and expect 401.
 7. **NFR-SEC-06 (c)-(e)**: on k3d, run a CNPG cluster with `hostssl` only and connect with
    `PGSSLMODE=verify-full`. Expect plain TCP to be refused. Do the same for OpenSearch with the
-   internal CA. Add a TimescaleDB manifest with server TLS for the K3s footprint.
+   internal CA. (TimescaleDB: done 2026-12-19, `k3d-data-jobs.sh`.)
 8. **FR-INV-06 (b)**: assert `published_flip_rate <= 0.05` in
    `test_the_deployed_prompt_and_model_have_a_current_measurement`. Run the evidence-first bench
    for qwen2.5:3b on the native llama.cpp setup.

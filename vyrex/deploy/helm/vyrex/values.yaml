@@ -149,6 +149,10 @@ jobs:
     schedule: "0 3 * * 1"            # Mon 03:00
     args: ["--feeds", "kev,epss,nvd"]
     allowEgress: true               # the ONE exception in the NetworkPolicy
+    # Downloaded feeds, kept between runs. At a true air-gap site, carry the signed cache in
+    # on its own volume instead: args ["--from-cache"], allowEgress false, existingClaim =
+    # that volume, readOnly true, signingPubkey = the staging host's minisign public key.
+    cache: { storage: 5Gi, existingClaim: "", readOnly: false, signingPubkey: "" }
   enrichment:
     image: vyrex-enrichment
     schedule: "0 */6 * * *"          # every 6h
@@ -157,6 +161,7 @@ jobs:
     image: vyrex-risk-engine
     schedule: "30 4 1 * *"           # monthly retrain (1st, 04:30) — feeds the loop
     args: ["train"]
+    models: { storage: 1Gi, existingClaim: "" }   # the trainer writes it, the scorer reads it
     score:
       schedule: "0 5 * * *"          # daily scoring
       args: ["score"]

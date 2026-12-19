@@ -1,0 +1,135 @@
+# TimescaleDB: the raw telemetry store (chart: retention.timescale.host = timescaledb).
+#
+# One instance, on purpose. It holds raw telemetry only; findings, cases, approvals and audit
+# chains live in the CloudNativePG cluster (postgres-cnpg.yaml), which is the replicated one.
+# While this pod is down the workers stop acknowledging and the broker keeps the events
+# (stream TELEMETRY, 7 days), so a restart loses nothing; losing the VOLUME loses the raw
+# history up to the last Velero backup. CloudNativePG cannot host it as it stands: its images
+# do not carry the TimescaleDB extension.
+#
+# Needs, in the same namespace:
+#   soc-db             user + password (External Secrets, deploy/vault/external-secrets.yaml)
+#   soc-timescale-tls  tls.crt / tls.key from cert-manager or Vault PKI, signed by the CA in
+#                      soc-internal-ca, with the SAN `timescaledb`: clients use verify-full
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: timescaledb-hba
+  namespace: vyrex
+data:
+  # NFR-SEC-06: no plaintext client connection. `local` is the Unix socket inside the pod.
+  pg_hba.conf: |
+    local     all all     scram-sha-256
+    hostnossl all all all reject
+    hostssl   all all all scram-sha-256
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: timescaledb
+  namespace: vyrex
+  labels: { app.kubernetes.io/name: timescaledb }
+spec:
+  selector: { app.kubernetes.io/name: timescaledb }
+  ports: [{ name: postgres, port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: timescaledb
+  namespace: vyrex
+  labels: { app.kubernetes.io/name: timescaledb }
+spec:
+  serviceName: timescaledb
+  replicas: 1
+  selector: { matchLabels: { app.kubernetes.io/name: timescaledb } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: timescaledb }
+    spec:
+      automountServiceAccountToken: false
+      # uid 70 is `postgres` in the Alpine image. fsGroup makes the volume writable and the
+      # key readable by it (Postgres accepts a key of mode 0640 only if root owns it).
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: timescaledb
+          image: registry.soc.local/timescale/timescaledb:2.29.2-pg16
+          args:
+            - postgres
+            - -c
+            - ssl=on
+            - -c
+            - ssl_cert_file=/tls/tls.crt
+            - -c
+            - ssl_key_file=/tls/tls.key
+            - -c
+            - ssl_min_protocol_version=TLSv1.2
+            - -c
+            - hba_file=/hba/pg_hba.conf
+            - -c
+            - password_encryption=scram-sha-256
+          env:
+            - { name: POSTGRES_DB, value: soc_telemetry }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            - { name: POSTGRES_INITDB_ARGS, value: "--auth=scram-sha-256" }
+            - { name: TIMESCALEDB_TELEMETRY, value: "off" }      # air gap: no call home
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: soc-db, key: username } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: soc-db, key: password } }
+          ports: [{ containerPort: 5432, name: postgres }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          # -h 127.0.0.1: the socket answers already during first-start initialisation.
+          readinessProbe:
+            exec: { command: ["sh", "-c", "pg_isready -q -h 127.0.0.1 -U \"$POSTGRES_USER\" -d soc_telemetry"] }
+            periodSeconds: 5
+          livenessProbe:
+            exec: { command: ["sh", "-c", "pg_isready -q -h 127.0.0.1 -U \"$POSTGRES_USER\" -d soc_telemetry"] }
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits:   { cpu: "2", memory: 2Gi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: tls, mountPath: /tls, readOnly: true }
+            - { name: hba, mountPath: /hba, readOnly: true }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tls
+          secret: { secretName: soc-timescale-tls, defaultMode: 0440 }
+        - { name: hba, configMap: { name: timescaledb-hba } }
+        - { name: run, emptyDir: { medium: Memory, sizeLimit: 16Mi } }
+        - { name: tmp, emptyDir: { sizeLimit: 256Mi } }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources: { requests: { storage: 50Gi } }
+---
+# Only the pods that read or write telemetry may open it (the chart's podLabels).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: timescaledb-ingress
+  namespace: vyrex
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: timescaledb } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/part-of: vyrex }
+      ports: [{ protocol: TCP, port: 5432 }]
+  egress: []
