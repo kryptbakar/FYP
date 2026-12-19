@@ -15,6 +15,10 @@ file-store cache filled:
 - the criterion is judged on the three together (the pipeline's memory); per-container growth
   is reported beside it, because a 9 MB container moves 10% on noise alone.
 
+`lost` counts events never stored. loadgen.py recounts every chunk after the run; events that
+were only slower than the 30 s count of their own minute are `late`. Files from before that
+recount (no `late` field) say "not recounted": their `lost` may include late events.
+
 The naive first-10 vs last-10 comparison is printed too, labelled as such. Standard library
 only, so it runs on any host.
 """
@@ -68,7 +72,7 @@ def summarise(chunks: list[dict]) -> dict:
         part = chunks[h:h + 60]
         hours.append({"hour": h // 60 + 1, "minutes": len(part),
                       "sent": sum(c["sent"] for c in part), "stored": sum(c["stored"] for c in part),
-                      "lost": sum(c["lost"] for c in part), "rejected": sum(c["rejected"] for c in part),
+                      "lost": sum(c["lost"] for c in part), "late": sum(c.get("late", 0) for c in part), "rejected": sum(c["rejected"] for c in part),
                       "request_errors": sum(c.get("request_errors", 0) for c in part),
                       "e2e_p95_median_ms": round(st.median(c["e2e_p95_ms"] for c in part), 1),
                       "e2e_p95_worst_ms": round(max(c["e2e_p95_ms"] for c in part), 1),
@@ -83,6 +87,8 @@ def summarise(chunks: list[dict]) -> dict:
     growth_ok = None if tot is None else tot["growth"] <= LIMIT
     return {"minutes": n, "minutes_without_full_memory_sample": incomplete, "target_rate": chunks[0]["target_rate"] if chunks else None,
             "sent": sent, "accepted": accepted, "stored": stored, "lost": lost,
+            "late": sum(c.get("late", 0) for c in chunks),
+            "recounted": bool(chunks) and all("late" in c for c in chunks),
             "rejected": sum(c["rejected"] for c in chunks),
             "request_errors": sum(c.get("request_errors", 0) for c in chunks),
             "e2e_p95_median_ms": round(st.median(c["e2e_p95_ms"] for c in chunks), 1) if chunks else None,
@@ -95,12 +101,12 @@ def summarise(chunks: list[dict]) -> dict:
 
 def markdown(s: dict) -> str:
     out = [f"{s['minutes']} one-minute chunks at {s['target_rate']:.0f}/s.", "",
-           "| Sent | Accepted | Stored | Lost | Rejected | Request errors |", "|---|---|---|---|---|---|",
-           f"| {s['sent']:,} | {s['accepted']:,} | {s['stored']:,} | **{s['lost']}** | {s['rejected']} | {s['request_errors']} |",
-           "", "| Hour | Minutes | Lost | e2e p95 median (ms) | p95 worst | p99 worst | slowest event | min rate/s | memory, all three (MB) |",
-           "|---|---|---|---|---|---|---|---|---|"]
+           "| Sent | Accepted | Stored | Lost | Late (over 30 s) | Rejected | Request errors |", "|---|---|---|---|---|---|---|",
+           f"| {s['sent']:,} | {s['accepted']:,} | {s['stored']:,} | **{s['lost']}** | {s['late'] if s['recounted'] else 'not recounted'} | {s['rejected']} | {s['request_errors']} |",
+           "", "| Hour | Minutes | Lost | Late | e2e p95 median (ms) | p95 worst | p99 worst | slowest event | min rate/s | memory, all three (MB) |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
     for h in s["hours"]:
-        out.append(f"| {h['hour']} | {h['minutes']} | {h['lost']} | {h['e2e_p95_median_ms']} | {h['e2e_p95_worst_ms']} | "
+        out.append(f"| {h['hour']} | {h['minutes']} | {h['lost']} | {h['late']} | {h['e2e_p95_median_ms']} | {h['e2e_p95_worst_ms']} | "
                    f"{h['e2e_p99_worst_ms']} | {h['e2e_max_ms']} | {h['achieved_rate_min']} | {h['memory_total_mean_mb']} |")
     out += ["", f"Memory growth (pre-set: minutes {WARMUP_MIN + 1}-{WARMUP_MIN + WINDOW_MIN} vs the last {WINDOW_MIN}; limit {LIMIT:.0%}):", "",
             "| Container | Baseline (MB) | End (MB) | Growth | Min-max (MB) | Naive first 10 / last 10 |", "|---|---|---|---|---|---|"]

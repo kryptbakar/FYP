@@ -2,6 +2,7 @@
     python3 -m unittest scripts/loadtest/test_soak_report.py
 """
 import importlib.util
+import os
 import pathlib
 import unittest
 
@@ -64,6 +65,47 @@ class SoakReport(unittest.TestCase):
         s = R.summarise(soak(58))
         self.assertIsNone(s["fit"]["memory_growth_le_10pct"])
         self.assertIn("not measurable", R.markdown(s))
+
+    def test_late_events_are_not_lost_but_are_reported(self):
+        rows = soak(120)
+        for i, r in enumerate(rows):
+            r["late"] = 9000 if i == 77 else 0
+        s = R.summarise(rows)
+        self.assertEqual((s["late"], s["lost"], s["recounted"]), (9000, 0, True))
+        self.assertTrue(s["fit"]["zero_lost"])
+        self.assertIn("| 9000 |", R.markdown(s))
+
+    def test_a_file_without_the_recount_says_so(self):
+        s = R.summarise(soak(120, lost=lambda i: 1 if i == 77 else 0))
+        self.assertFalse(s["recounted"])
+        self.assertIn("not recounted", R.markdown(s))
+
+
+if importlib.util.find_spec("psycopg") and importlib.util.find_spec("httpx"):
+    _lspec = importlib.util.spec_from_file_location("loadgen", pathlib.Path(__file__).with_name("loadgen.py"))
+    G = importlib.util.module_from_spec(_lspec)
+    os.environ.setdefault("LOAD_DSN", "unused")
+    _lspec.loader.exec_module(G)
+else:
+    G = None
+
+
+@unittest.skipIf(G is None, "loadgen.py needs psycopg and httpx")
+class Recount(unittest.TestCase):
+    ROW = {"tag": "t", "accepted": 100, "stored": 60, "lost": 40}
+
+    def test_events_that_arrived_after_the_count_are_late(self):
+        r = G.recount([dict(self.ROW)], lambda tag: 100)[0]
+        self.assertEqual((r["stored"], r["late"], r["lost"]), (100, 40, 0))
+
+    def test_events_that_never_arrive_are_lost(self):
+        r = G.recount([dict(self.ROW)], lambda tag: 97, settle_s=0)[0]
+        self.assertEqual((r["stored"], r["late"], r["lost"]), (97, 37, 3))
+
+    def test_a_backlog_still_draining_is_waited_for(self):
+        counts = iter([70, 90, 100])
+        r = G.recount([dict(self.ROW)], lambda tag: next(counts), settle_s=5, pause_s=0)[0]
+        self.assertEqual((r["late"], r["lost"]), (40, 0))
 
 
 if __name__ == "__main__":

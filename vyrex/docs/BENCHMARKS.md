@@ -316,8 +316,14 @@ the last 30), so this soak cannot be judged by that measure.
 - p95 well under a second.
 
 Memory growth is not judged by this 1 h run: it showed no rise between the first 10 and last
-10 minutes, which is not the pre-set growth measure. The soak measured by `soak_report.py` is
-the 6 h run, `eval/results/soak-20261219-6h/`.
+10 minutes, which is not the pre-set growth measure.
+
+**Second soak: 500 events/s, 226 minutes** (19 December, planned for 6 h;
+`eval/results/soak-20261219-6h/README.md`). 6,390,000 accepted and stored, **0 lost**. Memory
+-11.3% by the pre-set measure (limit +10%). p95 was above 1 s in 9 of 213 minutes. The worst was
+a 3-minute stall while Go tests were compiled on the same laptop: 18,346 events were stored
+more than 30 s after their minute, and the tool then in use printed them as lost. It now
+recounts every chunk after the run and reports late and lost separately.
 
 Still with the lab hardware (item 22):
 

@@ -145,6 +145,35 @@ def cmd_steps(a) -> None:
     (Path(a.out) / "steps.json").write_text(json.dumps(out, indent=1))
 
 
+def recount(rows: list[dict], count, settle_s: float = 120, pause_s: float = 5) -> list[dict]:
+    """Final verdict on every chunk, once the pipeline has drained.
+
+    During a soak each chunk is counted after at most 30 s, so that the next minute can start.
+    An event still queued in the broker then is LATE, not lost. `count(tag)` returns the rows
+    stored for a chunk; chunks that are short are polled until they are whole or `settle_s`
+    has passed. Each chunk gets `stored` and `lost` from this count, and `late` = events that
+    arrived after its own 30 s count."""
+    deadline = time.time() + settle_s
+    for r in rows:
+        first = r["stored"]
+        final = count(r["tag"])
+        while final < r["accepted"] and time.time() < deadline:
+            time.sleep(pause_s)
+            final = count(r["tag"])
+        r.update(stored=final, late=final - first, lost=r["accepted"] - final)
+    return rows
+
+
+def _count_stored(tag: str) -> int:
+    with psycopg.connect(DSN, autocommit=True) as c:
+        return int(c.execute("SELECT count(*) FROM telemetry_raw WHERE host_id LIKE %s", (tag + "-%",)).fetchone()[0])
+
+
+def _save_soak(out: str, rows: list[dict]) -> None:
+    Path(out).mkdir(parents=True, exist_ok=True)
+    (Path(out) / "soak.json").write_text(json.dumps(rows, indent=1))
+
+
 def cmd_soak(a) -> None:
     rows, end = [], time.time() + a.minutes * 60
     k = 0
@@ -154,11 +183,20 @@ def cmd_soak(a) -> None:
         d.update(measure(tag, d["accepted"], drain_s=30))
         d["memory_mb"] = mem_mb()
         d["t_min"] = round((a.minutes * 60 - (end - time.time())) / 60, 1)
+        # In the log, `lost` is "not stored within 30 s"; the recount below decides late or lost.
         print(json.dumps(d), flush=True)
         rows.append(d)
+        _save_soak(a.out, rows)     # after every chunk: a run that is cut keeps its results
         k += 1
-    Path(a.out).mkdir(parents=True, exist_ok=True)
-    (Path(a.out) / "soak.json").write_text(json.dumps(rows, indent=1))
+    _save_soak(a.out, recount(rows, _count_stored))
+    print(f"recount: late={sum(r['late'] for r in rows)} lost={sum(r['lost'] for r in rows)}", flush=True)
+
+
+def cmd_recount(a) -> None:
+    """Recount a soak from its log, for a run that was cut before its own recount."""
+    rows = [json.loads(line) for line in Path(a.log).read_text().splitlines() if line.startswith("{")]
+    _save_soak(a.out, recount(rows, _count_stored, settle_s=0))
+    print(f"recount: chunks={len(rows)} late={sum(r['late'] for r in rows)} lost={sum(r['lost'] for r in rows)}")
 
 
 def main() -> None:
@@ -169,8 +207,9 @@ def main() -> None:
     k = sp.add_parser("soak"); k.add_argument("--rate", type=float, required=True)
     k.add_argument("--minutes", type=float, default=60); k.add_argument("--chunk", type=float, default=60)
     k.add_argument("--out", required=True)
+    r = sp.add_parser("recount"); r.add_argument("log"); r.add_argument("--out", required=True)
     a = ap.parse_args()
-    {"steps": cmd_steps, "soak": cmd_soak}[a.cmd](a)
+    {"steps": cmd_steps, "soak": cmd_soak, "recount": cmd_recount}[a.cmd](a)
 
 
 if __name__ == "__main__":

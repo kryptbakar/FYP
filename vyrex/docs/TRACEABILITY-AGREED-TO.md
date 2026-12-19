@@ -47,7 +47,7 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | FR-SEC-08 | Externally anchored audit chains | 1 | 0 | 0 | 2 | 0 |
 | FR-SEC-09 | Proxy-only reachability of the API | 2 | 0 | 0 | 0 | 0 |
 | FR-AIR-03 | Agent command route in production | 2 | 0 | 0 | 0 | 0 |
-| NFR-PERF-08 | Latency and stability under load | 0 | 1 | 1 | 1 | 0 |
+| NFR-PERF-08 | Latency and stability under load | 0 | 2 | 0 | 1 | 0 |
 | NFR-SEC-06 | Encryption of every hop in production | 0 | 3 | 0 | 0 | 2 |
 | NFR-SEC-04 | Protection and retention of telemetry | 3 | 0 | 0 | 1 | 0 |
 | NFR-SEC-05 | Clock synchronisation | 1 | 0 | 0 | 1 | 0 |
@@ -59,11 +59,11 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | NFR-VAL-02 | Detection under attack simulation | 0 | 2 | 1 | 0 | 0 |
 | NFR-VAL-03 | Performance on lab hardware | 0 | 0 | 0 | 2 | 0 |
 | NFR-VAL-04 | Usability | 0 | 0 | 0 | 3 | 0 |
-| **Total (101 clauses)** | | **57** | **11** | **5** | **23** | **5** |
+| **Total (101 clauses)** | | **57** | **12** | **4** | **23** | **5** |
 
-FRs: 51 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 0 GAP. NFRs: 6 MET, 9 laptop-scale, 2 NOT MET,
-15 LAB, 5 GAP. No NFR is fully MET. The five NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c), FR-DET-03 (a),
-NFR-PERF-08 (c) and NFR-VAL-02 (b).
+FRs: 51 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 0 GAP. NFRs: 6 MET, 10 laptop-scale, 1 NOT MET,
+15 LAB, 5 GAP. No NFR is fully MET. The four NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c), FR-DET-03 (a)
+and NFR-VAL-02 (b).
 
 ---
 
@@ -337,8 +337,8 @@ Fit: p95 end-to-end ≤ 1 s at 1,000 envelopes/s; 24 h soak at half load with me
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
 | (a) p95 ≤ 1 s at 1,000/s | `scripts/loadtest/loadtest.sh`, `loadgen.py`, `docker-compose.loadtest.yml` (isolated pipeline: one worker, no TLS) | the load test itself | `eval/results/loadtest-20261218/steps.json`: at 1,000/s (30 s step) e2e p95 89.7 ms, 30,000 accepted = stored. Knee 3,000–4,000/s (`high/steps.log`: p95 479 ms at 3,000/s, 7.7 s at 4,000/s) | MET-LAPTOP-SCALE |
-| (b) 24 h soak at half load, memory growth ≤ 10% | `scripts/loadtest/soak_report.py` (measure fixed before the 6 h run) | `scripts/loadtest/test_soak_report.py` | 1 h at 1,500/s (`loadtest-20261218/soak/`): 58 chunks, too short for the pre-set windows. 6 h at 500/s still running (`soak-20261219-6h/soak.log`): 132 minutes so far; pipeline memory over the last 30 min is 13% below minutes 31–60 (computed here, not by the report). No 24 h run | LAB |
-| (c) 0 lost | edge → NATS JetStream → workers | load test (accepted vs stored) | 0 of 5,220,000 (1 h at 1,500/s). The 6 h run at 500/s was cut at 226 min: one stall at minutes 148-150, 18,346 of 6,390,000 not stored when counted (p95 30-42 s in those two chunks; cause not established, they may have been late rather than lost) | NOT MET |
+| (b) 24 h soak at half load, memory growth ≤ 10% | `scripts/loadtest/soak_report.py` (measure fixed before the 6 h run) | `scripts/loadtest/test_soak_report.py` | 1 h at 1,500/s (`loadtest-20261218/soak/`): 58 chunks, too short for the pre-set windows. 6 h run at 500/s, cut at 226 min (`soak-20261219-6h/report.md`): memory -11.3% by the pre-set measure. No 24 h run | LAB |
+| (c) 0 lost | edge → NATS JetStream → workers | load test (accepted vs stored) | 0 of 5,220,000 (1 h at 1,500/s). 0 of 6,390,000 in the 226-minute run at 500/s, after recounting every chunk: 18,346 were stored late (stall of 3 min while Go tests were compiled on the same laptop), first logged as lost (`soak-20261219-6h/README.md`) | MET-LAPTOP-SCALE |
 
 ## NFR-SEC-06 Encryption of every hop in production
 
