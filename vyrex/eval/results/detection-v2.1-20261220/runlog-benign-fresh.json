@@ -11096,7 +11096,7 @@
    "start": 1797717431.929751,
    "end": 1797717432.546052,
    "rc": 0,
-   "out_tail": "70432 /usr/local/bin/lima-guestagent daemon --vsock-port 2222 --runtime-dir=/run/lima-guestagent\n34808 /lib/systemd/systemd-journald\n28764 /usr/local/bin/vyrex-agent\n17924 /usr/sbin/exim4 -bd -q30m\n17888 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal\n11928 /lib/systemd/systemd-resolved\n11648 /sbin/init\n10116 sshd: root@notty\n 9768 sshd: kryptbakar [priv]\n 9496 /lib/systemd/systemd --user\n",
+   "out_tail": "70432 /usr/local/bin/lima-guestagent daemon --vsock-port 2222 --runtime-dir=/run/lima-guestagent\n34808 /lib/systemd/systemd-journald\n28764 /usr/local/bin/vyrex-agent\n17924 /usr/sbin/exim4 -bd -q30m\n17888 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal\n11928 /lib/systemd/systemd-resolved\n11648 /sbin/init\n10116 sshd: root@notty\n 9768 sshd: labuser [priv]\n 9496 /lib/systemd/systemd --user\n",
    "script": "ps -e -orss=,args= | sort -nr | head",
    "id": "2c6396d57bd7f5bf",
    "technique": "nl2bash",
