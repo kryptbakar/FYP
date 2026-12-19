@@ -116,6 +116,8 @@ def main() -> None:
     ap.add_argument("--timeout", type=float, default=60)
     ap.add_argument("--empty-every", type=int, default=5)
     ap.add_argument("--prefix", default="", help="text put before every script, e.g. a cd for the benign set")
+    ap.add_argument("--empty-script", default="true", help="what an empty window runs: the launcher, doing nothing")
+    ap.add_argument("--strict-exit", action="store_true", help="any non-zero exit code makes a test invalid")
     ap.add_argument("--only")
     a = ap.parse_args()
     tests = [t for t in json.loads(pathlib.Path(a.attacks).read_text()) if t["split"] == a.set]
@@ -138,7 +140,7 @@ def main() -> None:
 
     for i, t in enumerate(tests):
         if a.empty_every and i % a.empty_every == 0:
-            window("empty", "sh", "true")
+            window("empty", "sh", a.empty_script)
             time.sleep(a.gap)
         pre = prerequisites(v, t)
         if pre:
@@ -146,7 +148,7 @@ def main() -> None:
         shell = "bash" if t["executor"] == "bash" else "sh"
         w = window(t.get("kind", "attack"), shell, fill(t["command"], t["inputs"]), id=t["id"], technique=t["technique"],
                    name=t["name"], prereqs=pre)
-        w["valid"] = all(pre) and w["rc"] not in (126, 127)
+        w["valid"] = all(pre) and w["rc"] not in (126, 127) and not (a.strict_exit and w["rc"] not in (0, "timeout"))
         w["answered_after"] = w["kind"] == "benign" and w["rc"] not in (255, "timeout") or v.alive()
         if w["kind"] != "benign" or w["rc"] == "timeout":
             v.raw(END_SESSIONS, timeout=20)

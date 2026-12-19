@@ -2,6 +2,7 @@
 """Make the benign command sets of measurement 2 in the runner's format.
 
     python3 select_benign.py NL2BASH/all.cm OUT.json [PER_SPLIT]
+    python3 select_benign.py NL2BASH/all.cm OUT.json fresh     # the 800 after those (v2/CONFIRMATION.md)
 
 Ordinary commands come from two places: v2/benign_admin.yaml, and NL2Bash (Lin et al., LREC
 2018), real one-liners that people posted as answers. NL2Bash is GPL-3.0, so its text is not
@@ -33,7 +34,28 @@ def digest(c: str) -> str:
     return hashlib.sha256(("vyrex-benign|" + c).encode()).hexdigest()
 
 
+# Found the hard way: an unset variable turns `find $dir/* -exec rm` into `find /* -exec rm`.
+EMPTY_VARIABLE = re.compile(r"\$\{?\w+\}?/.*(-exec|xargs|\brm\b|\bmv\b)")
+
+
+def fresh(corpus: pathlib.Path, out: pathlib.Path, skip: int = 400, n: int = 400) -> None:
+    """The next commands of each half in hash order: none of them was in benign-dev or benign-holdout."""
+    cmds = sorted({c.strip() for c in corpus.read_text(errors="replace").splitlines() if c.strip()}, key=digest)
+    ok = [c for c in cmds if not (DESTRUCTIVE.search(c) or UNSAFE.search(c) or WAITS.search(c))]
+    tests = []
+    for odd in (1, 0):
+        part = [c for c in [c for c in ok if int(digest(c), 16) % 2 == odd][skip:] if not EMPTY_VARIABLE.search(c)]
+        tests += [{"id": digest(c)[:16], "source": "nl2bash", "split": "benign-fresh", "kind": "benign", "technique": "nl2bash",
+                   "name": "nl2bash", "executor": "bash", "command": c, "cleanup": "", "inputs": {}, "deps": [],
+                   "dep_executor": "bash"} for c in part[:n]]
+    out.write_text(json.dumps(tests))
+    (HERE / "v2/benign-fresh.sha256").write_text(f"{hashlib.sha256(out.read_bytes()).hexdigest()}  benign-fresh.json\n")
+    print(len(tests), "commands")
+
+
 def main() -> None:
+    if sys.argv[3:] == ["fresh"]:
+        return fresh(pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]))
     corpus, out, n = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 400
     cmds = sorted({c.strip() for c in corpus.read_text(errors="replace").splitlines() if c.strip()}, key=digest)
     ok = [c for c in cmds if not (DESTRUCTIVE.search(c) or UNSAFE.search(c) or WAITS.search(c))]
