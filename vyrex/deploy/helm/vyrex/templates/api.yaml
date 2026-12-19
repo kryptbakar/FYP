@@ -27,7 +27,7 @@ spec:
             - configMapRef: { name: {{ include "soc.fullname" . }}-config }
             - secretRef: { name: soc-db }
             - secretRef: { name: soc-opensearch }
-            - secretRef: { name: soc-command-signing }
+            - secretRef: { name: soc-command-signing }   # audit HMAC key, MFA_KEY (not the signing key)
             - secretRef: { name: soc-proxy, optional: true }   # PROXY_SHARED_SECRET (D1.4)
           env:
             # FR-RSP-05 blast-radius preview: reads the latest host snapshot from TimescaleDB.
@@ -45,12 +45,19 @@ spec:
             periodSeconds: 10
           volumeMounts:
             {{- include "soc.caMount" . | nindent 12 }}
+            {{- include "soc.tmpMount" . | nindent 12 }}
+            # The Ed25519 signing key is a FILE (app/signing.py re-reads it on rotation) and is
+            # mounted here only: no other workload gets this Secret.
+            - { name: command-signing, mountPath: /keys, readOnly: true }
             {{- if .Values.tls.api.enabled }}
             - { name: api-tls, mountPath: /etc/vyrex/api-tls, readOnly: true }
             {{- end }}
           resources: {{- toYaml .Values.api.resources | nindent 12 }}
       volumes:
         {{- include "soc.caVolume" . | nindent 8 }}
+        {{- include "soc.tmpVolume" (dict "size" "16Mi") | nindent 8 }}
+        - name: command-signing
+          secret: { secretName: soc-signing-key, defaultMode: 0440, items: [{ key: command_signing.key, path: command_signing.key }] }
         {{- if .Values.tls.api.enabled }}
         - name: api-tls
           secret: { secretName: {{ .Values.tls.api.secretName }} }

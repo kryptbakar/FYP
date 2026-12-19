@@ -1,4 +1,14 @@
 {{/* NFR-SEC-06: the internal CA bundle, mounted read-only where TLS connections start. */}}
+{{/* The root filesystem is read-only; Python's tempfile and the API's first-boot password file
+     need a writable /tmp. Memory-backed, so nothing there reaches the node's disk. */}}
+{{- define "soc.tmpVolume" -}}
+- name: tmp
+  emptyDir: { medium: Memory, sizeLimit: {{ .size }} }
+{{- end -}}
+{{- define "soc.tmpMount" -}}
+- { name: tmp, mountPath: /tmp }
+{{- end -}}
+
 {{- define "soc.caVolume" -}}
 {{- if .Values.tls.internalCA.enabled }}
 - name: internal-ca

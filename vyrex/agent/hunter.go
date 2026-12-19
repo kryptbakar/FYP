@@ -34,7 +34,7 @@ type Hunter struct {
 }
 
 func newHunter(cfg Config, log *slog.Logger) *Hunter {
-	return &Hunter{cfg: cfg, client: &http.Client{Timeout: 20 * time.Second}, log: log}
+	return &Hunter{cfg: cfg, client: apiClient(cfg, 20*time.Second), log: log}
 }
 
 type huntSpec struct {

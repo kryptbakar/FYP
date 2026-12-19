@@ -33,12 +33,12 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | FR-AIR-02 | Offline installer and cut-network installation | 4 | 1 | 0 | 2 | 0 |
 | FR-AGT-02 | Agent hardening and signed updates | 3 | 0 | 0 | 0 | 0 |
 | FR-VIN-05 | Authentic, rollback-protected feed import | 3 | 0 | 0 | 0 | 0 |
-| FR-RSK-06 | Explained exploitation percentile | 1 | 0 | 0 | 0 | 1 |
+| FR-RSK-06 | Explained exploitation percentile | 2 | 0 | 0 | 0 | 0 |
 | FR-RSK-07 | Low-confidence flag on scores | 2 | 0 | 0 | 0 | 0 |
 | FR-INV-06 | Measured prompt-injection resistance | 4 | 0 | 0 | 0 | 0 |
-| FR-RSP-06 | Host network isolation | 2 | 0 | 0 | 0 | 1 |
+| FR-RSP-06 | Host network isolation | 3 | 0 | 0 | 0 | 0 |
 | FR-RSP-07 | Approval expiry and re-check at signing | 2 | 0 | 0 | 0 | 0 |
-| FR-RSP-08 | Reversal of containment | 3 | 0 | 0 | 0 | 1 |
+| FR-RSP-08 | Reversal of containment | 4 | 0 | 0 | 0 | 0 |
 | FR-DET-03 | Rule verification against independent traffic | 1 | 0 | 1 | 0 | 0 |
 | FR-SEC-04 | Multi-factor authentication for privileged users | 2 | 0 | 0 | 0 | 0 |
 | FR-SEC-05 | Separation of approval and administration | 3 | 0 | 0 | 0 | 0 |
@@ -46,9 +46,9 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | FR-SEC-07 | Key lifecycle management | 2 | 1 | 0 | 0 | 0 |
 | FR-SEC-08 | Externally anchored audit chains | 1 | 0 | 0 | 2 | 0 |
 | FR-SEC-09 | Proxy-only reachability of the API | 2 | 0 | 0 | 0 | 0 |
-| FR-AIR-03 | Agent command route in production | 0 | 0 | 0 | 0 | 2 |
-| NFR-PERF-08 | Latency and stability under load | 0 | 2 | 0 | 1 | 0 |
-| NFR-SEC-06 | Encryption of every hop in production | 0 | 2 | 0 | 0 | 3 |
+| FR-AIR-03 | Agent command route in production | 2 | 0 | 0 | 0 | 0 |
+| NFR-PERF-08 | Latency and stability under load | 0 | 1 | 1 | 1 | 0 |
+| NFR-SEC-06 | Encryption of every hop in production | 0 | 3 | 0 | 0 | 2 |
 | NFR-SEC-04 | Protection and retention of telemetry | 3 | 0 | 0 | 1 | 0 |
 | NFR-SEC-05 | Clock synchronisation | 1 | 0 | 0 | 1 | 0 |
 | NFR-REL-03 | Backup and restore | 2 | 2 | 0 | 0 | 0 |
@@ -59,11 +59,11 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | NFR-VAL-02 | Detection under attack simulation | 0 | 2 | 1 | 0 | 0 |
 | NFR-VAL-03 | Performance on lab hardware | 0 | 0 | 0 | 2 | 0 |
 | NFR-VAL-04 | Usability | 0 | 0 | 0 | 3 | 0 |
-| **Total (101 clauses)** | | **52** | **11** | **4** | **23** | **11** |
+| **Total (101 clauses)** | | **57** | **11** | **5** | **23** | **5** |
 
-FRs: 46 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 5 GAP. NFRs: 6 MET, 9 laptop-scale, 1 NOT MET,
-15 LAB, 6 GAP. No NFR is fully MET. The four NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c), FR-DET-03 (a)
-and NFR-VAL-02 (b).
+FRs: 51 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 0 GAP. NFRs: 6 MET, 9 laptop-scale, 2 NOT MET,
+15 LAB, 5 GAP. No NFR is fully MET. The five NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c), FR-DET-03 (a),
+NFR-PERF-08 (c) and NFR-VAL-02 (b).
 
 ---
 
@@ -178,7 +178,7 @@ within 0.01; the re-ranker's panel no longer appears. Commit: 7c6cb3b.
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
 | (a) base + contributions = model score within 0.01 | `ml/exploit_score.py::explain` (exact TreeSHAP, 9 members), `findings.exploit_explanation`, `services/api/app/routers/risk.py` | `ml/tests/test_exploit_explain.py::test_contributions_plus_base_equal_the_mean_member_margin` | `docs/RISK-VALIDATION.md` (FR-RSK-06 section): 384 finding CVEs, max error 0.000004. What is decomposed is the mean margin; the shown percentile is a rank blend (Spearman 0.9996 with the margin) | MET |
-| (b) re-ranker panel no longer shown | `web/console/assets/views.js:207-218` (re-ranker panel only when no `exploit_explanation`) | none (no console test) | not measured | GAP |
+| (b) re-ranker panel no longer shown | `web/console/assets/views.js` (re-ranker panel only when no `exploit_explanation`) | `web/console/tests/finding-explanation.test.js` | test passes | MET |
 
 ## FR-RSK-07 Low-confidence flag on scores
 
@@ -212,7 +212,7 @@ reports; release restores the earlier rules exactly (rule sets equal). Commit: d
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
 | (a1) 3 non-VYREX addresses unreachable | `agent/isolate.go` (nftables `inet vyrex_isolate`, policy drop) | `agent/isolate_lab_test.go::TestRealIsolationKeepsVyrexAndCutsEverythingElse` (privileged container, `scripts/lab/isolate-lab.sh`); `agent/isolate_test.go::TestIsolationScriptKeepsOnlyTheVyrexChannelsAndDNS` | 3/3 cut (progress log round 31; no result file under `eval/results/`) | MET |
-| (a2) the agent still polls and reports | `isolate.go` keeps the API and ingest endpoints | the lab test only checks that the API's `/health` answers. Only the API is in its endpoint list (`isolate_lab_test.go:45`); no real poll, no telemetry post | not measured | GAP |
+| (a2) the agent still polls and reports | `isolate.go` keeps the API and ingest endpoints | `agent/isolate_lab_test.go` (real `Responder.poll` and `Shipper.post` over mutual TLS) | `eval/results/response-lab-20261219/isolate.txt`: 1 telemetry POST and 1 command poll succeeded while isolated | MET |
 | (b) release restores the rules exactly | `isolate.go` `Release` (stateless `nft -s list ruleset` compare) | `isolate_lab_test.go` (byte-identical ruleset), `isolate_test.go::TestIsolateThenReleaseRestoresTheRulesetExactly` | ruleset restored exactly (round 31) | MET |
 
 ## FR-RSP-07 Approval expiry and re-check at signing
@@ -235,7 +235,7 @@ original and reversal actions are linked in the audit chain. Commit: d6b61ed.
 |---|---|---|---|---|
 | (a1) `network_release` restores the host | `agent/isolate.go` | `agent/isolate_lab_test.go` | ruleset byte-identical (round 31) | MET |
 | (a2) `file_restore` restores the file | `agent/restore.go` (manifest: path, mode, sha256) | `agent/restore_test.go::TestQuarantineThenRestoreReturnsTheFileExactly`, `::TestRestoreRefusesToOverwriteOrRestoreAChangedFile` | test passes | MET |
-| (a3) `user_enable` restores the account | `agent/responder.go:336-338` (`usermod -U`) | none. No test locks and unlocks a real account and compares its state | not measured | GAP |
+| (a3) `user_enable` restores the account | `agent/account.go` | `agent/account_test.go`; `agent/account_lab_test.go` (`scripts/lab/account-lab.sh`) | `eval/results/response-lab-20261219/account.txt`: 3 accounts, shadow entries identical | MET |
 | (b) original and reversal linked in the audit chain | `services/api/app/routers/response.py` (`REVERSALS`, `params.reverses`) | `services/api/tests/test_reversals.py::test_a_reversal_copies_its_target_from_the_original_and_links_both_ways`, `::test_each_reversal_pairs_with_its_own_containment` | test passes | MET |
 
 ## FR-DET-03 Rule verification against independent traffic
@@ -324,8 +324,8 @@ credential gets 401. Commits: b23ba8d, 8a9dd9e.
 
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
-| (a) enrolled agent receives a signed command on K3s | `deploy/helm/vyrex/templates/ingress.yaml` (agents host, `/v1/` only, no SSO) | k3d check only shows that `/v1/ping` reaches a stub (`k3d-edge-policy.sh:100`). Unit level: `agent/responder_test.go::TestFreshSignedCommandExecutes`, `services/api/tests/test_agent_credentials.py` | no enrolled agent, no real API and no signed command on a cluster | GAP |
-| (b) no agent credential → 401 on K3s | API agent-credential check | the 401s in the k3d result come from the SSO stub on the operator host (`k3d-edge-policy.sh:191-192`), not from the API | not measured on a cluster | GAP |
+| (a) enrolled agent receives a signed command on K3s | `templates/ingress.yaml` (agents host, `/v1/` only, no SSO), `templates/api.yaml` (signing key mounted as a file) | `deploy/smoke/k3d-agent-command.sh` (the real API in production mode, the real agent) | `eval/results/agent-command-k3d-20261219.txt`: fetched, verified, executed, reported. k3d (K3s in containers), not the lab cluster | MET |
+| (b) no agent credential → 401 on K3s | `services/api/app/agent_auth.py` | same | same file: no credential, unknown credential and an analyst session token get 401; another agent's credential 403 | MET |
 
 ---
 
@@ -338,7 +338,7 @@ Fit: p95 end-to-end ≤ 1 s at 1,000 envelopes/s; 24 h soak at half load with me
 |---|---|---|---|---|
 | (a) p95 ≤ 1 s at 1,000/s | `scripts/loadtest/loadtest.sh`, `loadgen.py`, `docker-compose.loadtest.yml` (isolated pipeline: one worker, no TLS) | the load test itself | `eval/results/loadtest-20261218/steps.json`: at 1,000/s (30 s step) e2e p95 89.7 ms, 30,000 accepted = stored. Knee 3,000–4,000/s (`high/steps.log`: p95 479 ms at 3,000/s, 7.7 s at 4,000/s) | MET-LAPTOP-SCALE |
 | (b) 24 h soak at half load, memory growth ≤ 10% | `scripts/loadtest/soak_report.py` (measure fixed before the 6 h run) | `scripts/loadtest/test_soak_report.py` | 1 h at 1,500/s (`loadtest-20261218/soak/`): 58 chunks, too short for the pre-set windows. 6 h at 500/s still running (`soak-20261219-6h/soak.log`): 132 minutes so far; pipeline memory over the last 30 min is 13% below minutes 31–60 (computed here, not by the report). No 24 h run | LAB |
-| (c) 0 lost | edge → NATS JetStream → workers | load test (accepted vs stored) | 0 of 5,220,000 (1 h soak); 0 of 3,960,000 (6 h run so far); 0 lost at every step up to 6,000/s | MET-LAPTOP-SCALE |
+| (c) 0 lost | edge → NATS JetStream → workers | load test (accepted vs stored) | 0 of 5,220,000 (1 h at 1,500/s). The 6 h run at 500/s was cut at 226 min: one stall at minutes 148-150, 18,346 of 6,390,000 not stored when counted (p95 30-42 s in those two chunks; cause not established, they may have been late rather than lost) | NOT MET |
 
 ## NFR-SEC-06 Encryption of every hop in production
 
@@ -350,7 +350,7 @@ HTTPS, TLS to PostgreSQL, TimescaleDB and OpenSearch. Commit: 6af6258. Hop table
 |---|---|---|---|---|
 | (a) console and API behind a TLS ingress | chart `ingress.tls`, `tls.api`, Traefik `ServersTransport` (`templates/api.yaml`), console `nginx.conf` `API_SCHEME` | `deploy/smoke/k3d-edge-policy.sh` | k3d: both hosts served over HTTPS (curl `-k`); Traefik → API pod over verified HTTPS (stub API) | MET-LAPTOP-SCALE |
 | (b) agent command polls over HTTPS | `ingress.agents`, optional client-cert `TLSOption` | same | k3d: agents host `/v1/` over HTTPS → API pod, verified (stub) | MET-LAPTOP-SCALE |
-| (c) TLS to PostgreSQL | `templates/configmap.yaml:18-19` (`PGSSLMODE` = `verify-full`, CA), `deploy/databases/postgres-cnpg.yaml` (`hostssl`) | helm render only (round 37) | never exercised against a TLS-only database | GAP |
+| (c) TLS to PostgreSQL | `templates/configmap.yaml` (`PGSSLMODE` = `verify-full`, CA), `deploy/databases/postgres-cnpg.yaml` (`hostssl`) | `deploy/smoke/k3d-agent-command.sh` | the API ran against a TLS Postgres with `verify-full` on k3d; a plain-text login being refused by CNPG is not exercised | MET-LAPTOP-SCALE |
 | (d) TLS to TimescaleDB | clients get `PGSSLMODE` from the same ConfigMap | none | the repo has no TimescaleDB server manifest for K3s (`deploy/databases/` has only Postgres and OpenSearch; `values.yaml:61` names host `timescaledb`), so server TLS is not defined | GAP |
 | (e) TLS to OpenSearch | `deploy/databases/opensearch-cluster.yaml`, `OPENSEARCH_SCHEME/CA_FILE` in api and workers | `services/api/tests/test_opensearch_tls.py::test_a_ca_file_gives_a_verifying_context_for_httpx_and_urllib`; `services/workers/tests/test_opensearch_tls.py::test_without_a_ca_the_system_store_is_used_never_no_verification` | client configuration only, no TLS connection made | GAP |
 
@@ -535,19 +535,19 @@ Each is small, needs no lab hardware, and closes a GAP above or makes a verdict 
    (`deadline_coverage`, `eval/results/patch-by-coverage-20261219/`): 98.1%, so the verdict
    moved from GAP to NOT MET. Closing it needs a rule for CVEs outside the NVD mirror (for
    example a distro-severity fallback with its own basis), which is an owner decision.
-2. **FR-RSK-06 (b)**: add a console test (in the style of `web/console/tests/`) asserting that
+2. **FR-RSK-06 (b)** (done 2026-12-19): add a console test (in the style of `web/console/tests/`) asserting that
    a CVE finding with `exploit_explanation` renders the TreeSHAP panel and not the re-ranker
    `details` block.
-3. **FR-RSP-06 (a2)**: in `agent/isolate_lab_test.go`, add the ingest endpoint to `endpoints`.
+3. **FR-RSP-06 (a2)** (done 2026-12-19): in `agent/isolate_lab_test.go`, add the ingest endpoint to `endpoints`.
    While isolated, make one real command poll and one telemetry POST. Save the
    `isolate-lab.sh` output under `eval/results/`.
-4. **FR-RSP-08 (a3)**: in the same privileged container, run `user_disable` then `user_enable`
+4. **FR-RSP-08 (a3)** (done 2026-12-19): in the same privileged container, run `user_disable` then `user_enable`
    on a test account and compare its `/etc/shadow` line before and after.
 5. **FR-DET-03**: give the 23 `too-few-variants` rules more rewrite families, or label them in
    the report as "unproven: too few variants". Write `metadata: robustness unproven` into
    `verified.rules` for unproven rules. Add unit tests for `variants.py` (status thresholds;
    rewrites that leave every literal intact are dropped).
-6. **FR-AIR-03**: extend `k3d-edge-policy.sh` to use the real `vyrex-api` image with Postgres
+6. **FR-AIR-03** (done 2026-12-19): extend `k3d-edge-policy.sh` to use the real `vyrex-api` image with Postgres
    (as `k3d-availability.sh` already does). Enrol an agent, queue and approve a signed command,
    and fetch it through the agents host. Then call `/v1/` with no credential and expect 401.
 7. **NFR-SEC-06 (c)-(e)**: on k3d, run a CNPG cluster with `hostssl` only and connect with

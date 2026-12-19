@@ -1,0 +1,17 @@
+# FR-AIR-03: signed command to an enrolled agent through the agents' HTTPS route (2026-12-19T15:14:39Z)
+k3s v1.36.4+k3s1; API: the chart's Deployment, SOC_ENV=production
+
+PASS  first approval leaves the action pending (got 200 pending_approval)
+PASS  second approver completes the quorum; the API signs (got 200 approved True True)
+PASS  no credential: refused (got 401)
+PASS  unknown credential: refused (got 401)
+PASS  an analyst's own session token: refused (got 401)
+PASS  another enrolled agent's credential: refused (got 403)
+PASS  the command is still waiting for its own agent (got approved)
+PASS  an agent that trusts another CA never connects: the command is still waiting (got approved)
+PASS  the enrolled agent fetched, verified and ran it, and reported (got completed)
+PASS  the file is gone from its place on the endpoint (got gone)
+PASS  and is in the quarantine folder (got 1)
+PASS  audit trail of the action (got requested,approved,approved,signed,dispatched,completed)
+
+12 passed, 0 failed

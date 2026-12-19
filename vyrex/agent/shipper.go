@@ -91,6 +91,22 @@ func buildClientTLS(cfg Config) (*tls.Config, error) {
 	}, nil
 }
 
+// apiClient is the HTTP client for the command and hunt channel. In production that channel is
+// HTTPS with a certificate from the site's own CA (FR-AIR-03, NFR-SEC-06), which the host's
+// system store does not know, so the CA the agent already pins for ingest is trusted as well.
+// Verification is never turned off: without a readable CA file only the system store counts.
+func apiClient(cfg Config, timeout time.Duration) *http.Client {
+	pool, err := x509.SystemCertPool()
+	if err != nil {
+		pool = x509.NewCertPool()
+	}
+	if pem, err := os.ReadFile(cfg.CACert); err == nil {
+		pool.AppendCertsFromPEM(pem)
+	}
+	return &http.Client{Timeout: timeout, Transport: &http.Transport{
+		Proxy: http.ProxyFromEnvironment, TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}}
+}
+
 // Submit hands an envelope to the shipper (blocks if the buffer is full).
 func (s *Shipper) Submit(e Envelope) { s.ch <- e }
 

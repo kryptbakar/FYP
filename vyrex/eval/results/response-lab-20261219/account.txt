@@ -1,0 +1,43 @@
+Unable to find image 'golang:1.26-bookworm' locally
+1.26-bookworm: Pulling from library/golang
+462a9581d6a7: Pulling fs layer
+8e2dcdbb8319: Pulling fs layer
+100f19ce2858: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+5d73af7f8d43: Pulling fs layer
+340954d4a508: Pulling fs layer
+b50d832b3ee3: Pulling fs layer
+4f4fb700ef54: Already exists
+340954d4a508: Already exists
+4f4fb700ef54: Pull complete
+462a9581d6a7: Download complete
+100f19ce2858: Download complete
+b50d832b3ee3: Download complete
+8e2dcdbb8319: Download complete
+100f19ce2858: Pull complete
+8e2dcdbb8319: Pull complete
+9a2d3254eec7: Download complete
+462a9581d6a7: Pull complete
+a78d9858fac9: Download complete
+5d73af7f8d43: Download complete
+5d73af7f8d43: Pull complete
+340954d4a508: Pull complete
+340954d4a508: Pull complete
+b50d832b3ee3: Pull complete
+Digest: sha256:894a46c48505f54cdf650e6dec666abde7098f90454bdeba9a7d2866d18f9870
+Status: Downloaded newer image for golang:1.26-bookworm
+Debian 12.15, OpenSSH_9.2p1 Debian-2+deb12u10, OpenSSL 3.0.22 25 Aug 2026, UsePAM yes
+=== RUN   TestRealAccountDisableAndEnable
+    account_lab_test.go:41: password lock only (old behaviour): key login works = true
+    account_lab_test.go:50: disabled mallory: password locked and account expired (password, key and cron logins refused); sessions already open are not ended, use process_kill
+    account_lab_test.go:54: enabled mallory: account entry restored exactly
+    account_lab_test.go:59: mallory: shadow entry identical to before
+    account_lab_test.go:50: disabled waslocked: password locked and account expired (password, key and cron logins refused); sessions already open are not ended, use process_kill
+    account_lab_test.go:54: enabled waslocked: account entry restored exactly
+    account_lab_test.go:59: waslocked: shadow entry identical to before
+    account_lab_test.go:50: disabled hasexpiry: password locked and account expired (password, key and cron logins refused); sessions already open are not ended, use process_kill
+    account_lab_test.go:54: enabled hasexpiry: account entry restored exactly
+    account_lab_test.go:59: hasexpiry: shadow entry identical to before
+--- PASS: TestRealAccountDisableAndEnable (0.91s)
+PASS
+ok  	vyrex/agent	0.916s

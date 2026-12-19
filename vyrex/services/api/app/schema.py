@@ -6,6 +6,7 @@ risk-engine owns explanations). All idempotent.
 from __future__ import annotations
 
 import logging
+import time
 
 import psycopg
 
@@ -822,6 +823,25 @@ def ensure_orchestrator_role() -> None:
         log.info("orchestrator least-privilege role ready")
     except Exception as e:
         log.warning("orchestrator role deferred: %s", e)
+
+
+def wait_for_database(timeout_s: float = 60.0, every_s: float = 2.0) -> None:
+    """Block until PostgreSQL accepts a connection, or raise.
+
+    ensure_schema() and seed_users() run once, at start. On a cold cluster start the API is
+    usually up before the database, and both used to be skipped for good: the API then served
+    with no tables and no administrator (seen on k3d, deploy/smoke/k3d-agent-command.sh).
+    Production waits here and, past the limit, exits so that the kubelet starts it again."""
+    deadline = time.monotonic() + timeout_s
+    while True:
+        try:
+            psycopg.connect(settings.postgres_dsn, connect_timeout=5).close()
+            return
+        except psycopg.OperationalError as e:
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"database not reachable after {timeout_s:.0f} s") from e
+            log.warning("waiting for the database")
+            time.sleep(every_s)
 
 
 def ensure_schema() -> None:

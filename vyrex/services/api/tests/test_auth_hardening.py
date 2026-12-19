@@ -233,6 +233,52 @@ def test_production_never_seeds_demo_users_and_bootstraps_a_random_admin(monkeyp
 
 
 @needs_db
+def test_an_unwritable_password_file_leaves_no_admin_behind(monkeypatch, tmp_path):
+    """The chart's root filesystem is read-only: the admin used to be created anyway, with a
+    password nobody could read, and every later boot skipped the step."""
+    schema.ensure_schema()
+    monkeypatch.setattr(settings, "soc_env", "production")
+    monkeypatch.setattr(settings, "initial_admin_password_file", str(tmp_path / "no-such-dir" / "pw"))
+    saved = asyncio.run(db.fetch("SELECT * FROM users WHERE role='admin'"))
+    asyncio.run(db.execute("DELETE FROM users WHERE role='admin'"))
+    try:
+        auth.seed_users()
+        assert not asyncio.run(db.fetch("SELECT 1 FROM users WHERE role='admin'"))
+        monkeypatch.setattr(settings, "initial_admin_password_file", str(tmp_path / "pw"))
+        auth.seed_users()                                 # the next boot can still do it
+        assert (tmp_path / "pw").read_text().strip()
+        assert asyncio.run(db.fetch("SELECT 1 FROM users WHERE username='admin'"))
+    finally:
+        asyncio.run(db.execute("DELETE FROM users WHERE username='admin'"))
+        for r in saved:
+            asyncio.run(db.execute(
+                "INSERT INTO users (username, password_hash, salt, role) VALUES (%(username)s,"
+                "%(password_hash)s,%(salt)s,%(role)s) ON CONFLICT (username) DO NOTHING", r))
+
+
+def test_production_waits_for_the_database_then_gives_up(monkeypatch):
+    calls = []
+
+    class Conn:
+        def close(self): pass
+
+    def connect(*_a, **_k):
+        calls.append(1)
+        if len(calls) < 3:
+            raise schema.psycopg.OperationalError("refused")
+        return Conn()
+    monkeypatch.setattr(schema.psycopg, "connect", connect)
+    schema.wait_for_database(timeout_s=5, every_s=0)
+    assert len(calls) == 3                                # kept trying until it answered
+
+    def never(*_a, **_k):
+        raise schema.psycopg.OperationalError("refused")
+    monkeypatch.setattr(schema.psycopg, "connect", never)
+    with pytest.raises(RuntimeError, match="not reachable"):
+        schema.wait_for_database(timeout_s=0, every_s=0)
+
+
+@needs_db
 def test_production_refuses_a_legacy_demo_password(monkeypatch):
     schema.ensure_schema()
     name, salt = f"legacy-{uuid.uuid4().hex[:6]}", os.urandom(16).hex()

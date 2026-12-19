@@ -375,9 +375,12 @@ whose key never enters the cluster, are what catch that (`services/api/app/ancho
    client certificate as well: `ingress.agents.clientCASecret`. The API itself accepts
    connections only from the console and the ingress controller (FR-SEC-09). `make k3d-edge-policy`
    (deploy/smoke/RESULTS.md §3) checks the agents-host route and that NetworkPolicy with real
-   traffic on k3d, but with an nginx stub in place of the API; its 401s come from the SSO stub
-   on the operator host. An enrolled agent fetching a signed command, and a 401 for a call
-   without the agent's credential, have not yet been shown on a cluster (FR-AIR-03).
+   traffic on k3d, but with an nginx stub in place of the API.
+   `deploy/smoke/k3d-agent-command.sh` runs the real API and agent: the enrolled agent fetches and
+   executes a signed command, and a call without its credential gets 401 (FR-AIR-03).
+6. **First administrator (K3s).** On first boot one API pod creates `admin` and logs the path of the
+   password file. Read it once: `kubectl -n vyrex exec <that pod> -- cat /tmp/vyrex-initial-admin-password`,
+   then change it. The file is lost with the pod. Vault needs `soc/mfa` (`key`) and `soc/audit`.
 
 ---
 

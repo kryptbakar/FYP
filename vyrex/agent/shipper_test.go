@@ -6,11 +6,13 @@ package main
 
 import (
 	"encoding/json"
+	"encoding/pem"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -145,5 +147,24 @@ func TestSpoolIsBoundedAndDropsTheOldestFirst(t *testing.T) {
 	_ = json.Unmarshal(first, &b)
 	if b[0].EventID == "old1-a" {
 		t.Fatal("the OLDEST batch should have been dropped first")
+	}
+}
+
+// The command channel must verify the server against the site CA, and refuse any other server.
+func TestAPIClientTrustsTheSiteCAAndNothingElse(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	ca := filepath.Join(t.TempDir(), "ca.crt")
+	if err := os.WriteFile(ca, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := apiClient(Config{CACert: ca}, time.Second).Get(srv.URL); err != nil {
+		t.Fatalf("site CA not trusted: %v", err)
+	} else {
+		r.Body.Close()
+	}
+	if r, err := apiClient(Config{CACert: "/nonexistent"}, time.Second).Get(srv.URL); err == nil {
+		r.Body.Close()
+		t.Fatal("a server outside the system store and the site CA was accepted")
 	}
 }

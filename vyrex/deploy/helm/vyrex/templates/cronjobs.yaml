@@ -43,8 +43,10 @@ spec:
                 {{- end }}
               volumeMounts:
                 {{- include "soc.caMount" .root | nindent 16 }}
+                {{- include "soc.tmpMount" .root | nindent 16 }}
           volumes:
             {{- include "soc.caVolume" .root | nindent 12 }}
+            {{- include "soc.tmpVolume" (dict "size" "512Mi") | nindent 12 }}
 {{- end -}}
 
 {{- /* feed-sync: the AIR-GAPPED UPDATE CHANNEL (the only egress-allowed workload) */ -}}

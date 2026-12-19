@@ -19,7 +19,7 @@ Prerequisites that must already be installed in the cluster (see deploy/README.m
   • CloudNativePG operator + the Cluster CR (deploy/databases/postgres-cnpg.yaml)
   • OpenSearch operator + OpenSearchCluster CR (deploy/databases/opensearch-cluster.yaml)
   • Vault + External Secrets Operator (deploy/vault/) — provides soc-db / soc-opensearch /
-    soc-ingest / soc-command-signing / soc-audit / soc-proxy / soc-ingest-tls / soc-nats-tls Secrets
+    soc-ingest / soc-signing-key / soc-command-signing / soc-audit / soc-proxy / soc-ingest-tls / soc-nats-tls Secrets
   • Keycloak + oauth2-proxy (deploy/identity/)  • Velero (deploy/backup/)  • ArgoCD (deploy/argocd/)
 
 Verify the air gap holds (egress denied, ingress allowed):

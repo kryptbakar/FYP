@@ -57,6 +57,8 @@ async def lifespan(_app: FastAPI):
     if settings.soc_env.lower() == "production" and (bad := settings.insecure_secrets()):
         raise RuntimeError("refusing to start in production with placeholder or weak secrets: "
                            + ", ".join(bad) + " (set strong values of 12+ characters)")
+    if settings.soc_env.lower() == "production":
+        schema.wait_for_database()
     schema.ensure_schema()  # incident/response tables (idempotent)
     auth.seed_users()       # seed admin/analyst/viewer if absent
     await db.open_pool()    # shared connections for every request (benchmark B3)

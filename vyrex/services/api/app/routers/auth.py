@@ -127,7 +127,10 @@ def seed_users() -> None:
                     (username, _hash(pw, salt), salt, role))
         log.info("seed users ready")
     except Exception as e:
-        log.info("seed users deferred: %s", e)
+        if _production():   # without it there is no administrator: say so, do not whisper
+            log.error("production first boot: no admin account was created: %s", e)
+        else:
+            log.info("seed users deferred: %s", e)
 
 
 def _bootstrap_admin(conn) -> None:
@@ -135,18 +138,25 @@ def _bootstrap_admin(conn) -> None:
 
     The password is never logged — only the file's path — because container logs are
     typically shipped and retained far more widely than a file inside the container.
+
+    The account and the file stand or fall together. The row used to be committed first, so
+    when the file could not be written (the chart's read-only root filesystem) the admin
+    existed with a password nobody had seen, and later boots skipped the step: locked out.
+    A second replica booting at the same moment creates nothing and writes nothing.
     """
     if conn.execute("SELECT 1 FROM users WHERE role='admin' LIMIT 1").fetchone():
         return
     pw = secrets.token_urlsafe(18)
     salt = os.urandom(16).hex()
-    conn.execute(
-        "INSERT INTO users (username, password_hash, salt, role) VALUES ('admin',%s,%s,'admin') "
-        "ON CONFLICT (username) DO NOTHING", (_hash(pw, salt), salt))
     path = settings.initial_admin_password_file
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        f.write(pw + "\n")
+    with conn.transaction():
+        if not conn.execute(
+                "INSERT INTO users (username, password_hash, salt, role) VALUES ('admin',%s,%s,'admin') "
+                "ON CONFLICT (username) DO NOTHING RETURNING username", (_hash(pw, salt), salt)).fetchone():
+            return
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(pw + "\n")
     log.warning("production first boot: created user 'admin' with a random password in %s "
                 "- sign in, then rotate it with POST /auth/password", path)
 

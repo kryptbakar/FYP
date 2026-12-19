@@ -79,7 +79,7 @@ func newResponder(cfg Config, log *slog.Logger) (*Responder, error) {
 	}
 	return &Responder{
 		cfg: cfg, keys: keys,
-		client: &http.Client{Timeout: 15 * time.Second}, log: log,
+		client: apiClient(cfg, 15*time.Second), log: log,
 		nonces: nonces, now: time.Now,
 	}, nil
 }
@@ -325,19 +325,13 @@ func (r *Responder) execute(p commandPayload) (bool, string) {
 	case "service_restart":
 		return r.restartService(p.Params)
 	case "user_disable":
-		if u, ok := p.Params["user"].(string); ok && u != "" {
-			return runCmd("usermod", "-L", u)
-		}
-		return false, "missing 'user' param"
+		return r.newAccounts().Disable(p.Params) // account.go
 	// FR-RSP-08 reversals (each requested against the original action, under the same
 	// two-person rule; the server links the two in the audit chain).
 	case "file_restore":
 		return r.restoreFile(p.Params)
 	case "user_enable":
-		if u, ok := p.Params["user"].(string); ok && u != "" {
-			return runCmd("usermod", "-U", u)
-		}
-		return false, "missing 'user' param"
+		return r.newAccounts().Enable(p.Params) // account.go
 	default:
 		return false, "unknown action_type: " + p.ActionType
 	}

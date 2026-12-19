@@ -1,0 +1,8 @@
+kernel 7.0.14-linuxkit, nftables v1.1.6 (Commodore Bullmoose #7)
+=== RUN   TestRealIsolationKeepsVyrexAndCutsEverythingElse
+    isolate_lab_test.go:210: before isolation: 3/3 non-VYREX addresses reachable
+    isolate_lab_test.go:220: while isolated: 0/3 non-VYREX addresses reachable
+    isolate_lab_test.go:233: while isolated: 1 telemetry POST (mutual TLS) accepted, 1 command poll answered
+    isolate_lab_test.go:241: after release: ruleset byte-identical (650 bytes)
+--- PASS: TestRealIsolationKeepsVyrexAndCutsEverythingElse (3.15s)
+PASS

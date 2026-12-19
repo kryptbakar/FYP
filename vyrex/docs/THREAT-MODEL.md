@@ -42,6 +42,11 @@ own vulnerabilities (that is VYREX's *job*, not its threat model).
 - **TB4** feed-sync ↔ internet: the sole egress point, NetworkPolicy-enforced.
 - **TB5** API ↔ agent responder: Ed25519-signed commands, two-person approval.
 - **TB6** evidence → LLM (§3.1): the synthesis step reads attacker-influenced text.
+- **TB7** privileged insider (administrator, database superuser) ↔ stores: role grants need two other
+  admins, approvers are a separate role with a 24 h cooling-off, and both audit chains are checked
+  against checkpoints signed with the auditor's key (FR-SEC-05, FR-SEC-08).
+
+Drawn as a data-flow diagram in the PRDS (chapter 4, trust boundaries).
 
 ## 3.1 TB6 — evidence → LLM (prompt injection), with measured results
 
