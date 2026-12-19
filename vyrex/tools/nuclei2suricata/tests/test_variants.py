@@ -63,9 +63,48 @@ def test_every_generated_family_breaks_a_literal_for_single_segment_paths():
                         'http.uri; content:"/boot.ini"; ')
     base, parts = req(rule)
     v = V.variants(base, parts)
-    # only percent-encoding edits inside "/boot.ini"; "/./boot.ini" etc. would keep it whole
-    assert list(v) == ["pct-encode"]
-    assert R.status(True, {f: True for f in v}) == "too-few-variants"
+    # only encoding and letter case edit inside "/boot.ini"; "/./boot.ini" etc. would keep it whole
+    assert list(v) == ["pct-encode", "pct-all", "pct-lower", "win-case"]
+    assert v["win-case"]["req"]["path"] == b"/BOOT.INI"
+    assert v["pct-all"]["req"]["path"] == b"/%62%6F%6F%74.%69%6E%69"
+
+
+def body_rule(*literals: str) -> str:
+    parts = "".join(f'http.request_body; content:"{x}"; ' for x in literals)
+    return ('alert http any any -> any any (msg:"x"; http.method; content:"POST"; ' + parts +
+            'http.uri; content:"/a.php"; sid:9199904; rev:1;)')
+
+
+def test_an_existing_escape_is_never_edited_inside():
+    # %3B -> %3%42 is not the same request (found 2026-12-20: it counted as a miss of good rules)
+    base, parts = req(body_rule("a=b%3B%2F"))
+    assert V.variants(base, parts)["form-encode"]["req"]["body"] == b"a=%62%3B%2F"
+
+
+def test_body_kind_decides_which_rewrites_are_equivalent():
+    kinds = {"multipart": ["------WebKitFormBoundaryX", "Content-Disposition: form-data; name=\"a\""],
+             "xml": ['\"><methodName>x</methodName>', '<?xml version=\"1.0\"?><methodCall>'],
+             "php": ["<?php echo 1;"], "json": ['{\"a\":1}'], "other": ["cat /etc/passwd"],
+             "form": ['a=O:1:\"B\":1']}
+    for kind, lits in kinds.items():
+        assert V.body_kind(lits) == kind, kind
+    base, parts = req(body_rule("<?xml version=|22|1.0|22|?><methodCall>"))
+    v = V.variants(base, parts)
+    assert "form-encode" not in v and "xml-space" in v and "xml-quote" in v
+
+
+def test_multipart_gets_a_new_boundary_and_lower_case_part_headers_but_no_percent_encoding():
+    base, parts = req(body_rule("------WebKitFormBoundaryX", "Content-Disposition: form-data|3B| name=|22|f|22|"))
+    v = V.variants(base, parts)
+    assert b"--vyrexboundary7" in v["mp-boundary"]["req"]["body"]
+    assert b"content-disposition" in v["mp-case"]["req"]["body"] and "form-encode" not in v
+
+
+def test_path_parameters_only_for_java_paths():
+    java = RULE.replace('http.uri; content:"/cgi-bin/vuln.cgi?"; http.uri; content:"cmd=id"; ',
+                        'http.uri; content:"/jmx-console/"; ')
+    assert b";v=1" in V.variants(*req(java))["path-param"]["req"]["path"]
+    assert "path-param" not in V.variants(*req(RULE))
 
 
 def test_decoded_uri_literal_is_matched_in_its_wire_form():

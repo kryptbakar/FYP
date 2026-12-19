@@ -62,7 +62,7 @@ def main() -> int:
         # harness.py reports per CVE; renormalize.py (recompiled rules, e.g. d2-20261218) re-ran
         # both tests on the recorded traffic and has no per-CVE block: say so instead of crashing.
         v = report.get("per_cve", {}).get(cve, {})
-        fired_by = v.get("fired_by") or ("recorded traffic (renormalize)" if "now_normalised" in report else None)
+        fired_by = v.get("fired_by") or ("recorded traffic (renormalize)" if {"now_normalised", "now_tolerant"} & set(report) else None)
         ver = {"fired_by": fired_by, "benign_bytes": report.get("benign_bytes"),
                "benign_pcaps": report.get("benign_pcaps"), "benign_alerts": 0,
                "robustness": rob.get(sid, {"status": robustness.UNTESTED})}

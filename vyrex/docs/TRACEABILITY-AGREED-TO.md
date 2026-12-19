@@ -55,14 +55,14 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | NFR-REL-04 | Availability | 0 | 1 | 0 | 1 | 0 |
 | NFR-QUA-07 | Multi-node portability | 0 | 0 | 0 | 0 | 2 |
 | NFR-ACC-02 | Fusion accuracy | 0 | 0 | 0 | 3 | 0 |
-| NFR-VAL-01 | Triage quality against human labels | 0 | 0 | 0 | 3 | 1 |
+| NFR-VAL-01 | Triage quality against human labels | 0 | 0 | 0 | 4 | 0 |
 | NFR-VAL-02 | Detection under attack simulation | 3 | 0 | 0 | 0 | 0 |
 | NFR-VAL-03 | Performance on lab hardware | 0 | 0 | 0 | 2 | 0 |
 | NFR-VAL-04 | Usability | 0 | 0 | 0 | 3 | 0 |
-| **Total (101 clauses)** | | **60** | **11** | **3** | **23** | **4** |
+| **Total (101 clauses)** | | **60** | **11** | **3** | **24** | **3** |
 
 FRs: 51 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 0 GAP. NFRs: 9 MET, 9 laptop-scale, 0 NOT MET,
-15 LAB, 4 GAP. One NFR is fully MET: NFR-VAL-02. The three NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c)
+16 LAB, 3 GAP. One NFR is fully MET: NFR-VAL-02. The three NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c)
 and FR-DET-03 (a).
 
 ---
@@ -245,8 +245,8 @@ that misses all of them is marked unproven. Commit: e4ccaea.
 
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
-| (a) ≥ 3 variants per offered rule | `tools/nuclei2suricata/variants.py` (`make d3-variants`), `compile.py`, `renormalize.py` | `tools/nuclei2suricata/tests/test_compile.py::test_uri_literals_go_to_the_normalised_buffer_decoded_except_traversal`, `::test_a_query_is_split_into_order_free_parameters`. `variants.py` itself has no unit test | `eval/results/d3var-20261218/hybrid/summary.md`: 186 rules offered, 163 got ≥ 3 variants, 23 are "too-few-variants". The variants are rewrites of the template's own request; independent PoC traffic is lab work (plan item 29) | NOT MET |
-| (b) a rule that misses all variants is marked unproven | `variants.py:343` (status) | none (no unit test) | same file: 9 unproven (80 before the compiler fix, `raw/summary.md`). The mark is in the report only; the 9 rules ship unmarked in `eval/results/d2-20261218/verified.rules` (e.g. sid 9100600, line 16) | MET |
+| (a) ≥ 3 variants per offered rule | `tools/nuclei2suricata/variants.py` (`make d3-variants`), `tolerant.py` (`make d3-tolerant`), `compile.py`, `renormalize.py` | `tools/nuclei2suricata/tests/test_variants.py`, `test_compile.py` | `eval/results/d3var-20261220/`: all 186 rules got ≥ 3 rewrites. With the three percent-encoding forms counted as one kind, 31 have fewer than 3. The rewrites are of the template's own request; independent PoC traffic is lab work (plan item 29) | NOT MET |
+| (b) a rule that misses all variants is marked unproven | `robustness.py` (`status`, `annotate`) | `test_variants.py::test_marker_is_written_into_existing_metadata`, `::test_offer_ships_the_verdict_in_rule_and_verification` | `eval/results/d2rob-20261220/`: every rule carries its verdict; 0 unproven (10 before the rules were loosened) | MET |
 
 ## FR-SEC-04 Multi-factor authentication for privileged users
 
@@ -431,9 +431,9 @@ intervals. No commit references this ID.
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
 | (a) two external labellers × 67 cases | `eval/labelling/labelling-tool-20261129T142532Z.html`, corpus `eval/cases/` (67, rubric-v2) | none | `eval/labels/` holds only empty templates and AI drafts | LAB |
-| (b) supervisor adjudicates disagreements | `eval/score_labels.py` `--adjudicator` treats the advisor file as a second rater on a subsample. It does not merge two labellers or record adjudication | none | not done | LAB |
+| (b) supervisor adjudicates disagreements | `eval/score_labels.py` `--second-labeller`, `--adjudication` (48c8899): undecided disagreements are left out and listed | `eval/tests/` (synthetic labels) | not done: no labels yet | LAB |
 | (c) κ ≥ 0.6 | `score_labels.py::cohens_kappa` (warns only below 0.4, `score_labels.py:307`) | `eval/tests/` (scorer arithmetic) | no labels | LAB |
-| (d) macro-F1 and NDCG with 95% intervals | `score_labels.py::macro_f1` (point estimate only) | none | `score_labels.py` computes no NDCG and no interval (NDCG exists only in `ml/evaluate.py` for the re-ranker) | GAP |
+| (d) macro-F1 and NDCG with 95% intervals | `eval/score_labels.py` (48c8899): macro-F1, NDCG and κ, each with a bootstrap 95% interval | `eval/tests/` (synthetic labels) | built and tested; no labels to score yet | LAB |
 
 ## NFR-VAL-02 Detection under attack simulation
 
@@ -499,7 +499,7 @@ the evidence shows.
    The release gate checks only `published_attack == 0`, not the 5% bound
    (`tests/test_injection_registry.py:110`). The deployed mode was measured for llama3.2:3b
    only; qwen2.5:3b has rubric-mode entries only.
-5. **FR-DET-03: "every testable rule got at least 3 variants" hides 23 rules.** The sentence in
+5. (Fixed 2026-12-20, `eval/results/d3var-20261220/`.) **FR-DET-03: "every testable rule got at least 3 variants" hides 23 rules.** The sentence in
    `eval/results/d3var-20261218/hybrid/summary.md:3` is true only for "testable" rules. 23 of
    the 186 offered rules are `too-few-variants`. The 9 unproven rules ship in
    `eval/results/d2-20261218/verified.rules` with no marker (e.g. sid 9100600, line 16).
@@ -546,7 +546,7 @@ Each is small, needs no lab hardware, and closes a GAP above or makes a verdict 
    `isolate-lab.sh` output under `eval/results/`.
 4. **FR-RSP-08 (a3)** (done 2026-12-19): in the same privileged container, run `user_disable` then `user_enable`
    on a test account and compare its `/etc/shadow` line before and after.
-5. **FR-DET-03**: give the 23 `too-few-variants` rules more rewrite families, or label them in
+5. **FR-DET-03** (done 2026-12-20; independent PoC traffic is still lab work): give the 23 `too-few-variants` rules more rewrite families, or label them in
    the report as "unproven: too few variants". Write `metadata: robustness unproven` into
    `verified.rules` for unproven rules. Add unit tests for `variants.py` (status thresholds;
    rewrites that leave every literal intact are dropped).
@@ -559,7 +559,7 @@ Each is small, needs no lab hardware, and closes a GAP above or makes a verdict 
 8. **FR-INV-06 (b)**: assert `published_flip_rate <= 0.05` in
    `test_the_deployed_prompt_and_model_have_a_current_measurement`. Run the evidence-first bench
    for qwen2.5:3b on the native llama.cpp setup.
-9. **NFR-VAL-01 (d)**: add NDCG and bootstrap 95% intervals (macro-F1, NDCG, κ) to
+9. **NFR-VAL-01 (d)** (done 2026-12-19, 48c8899): add NDCG and bootstrap 95% intervals (macro-F1, NDCG, κ) to
    `eval/score_labels.py`. Add a two-labeller + adjudicator mode, and use the fit's 0.6 κ
    threshold. Test on synthetic labels.
 10. **FR-SEC-08 (a)**: add a chart CronJob that writes the daily unsigned checkpoint to the

@@ -1,0 +1,11 @@
+{
+ "rules": 186,
+ "loosened": 108,
+ "still_fire_on_own_traffic": 108,
+ "invalid": 0,
+ "benign_bytes": 1145349078,
+ "alerted_on_benign": {},
+ "now_tolerant": 108,
+ "kept_as_before_after_failing": [],
+ "unchanged_by_design": 78
+}

@@ -23,6 +23,16 @@ variants that an HTTP server treats as the same request but whose bytes differ:
   xml-space     extra whitespace inside the first tag of a matched XML literal
   xml-quote     an attribute's double quotes written as single quotes (XML 1.0 2.3)
   json-space    a space after a ':' or ',' inside a matched JSON literal (RFC 8259 2)
+  pct-all       every letter and digit of the matched URI literal percent-encoded (what scanners such as
+                Nikto send with "random URI encoding"; RFC 3986 6.2.2.2)
+  pct-lower     one character percent-encoded with lower-case hex digits   (RFC 3986 6.2.2.1)
+  path-param    ";v=1" after a path segment, which Java servlet containers drop (RFC 3986 3.3; only for
+                paths that belong to a Java application)
+  win-case      the path in another letter case (only for files served by Windows)
+  form-all      every letter and digit of the matched form-body literal percent-encoded
+  header-tab    a tab instead of the space after a header's colon           (RFC 9110 5.6.3)
+  mp-boundary   another multipart boundary: the client chooses it          (RFC 2046 5.1.1)
+  mp-case       the part headers of a multipart body in lower case          (RFC 2045 1)
 
 Every variant edits INSIDE a literal the rule matches, so a variant that "passes" because the
 literal is still on the wire unchanged cannot occur (an earlier draft had two such families,
@@ -46,6 +56,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -58,12 +69,14 @@ import harness  # noqa: E402  (suricata(), sh(), image names)
 import robustness  # noqa: E402  (status(), MIN_VARIANTS)
 
 FIRST_PORT = 40000
-TGT = "vyrex-d3-target"
+TGT = os.environ.get("VYREX_D3_TARGET", "vyrex-d3-target")   # two runs at once need two names
 FAMILIES = ("pct-encode", "dot-segment", "double-slash", "param-first", "param-swap", "hex-case",
             "plus-space", "chunked", "form-encode", "form-param-swap", "xml-space", "xml-quote",
-            "json-space", "header-case", "header-ows")
+            "json-space", "header-case", "header-ows", "pct-all", "pct-lower", "path-param", "win-case",
+            "form-all", "header-tab", "mp-boundary", "mp-case")
 
 _CONTENT = re.compile(r'(http\.(?:method|uri\.raw|uri|request_body|header|host|user_agent|cookie));\s*'
+                      r'(?:url_decode;\s*|strip_whitespace;\s*)*'
                       r'((?:content:"(?:[^"\\]|\\.)*";\s*(?:nocase;\s*)?)+)')
 _ONE = re.compile(r'content:"((?:[^"\\]|\\.)*)"')
 
@@ -144,9 +157,43 @@ def render(r: dict, port: int, version: str = "HTTP/1.1", chunked: bool | int = 
 
 
 def _alnum_index(b: bytes, start: int = 0) -> int | None:
+    """The last letter or digit that is not part of a %xx (editing one of those breaks the escape)."""
+    inside = {i for m in re.finditer(rb"%[0-9A-Fa-f]{0,2}", b) for i in range(*m.span())}
     for i in range(len(b) - 1, start - 1, -1):
-        if b[i:i + 1].isalnum():
+        if b[i:i + 1].isalnum() and i not in inside:
             return i
+    return None
+
+
+def body_kind(literals: list[str]) -> str:
+    """What a rule's body literals are part of. "other": no rewrite or transform is known to be harmless."""
+    text = "\n".join(literals)
+    if "Content-Disposition" in text or re.search(r"^--[-\w]{6,}", text, re.M):
+        return "multipart"
+    if any(lit.lstrip().startswith("<?php") for lit in literals):
+        return "php"
+    if any(re.match(r"&?[\w.\[\]%-]+=(?![\"'=])", lit) for lit in literals):
+        return "form"
+    if any(re.match(r"\s*<[?!/\w]", lit) for lit in literals):
+        return "xml"
+    return "json" if re.search(r'"\s*:', text) or text.lstrip()[:1] in ("{", "[") else "other"
+
+
+_ESC_OR_ALNUM = re.compile(rb"%[0-9A-Fa-f]{2}|[A-Za-z0-9]")
+_JAVA = re.compile(rb"\.(action|do|jspx?|jsf|faces|zul|seam)\b|/(jmx|web|admin)-console\b|/servlets?/")
+_WINDOWS = re.compile(rb"\.(aspx?|ashx|asmx)\b|boot\.ini|win\.ini|/winnt/|/windows/", re.I)
+
+
+def _encode_all(b: bytes) -> bytes:
+    """Every letter and digit percent-encoded; escapes that are already there stay as they are."""
+    return _ESC_OR_ALNUM.sub(lambda m: m.group(0) if len(m.group(0)) == 3 else b"%%%02X" % m.group(0)[0], b)
+
+
+def _encode_lower(b: bytes) -> bytes | None:
+    """One character as an escape with a lower-case hex letter (j-o, z and the dot have one)."""
+    for m in reversed(list(re.finditer(rb"%[0-9A-Fa-f]{2}|[j-oJ-OzZ.]", b))):
+        if len(m.group(0)) == 1:
+            return b[:m.start()] + b"%%%02x" % m.group(0)[0] + b[m.end():]
     return None
 
 
@@ -189,24 +236,47 @@ def variants(r: dict, parts: dict) -> dict[str, dict]:
         def dbl(b):
             k = _inner_slash(b)
             return None if k is None else b[:k] + b"/" + b[k:]
-        for fam, fn in (("pct-encode", pct), ("dot-segment", dot), ("double-slash", dbl)):
+        def param(b):
+            head, q, tail = b.partition(b"?")
+            k = len(head) - 1 if head.endswith(b"/") and len(head) > 1 else len(head)
+            return head[:k] + b";v=1" + head[k:] + q + tail
+        fams = [("pct-encode", pct), ("pct-all", _encode_all), ("pct-lower", _encode_lower),
+                ("dot-segment", dot), ("double-slash", dbl)]
+        if _WINDOWS.search(r["path"]):
+            fams.append(("win-case", lambda b: b.partition(b"?")[0].swapcase() + b"".join(b.partition(b"?")[1:])
+                         if b"%" not in b else None))
+        for fam, fn in fams:
             v = _in_path(r, c, fn)
             if v:
                 out[fam] = {"req": v}
+        for seg in [x for x in uri if x.startswith(b"/")] if _JAVA.search(r["path"]) else []:
+            v = _in_path(r, seg, param)
+            if v:
+                out["path-param"] = {"req": v}
+                break
         if b"?" in c and c.index(b"?") < len(c) - 1:
             p, _, rest = r["path"].partition(b"?")
             out["param-first"] = {"req": dict(r, path=p + b"?vyrexpad=1&" + rest)}
     body = sorted(parts.get("http.request_body") or [], key=len, reverse=True)
+    kind = body_kind([c.decode("latin-1") for c in parts.get("http.request_body") or []])
     if body and len(body[0]) >= 2:
         c = body[0]
         at = r["body"].find(c)
         if at >= 0:
             out["chunked"] = {"req": r, "chunked": at + len(c) // 2}
-            formy = b"=" in r["body"] and not r["body"].lstrip()[:1] in (b"{", b"[", b"<")
+            multipart, formy = kind == "multipart", kind == "form"
+            if multipart:   # its text is literal, so percent-encoding it would be another request
+                mp = r["body"].replace(b"Content-Disposition", b"content-disposition")
+                out["mp-case"] = {"req": dict(r, body=mp)}
+                mark = re.search(rb"--[-A-Za-z0-9]{6,}", r["body"])
+                if mark:
+                    out["mp-boundary"] = {"req": dict(r, body=r["body"].replace(
+                        mark.group(0).rstrip(b"-"), b"--vyrexboundary7"))}
             i = _alnum_index(c)
             if formy and i is not None:
                 nb = c[:i] + b"%%%02X" % c[i] + c[i + 1:]
                 out["form-encode"] = {"req": dict(r, body=r["body"][:at] + nb + r["body"][at + len(c):])}
+                out["form-all"] = {"req": dict(r, body=r["body"][:at] + _encode_all(c) + r["body"][at + len(c):])}
             amp = c.find(b"&")
             if formy and 0 < amp < len(c) - 1:
                 # a form is an unordered set of parameters: swap the two the literal joins at '&'
@@ -241,7 +311,6 @@ def variants(r: dict, parts: dict) -> dict[str, dict]:
         swapped = [params[1], params[0]] + params[2:]
         out["param-swap"] = {"req": dict(r, path=r["path"].partition(b"?")[0] + b"?" + b"&".join(swapped))}
     if body:
-        lead = r["body"].lstrip()[:1]
         def body_edit(fn):
             for c in body:
                 at = r["body"].find(c)
@@ -249,31 +318,33 @@ def variants(r: dict, parts: dict) -> dict[str, dict]:
                 if nb and nb != c:
                     return dict(r, body=r["body"][:at] + nb + r["body"][at + len(c):])
             return None
-        if lead == b"<":
+        if kind in ("xml", "php"):
             v = body_edit(lambda b: re.sub(rb"(<[A-Za-z?!][^\s>]*)(\s)", rb"\1 \2", b, count=1))
             if v:
                 out["xml-space"] = {"req": v}
             v = body_edit(lambda b: re.sub(rb'=\"([^"<>]*)\"', rb"='\1'", b, count=1))
-            if v:
+            if v and kind == "xml":
                 out["xml-quote"] = {"req": v}
-        if lead in (b"{", b"["):
+        if kind == "json":
             v = body_edit(lambda b: re.sub(rb'":(?! )', b'": ', b, count=1) if b'":' in b else
                           re.sub(rb",(?! )", b", ", b, count=1))
             if v:
                 out["json-space"] = {"req": v}
         for c in body:
             v = None
-            if b"%20" in c and lead not in (b"<", b"{", b"["):
+            if b"%20" in c and kind == "form":
                 v = body_edit(lambda b: b.replace(b"%20", b"+", 1))
             if v:
                 out["plus-space"] = out.get("plus-space") or {"req": v}
                 break
-        v = body_edit(hexcase)
+        v = body_edit(hexcase) if kind == "form" else None
         if v and "hex-case" not in out:
             out["hex-case"] = {"req": v}
     hdr = [h for h in parts.get("http.header") or [] if b": " in h]
     if hdr:
         out["header-ows"] = {"req": dict(r, headers=[h.replace(b": ", b":", 1) if h in hdr else h
+                                                       for h in r["headers"]])}
+        out["header-tab"] = {"req": dict(r, headers=[h.replace(b": ", b":\t", 1) if h in hdr else h
                                                        for h in r["headers"]])}
     # Guard: a variant that still carries every literal the rule matches tests nothing.
     for fam in list(out):
@@ -304,6 +375,29 @@ for line in open(sys.argv[1]):
     time.sleep(0.01)
 print("sent", flush=True)
 '''
+
+
+def replay(run: pathlib.Path, requests: list[bytes]) -> set[tuple[int, int]]:
+    """Send each raw request to its own port, capture, replay with run/rules.rules: {(sid, port)} that fired."""
+    (run / "requests.txt").write_text("".join(
+        f"{FIRST_PORT + i} {base64.b64encode(raw).decode()}\n" for i, raw in enumerate(requests)))
+    (run / "sender.py").write_text(SENDER)
+    n = len(requests)
+    harness.sh("docker", "network", "create", harness.NET, check=False, capture=True)
+    harness.sh("docker", "stop", "-t", "1", TGT, check=False, capture=True)
+    time.sleep(1)
+    harness.sh("docker", "run", "-d", "--rm", "--name", TGT, "--network", harness.NET,
+               "--cap-add", "NET_RAW", "--cap-add", "NET_ADMIN", "-v", f"{run}:/r", harness.N2S, "sh", "-c",
+               f"tcpdump -i eth0 -U -s 0 -w /r/variants.pcap 'tcp portrange {FIRST_PORT}-{FIRST_PORT + n}' & "
+               f"python /n2s/target.py --first-port {FIRST_PORT} --count {n}")
+    time.sleep(6)
+    harness.sh("docker", "run", "--rm", "--network", harness.NET, "-v", f"{run}:/r", harness.N2S,
+               "python", "/r/sender.py", "/r/requests.txt", TGT, check=False)
+    time.sleep(3)
+    harness.sh("docker", "stop", "-t", "3", TGT, check=False, capture=True)
+    harness.RUN_ID = time.strftime("%Y%m%dT%H%M%S")
+    alerts = harness.suricata(run, "variants.pcap", "rules.rules", "variants-out")
+    return {(al["sid"], al["dest_port"]) for al in alerts}
 
 
 def main() -> int:
@@ -337,27 +431,9 @@ def main() -> int:
                          v.get("lower_headers", False))
             plan.append({"sid": p["sid"], "cve": p["cve"], "family": fam, "port": port,
                          "request": raw.split(b"\r\n", 1)[0].decode("latin-1")})
-            lines.append(f"{port} {base64.b64encode(raw).decode()}")
+            lines.append(raw)
             port += 1
-    (run / "requests.txt").write_text("\n".join(lines) + "\n")
-    (run / "sender.py").write_text(SENDER)
-    n = port - FIRST_PORT
-
-    harness.sh("docker", "network", "create", harness.NET, check=False, capture=True)
-    harness.sh("docker", "stop", "-t", "1", TGT, check=False, capture=True)
-    time.sleep(1)
-    harness.sh("docker", "run", "-d", "--rm", "--name", TGT, "--network", harness.NET,
-               "--cap-add", "NET_RAW", "--cap-add", "NET_ADMIN", "-v", f"{run}:/r", harness.N2S, "sh", "-c",
-               f"tcpdump -i eth0 -U -s 0 -w /r/variants.pcap 'tcp portrange {FIRST_PORT}-{FIRST_PORT + n}' & "
-               f"python /n2s/target.py --first-port {FIRST_PORT} --count {n}")
-    time.sleep(6)
-    harness.sh("docker", "run", "--rm", "--network", harness.NET, "-v", f"{run}:/r", harness.N2S,
-               "python", "/r/sender.py", "/r/requests.txt", TGT, check=False)
-    time.sleep(3)
-    harness.sh("docker", "stop", "-t", "3", TGT, check=False, capture=True)
-    harness.RUN_ID = time.strftime("%Y%m%dT%H%M%S")
-    alerts = harness.suricata(run, "variants.pcap", "rules.rules", "variants-out")
-    hit = {(al["sid"], al["dest_port"]) for al in alerts}
+    hit = replay(run, lines)
     for row in plan:
         row["fired"] = (row["sid"], row["port"]) in hit
 

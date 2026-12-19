@@ -1,0 +1,12 @@
+{
+ "rules": "eval/results/d2-20261218/verified.rules",
+ "body_rules": 81,
+ "controls_fired": 81,
+ "ordinary_requests": 486,
+ "alerts_on_ordinary": [
+  {
+   "sid": 9102801,
+   "body": "soap"
+  }
+ ]
+}

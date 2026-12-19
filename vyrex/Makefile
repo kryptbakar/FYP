@@ -9,7 +9,7 @@ COMPOSE_TOOLS = $(COMPOSE) -f docker-compose.yml -f docker-compose.tools.yml
 COMPOSE_AIRGAP = $(COMPOSE) -f docker-compose.yml -f docker-compose.airgap.yml
 
 .DEFAULT_GOAL := help
-.PHONY: k3d-data-jobs audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d3-annotate d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy k3d-restore-drill k3d-availability k3d-ingest-drain compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline airgap-supplychain-test image-bump-compat key-compromise-drill attack-sim anchor-drill
+.PHONY: k3d-data-jobs audit-checkpoint demo forecast-weekly forecast-reveal d2-verify d3-variants d3-tolerant d3-annotate d2-offer deploy-generated-rules ghost-bench help up down restart logs ps health seed test lint observability-up loadtest loadtest-pipeline k3d-smoke k3d-edge-policy k3d-restore-drill k3d-availability k3d-ingest-drain compose-smoke agent-run clone-refs env certs produce feeds-seed feeds-sync assess risk-train risk-score exploit-predict risk-eval fusion-eval attack-scenario bench-e2e bench-ingest clone-tools sensors-test wazuh-pull scan-ingest intel-enrich console mirror-sync airgap-up airgap-verify bundle install-offline airgap-supplychain-test image-bump-compat key-compromise-drill attack-sim anchor-drill
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -69,6 +69,10 @@ d2-verify: ## D2: compile the D3 queue's Nuclei templates; keep rules that alert
 d3-variants: ## FR-DET-03: replay equivalent rewrites of each verified rule's attack (D2_STAMP's rules)
 	python3 -I tools/nuclei2suricata/variants.py --rules eval/results/d2-$(D2_STAMP)/verified.rules \
 	  --run "$(D2_DATA)/variants-$(D2_STAMP)" --out eval/results/d3var-$(D2_STAMP)
+
+d3-tolerant: ## FR-DET-03: loosen D2_STAMP's rules (tolerant.py), keep what passes both D2 tests; D2_RUN=<dir with attack.pcap> OUT_STAMP=<new stamp>
+	python3 -I tools/nuclei2suricata/renormalize.py --tolerant --rules eval/results/d2-$(D2_STAMP)/verified.rules \
+	  --run "$(D2_RUN)" --benign "$(D2_DATA)/benign" --work "$(D2_DATA)/tolerant-$(OUT_STAMP)" --out eval/results/d2-$(OUT_STAMP)
 
 D3_REPORT ?= $(firstword $(wildcard eval/results/d3var-$(D2_STAMP)/report.json eval/results/d3var-$(D2_STAMP)/hybrid/report.json))
 d3-annotate: ## FR-DET-03: write D2_STAMP's verified rules with each rule's vyrex_robustness verdict (pure, offline)

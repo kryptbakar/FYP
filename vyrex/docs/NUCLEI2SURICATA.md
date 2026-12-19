@@ -132,19 +132,30 @@ the replayed rule too, and records `plan_rules` in its report so `annotate` and 
 automatically. Its `summary.md` lists every unproven and too-few-variants rule by sid with the rewrites tried.
 Rows already in `generated_rules` keep their old text (re-offering never rewrites a row).
 
-**Still open.** 23 rules have fewer than 3 applicable rewrites (a single short path such as
-`/boot.ini`: only percent-encoding applies) and are reported as `too-few-variants`. A new
-`form-param-swap` family (two form parameters a body literal joins at `&`, swapped) and matching
-decoded `http.uri` literals in their encoded wire form bring this to 21 (offline count, requests
-planned from the same raw rules as the A/B above; planned from the recompiled rules themselves it
-is 32, down from 36, because split query parameters make `param-first`/`param-swap` inert); the rest have no other rewrite that edits inside the literal and is equivalent on every
-server (percent-encoding a second character is the same normalisation, not an independent
-variant). The committed counts above are from the 2026-12-18 run and were not re-run. Body rules
-match raw bytes; Suricata has no form-, XML- or JSON-decoded buffer, so those rewrites evade
-every body rule, recompiled or not. And these variants are rewrites of the probe, not
-independent exploits: replaying Metasploit/ExploitDB PoC traffic for the same CVEs is the lab
-part of FR-DET-03 that is not done. To offer the recompiled set: `make d2-offer` with stamp
-`20261218` (two-person approval as before).
+### Looser rules (2026-12-20)
+
+`tolerant.py` (`make d3-tolerant`) makes a rule accept other spellings of its own attack with
+Suricata's transforms: `url_decode` and one content per parameter for form bodies and raw traversal
+URIs, `strip_whitespace` for JSON, XML and PHP bodies, `nocase` for header names and Windows paths, and no
+multipart boundary. It changed 108 of the 186 rules. All 108 still fire on their template's recorded
+traffic and none alerts on the benign corpus (`eval/results/d2-20261220/`). The generator also got
+eight new rewrite families, so every rule now has at least 3 rewrites.
+
+| same attacks, old and new rules | before | after |
+|---|---:|---:|
+| robust | 75 | 152 |
+| partial | 101 | 34 |
+| unproven | 10 | 0 |
+| rewrites caught | 842 / 1,109 (76%) | 1,018 / 1,084 (94%) |
+
+Rules with their verdicts: `eval/results/d2rob-20261220/`. Details, what is still missed and the
+false-alarm check for body rules: `eval/results/d3var-20261220/README.md`.
+
+**Still open.** (1) Three of the rewrite families are forms of percent-encoding; counted as one, 31
+rules have fewer than 3 kinds of rewrite. (2) The rewrites are ours, not independent exploits:
+replaying Metasploit/ExploitDB traffic for the same CVEs is the lab part of FR-DET-03 that is not done.
+(3) The 186 rules now offered in the database are the older ones, and re-offering never rewrites a
+row, so the looser set has to be offered on purpose and approved by two people.
 
 ## Honest limits
 

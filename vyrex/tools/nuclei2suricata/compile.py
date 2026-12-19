@@ -31,7 +31,6 @@ import urllib.parse
 import tarfile
 from typing import Any, Iterable
 
-import yaml
 
 SID_BASE = 9_100_000
 MIN_FRAGMENT = 6          # at least one literal this long that is not generic
@@ -210,6 +209,8 @@ def compile_template(doc: dict, cve: str, path: str, sid: int) -> dict[str, Any]
 
 def load_templates(src: pathlib.Path, cves: set[str]) -> dict[str, list[tuple[str, dict]]]:
     """{CVE: [(path, parsed template)]} for the wanted CVEs; a .tgz is read in memory."""
+    import yaml   # only here: the rule rewriters import this module on hosts without PyYAML
+
     name_re = re.compile(r"(CVE-\d{4}-\d{4,})\.ya?ml$", re.I)
     out: dict[str, list[tuple[str, dict]]] = {}
 

@@ -9,6 +9,9 @@ Both D2 tests are repeated on the rewritten rules: each must still alert on its 
 recorded traffic (attack.pcap, attributed by destination port) and raise no alert on any benign
 capture. A rule that fails either keeps its previous, raw form (it was verified as that), and
 the report says which.
+
+With --tolerant the rules are loosened by tolerant.py (form, JSON, XML and multipart bodies, header
+names, Windows and Java paths) instead, under the same two tests and with the same fallback.
 """
 from __future__ import annotations
 
@@ -42,6 +45,7 @@ def main() -> int:
     ap.add_argument("--benign", type=pathlib.Path, required=True)
     ap.add_argument("--out", type=pathlib.Path, required=True)
     ap.add_argument("--work", type=pathlib.Path, required=True)
+    ap.add_argument("--tolerant", action="store_true")
     a = ap.parse_args()
     work, out = a.work.resolve(), a.out.resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -49,7 +53,11 @@ def main() -> int:
     old = [r for r in a.rules.read_text().splitlines() if r.startswith("alert ")]
     sid = lambda r: int(re.search(r"\bsid:(\d+);", r).group(1))
     cve = lambda r: "CVE-" + re.search(r"reference:cve,([\d-]+);", r).group(1)
-    new = {sid(r): renormalise(r) for r in old}
+    if a.tolerant:
+        from tolerant import tolerant as rewrite
+    else:
+        rewrite = renormalise
+    new = {sid(r): rewrite(r) for r in old}
     changed = {sid(r) for r in old if new[sid(r)] != r}
     ports: dict[str, set[int]] = {}
     for f in ("targets.txt", "render-targets.txt"):
@@ -77,15 +85,15 @@ def main() -> int:
             benign_hits[al["sid"]] = benign_hits.get(al["sid"], 0) + 1
     ok = passed - set(benign_hits)
     final = [new[s] if s in ok else r for s, r in ((sid(r), r) for r in old)]
-    report = {"rules": len(old), "uri_literals_moved": len(changed),
+    report = {"rules": len(old), ("loosened" if a.tolerant else "uri_literals_moved"): len(changed),
               "still_fire_on_own_traffic": len(fired), "invalid": len(invalid),
               "benign_bytes": nbytes, "alerted_on_benign": {str(k): v for k, v in benign_hits.items()},
-              "now_normalised": len(ok), "kept_raw_after_failing": sorted(changed - ok),
-              "kept_raw_by_design": len(old) - len(changed)}
+              ("now_tolerant" if a.tolerant else "now_normalised"): len(ok), "kept_as_before_after_failing": sorted(changed - ok),
+              "unchanged_by_design": len(old) - len(changed)}
     (out / "report.json").write_text(json.dumps(report, indent=1))
     (out / "verified.rules").write_text(
-        "# VYREX nuclei2suricata: verified rules, URI literals matched in the normalised buffer where\n"
-        "# they still fire on their template's traffic and stay silent on benign (FR-DET-03)\n"
+        f"# VYREX nuclei2suricata: verified rules, {'loosened (tolerant.py)' if a.tolerant else 'URI literals matched in the normalised buffer'}\n"
+        "# where they still fire on their template's traffic and stay silent on benign (FR-DET-03)\n"
         + "\n".join(final) + "\n")
     print(json.dumps(report, indent=1))
     return 0
