@@ -30,7 +30,7 @@ and [REPRODUCE.md](REPRODUCE.md).
 | [LABELLING-RUBRIC.md](LABELLING-RUBRIC.md) | The pre-registered rubric for the human labelling study (rubric-v2) |
 | [METHODOLOGY.md](METHODOLOGY.md) | Design-science framing, requirements, and comparison with Wazuh, Elastic and Splunk |
 | [TRACEABILITY-AGREED-TO.md](TRACEABILITY-AGREED-TO.md) | Every PRDS Agreed-to requirement, clause by clause: code, test, evidence and a verdict (MET / laptop scale / NOT MET / LAB / GAP), with discrepancies found |
-| [VALIDATION-ATTACK-SIM.md](VALIDATION-ATTACK-SIM.md) | The attack-simulation runbook (Atomic Red Team) and `make attack-sim`; laptop dry run 2026-12-18: 6/29 detected, the two-VM lab run is still to do |
+| [VALIDATION-ATTACK-SIM.md](VALIDATION-ATTACK-SIM.md) | The attack-simulation runbook (Atomic Red Team) and `make attack-sim`; first laptop run 6/29; with a victim VM and sealed attack sets (2026-12-20) 40/45 Atomic Red Team tests detected, 2.4% false alarms |
 
 ## Security
 

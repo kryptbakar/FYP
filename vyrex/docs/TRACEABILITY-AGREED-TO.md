@@ -56,14 +56,14 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | NFR-QUA-07 | Multi-node portability | 0 | 0 | 0 | 0 | 2 |
 | NFR-ACC-02 | Fusion accuracy | 0 | 0 | 0 | 3 | 0 |
 | NFR-VAL-01 | Triage quality against human labels | 0 | 0 | 0 | 3 | 1 |
-| NFR-VAL-02 | Detection under attack simulation | 0 | 2 | 1 | 0 | 0 |
+| NFR-VAL-02 | Detection under attack simulation | 3 | 0 | 0 | 0 | 0 |
 | NFR-VAL-03 | Performance on lab hardware | 0 | 0 | 0 | 2 | 0 |
 | NFR-VAL-04 | Usability | 0 | 0 | 0 | 3 | 0 |
-| **Total (101 clauses)** | | **57** | **13** | **4** | **23** | **4** |
+| **Total (101 clauses)** | | **60** | **11** | **3** | **23** | **4** |
 
-FRs: 51 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 0 GAP. NFRs: 6 MET, 11 laptop-scale, 1 NOT MET,
-15 LAB, 4 GAP. No NFR is fully MET. The four NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c), FR-DET-03 (a)
-and NFR-VAL-02 (b).
+FRs: 51 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 0 GAP. NFRs: 9 MET, 9 laptop-scale, 0 NOT MET,
+15 LAB, 4 GAP. One NFR is fully MET: NFR-VAL-02. The three NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c)
+and FR-DET-03 (a).
 
 ---
 
@@ -438,13 +438,16 @@ intervals. No commit references this ID.
 ## NFR-VAL-02 Detection under attack simulation
 
 Fit: at least 20 Atomic Red Team techniques from a second VM; ≥ 70% detected, median time to
-detect ≤ 5 min. Commits: f231341, 4774c29, 41d50b9, 427d5f8, 8c431f0.
+detect ≤ 5 min. Commits: f231341, 4774c29, 41d50b9, 427d5f8, 8c431f0, ed39de9, 6fa7022, 3dec4a6, 08d6ce7.
 
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
-| (a) ≥ 20 techniques from a second VM | `deploy/smoke/attack-sim.sh`, `attack-sim/plan.yaml` (29 pre-registered tests), `make attack-sim` | the simulation | 29 techniques from a separate attacker container over SSH, on the same Docker Desktop host (`attack-sim-20261218/environment.md`) | MET-LAPTOP-SCALE |
-| (b) ≥ 70% detected | `agent/col_procmon.go` (netlink proc connector, poll fallback), `services/intel-enricher/sigma_eval.py`, SigmaHQ Linux rules + VYREX FIM rules | same | `eval/results/attack-sim-20261218/result.md`: 6/29 (21%), all by FIM rules. Post-hoc re-run after rule changes: 8/29 (28%) (`attack-sim-20261219-posthoc/result.md`). Docker Desktop has no proc connector, so short processes are missed | NOT MET |
-| (c) median time to detect ≤ 5 min | same | same | 30.9 s (max 34.5 s); baseline 16 benign commands → 0 findings | MET-LAPTOP-SCALE |
+| (a) ≥ 20 techniques from a second VM | `deploy/smoke/attack-sim-vm.sh`, `attack-sim/run_tests.py`, sealed sets in `attack-sim/v2/split.yaml` | the simulation | 25 Atomic Red Team techniques with a valid test, against a Debian VM, sent over SSH from the host computer, which is the separate attacker (`eval/results/detection-v2-20261220/`) | MET |
+| (b) ≥ 70% detected | kernel audit sensor (`agent/audit_*.go`, D-073), in-process matching (`services/intel-enricher/sigma_eval.py`, `matcher.py`, D-074), SigmaHQ + VYREX rules | same | 40/45 = 88.9% (95% CI 76.5–95.2), sealed until the rules were frozen. First run, in containers: 6/29. Other authors' attacks: Caldera 22/29, Elastic RTA 28/59, then 91/92 after the agent reported raw sockets | MET |
+| (c) median time to detect ≤ 5 min | same | same | 8.7 s (longest 13.4 s) | MET |
+
+Not part of the fit, reported with it: false alarms at MEDIUM or above on 37 of 1,532 benign one-liners
+(2.4%, 95% CI 1.8–3.3). Our own limit of 2% is not met (`eval/results/detection-v2.3-20261220/`).
 
 ## NFR-VAL-03 Performance on lab hardware
 

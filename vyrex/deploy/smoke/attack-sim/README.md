@@ -109,7 +109,9 @@ this computer ──ssh──▶ victim VM (Debian 12, VYREX agent as its packag
 |---|---|
 | `v2/split.yaml`, `select_tests.py` | which test is in which set, and the rule that decided it |
 | `v2/benign_admin.yaml`, `select_benign.py`, `v2/benign.sha256` | the harmless commands, and the hash of the list that is built from them |
-| `v2/vm/` | the victim VM: Lima definition and set-up script |
+| `v2/CONFIRMATION.md`, `-2.md`, `-3.md` | pre-registrations of the three later runs on new sealed sets |
+| `select_rta.py`, `v2/rta*.sha256` | the attack sets made from Elastic's Red Team Automation scripts |
+| `v2/vm/` | the victim VM: Lima definition and set-up script; `rta_helper.c` stands in for Elastic's x86-64 helper |
 | `../attack-sim-vm.sh` | pipeline up, fresh victim, run, export |
 | `run_tests.py` | sends the commands, notes start, end and exit code, and judges validity before any scoring |
 | `score_tests.py` | scores from the findings VYREX stored |
@@ -123,6 +125,26 @@ To repeat it:
    Red Team at the commit named in `v2/split.yaml`.
 4. `attack-sim-vm.sh run OUT NAME LABEL --set holdout` (and `caldera`; `--delivery c` for the second run).
 5. `attack-sim-vm.sh finish OUT`, then `score_tests.py OUT NAME=OUT/runlog-LABEL.json:LABEL`.
+
+If a run stops (a command took the victim down), continue on a fresh victim with `--skip N`.
+
+### Results of measurement 2
+
+Every set was sealed until its run. Detection is at any severity.
+
+| Run | Set | Detected | False alarms (MEDIUM+) |
+|---|---|---|---|
+| [v2](../../../eval/results/detection-v2-20261220/README.md) | Atomic Red Team (headline) | **40 of 45 (88.9%)** | 14 of 427 (3.3%) |
+| | MITRE Caldera | 22 of 29 (75.9%) | |
+| [v2.1](../../../eval/results/detection-v2.1-20261220/README.md) | Elastic RTA, scripts without helper | 28 of 59 (47.5%) | 10 of 767 (1.3%) |
+| [v2.2](../../../eval/results/detection-v2.2-20261220/README.md) | Elastic RTA, scripts with helper | 91 of 92 (98.9%) | 16 of 777 (2.06%) |
+| [v2.3](../../../eval/results/detection-v2.3-20261220/README.md) | benign commands only | | **37 of 1,532 (2.4%)** |
+
+Median time to detect: 7.5 to 8.7 s. Read the pages behind the numbers before quoting one:
+- 47.5%: most misses forged packets for a network sensor. The agent reports raw sockets since v2.2, and
+  the same scripts then gave 80 of 84, as a development number.
+- 98.9%: nearly all of these scripts run from `/tmp`. Without rules about that, 85%, or 75% at MEDIUM+.
+- The 2% limit for false alarms is not met.
 
 The tests change the victim for real (accounts, firewall, logs, kernel settings). Run them only on
 a machine that can be thrown away.

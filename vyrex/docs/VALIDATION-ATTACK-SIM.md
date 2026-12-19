@@ -21,7 +21,14 @@
 >   setuid watch on `/tmp`) detected 8/29 with 0 baseline findings
 >   (`eval/results/attack-sim-20261219-posthoc/`). It is labelled post-hoc and is not an
 >   independent measurement.
-> - The two-VM lab run remains the NFR-VAL-02 measurement.
+>
+> **Measurement 2 (victim VM, 2026-12-20).** The agent now reads the kernel audit stream (D-073) and
+> every event is matched in-process (D-074). Attack sets stayed sealed until the rules were frozen:
+> - Atomic Red Team 40/45 (88.9%), median 8.7 s: the NFR-VAL-02 fit (20 techniques, 70%, 5 min) is met.
+> - MITRE Caldera 22/29 (75.9%); Elastic RTA 28/59 (47.5%) and, after the agent learned to report raw
+>   sockets, 91/92 (98.9%) on a second unread set.
+> - False alarms 37/1,532 benign one-liners (2.4%); our own limit of 2% is not met.
+> - Details and limits: `deploy/smoke/attack-sim/README.md`, "Results of measurement 2".
 
 This is the out-of-distribution proof the risk-engine evaluation (docs and
 `ml/evaluate.py`) explicitly defers to: a real adversary emulation run against a

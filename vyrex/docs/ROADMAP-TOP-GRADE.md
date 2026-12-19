@@ -40,7 +40,8 @@ Legend: ✅ done in this repo · 🔨 harness/skeleton in place, needs a real ru
   Atomic Red Team tests over SSH against a container with the real agent and scores them with
   frozen SigmaHQ + VYREX rules. The 2026-12-18 dry run (`eval/results/attack-sim-20261218/`):
   6/29 detected, median TTD 30.9 s, 0 baseline false positives. The exec-coverage estimate
-  is 20/29. 🔨 The two-VM lab run (netlink procmon) remains.
+  is 20/29. ✅ Measurement 2 (2026-12-20, victim VM, kernel audit sensor, sealed sets): 40/45
+  Atomic Red Team tests (88.9%), median 8.7 s; false alarms 2.4% against our own limit of 2%.
 - ⬜ **Live half (needs a lab):** one victim VM + the stack, run the 7-technique
   kill-chain, fill the §5 table (latency, tools fired, SHAP fidelity, coverage).
 - **Acceptance:** offline property checks green (met); live results table is the
