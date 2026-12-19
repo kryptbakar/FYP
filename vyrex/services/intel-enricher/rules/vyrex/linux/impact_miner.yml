@@ -10,7 +10,7 @@ detection:
   a:
     kind: process_event
     payload.cmdline|re: (xmrig|minerd|cpuminer|ethminer|cgminer|stratum\+|--donate-level|cryptonight|nicehash|minergate|yes
-      ?> ?/dev/null|yes > /dev/null|dd if=/dev/zero of=/dev/null|stress(-ng)? )
+      ?> ?/dev/null|yes > /dev/null|dd if=/dev/zero of=/dev/null|(^|[ /;])stress(-ng)? )
   b:
     kind: process_event
     payload.exe|endswith:

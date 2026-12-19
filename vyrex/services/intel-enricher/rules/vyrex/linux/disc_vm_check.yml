@@ -32,7 +32,11 @@ detection:
   grep:
     kind: process_event
     payload.cmdline|re: (grep|awk|dmidecode|dmesg|lspci|lsmod|lscpu|hostnamectl).*([Vv]irtual[Bb]ox|VBOX|vbox|[Vv][Mm]ware|QEMU|qemu|KVM|kvm|[Xx]en|virtio|[Hh]yper-?[Vv]|[Hh]ypervisor|Parallels|bochs)
-  condition: (direct or grep) and not quiet and not many
+  names:
+    payload.parent_exe|endswith:
+    - /find
+    - /xargs
+  condition: (direct or (grep and not names)) and not quiet and not many
 falsepositives:
 - Administration
 level: medium

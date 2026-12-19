@@ -10,7 +10,7 @@ detection:
   a:
     kind: process_event
     payload.cmdline|re: (openssl s_client|gnutls-cli|stunnel|socat .*(OPENSSL|SSL|openssl|TCP|UDP|SCTP|tcp|udp)|ncat
-      .*--ssl|cryptcat|sbd |ptunnel|icmpsh|hans |nping |hping)
+      .*--ssl|(^|[ /])(cryptcat|sbd |ptunnel|icmpsh|hans |nping |hping))
   b:
     kind: process_event
     payload.exe|endswith:
@@ -30,13 +30,17 @@ detection:
     - /socat
     - /cryptcat
     - /knock
+  names:
+    payload.parent_exe|endswith:
+    - /find
+    - /xargs
   pkg:
     payload.lineage|contains:
     - dpkg
     - run-parts
     - apt-get
     - cloud-init
-  condition: (a or b or c) and not pkg
+  condition: (a or b or c) and not names
 falsepositives:
 - Administration
 level: medium

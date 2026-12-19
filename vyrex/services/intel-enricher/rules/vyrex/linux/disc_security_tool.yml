@@ -41,9 +41,13 @@ detection:
     - /stat
     - /ls
     payload.lineage|endswith: /find
-  condition: filter and not pkg and not own and not each
+  names:
+    payload.parent_exe|endswith:
+    - /find
+    - /xargs
+  condition: filter and not pkg and not own and not each and not names
 falsepositives:
-- Administration
+- File names that contain the name of a product
 level: medium
 tags:
 - attack.discovery
