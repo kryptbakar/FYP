@@ -394,11 +394,23 @@ function liveContainment(f, opts) {
     try { await fn(); toast(ok, true); } catch (e) { err = e.detail || String(e.message || e); }
     busy = false; await load();
   }
-  const request = () => run(async () => {
-    // A containment request belongs to a case (SLA, audit timeline): open one linked to this finding.
-    const inc = await API.createIncident({ title: `Containment of ${host} (finding #${f.id})`,
+  // A containment request belongs to a case (SLA, audit timeline), linked to this finding. A
+  // refused request must not leave an empty case behind per retry: reuse the case this widget
+  // opened, or an open one with the same title from an earlier attempt.
+  const caseTitle = `Containment of ${host} (finding #${f.id})`;
+  let caseId = null;
+  async function containmentCase() {
+    if (caseId) return caseId;
+    try {
+      const open = (await API.incidents() || []).find(i => i.title === caseTitle && !/closed|resolved/i.test(i.status || ''));
+      if (open) return (caseId = open.id);
+    } catch (_) { /* listing failed: open a new case */ }
+    const inc = await API.createIncident({ title: caseTitle,
       severity: (f.severity || 'medium').toLowerCase(), finding_ids: [f.id] });
-    await API.requestAction(inc.id, { agent_id: host, action_type: type,
+    return (caseId = inc.id);
+  }
+  const request = () => run(async () => {
+    await API.requestAction(await containmentCase(), { agent_id: host, action_type: type,
       params: { reason: reason.value.trim() || `finding #${f.id}` } });
   }, 'Isolation requested · waiting for two approvers');
   const approve = (a) => run(() => API.approveAction(a.id, {}), 'Approval recorded');
