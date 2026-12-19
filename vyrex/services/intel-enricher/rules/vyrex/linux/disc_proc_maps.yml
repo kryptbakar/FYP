@@ -1,0 +1,22 @@
+title: Memory Map of a Process Read
+id: f87e7ac9-baa4-52c7-a429-9ae900b6c1a7
+status: experimental
+description: 'A command reads /proc/<pid>/maps or smaps: which libraries a process has loaded and where.
+  It comes before reading or changing the memory, and is also ordinary debugging.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: process_creation
+detection:
+  selection:
+    kind: process_event
+    payload.cmdline|re: /proc/[^ ]*/s?maps\b
+  condition: selection
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.discovery
+- attack.credential_access
+- attack.t1057
+- attack.t1003.007

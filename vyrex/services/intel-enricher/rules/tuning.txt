@@ -7,3 +7,4 @@ sigmahq/linux/auditd/lnx_auditd_systemd_service_creation.yml                    
 sigmahq/linux/auditd/lnx_auditd_change_file_time_attr.yml                         low     # every touch -d; a copied time (-r) is evade_timestomp, medium
 sigmahq/threat-hunting/file_event_lnx_python_path_configuration_files.yml              low     # every "python -m venv"
 sigmahq/linux/auditd/lnx_auditd_susp_histfile_operations.yml                     low     # matches any *.history file; reading and clearing shell history are cred_history_read, cred_history_cmd and evade_history
+sigmahq/linux/auditd/lnx_auditd_binary_padding.yml                               low     # every truncate -s, also one that shortens a file, and every dd without of=

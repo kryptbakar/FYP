@@ -12,11 +12,15 @@ detection:
     payload.exe|endswith:
     - /cp
     - /mv
-    - /ln
     - /install
     - /dd
     - /rsync
     payload.cmdline|re: ' (/usr)?/s?bin/[a-z0-9._-]+ '
+  shell:
+    kind: process_event
+    payload.exe|endswith:
+    - /ln
+    payload.cmdline|re: ' (/usr)?/bin/(ba|da|z|k|a)?sh '
   execa:
     kind: process_event
     payload.cmdline|re: 'exec -a '
@@ -27,7 +31,7 @@ detection:
   pkg:
     payload.lineage|contains:
     - dpkg
-  condition: (copy or execa or mismatch) and not pkg
+  condition: (copy or shell or execa or mismatch) and not pkg
 falsepositives:
 - Administration
 level: medium
