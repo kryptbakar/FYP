@@ -328,12 +328,18 @@ func (a *auditAssembler) finish(recs []auditRecord) {
 			a.connect(sc, exe, ip, port, send)
 		}
 	default:
+		if key == "bpf_load" {
+			delete(sc.fields, "a1") // an address, different every time
+		}
 		if key == "" || a.repeat(sc.at, key, exe, strconv.Itoa(pid), sc.fields["a0"], sc.fields["a1"]) {
 			return
 		}
 		ex := map[string]any{}
 		for _, k := range []string{"a0", "a1", "a2"} {
 			ex[k] = sc.fields[k]
+		}
+		if fam, ok := map[string]string{"2": "inet", "a": "inet6", "11": "packet"}[sc.fields["a0"]]; ok && key == "raw_socket" {
+			ex["family"] = fam
 		}
 		if ps := auditPaths(recs); len(ps) > 0 {
 			ex["path"] = ps[0].path

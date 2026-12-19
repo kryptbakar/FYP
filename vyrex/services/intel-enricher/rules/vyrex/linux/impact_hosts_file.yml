@@ -1,0 +1,35 @@
+title: Name Resolution Changed in /etc/hosts
+id: 1cd49543-5185-552f-a1d9-4173a531f7d6
+status: experimental
+description: '/etc/hosts was changed: a name can now lead to another server, or an update or security
+  service to nowhere.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.change:
+    - created
+    - modified
+    - deleted
+    payload.path: /etc/hosts
+  pkg:
+    payload.exe|endswith:
+    - /dpkg
+    - /NetworkManager
+    - /systemd-hostnamed
+  cloud:
+    payload.cmdline|contains:
+    - cloud-init
+  condition: selection and not pkg and not cloud
+falsepositives:
+- Administration
+level: low
+tags:
+- attack.impact
+- attack.defense_evasion
+- attack.t1565.001
+- attack.t1562.001
+x_subject: payload.exe

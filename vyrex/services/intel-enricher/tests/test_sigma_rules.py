@@ -219,6 +219,10 @@ def flow(ip, port):
             "local_ip": "10.0.0.5", "local_port": 40000, "remote_ip": ip, "remote_port": port}}
 
 
+def audit(action, exe, **more):
+    return {"kind": "audit_event", "payload": {"action": action, "exe": exe, "success": True, "pid": 4242, **more}}
+
+
 # (event, rule files that must fire on it). Commands follow Atomic Red Team / common usage,
 # not the rule text.
 POSITIVE = [
@@ -237,6 +241,12 @@ POSITIVE = [
     (fim("/etc/sudoers.d/90-art"), {"fim_sudoers.yml"}),
     (fim("/tmp/evilBinary", "attr", "4755"), {"fim_setuid_setgid.yml"}),   # FIM_SETID_PATHS (item 51)
     (flow("203.0.113.9", 4444), {"susp_egress.yml", "net_connection_lnx_susp_malware_callback_port.yml"}),
+    (audit("raw_socket", "/usr/bin/python3.11", family="inet"), {"net_raw_socket.yml"}),
+    (audit("raw_socket", "/dev/shm/.x", family="packet"), {"net_raw_socket.yml"}),
+    (audit("raw_socket", "/usr/sbin/unknownd", family="packet"), {"net_raw_socket_tool.yml"}),
+    (audit("bpf_load", "/usr/local/bin/x"), {"evade_bpf_load.yml"}),
+    (audit("file_write", "/usr/bin/tee", path="/etc/hosts", change="modified"), {"impact_hosts_file.yml"}),
+    (audit("connect", "/usr/bin/python3.11", remote_ip="8.8.8.8", remote_port=445), {"net_lan_service_internet.yml"}),
 ]
 # Routine administration that no rule at level medium or above may flag.
 BENIGN = [
@@ -246,6 +256,11 @@ BENIGN = [
     proc("curl -fsS https://repo.internal/health", "/usr/bin/curl"),
     fim("/etc/hostname", "modified"), fim("/etc/sudo_logsrvd.conf", "modified"), fim("/usr/bin/vim.basic", "modified", "0755"),
     flow("10.0.0.20", 5432),
+    audit("raw_socket", "/usr/lib/systemd/systemd-networkd", family="packet"), audit("raw_socket", "/usr/bin/ping", family="inet"),
+    audit("raw_socket", "/usr/sbin/tcpdump", family="packet"),   # LOW: context, not an alarm
+    audit("bpf_load", "/usr/lib/systemd/systemd"), audit("bpf_load", "/usr/bin/runc"),
+    audit("connect", "/usr/bin/smbclient", remote_ip="192.168.1.9", remote_port=445),
+    proc("find /srv -user john -name 'a*'", "/usr/bin/find"),
 ]
 
 

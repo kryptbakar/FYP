@@ -141,6 +141,35 @@ func TestAuditRecordParserSurvivesGarbage(t *testing.T) {
 	a.drain(time.Now().Add(time.Hour))
 }
 
+func TestRawSocketsAndBPFPrograms(t *testing.T) {
+	a := testAssembler()
+	sc := func(key, a0, a1 string) string {
+		return fmt.Sprintf(`1300|arch=c00000b7 syscall=198 success=yes exit=3 a0=%s a1=%s a2=ff ppid=5 pid=10 uid=0 ses=1 comm="x" exe="/usr/bin/x" key="vyrex-%s"`, a0, a1, key)
+	}
+	feed(a, 1, sc("raw_socket", "2", "80003"))
+	feed(a, 2, sc("raw_socket", "11", "3"))
+	feed(a, 3, sc("bpf_load", "5", "ffffd1"))
+	feed(a, 4, sc("bpf_load", "5", "ffffe2")) // the same program again, with its argument elsewhere
+	out, _ := a.drain(time.Now())
+	var got []string
+	for _, s := range out {
+		got = append(got, fmt.Sprint(s.Payload["action"], " ", s.Payload["family"]))
+	}
+	if strings.Join(got, ",") != "raw_socket inet,raw_socket packet,bpf_load <nil>" {
+		t.Fatalf("got %v", got)
+	}
+	// Only SOCK_RAW has both low bits: stream 1, datagram 2, seqpacket 5, with any flags on top.
+	for typ, want := range map[uint32]bool{3: true, 0x80803: true, 1: false, 0x80802: false, 5: false} {
+		for _, r := range auditSyscallRules(auditSyscalls{arch: 1, number: map[string]int{"socket": 198}}, 1) {
+			for _, f := range r.fields {
+				if f.field == audFieldArg0+1 && (f.op != audOpBitTest || (typ&f.value == f.value) != want) {
+					t.Errorf("type %x: %v", typ, f)
+				}
+			}
+		}
+	}
+}
+
 func TestAuditRuleEncoding(t *testing.T) {
 	r := auditRule{flags: audFilterExit, action: audAlways, syscalls: []int{221, 33}, fields: []auditField{eq(audFieldArch, 0xC00000B7), auditKey("exec")}}
 	b, ne := r.encode(), binary.NativeEndian

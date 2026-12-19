@@ -57,6 +57,9 @@ for detection. This reverses the last alternative rejected in D-071.
   the multicast copy. Otherwise it registers itself.
 - *It changes the host's rules.* Ours carry the key prefix `vyrex-` and are removed on stop.
 
+Raw and packet sockets and eBPF program loads were added after the first confirmation run, in which 26
+of 31 misses were packets forged through a raw socket (`eval/results/detection-v2.1-20261220`).
+
 `backlog_wait_time` is 0, so a slow agent loses records, which it counts and reports, and never
 slows the host.
 

@@ -83,7 +83,7 @@ no kernel module, no eBPF. It reports:
 - as `audit_event`: who read a credential file, who wrote a file that matters (accounts, sudo,
   PAM, cron, systemd, shell start-up files, SSH keys, logs, system programs), outbound
   connections and listening ports with the program behind them, one program contacting many
-  ports, ptrace, memory written into another process, kernel modules, `memfd`, setuid bits,
+  ports, raw and packet sockets, eBPF programs, ptrace, memory written into another process, kernel modules, `memfd`, setuid bits,
   namespaces, mounts, clock and host name changes, and the login and account records that PAM
   and the account tools write.
 

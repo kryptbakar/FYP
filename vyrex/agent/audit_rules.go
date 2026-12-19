@@ -31,7 +31,8 @@ const (
 	audFieldKey   = 210
 
 	audOpEqual    = 0x40000000
-	audOpBitMask  = 0x08000000
+	audOpBitMask  = 0x08000000 // any of these bits
+	audOpBitTest  = 0x48000000 // all of these bits
 	audPermWrite  = 2
 	audPermRead   = 4
 	audPermAttr   = 8
@@ -161,7 +162,13 @@ func auditSyscallRules(s auditSyscalls, selfPID int) []auditRule {
 		add("connect", s.list("connect"), eq(audFieldSaddr, fam))
 		add("bind", s.list("bind"), eq(audFieldSaddr, fam), ok)
 	}
-	for _, req := range []uint32{16, 0x4206, 4, 5, 0x4205} { // ATTACH, SEIZE, POKETEXT, POKEDATA, SETREGSET
+	// SOCK_RAW is 3, under the non-blocking and close-on-exec flags; no other type has both bits.
+	raw := auditField{field: audFieldArg0 + 1, op: audOpBitTest, value: 3}
+	add("raw_socket", s.list("socket"), eq(audFieldArg0, 2), raw, ok)
+	add("raw_socket", s.list("socket"), eq(audFieldArg0, 10), raw, ok)
+	add("raw_socket", s.list("socket"), eq(audFieldArg0, 17), ok) // AF_PACKET: every type of it sees the wire
+	add("bpf_load", s.list("bpf"), eq(audFieldArg0, 5), ok)       // BPF_PROG_LOAD
+	for _, req := range []uint32{16, 0x4206, 4, 5, 0x4205} {      // ATTACH, SEIZE, POKETEXT, POKEDATA, SETREGSET
 		add("ptrace", s.list("ptrace"), eq(audFieldArg0, req))
 	}
 	add("module_load", s.list("init_module", "finit_module"))

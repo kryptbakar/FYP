@@ -1,7 +1,7 @@
 package main
 
 var hostSyscalls = auditSyscalls{arch: 0xC00000B7, number: map[string]int{
-	"execve": 221, "execveat": 281, "connect": 203, "bind": 200, "ptrace": 117,
+	"execve": 221, "execveat": 281, "connect": 203, "bind": 200, "ptrace": 117, "socket": 198, "bpf": 280,
 	"init_module": 105, "delete_module": 106, "finit_module": 273, "process_vm_writev": 271,
 	"memfd_create": 279, "kexec_load": 104, "kexec_file_load": 294, "settimeofday": 170,
 	"clock_settime": 112, "sethostname": 161, "mount": 40, "unshare": 97, "setns": 268,

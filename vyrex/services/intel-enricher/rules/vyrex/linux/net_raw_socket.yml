@@ -1,0 +1,29 @@
+title: Raw Socket Opened by a Script or an Unpackaged Program
+id: 4f497e68-dac9-5fee-a697-ae24303fed61
+status: experimental
+description: 'A script interpreter, or a program outside the system directories, opened a raw or packet
+  socket: it can read other programs'' traffic or send packets with a forged sender. Sniffers, ICMP tunnels,
+  packet forgers and packet-triggered backdoors need one.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: raw_socket
+  lang:
+    payload.exe|re: .*/(python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|php[0-9.]*|lua[0-9.]*|node|java|bash|sh|dash)|/(tmp|var/tmp|dev/shm|run|home|root|var/www)/.*
+  condition: all of *
+falsepositives:
+- Network test scripts
+level: medium
+tags:
+- attack.credential_access
+- attack.command_and_control
+- attack.defense_evasion
+- attack.t1040
+- attack.t1095
+- attack.t1205
+- attack.t1557
+x_subject: payload.exe

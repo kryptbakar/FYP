@@ -1,0 +1,49 @@
+title: File Sharing or Remote Desktop Protocol to the Internet
+id: aad620ef-c99e-539b-9dd9-6a750e8671e6
+status: experimental
+description: 'A program connected to a public address on a port that belongs inside a network: telnet,
+  RPC, SMB, NFS, remote desktop or VNC.'
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: connect
+    payload.remote_port:
+    - 23
+    - 111
+    - 135
+    - 139
+    - 445
+    - 2049
+    - 3389
+    - 5900
+    - 5901
+    - 5902
+    - 5985
+    - 5986
+  private:
+    payload.remote_ip|cidr:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 127.0.0.0/8
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - ::1/128
+    - fc00::/7
+    - fe80::/10
+  condition: selection and not private
+falsepositives:
+- A server that is managed over a public address
+level: medium
+tags:
+- attack.command_and_control
+- attack.exfiltration
+- attack.lateral_movement
+- attack.t1021
+- attack.t1048
+- attack.t1219
+x_subject: payload.exe

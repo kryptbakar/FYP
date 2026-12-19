@@ -1,0 +1,52 @@
+title: Raw Socket Opened by Another Program
+id: 0bddb558-f27e-59d7-b4a1-138ae2aca2fe
+status: experimental
+description: A program that is not known to need one opened a raw or packet socket.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: raw_socket
+  lang:
+    payload.exe|re: .*/(python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|php[0-9.]*|lua[0-9.]*|node|java|bash|sh|dash)|/(tmp|var/tmp|dev/shm|run|home|root|var/www)/.*
+  known:
+    payload.exe|endswith:
+    - /ping
+    - /ping6
+    - /fping
+    - /traceroute
+    - /traceroute.db
+    - /mtr-packet
+    - /arping
+    - /dhclient
+    - /dhcpcd
+    - /udhcpc
+    - /systemd-networkd
+    - /NetworkManager
+    - /iptables
+    - /xtables-legacy-multi
+    - /xtables-nft-multi
+    - /ebtables-legacy
+    - /keepalived
+    - /lldpd
+    - /dnsmasq
+    - /dockerd
+    - /docker-proxy
+    - /wpa_supplicant
+    - /hostapd
+    - /bird
+    - /zebra
+    - /ospfd
+  condition: selection and not lang and not known
+falsepositives:
+- Network monitoring
+level: low
+tags:
+- attack.credential_access
+- attack.discovery
+- attack.t1040
+- attack.t1046
+x_subject: payload.exe

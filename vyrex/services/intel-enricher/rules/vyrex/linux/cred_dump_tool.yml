@@ -9,8 +9,8 @@ logsource:
 detection:
   selection:
     kind: process_event
-    payload.cmdline|re: (mimipenguin|[Ll]a[Zz]agne|swapdigger|mimikatz|unshadow|john( |$)|johnny|hashcat|hydra
-      |medusa |ncrack|patator|3snake|truffle[Hh]og|gitleaks|firefox_decrypt|chrome_decrypt|keytabextract|tickey|linikatz|responder\.py|sshLooter|sudo_killer|crowbar
+    payload.cmdline|re: (mimipenguin|[Ll]a[Zz]agne|swapdigger|mimikatz|unshadow|(^|/|[;|&(] *|sudo )john(
+      |$)|johnny|hashcat|hydra |medusa |ncrack|patator|3snake|truffle[Hh]og|gitleaks|firefox_decrypt|chrome_decrypt|keytabextract|tickey|linikatz|responder\.py|sshLooter|sudo_killer|crowbar
       |brutespray|kerbrute|GetNPUsers|secretsdump|impacket)
   condition: selection
 falsepositives:

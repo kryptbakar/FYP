@@ -1,0 +1,37 @@
+title: eBPF Program Loaded by an Unexpected Program
+id: 55f905b6-da0a-55c6-89cd-1334d617ac65
+status: experimental
+description: A program other than the service manager and the container runtimes loaded an eBPF program
+  into the kernel. eBPF can hide processes, read traffic and answer a secret packet.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: bpf_load
+  known:
+    payload.exe|endswith:
+    - /systemd
+    - /systemd-executor
+    - /runc
+    - /crun
+    - /containerd
+    - /dockerd
+    - /cilium-agent
+    - /systemd-udevd
+    - /systemd-networkd
+    - /systemd-oomd
+    - /systemd-nsresourced
+    - /systemd-logind
+  condition: selection and not known
+falsepositives:
+- Performance tools (bpftrace, perf)
+level: medium
+tags:
+- attack.defense_evasion
+- attack.persistence
+- attack.t1014
+- attack.t1205.002
+x_subject: payload.exe
