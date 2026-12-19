@@ -24,6 +24,7 @@ services:
       INGEST_AGENT_TOKEN: ${SIM_AGENT_TOKEN:?}
       SOC_ENV: development
     volumes: ["${SIM_PKI}:/pki:ro"]
+    ports: ["127.0.0.1:${SIM_EDGE_PORT:-0}:8443"]   # for a victim VM (attack-sim-vm.sh)
     depends_on: [snats]
     networks: [sim]
 
@@ -46,8 +47,8 @@ services:
     image: ${SIM_INTEL_IMAGE:-vyrex-intel-enricher:item49}
     environment:
       INTEL_LOOP_SEC: ${SIM_DETECT_EVERY_S:-20}
-      SIGMA_LOOKBACK: 2h
-      SIGMA_INDEX: attacksim-v1
+      SIGMA_LOOKBACK: ${SIM_LOOKBACK:-2h}
+      SIGMA_TRACE: ${SIM_TRACE:-}
       POSTGRES_HOST: postgres
       POSTGRES_DB: vyrex_sim
       POSTGRES_USER: soc
@@ -56,7 +57,7 @@ services:
       TIMESCALE_DB: vyrex_sim_ts
       TIMESCALE_USER: soc
       TIMESCALE_PASSWORD: ${SIM_TS_PASSWORD:?}
-      OPENSEARCH_HOST: opensearch
+    volumes: ["${SIM_OUT}:/out"]
     networks: [vyrex]
     restart: unless-stopped
 

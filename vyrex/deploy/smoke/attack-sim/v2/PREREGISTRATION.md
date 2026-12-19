@@ -66,3 +66,27 @@ turn out to be.
   general. The sealed tests are unseen in this work, not unseeable. Caldera is the second check.
 - Atomic tests are single steps run by name. They are noisier than a careful intruder.
 - One victim distribution (Debian 12), one host, short duration.
+
+## Amendments before the freeze
+
+**A1 (20 December 2026): one sealed test was seen by mistake.** While checking the format of
+`attacks.json`, the author printed its first ten entries, and one of them belongs to `holdout`:
+T1001.002, `4ff61684-ad91-405c-9fbc-048354ff1d07`. It is no longer unseen. Its family (T1001, that
+one test) is taken out of the headline: the sealed `holdout` is now **75 tests, 30 techniques**.
+The test is still run and its result is printed on its own line. Development now uses a separate
+file that holds only `dev`.
+
+**A2 (20 December 2026): how a command reaches the victim.** The text above did not say. The
+headline run sends each test as measurement 1 did: the script goes to `sh` or `bash` on standard
+input, over SSH, as root. That is the harder case, because shell built-ins then never appear on a
+command line. Each sealed set is run a second time with the script as `sh -c '...'`, which is how
+the Atomic Red Team runner and the Caldera agent start it. The second number is reported beside
+the first and never in place of it.
+
+**A3 (20 December 2026): keeping one test out of the next one's window.** Two faults of the runner
+were found on `dev`. A test that set the victim's clock to 1971 left it there, so the next test was
+scored in the wrong minute. A test that timed out went on working in the background and raised
+findings in later windows. Both could hide a miss or invent a hit. Now, after each test's window has
+closed, the runner kills what earlier logins left running and puts the victim's clock back, and it
+logs every clock repair. Neither step happens inside a window. The attacking machine of criterion 1
+is the host computer, over SSH; the victim is a virtual machine with its own kernel.

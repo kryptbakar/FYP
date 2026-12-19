@@ -22,7 +22,6 @@ import re
 import subprocess
 import sys
 import time
-import uuid
 from pathlib import Path
 
 C = "vyrexsim-trace"
@@ -117,50 +116,27 @@ def parse_trace(text: str) -> list[dict]:
 
 # -------------------------------------------------------------------------------- score --
 def score(out: Path) -> None:
-    import httpx
     sys.path.insert(0, "/repo/services/intel-enricher")
-    import importlib.util
+    import matcher
     import sigma_eval as se
-    spec = importlib.util.spec_from_file_location("ws", "/repo/services/workers/storage.py")
-    ws = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(ws)
 
-    os_url = os.environ.get("OS_URL", "http://opensearch:9200")
     log = json.loads((out / "runlog.json").read_text())
     measured = json.loads((out / "result.json").read_text())["tests"]
     events = {}  # traces are kept gzipped in the evidence directory; plain files also work
     for t in sorted((out / "exec-traces").iterdir()):
         raw = gzip.decompress(t.read_bytes()) if t.suffix == ".gz" else t.read_bytes()
         events[t.name.removesuffix(".gz")] = parse_trace(raw.decode("utf-8", "replace"))
-    index = f"attacksim-exec-{uuid.uuid4().hex[:8]}"
-    assert httpx.put(f"{os_url}/{index}", json=ws._OS_INDEX_BODY, timeout=30).status_code < 300
-    try:
-        lines = []
-        for host, evs in events.items():
-            for p in evs:
-                lines += ['{"index": {}}', json.dumps({
-                    "event_id": str(uuid.uuid4()), "agent_id": "trace", "kind": "process_event",
-                    "host": {"host_id": host, "hostname": host},
-                    "collected_at": "2026-12-18T00:00:00Z", "ingested_at": "2026-12-18T00:00:00Z",
-                    "payload": p})]
-        r = httpx.post(f"{os_url}/{index}/_bulk?refresh=true", content="\n".join(lines) + "\n",
-                       headers={"Content-Type": "application/x-ndjson"}, timeout=120)
-        assert r.status_code < 300 and not r.json()["errors"], r.text[:300]
-        rules, _ = se.load_rules(Path("/repo/services/intel-enricher/rules"))
-        hits: dict[str, set] = {}
-        for rule in rules:
-            if rule["meta"].get("logsource", {}).get("category") != "process_creation":
-                continue
-            field = se.agg_field(os_url, index, rule["subject"])
-            for q in rule["queries"]:
-                body = se.search_body(q, field, False, None)
-                res = httpx.post(f"{os_url}/{index}/_search", json=body, timeout=60).json()
-                for f in se.findings_from(rule, q, res.get("aggregations", {})):
-                    hits.setdefault(f["asset_id"], set()).add(
-                        f"{f['rule_id']} {f['title'].split(' [')[0].removeprefix('Sigma: ')} ({f['severity']})"
-                        + ("" if not f["attack"] else f" {f['attack']}"))
-    finally:
-        httpx.delete(f"{os_url}/{index}", timeout=30)
+    rules = [r for r in se.load_rules(Path("/repo/services/intel-enricher/rules"))[0]
+             if r["meta"].get("logsource", {}).get("category") == "process_creation" and "x_correlation" not in r["meta"]]
+    hits: dict[str, set] = {}
+    for host, evs in events.items():
+        for p in evs:
+            view = matcher.View("process_event", host, p)
+            for r in rules:
+                if r["test"](view):
+                    tech = se._technique(r["meta"].get("tags", []))
+                    hits.setdefault(host, set()).add(f"{r['rid']} {r['meta']['title']} ({str(r['meta'].get('level')).upper()})"
+                                                     + (f" {tech}" if tech else ""))
 
     rows = []
     for i, t in enumerate(log["tests"]):

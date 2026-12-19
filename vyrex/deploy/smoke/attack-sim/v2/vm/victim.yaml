@@ -1,0 +1,12 @@
+# Lima definition of the victim VM (measurement 2). The result records the Debian and kernel
+# version that "latest" meant on the day.
+vmType: vz
+cpus: 2
+memory: 1GiB
+disk: 12GiB
+images:
+  - location: "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-arm64.qcow2"
+    arch: aarch64
+mounts: []
+containerd: {system: false, user: false}
+ssh: {localPort: 62033, loadDotSSHPubKeys: false}

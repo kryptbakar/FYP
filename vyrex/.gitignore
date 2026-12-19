@@ -81,3 +81,6 @@ forecasts/*/ranking.csv.gz
 
 # ghost benchmark: agent binaries are built by the script
 eval/bench/ghost/vyrex-agent-*
+
+# attack-sim: throwaway PKI and token of a running measurement
+**/.state/

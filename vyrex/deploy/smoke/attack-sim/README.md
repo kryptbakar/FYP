@@ -1,5 +1,9 @@
 # Attack simulation (NFR-VAL-02, item 49)
 
+There are two measurements. This first part describes measurement 1 (containers, 29 tests, 6
+detected). [Measurement 2](#measurement-2-a-victim-vm-and-sealed-attack-sets) uses a victim VM,
+the agent's kernel sensor and attack sets that stayed sealed until the rules were frozen.
+
 `make attack-sim` measures VYREX's host detection against emulated adversary techniques on a
 laptop. VYREX did not write either side of the test:
 - **Attacks:** Atomic Red Team tests, run verbatim from the vendored atomics (`atomics/`,
@@ -88,3 +92,37 @@ instead of it.
 - **Containers.** There is no systemd, so service-stop and service-install tests do their file
   writes but cannot start anything. `chattr` may fail on overlayfs, but the process is still
   started.
+
+## Measurement 2: a victim VM and sealed attack sets
+
+Read [`v2/PREREGISTRATION.md`](v2/PREREGISTRATION.md) first: sets, definitions, fit criteria and
+amendments were committed before the work or before the freeze.
+
+```
+this computer ──ssh──▶ victim VM (Debian 12, VYREX agent as its packaged unit, kernel audit source)
+  run_tests.py                        │ mTLS
+                                      ▼
+                 sedge ─▶ snats ─▶ sworkers ─▶ vyrex_sim_ts ─▶ sintel (every 10 s) ─▶ findings
+```
+
+| File | Purpose |
+|---|---|
+| `v2/split.yaml`, `select_tests.py` | which test is in which set, and the rule that decided it |
+| `v2/benign_admin.yaml`, `select_benign.py`, `v2/benign.sha256` | the harmless commands, and the hash of the list that is built from them |
+| `v2/vm/` | the victim VM: Lima definition and set-up script |
+| `../attack-sim-vm.sh` | pipeline up, fresh victim, run, export |
+| `run_tests.py` | sends the commands, notes start, end and exit code, and judges validity before any scoring |
+| `score_tests.py` | scores from the findings VYREX stored |
+
+To repeat it:
+
+1. Create a Lima VM called `victim` from `v2/vm/victim.yaml`, run `v2/vm/setup.sh` in it, stop it.
+   Every victim is a fresh clone of it.
+2. `attack-sim-vm.sh up OUT`
+3. `attack-sim-vm.sh victim OUT NAME PORT`, with `ATOMICS_DIR` set to the `atomics` folder of Atomic
+   Red Team at the commit named in `v2/split.yaml`.
+4. `attack-sim-vm.sh run OUT NAME LABEL --set holdout` (and `caldera`; `--delivery c` for the second run).
+5. `attack-sim-vm.sh finish OUT`, then `score_tests.py OUT NAME=OUT/runlog-LABEL.json:LABEL`.
+
+The tests change the victim for real (accounts, firewall, logs, kernel settings). Run them only on
+a machine that can be thrown away.
