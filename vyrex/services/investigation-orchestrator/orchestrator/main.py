@@ -192,7 +192,7 @@ def run(once: bool = False) -> int:
     signal.signal(signal.SIGINT, _handle_signal)
     signal.signal(signal.SIGTERM, _handle_signal)
 
-    pg = repo.connect(settings.postgres_dsn)
+    pg = repo.connect_when_ready(settings.postgres_dsn)
     llm = build_llm(settings)
     saver, cm = make_checkpointer(settings.postgres_dsn)
     graph = build_graph({"repo": repo, "pg": pg, "llm": llm, "settings": settings},

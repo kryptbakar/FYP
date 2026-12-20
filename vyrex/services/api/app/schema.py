@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import time
+from contextlib import contextmanager
 
 import psycopg
 
@@ -842,6 +843,37 @@ def wait_for_database(timeout_s: float = 60.0, every_s: float = 2.0) -> None:
                 raise RuntimeError(f"database not reachable after {timeout_s:.0f} s") from e
             log.warning("waiting for the database")
             time.sleep(every_s)
+
+
+STARTUP_LOCK_ID = 0x56585343  # "VXSC"
+
+
+@contextmanager
+def startup_lock(timeout_s: float = 60.0, every_s: float = 0.5):
+    """Let one API process at a time create tables and the first administrator.
+
+    Two replicas starting on an empty database used to run the same CREATE statements side by
+    side; one of them failed on a duplicate key and carried on (deploy/smoke/
+    k3d-full-install.sh). It polls pg_try_advisory_lock instead of waiting in
+    pg_advisory_lock: a blocked statement holds a snapshot, and CREATE INDEX CONCURRENTLY in
+    the other process would wait for that snapshot, which is a deadlock. If the lock cannot be
+    had, start-up continues without it, as before: every step is idempotent."""
+    conn = None
+    try:
+        conn = psycopg.connect(settings.postgres_dsn, autocommit=True, connect_timeout=5)
+        deadline = time.monotonic() + timeout_s
+        while not conn.execute("SELECT pg_try_advisory_lock(%s)", (STARTUP_LOCK_ID,)).fetchone()[0]:
+            if time.monotonic() >= deadline:
+                log.warning("start-up lock still held after %.0f s, continuing without it", timeout_s)
+                break
+            time.sleep(every_s)
+    except psycopg.Error as e:
+        log.warning("start-up lock unavailable: %s", e)
+    try:
+        yield
+    finally:
+        if conn is not None:
+            conn.close()          # ends the session, which releases the lock
 
 
 def ensure_schema() -> None:

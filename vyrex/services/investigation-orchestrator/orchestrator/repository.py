@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any
 
 import psycopg
@@ -27,6 +28,21 @@ def connect(dsn: str) -> psycopg.Connection:
     # autocommit for ordinary single statements; claim_next_job opens an explicit
     # transaction where atomicity actually matters.
     return psycopg.connect(dsn, autocommit=True, row_factory=dict_row)
+
+
+def connect_when_ready(dsn: str, timeout_s: float = 90.0, every_s: float = 2.0) -> psycopg.Connection:
+    """connect(), but wait for a database that is still starting, or that does not have this
+    login yet: on a first install the API creates the vyrex_orchestrator role, and both start
+    together. Past the limit the last error is raised, so a wrong password still stops it."""
+    deadline = time.monotonic() + timeout_s
+    while True:
+        try:
+            return connect(dsn)
+        except psycopg.OperationalError:
+            if time.monotonic() >= deadline:
+                raise
+            log.warning("waiting for the database login")
+            time.sleep(every_s)
 
 
 # --------------------------------------------------------------------------- work intake

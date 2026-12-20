@@ -59,8 +59,9 @@ async def lifespan(_app: FastAPI):
                            + ", ".join(bad) + " (set strong values of 12+ characters)")
     if settings.soc_env.lower() == "production":
         schema.wait_for_database()
-    schema.ensure_schema()  # incident/response tables (idempotent)
-    auth.seed_users()       # seed admin/analyst/viewer if absent
+    with schema.startup_lock():     # one replica at a time
+        schema.ensure_schema()      # incident/response tables (idempotent)
+        auth.seed_users()           # seed admin/analyst/viewer if absent
     await db.open_pool()    # shared connections for every request (benchmark B3)
     # FR-SEC-06 (c): how many accounts still hold a hash below policy (count only, no names).
     await passwords.warn_weak_hashes()
