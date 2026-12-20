@@ -13,6 +13,8 @@
 #
 # Usage:  make demo                 (or: bash scripts/demo.sh)
 #         DEMO_RESEED=1 make demo   (seed the bundled demo data even if findings exist)
+#         DEMO_TARGET=k8s make demo (the same steps and assertions against an installed chart;
+#                                    settings in scripts/lib/demo-k8s.sh)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."            # repo root = vyrex/
 export DOCKER_DEFAULT_PLATFORM="${DOCKER_DEFAULT_PLATFORM:-linux/amd64}"
@@ -32,51 +34,67 @@ wait_for() {  # url seconds
     sleep 3
   done
 }
-[ -f .env ] && { set -a; . ./.env; set +a; }
+api()      { curl -fsS -m 30 "$API$1"; }
+console()  { curl -s -o /dev/null -w '%{http_code}' -m 30 "$CONSOLE$1"; }
+job()      {  # feed-sync|enrichment|risk-engine args...: one run of a job's image
+  local s="$1" p=""; shift
+  case "$s" in feed-sync) p="--profile feeds" ;; risk-engine) p="--profile ml" ;; esac
+  $COMPOSE $p run --rm "$s" "$@"
+}
+producer() { local script="$1"; shift; $COMPOSE --profile tools run --rm --entrypoint python fake-producer "$script" "$@"; }
+enrichment_pause()  { $COMPOSE stop enrichment; }
+enrichment_resume() { $COMPOSE start enrichment; }
+start_stack() {
+  step "0. environment and certificates (idempotent)"
+  make -s env
+  bash scripts/gen-certs.sh >/dev/null 2>&1 || fail "certificate generation failed (scripts/gen-certs.sh)"
+  ok ".env present, PKI present"
+  step "1. start the core stack (existing images; only missing ones are built)"
+  $COMPOSE up -d >/dev/null 2>&1 || fail "docker compose up failed: run '$COMPOSE up -d' to see why"
+  ok "containers: $($COMPOSE ps --services --filter status=running | wc -l | tr -d ' ') running"
+  wait_for "$API/health" 180
+}
+sealed() {
+  python3 tools/airgap/check-coverage.py >/dev/null 2>&1 || fail "air-gap coverage check failed (python3 tools/airgap/check-coverage.py)"
+  ok "air-gap overlay seals every service (static check)"
+}
+if [ "${DEMO_TARGET:-compose}" = k8s ]; then . scripts/lib/demo-k8s.sh; else [ -f .env ] && { set -a; . ./.env; set +a; }; fi
 
-step "0. environment and certificates (idempotent)"
-make -s env
-bash scripts/gen-certs.sh >/dev/null 2>&1 || fail "certificate generation failed (scripts/gen-certs.sh)"
-ok ".env present, PKI present"
-
-step "1. start the core stack (existing images; only missing ones are built)"
-$COMPOSE up -d >/dev/null 2>&1 || fail "docker compose up failed: run '$COMPOSE up -d' to see why"
-ok "containers: $($COMPOSE ps --services --filter status=running | wc -l | tr -d ' ') running"
+start_stack
 
 step "2. wait for the API to report every store ready"
-wait_for "$API/health" 180
 deadline=$(( $(date +%s) + 420 ))
-until curl -fsS -m 5 "$API/health/ready" 2>/dev/null | grep -q '"status":"ready"'; do
-  [ "$(date +%s)" -lt "$deadline" ] || fail "API not ready: $(curl -s -m 5 "$API/health/ready")"
+until api /health/ready 2>/dev/null | grep -q '"status":"ready"'; do
+  [ "$(date +%s)" -lt "$deadline" ] || fail "API not ready: $(api /health/ready 2>&1)"
   sleep 5
 done
-ok "$(curl -fsS "$API/health/ready" | json "', '.join(k + ' ' + ('ok' if v['ok'] else 'DOWN') for k, v in d['checks'].items())")"
+ok "$(api /health/ready | json "', '.join(k + ' ' + ('ok' if v['ok'] else 'DOWN') for k, v in d['checks'].items())")"
 
 n_findings=$(psql_c "SELECT count(*) FROM findings" 2>/dev/null || echo 0)
 if [ "${DEMO_RESEED:-0}" = 1 ] || [ "$n_findings" = 0 ]; then
   step "3. seed the bundled demo data (fresh install or DEMO_RESEED=1)"
-  $COMPOSE --profile feeds run --rm feed-sync --seed >/dev/null 2>&1 || fail "feed mirror seed failed"
+  job feed-sync --seed >/dev/null 2>&1 || fail "feed mirror seed failed"
   ok "offline feed mirror seeded (a real sync loaded earlier is never wiped)"
-  $COMPOSE run --rm enrichment --scan >/dev/null 2>&1 || fail "scanner fixture ingest failed"
+  job enrichment --scan >/dev/null 2>&1 || fail "scanner fixture ingest failed"
   ok "Trivy + Nuclei fixtures ingested"
-  $COMPOSE --profile tools run --rm fake-producer --scenario scenarios/eval-corpus.json >/dev/null 2>&1 \
+  producer produce.py --scenario scenarios/eval-corpus.json >/dev/null 2>&1 \
     || fail "scenario telemetry through ingest-edge failed"
   ok "reviewable scenario sent through the real mTLS edge"
-  $COMPOSE run --rm enrichment --once >/dev/null 2>&1 || fail "assessment pass failed"
+  job enrichment --once >/dev/null 2>&1 || fail "assessment pass failed"
   ok "assessment pass done"
-  $COMPOSE --profile ml run --rm risk-engine train >/dev/null 2>&1 || fail "risk model training failed"
+  job risk-engine train >/dev/null 2>&1 || fail "risk model training failed"
   ok "risk re-ranker trained"
 else
   step "3. existing demo data kept ($n_findings findings; DEMO_RESEED=1 to seed again)"
 fi
 
 step "4. ingest path end to end: agent mTLS -> ingest-edge -> NATS -> workers -> TimescaleDB + OpenSearch"
-$COMPOSE stop enrichment >/dev/null 2>&1 || true            # the probe host must never become an asset
-trap '$COMPOSE start enrichment >/dev/null 2>&1 || true' EXIT
-probe=$($COMPOSE --profile tools run --rm --entrypoint python fake-producer bench_ingest.py \
+enrichment_pause >/dev/null 2>&1 || true            # the probe host must never become an asset
+trap 'enrichment_resume >/dev/null 2>&1 || true' EXIT
+probe=$(producer bench_ingest.py \
           --count 200 --batch 50 --timeout 120 --cleanup --json --host-id "host-bench-demo-$(date +%s)" 2>/dev/null \
         | grep '^RESULT ' | sed 's/^RESULT //') || true
-$COMPOSE start enrichment >/dev/null 2>&1 || true
+enrichment_resume >/dev/null 2>&1 || true
 trap - EXIT
 [ -n "$probe" ] || fail "ingest probe produced no result"
 echo "$probe" | json "'stored %s/%s, lost %s, end to end %.1f s, cleaned %s' % (d['stored'], d['accepted'], d.get('lost'), d.get('end_to_end_seconds') or -1, d['cleanup'])" \
@@ -85,9 +103,9 @@ echo "$probe" | json "0 if d['accepted'] == 200 and d['stored'] == 200 and d.get
   || fail "ingest probe lost events: $probe"
 
 step "5. score every finding (composite + re-ranker + explanations) and rank exploitation"
-$COMPOSE --profile ml run --rm risk-engine score >/dev/null 2>&1 || fail "risk scoring failed"
+job risk-engine score >/dev/null 2>&1 || fail "risk scoring failed"
 ok "risk scores refreshed"
-if $COMPOSE --profile ml run --rm risk-engine exploit-predict >/dev/null 2>&1; then
+if job risk-engine exploit-predict >/dev/null 2>&1; then
   ok "exploitation model ranked every CVE not yet in KEV"
 else
   fail "exploitation ranking failed (make exploit-predict)"
@@ -104,17 +122,16 @@ ok "$n findings, ${scored}% risk-scored, $hi high or critical"
 xp=$(psql_c "SELECT count(*) FROM findings WHERE exploit_pred_basis IS NOT NULL")
 [ "$xp" -gt 0 ] || fail "no CVE finding carries an exploitation prediction"
 ok "$xp findings carry an exploitation prediction"
-ev=$(curl -fsS "$API/compliance/evidence/verify") || fail "evidence verify endpoint failed"
+ev=$(api /compliance/evidence/verify) || fail "evidence verify endpoint failed"
 echo "$ev" | json "0 if d['ok'] else 1" | grep -q '^0$' || fail "compliance evidence chain BROKEN: $ev"
 ok "compliance evidence chain verifies ($(echo "$ev" | json "d['length']") records)"
-au=$(curl -fsS "$API/response/audit/verify") || fail "audit verify endpoint failed"
+au=$(api /response/audit/verify) || fail "audit verify endpoint failed"
 echo "$au" | json "0 if d['ok'] else 1" | grep -q '^0$' || fail "action audit chain BROKEN: $au"
 ok "action audit chain verifies"
-[ "$(curl -s -o /dev/null -w '%{http_code}' "$CONSOLE/")" = 200 ] || fail "console not serving at $CONSOLE"
-[ "$(curl -s -o /dev/null -w '%{http_code}' "$CONSOLE/api/health")" = 200 ] || fail "console does not proxy /api to the API"
+[ "$(console /)" = 200 ] || fail "console not serving at $CONSOLE"
+[ "$(console /api/health)" = 200 ] || fail "console does not proxy /api to the API"
 ok "console serving and proxying the API"
-python3 tools/airgap/check-coverage.py >/dev/null 2>&1 || fail "air-gap coverage check failed (python3 tools/airgap/check-coverage.py)"
-ok "air-gap overlay seals every service (static check)"
+sealed
 
 step "DEMO READY in $(( $(date +%s) - T0 )) s"
 echo "    console  $CONSOLE   (dev logins: see .env / docs/DEMO-SCRIPT.md)"

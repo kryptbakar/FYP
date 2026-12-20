@@ -33,17 +33,32 @@ spec:
             - --oidc-issuer-url=https://keycloak.soc.internal/realms/vyrex
             - --client-id=soc-console
             - --redirect-url=https://soc.internal/oauth2/callback
-            - --upstream=http://soc-vyrex-console:8080
+            # Traefik asks this proxy about every request (forward-auth) and serves the page itself,
+            # so the "upstream" is only a yes. No valid session: a page gets a redirect to
+            # Keycloak, an /api/ call gets 401.
+            - --upstream=static://202
+            - --reverse-proxy=true
+            - --api-route=^/api/
+            - --skip-provider-button=true
+            - --provider-ca-file=/ca/ca.crt   # Keycloak's certificate comes from the internal CA
             - --scope=openid profile email roles
-            - --allowed-group=SOC Admins
-            - --allowed-group=SOC Analysts
-            - --allowed-group=SOC Viewers
+            # Realm ROLE names: the realm puts the roles, not the group names, in the `groups` claim.
+            - --allowed-group=soc-admin
+            - --allowed-group=soc-approver
+            - --allowed-group=soc-analyst
+            - --allowed-group=soc-viewer
             - --cookie-secure=true
+            - --set-xauthrequest=true        # answer /oauth2/auth with X-Auth-Request-User/-Groups
             - --email-domain=*
             - --http-address=0.0.0.0:4180
           envFrom:
-            - secretRef: { name: soc-oauth2 }   # client secret + cookie secret (Vault)
+            - secretRef: { name: soc-oauth2 }   # OAUTH2_PROXY_CLIENT_SECRET + OAUTH2_PROXY_COOKIE_SECRET (Vault)
           ports: [{ containerPort: 4180 }]
+          readinessProbe: { httpGet: { path: /ping, port: 4180 }, periodSeconds: 5 }
+          volumeMounts: [{ name: ca, mountPath: /ca, readOnly: true }]
+      volumes:
+        - name: ca
+          secret: { secretName: soc-internal-ca, items: [{ key: ca.crt, path: ca.crt }] }
 ---
 apiVersion: v1
 kind: Service
@@ -52,12 +67,28 @@ spec:
   selector: { app: soc-oauth2-proxy }
   ports: [{ port: 4180, targetPort: 4180 }]
 ---
-# Traefik forward-auth middleware referenced by the Ingress annotation (soc-oidc).
+# Traefik forward-auth middleware referenced by the chart's Ingress annotation (soc-oidc).
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata: { name: soc-oidc, namespace: vyrex }
 spec:
   forwardAuth:
-    address: http://soc-oauth2-proxy:4180/oauth2/auth
-    trustForwardHeader: true
+    # Full name: Traefik looks it up from kube-system, where "soc-oauth2-proxy" alone does not exist.
+    address: http://soc-oauth2-proxy.vyrex.svc.cluster.local:4180/
+    trustForwardHeader: false      # Traefik states the original host and path, never the client
     authResponseHeaders: ["X-Auth-Request-User", "X-Auth-Request-Groups"]
+---
+# The sign-in pages and Keycloak's callback go to the proxy itself, without the middleware.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: { name: soc-oauth2, namespace: vyrex }
+spec:
+  ingressClassName: traefik
+  tls: [{ hosts: ["soc.internal"], secretName: vyrex-tls }]
+  rules:
+    - host: soc.internal
+      http:
+        paths:
+          - path: /oauth2/
+            pathType: Prefix
+            backend: { service: { name: soc-oauth2-proxy, port: { number: 4180 } } }

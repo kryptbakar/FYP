@@ -28,6 +28,14 @@ data:
   OPENSEARCH_CA_FILE: /etc/vyrex/ca/ca.crt
   {{- end }}
   NATS_URL: {{ .Values.nats.url | quote }}
+  # The API's readiness probe opens a TCP connection to the broker. Without these it falls back
+  # to the Compose name "nats" and the API never becomes ready.
+  {{- $nats := (urlParse .Values.nats.url).host }}
+  NATS_HOST: {{ regexReplaceAll ":[0-9]+$" $nats "" | quote }}
+  NATS_PORT: {{ regexFind "[0-9]+$" $nats | default "4222" | quote }}
+  # The API's /agent routes use the same model server as the orchestrator.
+  OLLAMA_URL: {{ include "soc.ollamaUrl" . | quote }}
+  OLLAMA_MODEL: {{ .Values.orchestrator.model | quote }}
   API_LOG_LEVEL: "info"
   # Whose X-Real-IP the login throttle believes: the pod network (the API's ingress is
   # limited to the ingress controller and the console by networkpolicy.yaml).

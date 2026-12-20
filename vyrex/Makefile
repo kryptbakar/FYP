@@ -21,7 +21,7 @@ env: ## Create .env from .env.example if missing
 certs: ## Generate the dev mTLS PKI (idempotent; --force to regenerate)
 	bash scripts/gen-certs.sh
 
-demo: ## Bring the stack up for a demo and PROVE it works (safe to re-run; never deletes data, never forces a rebuild)
+demo: ## Bring the stack up for a demo and PROVE it works (safe to re-run; never deletes data, never forces a rebuild; DEMO_TARGET=k8s: against an installed chart)
 	bash scripts/demo.sh
 
 up: env certs ## Build images and start the full MVP stack

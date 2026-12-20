@@ -1,0 +1,111 @@
+{{- if .Values.ollama.enabled }}
+{{- /* The language model server for the investigation orchestrator and the API's /agent routes.
+       The weights come from an image in the mirror registry (deploy/ollama-model/Dockerfile): the
+       pod has no route to the internet, so it can never pull a model itself. One replica: a
+       generation uses every core it is given, and the orchestrator asks one question at a time. */}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "soc.fullname" . }}-ollama-models
+  labels: {{- include "soc.labels" . | nindent 4 }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: {{ .Values.global.storageClass }}
+  resources: { requests: { storage: {{ .Values.ollama.storage }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "soc.fullname" . }}-ollama
+  labels: {{- include "soc.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "soc.selector" (dict "root" . "component" "ollama") | nindent 4 }}
+  ports: [{ name: http, port: 11434 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "soc.fullname" . }}-ollama
+  labels: {{- include "soc.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate }        # the volume is ReadWriteOnce
+  selector:
+    matchLabels: {{- include "soc.selector" (dict "root" . "component" "ollama") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "soc.podLabels" (dict "root" . "component" "ollama") | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "soc.fullname" . }}
+      enableServiceLinks: false
+      securityContext: {{- include "soc.podSecurity" . | nindent 8 }}
+      initContainers:
+        # Blobs are named by their SHA-256, so one that is already there is the same one. Each is
+        # renamed into place when complete, and the manifests go last: a half-finished copy is
+        # never mistaken for a model.
+        - name: load-model
+          image: {{ include "soc.image" (dict "root" . "name" .Values.ollama.modelImage "tag" .Values.ollama.modelImageTag) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext: {{- include "soc.containerSecurity" . | nindent 12 }}
+          command:
+            - sh
+            - -ec
+            - |
+              mkdir -p /data/blobs
+              for b in /models/blobs/*; do
+                d="/data/blobs/$(basename "$b")"
+                [ -f "$d" ] || { cp "$b" /data/incoming; mv /data/incoming "$d"; }
+              done
+              cp -r /models/manifests /data/
+          volumeMounts: [{ name: models, mountPath: /data }]
+          resources: { requests: { cpu: 50m, memory: 32Mi }, limits: { cpu: "1", memory: 256Mi } }
+      containers:
+        - name: ollama
+          image: {{ include "soc.image" (dict "root" . "name" .Values.ollama.image "tag" .Values.ollama.imageTag) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext: {{- include "soc.containerSecurity" . | nindent 12 }}
+          env:
+            - { name: OLLAMA_HOST, value: "0.0.0.0:11434" }
+            - { name: OLLAMA_MODELS, value: /data }
+            - { name: OLLAMA_NUM_PARALLEL, value: "1" }
+            - { name: OLLAMA_KEEP_ALIVE, value: {{ .Values.ollama.keepAlive | quote }} }
+            - { name: HOME, value: /tmp }
+          ports: [{ containerPort: 11434 }]
+          # Ready only when the model the platform asks for is really there.
+          readinessProbe:
+            exec: { command: ["ollama", "show", {{ .Values.orchestrator.model | quote }}] }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /, port: 11434 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 10
+          volumeMounts:
+            - { name: models, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+          resources: {{- toYaml .Values.ollama.resources | nindent 12 }}
+      volumes:
+        - name: models
+          persistentVolumeClaim: { claimName: {{ include "soc.fullname" . }}-ollama-models }
+        - name: tmp
+          emptyDir: { sizeLimit: 1Gi }
+---
+# Ollama has no login, so only the two services that use it may connect.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "soc.fullname" . }}-ollama-clients-only
+  labels: {{- include "soc.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "soc.selector" (dict "root" . "component" "ollama") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- range list "investigation-orchestrator" "api" }}
+        - podSelector:
+            matchLabels: {{- include "soc.selector" (dict "root" $ "component" .) | nindent 14 }}
+        {{- end }}
+      ports: [{ protocol: TCP, port: 11434 }]
+{{- end }}

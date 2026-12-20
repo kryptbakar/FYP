@@ -99,11 +99,13 @@ services:
     command: ["-c", "/etc/nats/nats.conf"]
     environment:
       NATS_USER: ${NATS_USER:-vyrex}
-      NATS_PASSWORD: ${NATS_PASSWORD:-change_me_nats}
-      NATS_EDGE_PASSWORD: ${NATS_EDGE_PASSWORD:-change_me_nats_edge}
-      NATS_WORKERS_PASSWORD: ${NATS_WORKERS_PASSWORD:-change_me_nats_workers}
-      NATS_SENSOR_PASSWORD: ${NATS_SENSOR_PASSWORD:-change_me_nats_sensor}
-      NATS_WAZUH_PASSWORD: ${NATS_WAZUH_PASSWORD:-change_me_nats_wazuh}
+      # Quoted for the broker: it parses a bare value as config, and refused to start on a
+      # password that begins with a digit (found on k3d, 20 December 2026).
+      NATS_PASSWORD: '"${NATS_PASSWORD:-change_me_nats}"'
+      NATS_EDGE_PASSWORD: '"${NATS_EDGE_PASSWORD:-change_me_nats_edge}"'
+      NATS_WORKERS_PASSWORD: '"${NATS_WORKERS_PASSWORD:-change_me_nats_workers}"'
+      NATS_SENSOR_PASSWORD: '"${NATS_SENSOR_PASSWORD:-change_me_nats_sensor}"'
+      NATS_WAZUH_PASSWORD: '"${NATS_WAZUH_PASSWORD:-change_me_nats_wazuh}"'
     ports:
       - "127.0.0.1:${NATS_PORT:-4222}:4222"         # client (host-local only)
       - "127.0.0.1:${NATS_MONITOR_PORT:-8222}:8222" # monitoring/http (host-local only)

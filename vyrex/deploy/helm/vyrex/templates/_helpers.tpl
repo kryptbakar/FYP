@@ -27,6 +27,11 @@
 {{- end }}
 {{- end -}}
 
+{{/* Where the LLM is: an address set by the site, else the chart's own Ollama. */}}
+{{- define "soc.ollamaUrl" -}}
+{{- default (printf "http://%s-ollama:11434" (include "soc.fullname" .)) .Values.orchestrator.ollamaUrl -}}
+{{- end -}}
+
 {{/* Common naming + labels */}}
 {{- define "soc.name" -}}vyrex{{- end -}}
 

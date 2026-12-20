@@ -36,6 +36,11 @@ spec:
               value: "host={{ .Values.retention.timescale.host }} port={{ .Values.retention.timescale.port }} dbname={{ .Values.retention.timescale.database }} user={{ .Values.retention.timescale.user }}"
             - name: PGPASSWORD
               valueFrom: { secretKeyRef: { name: soc-db, key: password } }
+            {{- if .Values.orchestrator.enabled }}
+            # The API creates the orchestrator's least-privilege login at start-up (schema.py).
+            - name: ORCH_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Values.orchestrator.dbSecret }}, key: POSTGRES_PASSWORD } }
+            {{- end }}
           livenessProbe:
             httpGet: { path: /health, port: {{ .Values.api.port }}{{ if .Values.tls.api.enabled }}, scheme: HTTPS{{ end }} }
             initialDelaySeconds: 10

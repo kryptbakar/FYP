@@ -46,21 +46,15 @@ spec:
           securityContext: {{- include "soc.containerSecurity" . | nindent 12 }}
           envFrom:
             - configMapRef: { name: {{ include "soc.fullname" . }}-config }
-            # soc-db-orchestrator carries the least-privilege `vyrex_orchestrator`
-            # credentials (services/api/app/schema.py). It is a SEPARATE secret from
-            # soc-db on purpose: this service reads untrusted evidence into a language
-            # model (docs/THREAT-MODEL.md §3.1), so it must not be able to read the
-            # superuser password just because it shares a secret with everything else.
-            - secretRef:
-                name: {{ .Values.orchestrator.dbSecret }}
-                optional: true
-            # Fallback only. If soc-db-orchestrator is absent the service starts on the
-            # shared role, which WORKS but loses the privilege separation - the same
-            # compose-side fallback, and equally worth removing in production.
-            - secretRef: { name: soc-db }
+            # Only the least-privilege `vyrex_orchestrator` login (services/api/app/schema.py), from
+            # its OWN secret: this service reads untrusted evidence into a language model
+            # (docs/THREAT-MODEL.md §3.1), so it must not see the superuser password. Not optional,
+            # and soc-db is not listed as a fallback: with two secrets that share a key Kubernetes
+            # uses the LAST one, so the old fallback always won and this ran as superuser.
+            - secretRef: { name: {{ .Values.orchestrator.dbSecret }} }
           env:
             - name: OLLAMA_URL
-              value: {{ .Values.orchestrator.ollamaUrl | quote }}
+              value: {{ include "soc.ollamaUrl" . | quote }}
             - name: OLLAMA_MODEL
               value: {{ .Values.orchestrator.model | quote }}
             - name: ORCH_LLM_TIMEOUT_S

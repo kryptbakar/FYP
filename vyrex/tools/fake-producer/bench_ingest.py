@@ -25,6 +25,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import ssl
+import ssl
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -58,6 +60,14 @@ def post_batch(client: httpx.Client, url: str, batch: list[dict], headers: dict,
         return
 
 
+def os_client() -> httpx.Client:
+    """OpenSearch as the platform reaches it: plain HTTP on the laptop stack, verified HTTPS with
+    a login in production (OPENSEARCH_CA_FILE / _USER / _PASSWORD)."""
+    ca, user = os.getenv("OPENSEARCH_CA_FILE", ""), os.getenv("OPENSEARCH_USER", "")
+    return httpx.Client(verify=ssl.create_default_context(cafile=ca) if ca else True,
+                        auth=(user, os.getenv("OPENSEARCH_PASSWORD", "")) if user else None)
+
+
 def stored(conn, host_id: str, since: datetime) -> int:
     with conn.cursor() as cur:
         cur.execute("SELECT count(*) FROM telemetry_raw WHERE ingested_at >= %s AND host_id = %s",
@@ -76,8 +86,10 @@ def cleanup(conn, host_id: str, os_url: str, os_index: str, expect: int | None =
     repeats until a count of the host returns 0."""
     query = {"query": {"term": {"host.host_id": host_id}}}
 
+    http = os_client()
+
     def os_count() -> int:
-        r = httpx.post(f"{os_url}/{os_index}/_count", json=query, timeout=60)
+        r = http.post(f"{os_url}/{os_index}/_count", json=query, timeout=60)
         r.raise_for_status()
         return int(r.json().get("count", 0))
 
@@ -85,12 +97,12 @@ def cleanup(conn, host_id: str, os_url: str, os_index: str, expect: int | None =
     try:
         deadline = time.monotonic() + wait
         if expect:
-            httpx.post(f"{os_url}/{os_index}/_refresh", timeout=60)
+            http.post(f"{os_url}/{os_index}/_refresh", timeout=60)
             while os_count() < expect and time.monotonic() < deadline:
                 time.sleep(0.5)
-                httpx.post(f"{os_url}/{os_index}/_refresh", timeout=60)
+                http.post(f"{os_url}/{os_index}/_refresh", timeout=60)
         for _ in range(10):
-            r = httpx.post(f"{os_url}/{os_index}/_delete_by_query?refresh=true&conflicts=proceed",
+            r = http.post(f"{os_url}/{os_index}/_delete_by_query?refresh=true&conflicts=proceed",
                            json=query, timeout=300)
             r.raise_for_status()
             docs += int(r.json().get("deleted", 0))
