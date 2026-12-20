@@ -48,7 +48,7 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | FR-SEC-09 | Proxy-only reachability of the API | 2 | 0 | 0 | 0 | 0 |
 | FR-AIR-03 | Agent command route in production | 2 | 0 | 0 | 0 | 0 |
 | NFR-PERF-08 | Latency and stability under load | 0 | 2 | 0 | 1 | 0 |
-| NFR-SEC-06 | Encryption of every hop in production | 0 | 4 | 0 | 0 | 1 |
+| NFR-SEC-06 | Encryption of every hop in production | 0 | 5 | 0 | 0 | 0 |
 | NFR-SEC-04 | Protection and retention of telemetry | 3 | 0 | 0 | 1 | 0 |
 | NFR-SEC-05 | Clock synchronisation | 1 | 0 | 0 | 1 | 0 |
 | NFR-REL-03 | Backup and restore | 2 | 2 | 0 | 0 | 0 |
@@ -59,10 +59,10 @@ Commits are on branch `term3/agreed-to-security`. The "progress log" is
 | NFR-VAL-02 | Detection under attack simulation | 3 | 0 | 0 | 0 | 0 |
 | NFR-VAL-03 | Performance on lab hardware | 0 | 0 | 0 | 2 | 0 |
 | NFR-VAL-04 | Usability | 0 | 0 | 0 | 3 | 0 |
-| **Total (101 clauses)** | | **60** | **11** | **3** | **24** | **3** |
+| **Total (101 clauses)** | | **60** | **12** | **3** | **24** | **2** |
 
-FRs: 51 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 0 GAP. NFRs: 9 MET, 9 laptop-scale, 0 NOT MET,
-16 LAB, 3 GAP. One NFR is fully MET: NFR-VAL-02. The three NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c)
+FRs: 51 MET, 2 laptop-scale, 3 NOT MET, 8 LAB, 0 GAP. NFRs: 9 MET, 10 laptop-scale, 0 NOT MET,
+16 LAB, 2 GAP. One NFR is fully MET: NFR-VAL-02. The three NOT MET clauses are FR-RSK-04 (b2), FR-RSK-04 (c)
 and FR-DET-03 (a).
 
 ---
@@ -352,7 +352,7 @@ HTTPS, TLS to PostgreSQL, TimescaleDB and OpenSearch. Commit: 6af6258. Hop table
 | (b) agent command polls over HTTPS | `ingress.agents`, optional client-cert `TLSOption` | same | k3d: agents host `/v1/` over HTTPS → API pod, verified (stub) | MET-LAPTOP-SCALE |
 | (c) TLS to PostgreSQL | `templates/configmap.yaml` (`PGSSLMODE` = `verify-full`, CA), `deploy/databases/postgres-cnpg.yaml` (`hostssl`) | `deploy/smoke/k3d-agent-command.sh` | the API ran against a TLS Postgres with `verify-full` on k3d; a plain-text login being refused by CNPG is not exercised | MET-LAPTOP-SCALE |
 | (d) TLS to TimescaleDB | `deploy/databases/timescaledb.yaml` (`hostssl` only, TLS 1.2+), `PGSSLMODE` = `verify-full` from the ConfigMap | `deploy/smoke/k3d-data-jobs.sh` | k3d: workers and enrichment connect with `verify-full`; a login without TLS is rejected (`eval/results/k3d-data-jobs-20261219.txt`) | MET-LAPTOP-SCALE |
-| (e) TLS to OpenSearch | `deploy/databases/opensearch-cluster.yaml`, `OPENSEARCH_SCHEME/CA_FILE` in api and workers | `services/api/tests/test_opensearch_tls.py::test_a_ca_file_gives_a_verifying_context_for_httpx_and_urllib`; `services/workers/tests/test_opensearch_tls.py::test_without_a_ca_the_system_store_is_used_never_no_verification` | client configuration only, no TLS connection made | GAP |
+| (e) TLS to OpenSearch | `deploy/databases/opensearch-cluster.yaml`, `OPENSEARCH_SCHEME/CA_FILE` in api and workers | `deploy/smoke/k3d-opensearch-tls.sh`; `services/api/tests/test_opensearch_tls.py`, `services/workers/tests/test_opensearch_tls.py` | k3d, 11/11 (`eval/results/k3d-opensearch-tls-20261220.txt`): plain HTTP, no credentials and TLS 1.1 refused; the chart's workers write, the API reads and the retention job deletes over verified HTTPS; an unknown CA is refused. One node with the security plugin, without the operator | MET-LAPTOP-SCALE |
 
 Note: row 12 of the hop table (Traefik → console, Traefik → oauth2-proxy, orchestrator →
 Ollama) is plain HTTP and relies on WireGuard between nodes. Same-node pod traffic is not
@@ -553,7 +553,7 @@ Each is small, needs no lab hardware, and closes a GAP above or makes a verdict 
 6. **FR-AIR-03** (done 2026-12-19): extend `k3d-edge-policy.sh` to use the real `vyrex-api` image with Postgres
    (as `k3d-availability.sh` already does). Enrol an agent, queue and approve a signed command,
    and fetch it through the agents host. Then call `/v1/` with no credential and expect 401.
-7. **NFR-SEC-06 (c)-(e)**: on k3d, run a CNPG cluster with `hostssl` only and connect with
+7. **NFR-SEC-06 (c)-(e)** (OpenSearch: done 2026-12-20, `k3d-opensearch-tls.sh`): on k3d, run a CNPG cluster with `hostssl` only and connect with
    `PGSSLMODE=verify-full`. Expect plain TCP to be refused. Do the same for OpenSearch with the
    internal CA. (TimescaleDB: done 2026-12-19, `k3d-data-jobs.sh`.)
 8. **FR-INV-06 (b)**: assert `published_flip_rate <= 0.05` in

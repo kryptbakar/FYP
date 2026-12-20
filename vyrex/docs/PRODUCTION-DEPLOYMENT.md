@@ -252,7 +252,7 @@ a connection (`tls.internalCA` in `values.yaml`).
 | 5 | Console nginx → API | every API call | HTTPS, verified against the internal CA | `tls.api`, `API_SCHEME`/`API_SSL_VERIFY`/`API_CA_FILE` |
 | 6 | Traefik → API (`/v1/` agent route) | agent commands and results | HTTPS, verified (`ServersTransport`) | `templates/api.yaml` |
 | 7 | API, workers, jobs, orchestrator → Postgres | all case data, credentials | TLS `verify-full`; the server rejects non-TLS logins | `tls.postgresSslMode` (libpq `PGSSLMODE`), CNPG `pg_hba` |
-| 8 | API, workers → OpenSearch | events, queries | HTTPS, CA verified, basic auth | `OPENSEARCH_SCHEME/CA_FILE/USER/PASSWORD` |
+| 8 | API, workers → OpenSearch | events, queries | HTTPS, CA verified, basic auth | `OPENSEARCH_SCHEME/CA_FILE/USER/PASSWORD`; checked by `deploy/smoke/k3d-opensearch-tls.sh` |
 | 9 | Postgres replicas, OpenSearch nodes | replication | TLS (operator-issued certs) | CNPG, `security.tls.transport` |
 | 10 | Postgres → MinIO, Velero → MinIO | backups (every row, secrets) | HTTPS, CA verified | `postgres-cnpg.yaml` `endpointCA`, `velero-schedule.yaml` |
 | 11 | feed-sync → mirror | public feed data in | HTTPS (the one egress) | `services/feed-sync` |

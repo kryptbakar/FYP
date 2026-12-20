@@ -1,0 +1,13 @@
+k3d OpenSearch TLS check, 2026-12-20T11:26Z
+PASS  plain HTTP on 9200 gets no answer (got 000 exit 52)
+PASS  HTTPS without credentials is refused (got 401 exit 0)
+PASS  TLS 1.1 is refused (got 000 exit 35)
+PASS  an event sent through the broker reached OpenSearch (got 1)
+PASS  API health check (got True)
+PASS  API log search finds the event (got 3d7a4274-54cf-4662-b44b-689308bdc4d5)
+PASS  API refuses the server when its CA is not in the bundle (got False)
+PASS  API schema for the audit chain (got ok)
+PASS  retention job (got 1)
+PASS  the 2020 event is gone and today's is kept (got 404 200)
+PASS  events left in the index (got 1)
+11 passed, 0 failed
