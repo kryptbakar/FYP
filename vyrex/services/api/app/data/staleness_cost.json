@@ -1,0 +1,95 @@
+{
+ "source": "eval/results/staleness-20261201/staleness.json (ml/staleness.py, innovation B2)",
+ "metric": "recall of next-90-day KEV listings in the model's top 1%, CVEs the site cannot see counted as misses",
+ "note": "v3 recipe retrained per test year on purged snapshots; 4 quarterly snapshots per year (2025 L=1: 3, the EPSS file of 2024-12-01 does not exist)",
+ "years": {
+  "2024": {
+   "0": {
+    "model": 0.571,
+    "epss": 0.154,
+    "positives": 85,
+    "invisible": 0
+   },
+   "1": {
+    "model": 0.571,
+    "epss": 0.154,
+    "positives": 85,
+    "invisible": 0
+   },
+   "7": {
+    "model": 0.559,
+    "epss": 0.154,
+    "positives": 85,
+    "invisible": 1
+   },
+   "14": {
+    "model": 0.535,
+    "epss": 0.154,
+    "positives": 85,
+    "invisible": 7
+   },
+   "30": {
+    "model": 0.458,
+    "epss": 0.145,
+    "positives": 85,
+    "invisible": 12
+   },
+   "60": {
+    "model": 0.473,
+    "epss": 0.145,
+    "positives": 85,
+    "invisible": 15
+   },
+   "90": {
+    "model": 0.419,
+    "epss": 0.157,
+    "positives": 85,
+    "invisible": 22
+   }
+  },
+  "2025": {
+   "0": {
+    "model": 0.539,
+    "epss": 0.202,
+    "positives": 109,
+    "invisible": 0
+   },
+   "1": {
+    "model": 0.537,
+    "epss": 0.247,
+    "positives": 79,
+    "invisible": 2
+   },
+   "7": {
+    "model": 0.509,
+    "epss": 0.202,
+    "positives": 109,
+    "invisible": 4
+   },
+   "14": {
+    "model": 0.456,
+    "epss": 0.202,
+    "positives": 109,
+    "invisible": 8
+   },
+   "30": {
+    "model": 0.35,
+    "epss": 0.158,
+    "positives": 109,
+    "invisible": 17
+   },
+   "60": {
+    "model": 0.32,
+    "epss": 0.158,
+    "positives": 109,
+    "invisible": 25
+   },
+   "90": {
+    "model": 0.303,
+    "epss": 0.158,
+    "positives": 109,
+    "invisible": 26
+   }
+  }
+ }
+}

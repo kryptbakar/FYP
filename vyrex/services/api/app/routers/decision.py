@@ -3,10 +3,14 @@ the blast-radius preview an approver sees before approving a containment action.
 from __future__ import annotations
 
 import asyncio
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+import psycopg
+from fastapi import APIRouter, HTTPException, Query
 
-from .. import db, decision_support as ds
+from .. import db, decision_support as ds, exposure as X
+from ..config import settings
+from . import exposure as exposure_router
 
 router = APIRouter(tags=["decision-support"])
 
@@ -56,3 +60,29 @@ async def host_blast_radius(host_id: str, action_type: str = "network_isolate", 
     params = {k: v for k, v in {"pid": pid, "name": name, "user": user, "path": path}.items() if v}
     return {"host_id": host_id, "action_type": action_type} | _preview(action_type, params,
                                                                         await _snapshot(host_id))
+
+
+@router.get("/fix-plan", summary="A3: the whole site as patch jobs, most predicted risk removed first")
+async def site_fix_plan(limit: Annotated[int, Query(ge=1, le=200)] = 25) -> dict:
+    rows = await db.fetch(_FINDINGS.replace("SELECT id,", "SELECT id, asset_id, cvss_score,").replace("asset_id=%(h)s AND ", ""))
+    assets = {a["host_id"]: a for a in await db.fetch("SELECT host_id, criticality, internet_exposed FROM assets")}
+    return {"open_cve_findings": len(rows)} | await asyncio.to_thread(ds.fleet_plan, rows, assets, limit)
+
+
+@router.get("/assets/{host_id}/dependents", summary="D4: who used this host lately and would notice it missing")
+async def host_dependents(host_id: str, days: Annotated[int, Query(ge=1, le=30)] = 7) -> dict:
+    assets = await db.fetch("SELECT host_id, hostname, ip, criticality, business_service FROM assets")
+    if host_id not in {a["host_id"] for a in assets}:
+        raise HTTPException(404, f"no such asset: {host_id}")
+    base = {"host_id": host_id, "window_days": days}
+    if not settings.timescale_dsn:
+        return base | {"available": False, "reason": "the telemetry store is not configured"}
+    try:
+        flows, ports, cut = await asyncio.to_thread(exposure_router.read_connections, days)
+    except psycopg.Error as e:
+        return base | {"available": False, "reason": f"the telemetry store could not be read ({type(e).__name__})"}
+    obs = X.observe(flows, assets, ports)
+    return base | {"available": True, "host_sends_connections": host_id in obs.hosts, "truncated": cut,
+                   "limits": "Only connections the agents saw in this window. A monthly job, UDP, IPv6 or a client without an "
+                             "agent can be missing, so an empty list does not prove nobody needs this host."} \
+        | ds.dependents(host_id, obs.edges, {a["host_id"]: a for a in assets})

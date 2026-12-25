@@ -111,6 +111,96 @@ def fix_first_plan(findings: list[dict]) -> dict:
 
 
 # ----------------------------------------------------------------------- (b) blast radius ---
+def _changes_to_reach(changes: list[tuple], share: float) -> int:
+    """How many host changes, taken in this order, remove `share` of the predicted risk."""
+    total, cum = sum(c[0] for c in changes), 0.0
+    for i, c in enumerate(changes, 1):
+        cum += c[0]
+        if cum >= share * total - 1e-9:
+            return i
+    return len(changes)
+
+
+def fleet_plan(findings: list[dict], assets: dict[str, dict], max_jobs: int = 50) -> dict:
+    """The whole site as jobs: one job is one source package upgraded on every host that needs
+    it, the way a team really patches. `findings` also carry asset_id and cvss_score."""
+    by_host: dict[str, list[dict]] = defaultdict(list)
+    for f in findings:
+        if f.get("asset_id"):
+            by_host[f["asset_id"]].append(f)
+    jobs: dict[tuple[str, str], dict] = {}
+    changes, blocked, unscored = [], 0.0, set()
+    for host, rows in by_host.items():
+        plan = fix_first_plan(rows)
+        blocked += plan["not_removable"]["risk"]
+        unscored |= set(plan["unscored_cves"])
+        cvss: dict[str, float] = defaultdict(float)
+        for f in rows:
+            _, src, _ = _fix(f)
+            if src:
+                cvss[src] = max(cvss[src], float(f.get("cvss_score") or 0))
+        for c in plan["commands"]:
+            j = jobs.setdefault((c["source_package"], c["command"].split()[0]), {
+                "source_package": c["source_package"], "risk": 0.0, "hosts": [], "kev": False, "cves": set(), "commands": set()})
+            j["risk"] += c["risk"]
+            j["kev"] |= c["kev_cves"] > 0
+            j["cves"] |= set(c["top_cves"])
+            j["commands"].add(c["command"])
+            j["hosts"].append({"host_id": host, "risk": c["risk"], "command": c["command"],
+                               "criticality": (assets.get(host) or {}).get("criticality"),
+                               "internet_exposed": (assets.get(host) or {}).get("internet_exposed")})
+            changes.append((c["risk"], cvss[c["source_package"]], host, c["source_package"]))
+    total = sum(j["risk"] for j in jobs.values())
+    ordered = sorted(jobs.values(), key=lambda j: (-j["risk"], j["source_package"]))
+    cum, need80 = 0.0, 0
+    for i, j in enumerate(ordered, 1):
+        cum += j["risk"]
+        j["share"] = round(j["risk"] / total, 4) if total else 0.0
+        j["cumulative"] = round(min(cum / total, 1.0), 4) if total else 0.0
+        if not need80 and total and cum >= 0.8 * total - 1e-9:
+            need80 = i
+        j["risk"] = round(j["risk"], 4)
+        j["host_count"] = len(j["hosts"])
+        j["hosts"].sort(key=lambda h: (-(float(h["criticality"] or 0)), -h["risk"], h["host_id"]))
+        j["top_cves"] = sorted(j.pop("cves"))[:5]
+        j["commands"] = sorted(j["commands"])
+    ours = sorted(changes, key=lambda c: (-c[0], c[2], c[3]))
+    by_cvss = sorted(changes, key=lambda c: (-c[1], c[2], c[3]))
+    return {"jobs": ordered[:max_jobs], "jobs_total": len(ordered), "jobs_for_80pct": need80,
+            "host_changes_total": len(changes), "removable_risk": round(total, 4), "not_removable_risk": round(blocked, 4),
+            "unscored_cves": len(unscored),
+            "host_changes_for_80pct": {"this_order": _changes_to_reach(ours, 0.8), "highest_cvss_first": _changes_to_reach(by_cvss, 0.8)},
+            "note": "Risk is the summed exploitation forecast of the CVEs each upgrade removes. It orders work; it is not a "
+                    "probability that the site is breached."}
+
+
+def dependents(host: str, edges: dict[tuple[str, str, int], dict], assets: dict[str, dict]) -> dict:
+    """D4 over history: who used this host, and who would notice it missing. `edges` is
+    exposure.observe(...).edges: (client, server, port) -> observations."""
+    def side(mine: int, other: int) -> list[dict]:
+        out: dict[str, dict] = {}
+        for key, e in edges.items():
+            if key[mine] != host:
+                continue
+            o = out.setdefault(key[other], {"host_id": key[other], "ports": set(), "observations": 0, "last_seen": None})
+            o["ports"].add(key[2])
+            o["observations"] += e["observations"]
+            if e["last_seen"] and (o["last_seen"] is None or e["last_seen"] > o["last_seen"]):
+                o["last_seen"] = e["last_seen"]
+        rows = [{**o, "ports": sorted(o["ports"]), "criticality": (assets.get(o["host_id"]) or {}).get("criticality"),
+                 "business_service": (assets.get(o["host_id"]) or {}).get("business_service")} for o in out.values()]
+        return sorted(rows, key=lambda r: (-float(r["criticality"] or 0), -r["observations"], r["host_id"]))
+    clients: dict[str, set[str]] = defaultdict(set)
+    for (u, v, _p) in edges:
+        clients[v].add(u)
+    seen, frontier = {host}, [host]
+    while frontier:
+        frontier = [c for h in frontier for c in clients[h] if c not in seen and not seen.add(c)]
+    direct = side(1, 0)
+    return {"used_by": direct, "uses": side(0, 1),
+            "indirectly_affected": sorted(seen - {host} - {d["host_id"] for d in direct})}
+
+
 def blast_radius(action_type: str, params: dict, snap: dict | None) -> dict:
     if not snap or not any(snap.get(k) for k in ("services", "connections", "users", "processes")):
         return {"snapshot": None, "complete": False,

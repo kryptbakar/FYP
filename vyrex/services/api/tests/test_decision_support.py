@@ -136,3 +136,92 @@ def test_latest_snapshot_reads_the_newest_osquery_snapshot_and_recent_events():
     b = ds.blast_radius("network_isolate", {}, s)
     assert b["counts"]["services"] == 2 and {s["process"] for s in b["services"]} == {None, "nginx"}
     assert ds.latest_snapshot("no-such-host", TS) is None
+
+
+# --- A3 fleet plan and D4 dependents -------------------------------------------------------
+def _on(host, cvss, *a, **k):
+    return _f(*a, **k) | {"asset_id": host, "cvss_score": cvss}
+
+
+def test_fleet_plan_groups_hosts_into_jobs_and_orders_by_risk_removed():
+    rows = [_on("a", 5.0, "CVE-1", "libssl3", 0.9, fixed="2", src="openssl"),
+            _on("b", 5.0, "CVE-1", "libssl3", 0.9, fixed="2", src="openssl"),
+            _on("a", 9.8, "CVE-2", "vim", 0.01, fixed="3", src="vim"),
+            _on("b", 9.8, "CVE-3", "nofix", 0.5)]
+    p = ds.fleet_plan(rows, {"b": {"criticality": 0.9, "internet_exposed": True}})
+    assert [(j["source_package"], j["host_count"]) for j in p["jobs"]] == [("openssl", 2), ("vim", 1)]
+    assert p["jobs"][0]["hosts"][0]["host_id"] == "b"          # the critical host first
+    assert p["jobs_for_80pct"] == 1 and p["not_removable_risk"] == 0.5
+    assert p["host_changes_for_80pct"] == {"this_order": 2, "highest_cvss_first": 3}
+    assert abs(p["jobs"][-1]["cumulative"] - 1) < 1e-9
+
+
+def test_fleet_plan_of_nothing():
+    p = ds.fleet_plan([], {})
+    assert p["jobs"] == [] and p["jobs_for_80pct"] == 0
+
+
+def test_dependents_direct_indirect_and_uses():
+    e = {"observations": 3, "last_seen": None}
+    edges = {("web", "db", 5432): e, ("web", "db", 22): e, ("lb", "web", 443): e, ("db", "backup", 873): e, ("x", "y", 1): e}
+    d = ds.dependents("db", edges, {"web": {"criticality": 0.9, "business_service": "shop"}})
+    assert d["used_by"] == [{"host_id": "web", "ports": [22, 5432], "observations": 6, "last_seen": None,
+                             "criticality": 0.9, "business_service": "shop"}]
+    assert [u["host_id"] for u in d["uses"]] == ["backup"] and d["indirectly_affected"] == ["lb"]
+
+
+def test_dependents_survive_a_loop():
+    e = {"observations": 1, "last_seen": None}
+    assert ds.dependents("a", {("a", "b", 1): e, ("b", "a", 2): e}, {})["indirectly_affected"] == []
+
+
+def test_the_endpoints_run_on_the_real_schema():
+    import asyncio
+
+    from fastapi import HTTPException
+
+    from app import db
+    from app.routers import decision
+    from tests.test_investigations import _db_available
+    if not _db_available():
+        pytest.skip("no Postgres available")
+    host = f"plan-{uuid.uuid4().hex[:8]}"
+
+    async def go():
+        await db.execute("ALTER TABLE assets ADD COLUMN IF NOT EXISTS criticality numeric")
+        await db.execute("ALTER TABLE findings ADD COLUMN IF NOT EXISTS exploit_pred real")
+        await db.execute("INSERT INTO assets (host_id, hostname) VALUES (%s,%s)", (host, host))
+        await db.execute("INSERT INTO findings (dedup_key, domain, asset_id, title, cve_id, package_name, kev, evidence) VALUES "
+                         "(%s,'system',%s,'t','CVE-1999-2','zz',true,'{\"fixed_version\": \"9\"}')", (host, host))
+        try:
+            plan = await decision.site_fix_plan(200)
+            dep = await decision.host_dependents(host, 7)
+            with pytest.raises(HTTPException):
+                await decision.host_dependents("no-such-host", 7)
+        finally:
+            await db.execute("DELETE FROM findings WHERE asset_id=%s", (host,))
+            await db.execute("DELETE FROM assets WHERE host_id=%s", (host,))
+        return plan, dep
+    plan, dep = asyncio.run(go())
+    assert host in {h["host_id"] for j in plan["jobs"] for h in j["hosts"]}
+    assert dep["available"] in (True, False) and (dep["available"] or dep["reason"])
+
+
+def test_model_drift_reports_a_missing_and_a_present_history():
+    import asyncio
+
+    from app import db
+    from app.routers import risk
+    from tests.test_investigations import _db_available
+    if not _db_available():
+        pytest.skip("no Postgres available")
+
+    async def go():
+        before = await risk.model_drift()
+        await db.execute("CREATE TABLE IF NOT EXISTS model_drift (id bigserial PRIMARY KEY, model text, run_at timestamptz DEFAULT now(), "
+                         "data_date date, n bigint, is_reference boolean, histograms jsonb, features jsonb, worst_psi numeric, status text)")
+        await db.execute("INSERT INTO model_drift (model, n, is_reference, features, worst_psi, status) VALUES "
+                         "('v3', 5, false, '[{\"feature\": \"epss\", \"psi\": 0.4}]', 0.4, 'alert')")
+        return before, await risk.model_drift()
+    before, after = asyncio.run(go())
+    assert before["available"] in (False, True) and after["status"] == "alert" and after["features"][0]["feature"] == "epss"

@@ -223,3 +223,49 @@ def test_disagreement_queue_filters_and_counts(cleanup):
     final = _run(review_counts())
     assert final["floor"]["pending"] == before["floor"]["pending"]
     assert final["floor"]["total"] == before["floor"]["total"] + 1
+
+
+# ── triage over the queue (replaces the one-shot /agent/triage) ──────────────
+@pytest.fixture()
+def risky():
+    ids = [_run(db.execute(
+        "INSERT INTO findings (dedup_key, domain, title, severity, risk_score) VALUES (%s,'system',%s,'high',%s) RETURNING id",
+        (f"triage-test-{uuid.uuid4()}", f"triage test {n}", 99990 + n)))["id"] for n in range(3)]
+    yield ids
+    _run(db.execute("DELETE FROM notifications WHERE ref_id = ANY(%s) AND kind='agent'", ([str(i) for i in ids],)))
+    for table in ("investigation_outbox", "investigations"):
+        _run(db.execute(f"DELETE FROM {table} WHERE subject_id = ANY(%s)", (ids,)))
+    _run(db.execute("DELETE FROM findings WHERE id = ANY(%s)", (ids,)))
+
+
+def _triage(limit, who):
+    from app.routers.investigations import TriageIn, triage
+    return _run(triage(TriageIn(limit=limit), who, "test"))
+
+
+def test_triage_queues_the_riskiest_and_does_not_repeat_itself(risky):
+    out = _triage(2, "triage-a")
+    assert [q["id"] for q in out["queued"]] == [risky[2], risky[1]]
+    assert risky[0] == _triage(1, "triage-a")["queued"][0]["id"]
+    assert not set(risky) & {q["id"] for q in _triage(3, "triage-b")["queued"]}
+
+
+def test_triage_stops_at_the_rate_limit_and_says_so(risky, monkeypatch):
+    monkeypatch.setattr(settings, "investigation_rate_limit", 1)
+    out = _triage(3, "triage-limited")
+    assert len(out["queued"]) == 1 and out["left_for_later"] == 2 and out["stopped_by"]
+
+
+def test_an_escalation_is_notified_once_and_a_rejected_one_never(risky):
+    from app.routers.investigations import notify_escalations
+    for fid, action in ((risky[0], None), (risky[1], "reject")):
+        inv = str(uuid.uuid4())
+        _run(db.execute("INSERT INTO investigations (investigation_id, subject_type, subject_id, status, finished_at) "
+                        "VALUES (%s,'finding',%s,'completed',now())", (inv, fid)))
+        _run(db.execute("INSERT INTO triage_reports (investigation_id, recommended_severity, recommended_disposition, "
+                        "summary, analyst_action) VALUES (%s,'CRITICAL','ESCALATE','why',%s)", (inv, action)))
+    _run(notify_escalations())
+    _run(notify_escalations())
+    rows = _run(db.fetch("SELECT ref_id, severity FROM notifications WHERE ref_id = ANY(%s) AND kind='agent'",
+                         ([str(i) for i in risky],)))
+    assert rows == [{"ref_id": str(risky[0]), "severity": "critical"}]
