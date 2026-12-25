@@ -70,6 +70,7 @@ spec:
             - { name: OLLAMA_NUM_PARALLEL, value: "1" }
             - { name: OLLAMA_KEEP_ALIVE, value: {{ .Values.ollama.keepAlive | quote }} }
             - { name: HOME, value: /tmp }
+            - { name: OLLAMA_NO_CLOUD, value: "1" }          # no "model recommendations" from ollama.com
           ports: [{ containerPort: 11434 }]
           # Ready only when the model the platform asks for is really there.
           readinessProbe:
