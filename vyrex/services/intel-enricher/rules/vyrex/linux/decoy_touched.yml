@@ -1,0 +1,21 @@
+title: Decoy File Touched
+id: 5d1f7d0c-94a5-4c19-9a52-2f7f0b6d9e11
+status: experimental
+description: A program opened, changed or removed a decoy file. The agent planted it, its contents
+  unlock nothing, and no user or service has a reason to open it.
+author: VYREX
+logsource:
+  product: vyrex
+  category: audit
+detection:
+  selection:
+    kind: audit_event
+    payload.action: decoy_touched
+  condition: selection
+falsepositives:
+- Backup, indexing or antivirus programs that read every file. Exclude the decoy's path there
+level: critical
+tags:
+- attack.credential_access
+- attack.t1552.001
+x_subject: payload.path
