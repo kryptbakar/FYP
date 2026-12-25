@@ -124,7 +124,7 @@ detected, each within 60 s, with 0 false findings over 24 h of normal use. Commi
 
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
-| (a) ≥ 4 of ≥ 5 behaviours detected in a lab re-enactment | `agent/col_device.go` (USB diff every 2 s, key timing), `services/intel-enricher/devices.py` (T1200/T1091 findings), schema `device_event` | `agent/col_device_test.go::TestKeystrokeVerdictSeparatesInjectionFromPeople`, `::TestDeviceCollectorAttachTimingDetach`; `services/intel-enricher/tests/test_devices.py::test_badusb_reenactment_composite_then_injection`, `::test_usb_stick_is_one_medium_T1091_finding` | fixture tests only. No hardware re-enactment | LAB |
+| (a) ≥ 4 of ≥ 5 behaviours detected in a lab re-enactment | `agent/col_device.go` (USB diff every 2 s, key timing), `services/intel-enricher/devices.py` (T1200/T1091 findings), schema `device_event` | `agent/col_device_test.go::TestKeystrokeVerdictSeparatesInjectionFromPeople`, `::TestDeviceCollectorAttachTimingDetach`; `services/intel-enricher/tests/test_devices.py::test_badusb_reenactment_composite_then_injection`, `::test_usb_stick_is_one_medium_T1091_finding` | fixture tests only. No hardware re-enactment; the lab step `usb-reenactment` is ready | LAB |
 | (b) each detected within 60 s | same | none on hardware | not measured | LAB |
 | (c) 0 false findings over 24 h of normal use | same | `test_devices.py::test_human_typing_on_a_new_keyboard_raises_nothing_more` (fixture) | not measured | LAB |
 
@@ -303,7 +303,7 @@ Commits: 5eb5b44, 740a363.
 
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
-| (a) a signed checkpoint for every day | `services/api/app/anchors.py` (`make audit-checkpoint`; `stale` after `AUDIT_ANCHOR_MAX_AGE_H` = 26), `tools/audit-anchor/anchor.py` | `services/api/tests/test_anchors.py::test_an_old_latest_anchor_is_reported_stale` | no auditor key exists and the live stack is unanchored (round 25). No scheduled job writes the daily checkpoint (no CronJob in `deploy/helm/vyrex/templates/`) | LAB |
+| (a) a signed checkpoint for every day | `services/api/app/anchors.py` (`make audit-checkpoint`; `stale` after `AUDIT_ANCHOR_MAX_AGE_H` = 26), `tools/audit-anchor/anchor.py` | `services/api/tests/test_anchors.py::test_an_old_latest_anchor_is_reported_stale` | no auditor key exists and the live stack is unanchored (round 25). The chart's daily CronJob writes the unsigned checkpoint (`deploy/helm/vyrex/templates/audit-anchor.yaml`) | LAB |
 | (b) each checkpoint on write-once media | `/anchors` read-only mount (`AUDIT_ANCHOR_HOST_DIR`) | anchor drill section D | drill: the API cannot write `/anchors` (read-only file system). No WORM media yet | LAB |
 | (c) superuser rebuild with the key fails against the anchor | `anchors.py`, both verifiers | `deploy/smoke/anchor-rewrite-drill.sh` + `anchor_drill.py` (`make anchor-drill`); `test_anchors.py::test_a_chain_rebuilt_with_the_key_fails_against_the_anchor` | `eval/results/anchor-drill-20261219/result.md`: both chains caught after a trigger drop, rewrite, rehash and restore; truncation caught; 0 failures, 44 s. Records after the latest anchor are not covered (3 per chain, reported) | MET |
 
@@ -367,7 +367,7 @@ chains kept; volumes encrypted at rest; purges logged. Commit: de94587.
 |---|---|---|---|---|
 | (a) purge after a configurable period, default 90 d | `services/api/app/retention.py`, `config.py:50` (`telemetry_retention_days = 90`), `deploy/helm/vyrex/templates/retention.yaml` (CronJob) | `services/api/tests/test_retention.py::test_purge_removes_only_old_telemetry_and_is_audited`, `::test_cutoff_refuses_a_window_below_one_day` | test on `vyrex_ts_test` passes | MET |
 | (b) findings and audit chains kept | `retention.py` (telemetry tables and index only) | `test_retention.py::test_purge_removes_only_old_telemetry_and_is_audited` | test passes | MET |
-| (c) volumes encrypted at rest | documented (LUKS / CSI) in `docs/PRODUCTION-DEPLOYMENT.md` | none | not measured | LAB |
+| (c) volumes encrypted at rest | documented (LUKS / CSI) in `docs/PRODUCTION-DEPLOYMENT.md`; lab step `encryption-at-rest` | none | not measured | LAB |
 | (d) purges logged | `retention_purge` / `retention_purge_failed` records in the audit chain | `test_retention.py::test_a_failed_purge_is_audited_as_failed` | test passes | MET |
 
 ## NFR-SEC-05 Clock synchronisation
@@ -377,7 +377,7 @@ server's by more than 60 s is flagged. Commit: a7160d7.
 
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
-| (a) internal NTP everywhere | deployment checklist (`docs/PRODUCTION-DEPLOYMENT.md:180`) | none | not measured | LAB |
+| (a) internal NTP everywhere | deployment checklist (`docs/PRODUCTION-DEPLOYMENT.md:180`); lab step `time-sync` | none | not measured | LAB |
 | (b) skew > 60 s flagged | `services/api/app/clock.py`, `config.py:174` (`clock_skew_flag_s = 60.0`), agent `X-Agent-Time` (`agent/responder.go`), `GET /fleet/clock`, console chip | `services/api/tests/test_clock.py::test_a_clock_90_s_fast_is_flagged_and_listed`, `::test_a_clock_within_tolerance_is_not_flagged_and_a_fix_clears_the_flag`; `agent/responder_test.go::TestPollSendsTheAgentClock` | live: agent 150 s slow flagged, cleared when fixed (round 26) | MET |
 
 ## NFR-REL-03 Backup and restore
@@ -418,7 +418,7 @@ No commit references this ID.
 
 | Clause | Implementation | Test | Evidence | Verdict |
 |---|---|---|---|---|
-| (a) ≥ 200 labelled pairs | none. The only labelled fixture is `ml/tests/fixtures/fusion_labeled.json` (20 findings, deliberately built with failure modes) | none | plan item 36 (open): needs a multi-tool lab replay | LAB |
+| (a) ≥ 200 labelled pairs | sampling and labelling kit `eval/fusion/pairs.py` (2026-12-25). The only labelled data is `ml/tests/fixtures/fusion_labeled.json` (20 findings, deliberately built with failure modes) | `eval/tests/test_fusion_pairs.py` (made-up labels) | plan item 36 (open): needs a multi-tool lab replay | LAB |
 | (b) pairwise precision ≥ 0.95 | `ml/fusion.py`; scorer `ml/eval_fusion.py` (pairwise precision/recall) | none on real labels | not measured | LAB |
 | (c) pairwise recall ≥ 0.90 | same | same | not measured | LAB |
 
@@ -562,7 +562,7 @@ Each is small, needs no lab hardware, and closes a GAP above or makes a verdict 
 9. **NFR-VAL-01 (d)** (done 2026-12-19, 48c8899): add NDCG and bootstrap 95% intervals (macro-F1, NDCG, κ) to
    `eval/score_labels.py`. Add a two-labeller + adjudicator mode, and use the fit's 0.6 κ
    threshold. Test on synthetic labels.
-10. **FR-SEC-08 (a)**: add a chart CronJob that writes the daily unsigned checkpoint to the
+10. **FR-SEC-08 (a)** (done: `audit-anchor.yaml` and `vyrex_audit_anchor_stale`; the auditor's key is still needed): add a chart CronJob that writes the daily unsigned checkpoint to the
     anchor staging folder for the auditor to sign. Add a `stale`-anchor alert.
 11. **FR-SEC-06 (c)**: add a command (and a startup warning) that lists accounts whose hash is
     below 600,000 iterations, with an option to force a password reset.

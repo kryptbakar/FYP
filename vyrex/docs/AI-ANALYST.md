@@ -44,25 +44,23 @@ escalations are recorded as governed notifications. `OLLAMA_MODEL` (default `lla
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/agent/status` | LLM reachability + whether the model is pulled |
-| POST | `/agent/triage` `{limit}` | triage agent — reason over the top open findings → decisions + reasoning |
-| POST | `/agent/investigate` `{incident_id}` | **investigation agent** — pivot an incident's findings → assets → IOCs → ATT&CK into a narrative + timeline + kill-chain + next steps |
+| POST | `/investigations/triage` `{limit, fresh_hours}` | queue a full investigation for each of the highest-risk open findings without a recent report; also turns finished ESCALATE verdicts into notifications, once each |
+| POST | `/investigations` `{subject_type: incident, subject_id}` | full investigation of an incident; read the result at `/investigations/{id}/report` |
 | GET | `/agent/runs` · `/agent/investigations` | recent triage / investigation history |
 
 ### Investigation agent
 
-In the console → **Cases** → open an incident → **Investigate with AI**. The agent deterministically
-gathers the incident's correlated findings, affected assets, IOCs and ATT&CK techniques, then the
-self-hosted LLM assembles a **narrative**, an ordered **timeline**, the **ATT&CK kill-chain**, and
-**recommended next steps** (containment proposed, never executed). Verified live: on a 2-finding
-incident it produced "Initial access via an unpatched glibc flaw → Log4Shell RCE on the same
-internet-facing host," mapped to Initial-Access → Execution (T1190).
+In the console, open **Cases**, then an incident, then **Investigate**. This starts the same investigation engine
+as for a finding ([AGENT-ORCHESTRATION.md](AGENT-ORCHESTRATION.md)): SQL specialists collect the facts, the local
+model writes a verdict in which every claim cites a fact, and a validator removes claims whose citation does not
+exist. The analyst then accepts, rejects or overrides it. Steps that contain a host are only proposed.
 
-The `07-ai-analyst-triage.json` n8n workflow schedules `POST /agent/triage` every 30 min and
+The `07-ai-analyst-triage.json` n8n workflow schedules `POST /investigations/triage` every 30 min and
 dispatches the agent's escalations — unattended agentic triage.
 
 ## Two ways to wire the agent into n8n
 
-1. **VYREX-hosted agent (shipped, robust):** n8n simply calls `POST /agent/triage`. The reasoning
+1. **VYREX-hosted agent (shipped, robust):** n8n simply calls `POST /investigations/triage`. The reasoning
    loop + governance live in VYREX, so it's deterministic to operate and easy to audit. This is the
    `07-ai-analyst-triage.json` workflow.
 2. **Native n8n AI Agent node (chat, advanced):** import

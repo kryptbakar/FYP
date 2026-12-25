@@ -633,11 +633,11 @@ its own. The chip puts it in front of the analyst; it does not change any verdic
 
 ## 8. Compatibility
 
-`/agent/triage` and `/agent/investigate` still work, marked `deprecated=True` in OpenAPI
-with a `_deprecated` field pointing at the replacement. They are removed once their two
-live consumers migrate: the n8n master workflow's *"Run AI analyst (Ollama)"* lane, and the
-console at `views.js` 438 / 1700 / 2058. Breaking a working demo path to satisfy a
-migration step would be the wrong trade.
+The console and every n8n workflow use `/investigations`. Scheduled triage is
+`POST /investigations/triage`: it queues a full investigation for the highest-risk open findings
+that have no recent report, stops at the queue limits, and turns finished ESCALATE verdicts into
+notifications. `/agent/triage` and `/agent/investigate` still work, marked `deprecated=True`, only
+because the evaluation protocol compares against them as the one-shot baseline.
 
 ---
 
