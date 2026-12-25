@@ -1,0 +1,32 @@
+{
+  "data": "generated networks, not a real site",
+  "rows": [
+    {
+      "hosts": 50,
+      "networks": 10,
+      "with_paths_cut_by_upgrades": 10,
+      "median_seconds": 0.015,
+      "max_seconds": 0.02,
+      "median_minimum_cut": 2.0,
+      "median_fixes_in_cvss_order": 74.5
+    },
+    {
+      "hosts": 200,
+      "networks": 10,
+      "with_paths_cut_by_upgrades": 10,
+      "median_seconds": 0.093,
+      "max_seconds": 0.113,
+      "median_minimum_cut": 13.0,
+      "median_fixes_in_cvss_order": 718.0
+    },
+    {
+      "hosts": 1000,
+      "networks": 10,
+      "with_paths_cut_by_upgrades": 10,
+      "median_seconds": 0.685,
+      "max_seconds": 0.74,
+      "median_minimum_cut": 65.5,
+      "median_fixes_in_cvss_order": 4069.0
+    }
+  ]
+}
