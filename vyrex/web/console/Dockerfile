@@ -24,6 +24,8 @@ USER nginx
 
 COPY web/console/index.html /usr/share/nginx/html/index.html
 COPY web/console/assets/    /usr/share/nginx/html/assets/
+# VYREX City, the open house show (docs/OPEN-HOUSE.md)
+COPY web/console/city/      /usr/share/nginx/html/city/
 
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=4s --retries=3 \
