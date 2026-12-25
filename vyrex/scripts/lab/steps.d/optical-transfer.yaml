@@ -1,0 +1,29 @@
+id: optical-transfer
+title: Send a real update from a screen to a camera
+group: airgap
+order: 820
+requirements: []
+run: set -o pipefail; cd tools && head -c 1000000 /dev/urandom > "$STEP_OUT/sent.bin" && "${LAB_PYTHON:-python3}" -m optical.player.make_player
+  "$STEP_OUT/sent.bin" "$STEP_OUT/player.html" && echo "Open $STEP_OUT/player.html on the sending screen and press Start" > /dev/tty && "${LAB_PYTHON:-python3}"
+  -m optical.receiver.receive --camera ${CAMERA:-0} --out "$STEP_OUT/got.bin" | tee "$STEP_OUT/out.txt" && cmp "$STEP_OUT/sent.bin" "$STEP_OUT/got.bin"
+  && cd .. && "${LAB_PYTHON:-python3}" scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/out.txt" kb_per_s='\(([\d.]+) kB/s\)' seconds='in ([\d.]+)
+  s'
+minutes: unknown
+timeout_minutes: 30
+uses:
+- camera
+needs:
+  python:
+  - cv2
+  - zxingcpp
+  - numpy
+  person: point the camera at the sending screen
+measures:
+- id: kb_per_s
+  requirement: ''
+  what: 1 MB from screen to camera
+  unit: kB/s
+- id: seconds
+  requirement: ''
+  what: time for 1 MB
+  unit: s

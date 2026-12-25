@@ -1,0 +1,24 @@
+id: time-sync
+title: Is the clock kept by the site's time source?
+group: security
+order: 630
+requirements:
+- NFR-SEC-05
+run: set -o pipefail; bash scripts/lab/host-checks.sh time 2>&1 | tee "$STEP_OUT/out.txt"; rc=$?; "${LAB_PYTHON:-python3}" scripts/lab/collect.py
+  "$STEP_OUT" "$STEP_OUT/out.txt" synced='^synced=(\d)' offset_ms='^offset_ms=([\d.]+)'; exit $rc
+minutes: unknown
+timeout_minutes: 5
+uses:
+- machine
+needs: {}
+measures:
+- id: synced
+  requirement: NFR-SEC-05
+  what: clock synchronised (1 = yes)
+  unit: ''
+  op: ==
+  limit: 1
+- id: offset_ms
+  requirement: NFR-SEC-05
+  what: offset from the time source
+  unit: ms

@@ -1,0 +1,22 @@
+id: encryption-at-rest
+title: Are the volumes on an encrypted disk?
+group: security
+order: 620
+requirements:
+- NFR-SEC-04
+run: set -o pipefail; bash scripts/lab/host-checks.sh encryption 2>&1 | tee "$STEP_OUT/out.txt"; rc=$?; "${LAB_PYTHON:-python3}" scripts/lab/collect.py
+  "$STEP_OUT" "$STEP_OUT/out.txt" encrypted='^encrypted=(\d)'; exit $rc
+minutes: unknown
+timeout_minutes: 5
+uses:
+- machine
+needs:
+  commands:
+  - docker
+measures:
+- id: encrypted
+  requirement: NFR-SEC-04
+  what: volumes on an encrypted disk (1 = yes)
+  unit: ''
+  op: ==
+  limit: 1

@@ -1,0 +1,39 @@
+id: usb-reenactment
+title: Five things done with USB devices, 60 seconds each
+group: detection
+order: 530
+requirements:
+- FR-DET-02
+run: set -o pipefail; export VYREX_API="${VYREX_API:-http://localhost:8000}"; "${LAB_PYTHON:-python3}" scripts/lab/usb_reenact.py --host "$USB_HOST_ID"
+  --out "$STEP_OUT" | tee "$STEP_OUT/out.txt"; rc=$?; "${LAB_PYTHON:-python3}" scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/out.txt" behaviours='behaviours=(\d+)'
+  detected='detected=(\d+) slowest' slowest_s='slowest_s=(\d+)'; exit $rc
+minutes: unknown
+timeout_minutes: 60
+uses:
+- machine
+needs:
+  stack: true
+  person: plug in the USB devices
+  env:
+  - USB_HOST_ID
+measures:
+- id: behaviours
+  requirement: FR-DET-02
+  what: behaviours done
+  unit: ''
+  op: '>='
+  limit: 5
+- id: detected
+  requirement: FR-DET-02
+  what: behaviours detected within 60 s
+  unit: ''
+  op: '>='
+  limit: 4
+- id: slowest_s
+  requirement: FR-DET-02
+  what: slowest detection
+  unit: s
+  op: <=
+  limit: 60
+after:
+- stack-up

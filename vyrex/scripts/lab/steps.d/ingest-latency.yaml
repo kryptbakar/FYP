@@ -1,0 +1,38 @@
+id: ingest-latency
+title: 'B2: time from send to queryable, idle system'
+group: perf
+order: 210
+requirements:
+- NFR-PERF-02
+- NFR-VAL-03
+run: set -o pipefail; make bench-e2e P=200 2>&1 | tee "$STEP_OUT/out.txt" && "${LAB_PYTHON:-python3}" scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/out.txt"
+  p95='p95=(\d+)' p50='p50=(\d+)' lost='lost=(\d+)'
+minutes: unknown
+timeout_minutes: 30
+uses:
+- machine
+needs:
+  stack: true
+measures:
+- id: p95
+  requirement: NFR-PERF-02
+  what: end-to-end p95, idle
+  unit: ms
+  op: <=
+  limit: 250
+  laptop: 84
+  laptop_source: eval/bench/perf-20261130/b2-after-fix.txt
+- id: p50
+  requirement: NFR-PERF-02
+  what: end-to-end p50, idle
+  unit: ms
+  laptop: 69
+  laptop_source: eval/bench/perf-20261130/b2-after-fix.txt
+- id: lost
+  requirement: NFR-PERF-02
+  what: probes lost
+  unit: ''
+  op: ==
+  limit: 0
+after:
+- stack-up

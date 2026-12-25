@@ -1,0 +1,32 @@
+id: ingest-throughput
+title: 'B1: sustained ingest, one worker'
+group: perf
+order: 200
+requirements:
+- NFR-PERF-01
+- NFR-VAL-03
+run: 'set -o pipefail; for i in 1 2 3; do make bench-ingest N=${BENCH_N:-50000}; done 2>&1 | tee "$STEP_OUT/out.txt" && "${LAB_PYTHON:-python3}"
+  scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/out.txt" stored_rate.median=''"stored_rate_per_s": ([\d.]+)'' lost.max=''"lost": (\d+)'''
+minutes: unknown
+timeout_minutes: 60
+uses:
+- machine
+needs:
+  stack: true
+measures:
+- id: stored_rate
+  requirement: NFR-PERF-01
+  what: envelopes stored per second, one worker, median of 3
+  unit: /s
+  op: '>='
+  limit: 1000
+  laptop: 1522.0
+  laptop_source: eval/bench/perf-20261130/b1.txt
+- id: lost
+  requirement: NFR-PERF-01
+  what: envelopes lost
+  unit: ''
+  op: ==
+  limit: 0
+after:
+- stack-up

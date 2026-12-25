@@ -1,0 +1,16 @@
+id: key-drill
+title: Rehearse a stolen signing key
+group: security
+order: 610
+requirements:
+- FR-SEC-07
+run: set -o pipefail; make key-compromise-drill OUT="$STEP_OUT/run" 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 20
+uses:
+- machine
+needs:
+  stack: true
+measures: []
+after:
+- stack-up

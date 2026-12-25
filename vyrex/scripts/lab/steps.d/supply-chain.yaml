@@ -1,0 +1,15 @@
+id: supply-chain
+title: Tampered bundles must be refused
+group: airgap
+order: 800
+requirements:
+- FR-AIR-02
+run: set -o pipefail; make airgap-supplychain-test 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 60
+uses:
+- machine
+needs:
+  commands:
+  - docker
+measures: []

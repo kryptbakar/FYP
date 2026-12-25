@@ -1,0 +1,16 @@
+id: anchor-drill
+title: Rewrite both audit chains and check the auditor's anchor catches it
+group: security
+order: 600
+requirements:
+- FR-SEC-08
+run: set -o pipefail; make anchor-drill OUT="$STEP_OUT/run" 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 20
+uses:
+- machine
+needs:
+  stack: true
+measures: []
+after:
+- stack-up

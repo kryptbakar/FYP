@@ -1,0 +1,32 @@
+id: api-load
+title: 'B3: console reads with 20 users'
+group: perf
+order: 220
+requirements:
+- NFR-PERF-03
+- NFR-VAL-03
+run: 'set -o pipefail; make loadtest 2>&1 | tee "$STEP_OUT/out.txt"; "${LAB_PYTHON:-python3}" scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/out.txt"
+  p95=''http_req_duration\.*:.*?p\(95\)=([\d.]+)ms'' errors_pct=''http_req_failed\.*: ([\d.]+)%'''
+minutes: unknown
+timeout_minutes: 15
+uses:
+- machine
+needs:
+  stack: true
+measures:
+- id: p95
+  requirement: NFR-PERF-03
+  what: API p95
+  unit: ms
+  op: <
+  limit: 400
+  laptop: 80
+  laptop_source: eval/bench/perf-20261130/b3-pool-summary.json
+- id: errors_pct
+  requirement: NFR-PERF-03
+  what: failed requests
+  unit: '%'
+  op: <
+  limit: 1
+after:
+- stack-up

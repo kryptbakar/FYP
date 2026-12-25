@@ -1,0 +1,35 @@
+id: phone-home
+title: Does any service try to call out?
+group: airgap
+order: 815
+requirements:
+- FR-AIR-01
+run: set -o pipefail; "${LAB_PYTHON:-python3}" tools/airgap/phonehome.py --starts --minutes ${PHONEHOME_MINUTES:-60} --out "$STEP_OUT/capture" 2>&1 | tee
+  "$STEP_OUT/out.txt"; rc=$?; "${LAB_PYTHON:-python3}" scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/out.txt" calling='services_calling_out=(\d+)'
+  watched='watched=(\d+) services' not_watched='not_watched=(\d+)'; exit $rc
+minutes: 65
+timeout_minutes: 90
+uses:
+- machine
+needs:
+  stack: true
+measures:
+- id: calling
+  requirement: FR-AIR-01
+  what: services that tried to reach the internet
+  unit: ''
+  op: ==
+  limit: 0
+- id: watched
+  requirement: FR-AIR-01
+  what: services watched
+  unit: ''
+- id: not_watched
+  requirement: FR-AIR-01
+  what: services that could not be watched
+  unit: ''
+  op: ==
+  limit: 0
+minutes_source: 60 minute window plus one restart of every service
+after:
+- stack-up

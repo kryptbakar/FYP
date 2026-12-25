@@ -1,0 +1,16 @@
+id: egress-seal
+title: Nothing leaves the sealed network
+group: airgap
+order: 810
+requirements:
+- FR-AIR-01
+run: set -o pipefail; make airgap-verify 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 20
+uses:
+- machine
+needs:
+  stack: true
+measures: []
+after:
+- stack-up
