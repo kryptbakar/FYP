@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VYREX optical transfer: sender</title>
+<style>
+  /* White page: the light around the codes helps the camera set its exposure. */
+  body { margin: 0; background: #fff; color: #111; font: 15px/1.5 system-ui, sans-serif; display: grid;
+         grid-template-rows: 1fr auto; height: 100vh; }
+  main { display: grid; place-items: center; min-height: 0; }
+  canvas { image-rendering: pixelated; }
+  footer { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; padding: .6rem 1rem; border-top: 1px solid #bbb; }
+  button, input { font: inherit; }
+  button { padding: .3rem .9rem; }
+  :focus-visible { outline: 3px solid #7a1f2b; outline-offset: 2px; }
+  progress { width: 12rem; }
+</style>
+</head>
+<body>
+<main><canvas id="c" role="img" aria-label="Moving two-dimensional codes that carry the file"></canvas></main>
+<footer>
+  <button id="go">Start</button>
+  <button id="full">Full screen</button>
+  <label>Pictures per second <input id="fps" type="number" min="1" max="30"></label>
+  <progress id="p" value="0" max="1" aria-label="Position in this round"></progress>
+  <span id="s" role="status"></span>
+</footer>
+<script>
+"use strict";
+const M = /*META*/null;
+const bits = Uint8Array.from(atob("/*FRAMES*/"), c => c.charCodeAt(0));
+const $ = id => document.getElementById(id), cv = $("c"), g = cv.getContext("2d");
+const cell = M.side + 2 * M.quiet, wide = cell * M.grid, per = M.grid * M.grid;
+const dpr = window.devicePixelRatio || 1;
+let at = 0, round = 0, timer = null, lastDraw = 0;
+
+function size() {                         // whole screen pixels per module, or the edges blur
+  const room = Math.min(innerWidth, innerHeight - document.querySelector("footer").offsetHeight) * dpr;
+  const k = Math.max(1, Math.floor(room / wide));
+  cv.width = cv.height = wide;
+  cv.style.width = cv.style.height = wide * k / dpr + "px";
+  draw();
+  $("s").textContent = k < 3 ? "The codes are small: use full screen or a larger display." : status();
+}
+function draw() {
+  const img = g.createImageData(wide, wide), px = new Uint32Array(img.data.buffer).fill(0xffffffff);
+  for (let n = 0; n < per; n++) {
+    const base = ((at + n) % M.count) * M.stride * 8;
+    const ox = (n % M.grid) * cell + M.quiet, oy = Math.floor(n / M.grid) * cell + M.quiet;
+    for (let y = 0, b = base; y < M.side; y++) for (let x = 0; x < M.side; x++, b++)
+      if (bits[b >> 3] >> (7 - (b & 7)) & 1) px[(oy + y) * wide + ox + x] = 0xff000000;
+  }
+  g.putImageData(img, 0, 0);
+  $("p").value = at / M.count;
+}
+const status = () => `${M.name}, ${(M.bytes / 1e6).toFixed(2)} MB, transfer ${M.transfer}, round ${round + 1}`;
+function tick(t) {
+  timer = requestAnimationFrame(tick);
+  if (t - lastDraw < 1000 / Math.min(30, Math.max(1, +$("fps").value || M.fps)) - 4) return;
+  lastDraw = t;
+  at += per;
+  if (at >= M.count) { at = 0; round++; $("s").textContent = status(); }
+  draw();
+}
+$("go").onclick = () => {
+  if (timer) { cancelAnimationFrame(timer); timer = null; } else timer = requestAnimationFrame(tick);
+  $("go").textContent = timer ? "Pause" : "Start";
+};
+$("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+$("fps").value = M.fps;
+addEventListener("resize", size);
+size();
+$("s").textContent = status() + ". Press Start; it repeats until you stop it.";
+</script>
+</body>
+</html>

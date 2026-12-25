@@ -1,0 +1,111 @@
+{
+  "data": "random bytes; camera and screen simulated, no real camera involved",
+  "frames_beyond_the_minimum": [
+    {
+      "frames_lost": 0.0,
+      "extra_frames_mean": 3,
+      "extra_frames_max": 3,
+      "minimum_frames": 196
+    },
+    {
+      "frames_lost": 0.2,
+      "extra_frames_mean": 2,
+      "extra_frames_max": 6,
+      "minimum_frames": 196
+    },
+    {
+      "frames_lost": 0.5,
+      "extra_frames_mean": 1.8,
+      "extra_frames_max": 7,
+      "minimum_frames": 196
+    }
+  ],
+  "through_the_simulated_camera": [
+    {
+      "camera": "good view",
+      "codes_per_picture": 1,
+      "received": true,
+      "screens_shown": 121,
+      "simulated_kB_per_s_at_12_fps": 14.9
+    },
+    {
+      "camera": "good view",
+      "codes_per_picture": 4,
+      "received": true,
+      "screens_shown": 31,
+      "simulated_kB_per_s_at_12_fps": 58.1
+    },
+    {
+      "camera": "good view",
+      "codes_per_picture": 9,
+      "received": true,
+      "screens_shown": 14,
+      "simulated_kB_per_s_at_12_fps": 128.6
+    },
+    {
+      "camera": "default",
+      "codes_per_picture": 1,
+      "received": true,
+      "screens_shown": 158,
+      "simulated_kB_per_s_at_12_fps": 11.4
+    },
+    {
+      "camera": "default",
+      "codes_per_picture": 4,
+      "received": true,
+      "screens_shown": 36,
+      "simulated_kB_per_s_at_12_fps": 50.0
+    },
+    {
+      "camera": "default",
+      "codes_per_picture": 9,
+      "received": true,
+      "screens_shown": 17,
+      "simulated_kB_per_s_at_12_fps": 105.9
+    },
+    {
+      "camera": "poor view",
+      "codes_per_picture": 1,
+      "received": true,
+      "screens_shown": 180,
+      "simulated_kB_per_s_at_12_fps": 10.0
+    },
+    {
+      "camera": "poor view",
+      "codes_per_picture": 4,
+      "received": true,
+      "screens_shown": 72,
+      "simulated_kB_per_s_at_12_fps": 25.0
+    },
+    {
+      "camera": "poor view",
+      "codes_per_picture": 9,
+      "received": false,
+      "screens_shown": 333,
+      "simulated_kB_per_s_at_12_fps": null
+    }
+  ],
+  "file_sizes": [
+    {
+      "MB": 1,
+      "frames_needed": 802,
+      "prepare_s": 0.0,
+      "decode_s": 0.0,
+      "screen_seconds_if_nothing_is_lost_2x2_12fps": 17
+    },
+    {
+      "MB": 5,
+      "frames_needed": 4010,
+      "prepare_s": 0.1,
+      "decode_s": 0.2,
+      "screen_seconds_if_nothing_is_lost_2x2_12fps": 83
+    },
+    {
+      "MB": 20,
+      "frames_needed": 16035,
+      "prepare_s": 0.4,
+      "decode_s": 0.9,
+      "screen_seconds_if_nothing_is_lost_2x2_12fps": 334
+    }
+  ]
+}

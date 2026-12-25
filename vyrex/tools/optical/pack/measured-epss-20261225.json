@@ -1,0 +1,61 @@
+{
+  "data": "real EPSS files; KEV, NVD and exploit rows not included",
+  "epss_step": 0.001,
+  "rank_step": 0.01,
+  "weeks": [
+    {
+      "from": "2025-06-24",
+      "to": "2025-07-01",
+      "cves": 284454,
+      "rows_sent": 24255,
+      "update_bytes": 127228,
+      "first_full_bytes": 1346892,
+      "seconds_of_light_2x2_12fps_no_loss": 2.1
+    },
+    {
+      "from": "2025-06-26",
+      "to": "2025-07-03",
+      "cves": 284705,
+      "rows_sent": 24374,
+      "update_bytes": 128028,
+      "first_full_bytes": 1350760,
+      "seconds_of_light_2x2_12fps_no_loss": 2.1
+    },
+    {
+      "from": "2025-08-18",
+      "to": "2025-08-25",
+      "cves": 291024,
+      "rows_sent": 17848,
+      "update_bytes": 91464,
+      "first_full_bytes": 1379068,
+      "seconds_of_light_2x2_12fps_no_loss": 1.5
+    },
+    {
+      "from": "2025-08-25",
+      "to": "2025-09-01",
+      "cves": 291870,
+      "rows_sent": 25449,
+      "update_bytes": 131464,
+      "first_full_bytes": 1383920,
+      "seconds_of_light_2x2_12fps_no_loss": 2.2
+    },
+    {
+      "from": "2025-09-17",
+      "to": "2025-09-24",
+      "cves": 295425,
+      "rows_sent": 21639,
+      "update_bytes": 107384,
+      "first_full_bytes": 1396172,
+      "seconds_of_light_2x2_12fps_no_loss": 1.8
+    },
+    {
+      "from": "2025-09-24",
+      "to": "2025-10-01",
+      "cves": 296333,
+      "rows_sent": 36508,
+      "update_bytes": 192372,
+      "first_full_bytes": 1399128,
+      "seconds_of_light_2x2_12fps_no_loss": 3.2
+    }
+  ]
+}
