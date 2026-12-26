@@ -1,0 +1,34 @@
+/* VYREX City: sparks, light rings and sound. Every sound is made here by the browser from
+   sine waves and noise, so there is no audio file to load. */
+'use strict';
+(() => {
+VC.Sparks = class {
+  constructor(max = 5000) { this.p = []; this.max = max; }
+  add(x, y, z, vx, vy, vz, life, size, col, o = {}) { if (this.p.length < this.max) this.p.push({ x, y, z, vx, vy, vz, t: 0, life, size, col, g: o.g ?? 0, drag: o.drag ?? .6, a: o.a ?? 1, to: o.to || null }); }
+  burst(at, n, col, o = {}) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = Math.random() * 2 - 1, k = Math.sqrt(1 - u * u), s = (o.speed ?? 7) * (.3 + Math.random()); this.add(at[0], at[1], at[2], Math.cos(a) * k * s, (o.up ? Math.abs(u) + .3 : u) * s, Math.sin(a) * k * s, (o.life ?? 1.2) * (.5 + Math.random()), (o.size ?? .28) * (.5 + Math.random()), col, { g: o.g ?? -5, drag: o.drag ?? 1.4 }); } }
+  /* sparks that rise off a building */
+  rise(b, n, col, o = {}) { for (let i = 0; i < n; i++) this.add(b.x + (Math.random() - .5) * b.w, Math.random() * b.h, b.z + (Math.random() - .5) * b.d, (Math.random() - .5) * .8, (o.up ?? 2.4) * (.4 + Math.random()), (Math.random() - .5) * .8, 1.4 + Math.random(), (o.size ?? .2) * (.5 + Math.random()), col, { drag: .2 }); }
+  /* sparks pulled from one point to another */
+  pull(from, to, n, col) { for (let i = 0; i < n; i++) this.add(from[0] + (Math.random() - .5) * 4, from[1] + Math.random() * 3, from[2] + (Math.random() - .5) * 4, (Math.random() - .5) * 9, 5 + Math.random() * 6, (Math.random() - .5) * 9, 1.7, .22, col, { to, drag: .3 }); }
+  step(dt) { let k = 0; for (const p of this.p) { p.t += dt; if (p.t >= p.life) continue; const d = Math.exp(-p.drag * dt); p.vx *= d; p.vz *= d; p.vy = p.vy * d + p.g * dt; if (p.to) { const q = p.t / p.life * 9 * dt; p.x += (p.to[0] - p.x) * q; p.y += (p.to[1] - p.y) * q; p.z += (p.to[2] - p.z) * q; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < .05 && p.g < 0 && Math.hypot(p.x, p.z) < (this.land || 57)) { p.y = .05; p.vy *= -.35; } this.p[k++] = p; } this.p.length = k; }
+  draw(e) { for (const p of this.p) { const u = p.t / p.life, a = p.a * Math.min(1, u * 12) * (1 - u); e.dot(p.x, p.y, p.z, p.size, p.col[0], p.col[1], p.col[2], a * 1.6); } }
+};
+
+VC.Sound = class {
+  constructor() { this.on = true; this.mood = 'calm'; }
+  /* browsers only allow sound after the first key or touch */
+  start() { if (this.ac || !this.on) return; try { const A = this.ac = new (window.AudioContext || window.webkitAudioContext)(); const c = A.createDynamicsCompressor(); this.out = A.createGain(); this.out.gain.value = .55; this.out.connect(c); c.connect(A.destination);
+      const d = A.createDelay(1), fb = A.createGain(), lp = A.createBiquadFilter(); d.delayTime.value = .37; fb.gain.value = .42; lp.frequency.value = 1900; this.echo = A.createGain(); this.echo.gain.value = .35; this.echo.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(this.out);
+      const n = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), q = n.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; this.nb = n; this.next = A.currentTime + .1; this.beat = 0; } catch { this.ac = null; } }
+  toggle() { this.on = !this.on; if (this.on) this.start(); if (this.out) this.out.gain.setTargetAtTime(this.on ? .55 : 0, this.ac.currentTime, .05); return this.on; }
+  tone(f, at, len, vol, type = 'sine', to = 0, wet = 1) { const A = this.ac; if (!A) return; const o = A.createOscillator(), g = A.createGain(), t = A.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.02, len * .2)); g.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(g); g.connect(this.out); if (wet) g.connect(this.echo); o.start(t); o.stop(t + len + .05); }
+  hiss(at, len, vol, f0, f1, q = 1) { const A = this.ac; if (!A) return; const s = A.createBufferSource(), b = A.createBiquadFilter(), g = A.createGain(), t = A.currentTime + at; s.buffer = this.nb; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(.0005, t); g.gain.linearRampToValueAtTime(vol, t + len * .3); g.gain.exponentialRampToValueAtTime(.0005, t + len); s.connect(b); b.connect(g); g.connect(this.out); s.start(t); s.stop(t + len + .05); }
+  play(n) { if (!this.ac || !this.on) return; const T = (...a) => this.tone(...a), H = (...a) => this.hiss(...a);
+    ({ tick: () => T(880, 0, .09, .10, 'triangle'), pick: () => { T(330, 0, .18, .18, 'triangle'); T(495, .07, .25, .16, 'triangle'); }, whoosh: () => H(0, 1.1, .30, 300, 2400, .8), hit: () => { T(150, 0, .55, .75, 'sine', 38, 0); H(0, .4, .45, 1800, 200, .6); T(196, .03, .5, .12, 'sawtooth', 92); },
+      alarm: () => { for (let i = 0; i < 2; i++) { T(622, i * .34, .16, .13, 'square'); T(466, i * .34 + .17, .16, .13, 'square'); } }, clue: () => { T(740, 0, .3, .14, 'triangle'); T(988, .09, .4, .12, 'triangle'); }, scan: () => { T(220, 0, 1.6, .16, 'sine', 880); H(0, 1.6, .10, 600, 3400, 2); }, link: () => [392, 523, 659].forEach((f, i) => T(f, i * .1, .5, .13, 'triangle')),
+      hold: () => T(260, 0, .2, .07, 'sine', 420), yes: () => { T(659, 0, .22, .2, 'triangle'); T(988, .1, .5, .2, 'triangle'); }, shield: () => { T(70, 0, 1.5, .6, 'sine', 46, 0); H(0, .9, .35, 3200, 500, .7); [262, 392, 523, 784].forEach((f, i) => T(f, .06 * i, 1.7, .13, 'triangle')); }, win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => T(f, i * .11, 1.1, .15, 'triangle')), bad: () => { T(233, 0, .5, .22, 'sawtooth', 116); T(247, 0, .5, .16, 'square', 123); }, snap: () => { H(0, .5, .6, 4000, 300, .5); T(90, 0, 1.4, .7, 'sine', 30, 0); }, lock: () => { T(130, 0, .12, .35, 'square', 80, 0); H(0, .08, .3, 2500, 1500, 1); } })[n]?.(); }
+  /* slow chords; a heartbeat joins in while something is wrong */
+  step() { const A = this.ac; if (!A || !this.on) return; if (this.next < A.currentTime - 1) this.next = A.currentTime + .1; while (this.next < A.currentTime + .3) { const at = this.next - A.currentTime, b = this.beat++, bad = this.mood === 'bad', good = this.mood === 'good', ch = (bad ? [[110, 131, 165], [104, 131, 156]] : good ? [[131, 196, 330], [147, 220, 370]] : [[110, 165, 247], [87, 131, 220], [98, 147, 247], [82, 123, 196]])[Math.floor(b / 16) % (bad || good ? 2 : 4)];
+      if (b % 16 === 0) for (const f of ch) { this.tone(f, at, 7.6, .05, 'triangle', 0, 1); this.tone(f * 1.004, at, 7.6, .04, 'sine', 0, 1); } if (bad ? b % 4 < 2 : b % 16 === 0) this.tone(bad ? 58 : 55, at, .35, bad ? (b % 4 ? .3 : .45) : .22, 'sine', 40, 0); if (!bad && (b * 7) % 5 < 2) this.tone(ch[(b * 3) % 3] * (b % 3 ? 4 : 8), at, 1.1, .022, 'sine'); this.next += bad ? .32 : .48; } }
+};
+})();
