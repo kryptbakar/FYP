@@ -41,6 +41,7 @@ def test_an_abstention_and_a_withheld_dismissal_are_raised_too():
     assert withheld["recommended_disposition"] == "INSUFFICIENT_EVIDENCE"
     out = guard_rubric(withheld, [F_KEV, ASSET])
     assert out["recommended_disposition"] == "ESCALATE" and out["rubric_check"]["model_disposition"] == "INSUFFICIENT_EVIDENCE"
+    assert "the model proposed DISMISS" in out["summary"] and out["summary"].count("Model summary was") == 1
 
 
 def test_the_floor_only_raises_an_over_escalation_is_recorded_not_lowered():

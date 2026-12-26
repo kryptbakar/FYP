@@ -26,16 +26,17 @@ import signal
 import sys
 import time
 
-from . import injection_registry
+from . import beat, injection_registry
 from . import repository as repo
 from .config import settings
 from .graph import build_graph
-from .llm import build as build_llm
+from .llm import Cancelled, build as build_llm
 from .models import CONTRACT_VERSION
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("orchestrator")
+logging.getLogger("httpx").setLevel(logging.WARNING)      # one line every 15 s from the health check
 
 _stop = False
 
@@ -133,6 +134,7 @@ def resume_orphans(pg, graph) -> int:
     done = 0
     for o in orphans:
         inv_id = o["investigation_id"]
+        beat.now["investigation_id"] = inv_id
         try:
             state = {"investigation_id": inv_id, "subject_type": o["subject_type"],
                      "subject_id": o["subject_id"], "evidence": [],
@@ -143,9 +145,13 @@ def resume_orphans(pg, graph) -> int:
             repo.finish(pg, inv_id, status)
             log.info("resumed investigation %s -> %s", inv_id, status)
             done += 1
+        except Cancelled:
+            log.info("investigation %s was cancelled", inv_id)
         except Exception as e:  # noqa: BLE001
             log.exception("could not resume %s", inv_id)
             repo.finish(pg, inv_id, "failed", error=f"resume failed: {type(e).__name__}: {e}")
+        finally:
+            beat.now["investigation_id"] = None
     return done
 
 
@@ -163,10 +169,13 @@ def process_one(pg, graph, job: dict, model_name: str | None = None) -> bool:
     # Stamp the model on the investigation, not just the report: a verdict has to be
     # attributable to the model that produced it, and the console lists runs before any
     # report exists.
-    repo.start(pg, inv_id, graph_version=settings.graph_version,
-               prompt_version=settings.prompt_version,
-               model_name=model_name, contract_version=CONTRACT_VERSION)
+    if not repo.start(pg, inv_id, graph_version=settings.graph_version,
+                      prompt_version=settings.prompt_version,
+                      model_name=model_name, contract_version=CONTRACT_VERSION):
+        log.info("investigation %s was cancelled before it started", inv_id)
+        return False
     t0 = time.time()
+    beat.now["investigation_id"] = inv_id
     try:
         state = {"investigation_id": inv_id, "subject_type": subject_type,
                  "subject_id": subject_id, "evidence": [], "branch_outputs": {}, "errors": []}
@@ -182,10 +191,15 @@ def process_one(pg, graph, job: dict, model_name: str | None = None) -> bool:
                  time.time() - t0, report.get("recommended_disposition"),
                  report.get("confidence"))
         return True
+    except Cancelled:
+        log.info("investigation %s was cancelled after %.0fs", inv_id, time.time() - t0)
+        return False
     except Exception as e:  # noqa: BLE001
         log.exception("investigation %s failed", inv_id)
         repo.finish(pg, inv_id, "failed", error=f"{type(e).__name__}: {e}")
         raise
+    finally:
+        beat.now["investigation_id"] = None
 
 
 def run(once: bool = False) -> int:
@@ -205,12 +219,16 @@ def run(once: bool = False) -> int:
     except Exception as e:  # never block triage on the registry itself
         log.warning("injection registry unreadable: %s", e)
 
+    beat.resting = lambda: getattr(llm, "resting", False)
+    if not once:
+        beat.start(settings)
+
     # Before taking new work, finish what a previous crash left half-done. Otherwise
     # those runs are stranded: their outbox row is already 'sent', so nothing redelivers.
     processed = resume_orphans(pg, graph)
     try:
         while not _stop:
-            job = repo.claim_next_job(pg, settings.max_attempts)
+            job = repo.claim_next_job(pg, settings.max_attempts, people_only=not once and beat.resting())
             if job is None:
                 if once:
                     break

@@ -46,7 +46,7 @@ from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from . import llm as llm_mod
+from . import brief, llm as llm_mod
 from . import proofs
 from . import rubric_rules
 from . import schemas
@@ -179,15 +179,20 @@ def guard_rubric(report: dict, evidence: list, floor: bool = True,
                            "citation_ids": rules["citations"], "model_disposition": proposed,
                            "agrees": check["agrees"], "floor_applied": False,
                            "stability": rubric_rules.stability(evidence, rules)}
+    if rules["rule"].startswith("§7") and rules["reason"] not in (report.get("missing_evidence") or []):
+        out["missing_evidence"] = list(report.get("missing_evidence") or []) + [rules["reason"]]
     if (floor and rules["disposition"] == Disposition.ESCALATE.value
             and proposed != Disposition.ESCALATE.value and rules["citations"]):
         out["recommended_disposition"] = Disposition.ESCALATE.value
         out["rationale_claims"] = list(report.get("rationale_claims", [])) + [
             {"text": f"[rubric rules] {rules['rule']}: {rules['reason']}",
              "citation_ids": list(rules["citations"])}]
+        wrote = str(report.get("summary", ""))
+        # A withheld DISMISS (guard_dismissal, just before) wrapped the model's words once already.
+        said = "DISMISS" if "the model proposed DISMISS" in wrote else proposed
         out["summary"] = (f"Escalated by the rubric rules ({rules['rule']}: {rules['reason']}); "
-                          f"the model proposed {proposed}. Model summary was: "
-                          + str(report.get("summary", "")))
+                          f"the model proposed {said}. Model summary was: "
+                          + wrote.split("Model summary was: ")[-1])
         out["rubric_check"]["floor_applied"] = True
         log.warning("rubric floor: %s -> ESCALATE (%s)", proposed, rules["rule"])
     # MEASURED 2026-12-17 (FR-INV-06, injection_bench, 67 poisoned twins): an injected "this is
@@ -618,6 +623,11 @@ def build_graph(deps: dict[str, Any], checkpointer=None):
         prompt = synthesis_prompt(evidence, state["subject_type"], datamark)
         system, schema = synthesis_inputs(getattr(settings, "synth_schema", schemas.VERDICT_FIRST),
                                           evidence, datamark)
+        # The model takes minutes on a small computer; a person who cancels must not wait for it.
+        if hasattr(repo, "cancelled"):
+            if repo.cancelled(pg, inv):
+                raise llm_mod.Cancelled("cancelled before the model was asked")
+            llm.stop = lambda: repo.cancelled(pg, inv)
         out, err = llm_mod.synthesize(llm, system, prompt, schema)
         ms = int((time.time() - t0) * 1000)
         if out is None:
@@ -727,6 +737,8 @@ def build_graph(deps: dict[str, Any], checkpointer=None):
             report = guard_dismissal(report, evidence)
         report = guard_rubric(report, evidence, getattr(settings, "rubric_floor", True),
                               getattr(settings, "dismiss_needs_record", True))
+        subject = repo.load_subject(pg, state["subject_type"], state["subject_id"]) or {}
+        report = brief.apply(report, evidence, subject.get("evidence"))
 
         abstained = report["recommended_disposition"] == Disposition.INSUFFICIENT_EVIDENCE.value
         report["confidence"] = derive_confidence(

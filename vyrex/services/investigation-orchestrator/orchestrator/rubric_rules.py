@@ -36,7 +36,14 @@ MALICIOUS_BY_NATURE = {
     "T1059": "command and scripting interpreter (execution)",
     "T1105": "ingress tool transfer",
 }
+# Detections that are malicious by nature whatever technique they are mapped to: a decoy is a file
+# that nobody has a reason to open (rubric §4 names the ransomware canary, which is the same
+# thing). Matched on the rule's own title. Until 2026-12-27 a touched decoy went by its technique
+# (T1552.001, credentials in files), which is not in the list above, so it was never escalated.
+MALICIOUS_TITLES = ("decoy file touched",)
 DETECTION_TOOLS = {"sigma", "suricata", "zeek", "falco", "wazuh", "agent", "yara", "osquery"}
+# Tools that report something that HAPPENED on a machine, as opposed to a weakness that is there.
+EVENT_TOOLS = DETECTION_TOOLS | {"misp", "watchlist"}
 UNREACHABLE = {"decommissioned", "offline", "isolated"}
 DISMISSED_STATES = {"false_positive", "risk_accepted", "accepted_risk", "known_good"}
 
@@ -58,7 +65,13 @@ def decide(evidence: list) -> dict:
     for e in evidence:
         by.setdefault(e.source_type, []).append(e)
     f = (by.get(SourceType.FINDING) or [None])[0]
-    a = next((e for e in by.get(SourceType.ASSET, []) if "internet_exposed" in (e.structured_payload or {})), None)
+    # The asset record is the item that carries the exposure, or, when nobody has recorded whether
+    # the machine can be reached from the internet, the one that carries its host_id. Reading only the
+    # first form called every such machine "not in inventory" and gave up on it, a touched decoy
+    # included (found 2026-12-27 by running a real investigation).
+    assets = by.get(SourceType.ASSET, [])
+    a = next((e for e in assets if "internet_exposed" in (e.structured_payload or {})), None) or \
+        next((e for e in assets if (e.structured_payload or {}).get("host_id")), None)
 
     def out(disp: Disposition, rule: str, reason: str, *cites) -> dict:
         return {"disposition": disp.value, "rule": rule, "reason": reason,
@@ -72,6 +85,12 @@ def decide(evidence: list) -> dict:
         return out(Disposition.INSUFFICIENT_EVIDENCE, "§7 unknown asset",
                    f"asset {fp.get('asset_id')} is not in inventory: exposure and criticality are unknowable", f)
     ap = (a.structured_payload or {}) if a else {}
+    # Whether a WEAKNESS can be reached decides between escalate and monitor, so an unrecorded
+    # exposure is a real gap there (the corpus holds two such cases on purpose, web-prod-03). It
+    # changes nothing about an attack that was seen: rubric §4 puts no reachability condition on it.
+    if a is not None and "internet_exposed" not in ap and str(fp.get("source_tool") or "").lower() not in EVENT_TOOLS:
+        return out(Disposition.INSUFFICIENT_EVIDENCE, "§7 exposure not recorded",
+                   f"nobody has recorded whether {fp.get('asset_id')} can be reached from the internet", f, a)
 
     # (2) Dismiss: §6, only on an explicit record (a person or policy already decided it).
     if str(fp.get("triage_status") or "").lower() in DISMISSED_STATES:
@@ -91,6 +110,10 @@ def decide(evidence: list) -> dict:
             return out(Disposition.ESCALATE, "§4 confirmed malicious (indicator)",
                        f"matched indicator {ip.get('indicator')} ({ip.get('misp_event') or 'threat intel'})", f, i)
     if str(fp.get("source_tool") or "").lower() in DETECTION_TOOLS:
+        title = str(fp.get("title") or "").lower()
+        if any(m in title for m in MALICIOUS_TITLES):
+            return out(Disposition.ESCALATE, "§4 malicious-by-nature detection",
+                       "a decoy was opened: nobody has a legitimate reason to touch it", f)
         for t in by.get(SourceType.ATTACK_MAPPING, []):
             tech = str((t.structured_payload or {}).get("technique") or "").split(".")[0]
             if tech in MALICIOUS_BY_NATURE:

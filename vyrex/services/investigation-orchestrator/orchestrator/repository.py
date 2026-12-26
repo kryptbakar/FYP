@@ -47,8 +47,12 @@ def connect_when_ready(dsn: str, timeout_s: float = 90.0, every_s: float = 2.0) 
 
 # --------------------------------------------------------------------------- work intake
 
-def claim_next_job(pg: psycopg.Connection, max_attempts: int) -> dict | None:
+def claim_next_job(pg: psycopg.Connection, max_attempts: int, people_only: bool = False) -> dict | None:
     """Atomically take ownership of one pending outbox row.
+
+    `people_only` while the model is not answering: a person who asked gets the collected facts and
+    the rules' verdict at once, the rest waits for the model. It used to be worked off without one,
+    ten cases a minute, and nobody ever looked at them again (seen 2026-12-27).
 
     `FOR UPDATE SKIP LOCKED` is what makes this safe to run in more than one process:
     each worker takes a different row instead of two workers racing for the same one and
@@ -63,11 +67,18 @@ def claim_next_job(pg: psycopg.Connection, max_attempts: int) -> dict | None:
     with pg.transaction():
         with pg.cursor() as cur:
             cur.execute(
-                """SELECT * FROM investigation_outbox
-                    WHERE status = 'pending'
-                    ORDER BY created_at
-                    FOR UPDATE SKIP LOCKED
-                    LIMIT 1"""
+                # What a person asked for comes first, then what has waited an hour, then the worst.
+                # It was strictly first come, first served: a touched decoy waited behind twenty
+                # missing patches that a schedule had queued.
+                """SELECT o.* FROM investigation_outbox o
+                     LEFT JOIN findings f ON o.subject_type = 'finding' AND f.id = o.subject_id
+                    WHERE o.status = 'pending'
+                      AND (NOT %s OR COALESCE(o.payload->>'requested_by', 'vyrex') NOT IN ('vyrex', 'n8n'))
+                    ORDER BY (COALESCE(o.payload->>'requested_by', 'vyrex') NOT IN ('vyrex', 'n8n')) DESC,
+                             (o.created_at < now() - interval '1 hour') DESC,
+                             COALESCE(array_position(ARRAY['INFO','LOW','MEDIUM','HIGH','CRITICAL'], upper(f.severity)), 3) DESC, o.created_at
+                    FOR UPDATE OF o SKIP LOCKED
+                    LIMIT 1""", (people_only,)
             )
             row = cur.fetchone()
             if not row:
@@ -125,9 +136,9 @@ def ensure_investigation(pg: psycopg.Connection, payload: dict, event_key: str) 
     """Return the investigation_id for a job, creating one for automatic triggers.
 
     Manual requests already created their row in the same transaction as the outbox
-    entry, so this finds it. Automatic triggers come from the risk engine, which writes
-    only the outbox row — so the investigation is created here, keyed on event_key so a
-    redelivery cannot produce a second one.
+    entry, so this finds it. So do the automatic ones the API starts (services/api/app/analyst.py).
+    A producer that writes only the outbox row gets its investigation created here, keyed on
+    event_key so a redelivery cannot produce a second one.
     """
     with pg.cursor() as cur:
         cur.execute(
@@ -161,16 +172,24 @@ def ensure_investigation(pg: psycopg.Connection, payload: dict, event_key: str) 
 
 # ------------------------------------------------------------------------ investigation
 
+def cancelled(pg: psycopg.Connection, inv_id: str) -> bool:
+    with pg.cursor() as cur:
+        cur.execute("SELECT status = 'cancelled' AS yes FROM investigations WHERE investigation_id=%s", (inv_id,))
+        return bool((cur.fetchone() or {}).get("yes"))
+
+
 def start(pg: psycopg.Connection, inv_id: str, *, graph_version: str, prompt_version: str,
-          model_name: str | None, contract_version: str) -> None:
+          model_name: str | None, contract_version: str) -> bool:
+    """False: it was cancelled while it waited, so it must not run."""
     with pg.cursor() as cur:
         cur.execute(
             """UPDATE investigations
                   SET status='running', started_at=now(), graph_version=%s,
                       prompt_version=%s, model_name=%s, contract_version=%s
-                WHERE investigation_id=%s""",
+                WHERE investigation_id=%s AND status <> 'cancelled'""",
             (graph_version, prompt_version, model_name, contract_version, inv_id),
         )
+        return cur.rowcount == 1
 
 
 def finish(pg: psycopg.Connection, inv_id: str, status: str, error: str | None = None) -> None:
@@ -182,7 +201,7 @@ def finish(pg: psycopg.Connection, inv_id: str, status: str, error: str | None =
                                     THEN EXTRACT(MILLISECONDS FROM (now() - started_at))::int
                                        + EXTRACT(EPOCH FROM (now() - started_at))::int * 1000
                                     ELSE NULL END
-                WHERE investigation_id=%s""",
+                WHERE investigation_id=%s AND status <> 'cancelled'""",
             (status, (error or None), inv_id),
         )
 
@@ -381,8 +400,8 @@ def save_report(pg: psycopg.Connection, inv_id: str, report: dict,
                  (investigation_id, recommended_severity, recommended_disposition, confidence,
                   summary, rationale_claims, recommended_next_steps, missing_evidence,
                   completeness, unresolved_citations, graph_version, prompt_version,
-                  model_name, contract_version, rubric_check, proof)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                  model_name, contract_version, rubric_check, proof, brief)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                ON CONFLICT (investigation_id) DO UPDATE SET
                  recommended_severity=EXCLUDED.recommended_severity,
                  recommended_disposition=EXCLUDED.recommended_disposition,
@@ -392,7 +411,8 @@ def save_report(pg: psycopg.Connection, inv_id: str, report: dict,
                  missing_evidence=EXCLUDED.missing_evidence,
                  completeness=EXCLUDED.completeness,
                  unresolved_citations=EXCLUDED.unresolved_citations,
-                 rubric_check=EXCLUDED.rubric_check, proof=EXCLUDED.proof""",
+                 rubric_check=EXCLUDED.rubric_check, proof=EXCLUDED.proof,
+                 brief=EXCLUDED.brief""",
             (inv_id, report["recommended_severity"], report["recommended_disposition"],
              report["confidence"], report["summary"],
              Jsonb(report.get("rationale_claims", [])),
@@ -403,5 +423,6 @@ def save_report(pg: psycopg.Connection, inv_id: str, report: dict,
              report.get("graph_version"), report.get("prompt_version"),
              report.get("model_name"), report.get("contract_version"),
              Jsonb(report["rubric_check"]) if report.get("rubric_check") else None,
-             Jsonb(report["proof"]) if report.get("proof") else None),
+             Jsonb(report["proof"]) if report.get("proof") else None,
+             Jsonb(report["brief"]) if report.get("brief") else None),
         )

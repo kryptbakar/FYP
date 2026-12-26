@@ -38,6 +38,29 @@ class LLMUnavailable(RuntimeError):
     """The model could not be reached at all (as opposed to answering badly)."""
 
 
+class Cancelled(Exception):
+    """A person cancelled the investigation. Not a failure of the model and never retried."""
+
+
+def _ollama_piece(line: str) -> str:
+    d = json.loads(line) if line.strip() else {}
+    if d.get("error"):
+        raise RuntimeError(d["error"])
+    return (d.get("message") or {}).get("content") or ""
+
+
+def _openai_piece(line: str) -> str:
+    """Server-sent events; a server that ignores `stream` answers with one ordinary object."""
+    text = line.removeprefix("data:").strip()
+    if not text or text == "[DONE]" or not text.startswith("{"):
+        return ""
+    d = json.loads(text)
+    if d.get("error"):
+        raise RuntimeError(str(d["error"]))
+    first = (d.get("choices") or [{}])[0]
+    return (first.get("delta") or first.get("message") or {}).get("content") or ""
+
+
 class OllamaClient:
     """Ollama chat client with a circuit breaker.
 
@@ -57,14 +80,39 @@ class OllamaClient:
     """
 
     def __init__(self, url: str, model: str, timeout_s: int = 240,
-                 breaker_threshold: int = 3, breaker_cooldown_s: int = 120) -> None:
+                 breaker_threshold: int = 3, breaker_cooldown_s: int = 120, threads: int = 0) -> None:
         self.url = url.rstrip("/")
         self.name = model
+        self.options = {"temperature": 0}    # deterministic: the same case must not drift
+        if threads > 0:
+            self.options["num_thread"] = threads
         self.timeout_s = timeout_s
         self.breaker_threshold = breaker_threshold
         self.breaker_cooldown_s = breaker_cooldown_s
         self._consecutive_failures = 0
         self._opened_at: float | None = None
+        self.stop = lambda: False            # asked every two seconds while the model writes: was the run cancelled?
+
+    def _read(self, lines, piece) -> str:
+        """The answer, piece by piece. `timeout_s` is how long the model may stay silent, not how long
+        it may take: a slow computer that is still writing used to be cut off at 90% of its answer.
+        Three times that is the most a whole answer gets."""
+        out, began, looked = [], time.monotonic(), time.monotonic()
+        for line in lines:
+            now = time.monotonic()
+            if now - looked >= 2:
+                looked = now
+                if self.stop():
+                    raise Cancelled("cancelled while the model was writing")
+                if now - began > 3 * self.timeout_s:
+                    raise TimeoutError(f"no complete answer in {3 * self.timeout_s} s")
+            out.append(piece(line))
+        return "".join(out)
+
+    @property
+    def resting(self) -> bool:
+        """The breaker is open: what nobody is waiting for should stay in the queue until it closes."""
+        return self._opened_at is not None and time.monotonic() - self._opened_at < self.breaker_cooldown_s
 
     def _breaker_is_open(self) -> bool:
         if self._opened_at is None:
@@ -102,7 +150,7 @@ class OllamaClient:
             )
         payload = {
             "model": self.name,
-            "stream": False,
+            "stream": True,
             # Hand Ollama the actual JSON Schema rather than the string "json".
             # "json" only asks for *some* JSON; the schema constrains generation to the
             # shape we are about to validate, which is what makes one repair attempt
@@ -110,17 +158,20 @@ class OllamaClient:
             # Per-case schema when given (orchestrator/schemas.py: evidence-first order,
             # citations limited to this case's evidence ids); otherwise the base model's.
             "format": schema or SynthesisOutput.model_json_schema(),
-            "options": {"temperature": 0},   # deterministic: the same case must not drift
+            "options": self.options,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
         }
         try:
-            with httpx.Client(timeout=self.timeout_s) as c:
-                r = c.post(f"{self.url}/api/chat", json=payload)
+            with httpx.Client(timeout=self.timeout_s) as c, c.stream("POST", f"{self.url}/api/chat", json=payload) as r:
+                if r.is_error:
+                    r.read()
                 r.raise_for_status()
-                content = (r.json().get("message") or {}).get("content", "")
+                content = self._read(r.iter_lines(), _ollama_piece)
+        except Cancelled:
+            raise
         except Exception as e:  # noqa: BLE001 - surfaced to the caller as a typed failure
             self._record_failure()
             raise LLMUnavailable(f"{type(e).__name__}: {e}") from e
@@ -161,15 +212,19 @@ class OpenAICompatClient(OllamaClient):
             "model": self.name,
             "temperature": 0,
             "seed": 0,
+            "stream": True,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}],
             "response_format": self._response_format(schema or SynthesisOutput.model_json_schema()),
         }
         try:
-            with httpx.Client(timeout=self.timeout_s) as c:
-                r = c.post(f"{self.url}/v1/chat/completions", json=payload)
+            with httpx.Client(timeout=self.timeout_s) as c, c.stream("POST", f"{self.url}/v1/chat/completions", json=payload) as r:
+                if r.is_error:
+                    r.read()
                 r.raise_for_status()
-                content = r.json()["choices"][0]["message"]["content"] or ""
+                content = self._read(r.iter_lines(), _openai_piece)
+        except Cancelled:
+            raise
         except Exception as e:  # noqa: BLE001
             self._record_failure()
             raise LLMUnavailable(f"{type(e).__name__}: {e}") from e
@@ -182,7 +237,8 @@ def client_for(settings, model: str | None = None) -> "OllamaClient":
     if settings.llm_provider == "openai":
         return OpenAICompatClient(settings.ollama_url, model or settings.ollama_model, settings.llm_timeout_s,
                                   schema_format=getattr(settings, "llm_schema_format", "json_schema"))
-    return OllamaClient(settings.ollama_url, model or settings.ollama_model, settings.llm_timeout_s)
+    return OllamaClient(settings.ollama_url, model or settings.ollama_model, settings.llm_timeout_s,
+                        threads=getattr(settings, "llm_threads", 0))
 
 
 class FakeLLM:

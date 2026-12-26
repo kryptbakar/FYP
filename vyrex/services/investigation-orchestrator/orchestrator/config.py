@@ -45,6 +45,11 @@ class Settings:
     llm_schema_format: str = field(default_factory=lambda: _env("ORCH_LLM_SCHEMA_FORMAT", "json_schema"))
     ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL", "llama3.2:3b"))
 
+    # CPU threads of the model; 0 leaves it to the model server. Ollama takes every core it can see, and
+    # on a machine with slow and fast cores that is worse than half of them (Apple M3 in Docker,
+    # 2026-12-27: 4 threads write 24 tokens a second, 8 write 11 and nothing else gets a turn). Every
+    # caller must ask for the same number: Ollama loads the model again when it changes.
+    llm_threads: int = field(default_factory=lambda: _int("LLM_THREADS", 4))
     # Generous, because CPU-only inference on this hardware measured 98s for three
     # findings — and the whole point of the async job API is that nothing is waiting
     # on a socket for this.

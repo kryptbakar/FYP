@@ -18,6 +18,30 @@ def test_unknown_asset_is_insufficient():
     assert r["disposition"] == "INSUFFICIENT_EVIDENCE" and r["citations"] == ["F1"]
 
 
+def test_an_unrecorded_exposure_is_a_gap_for_a_weakness_not_for_an_attack():
+    """Found by running the real thing: `internet_exposed` is empty until somebody fills it in, and
+    the rules then said "not in inventory" about a machine that was, and gave up on every case."""
+    known = ev("A1", SourceType.ASSET, host_id="web-01", hostname="web-01", criticality="0.5")
+    posture = ev("A2", SourceType.COMPLIANCE, failed=1, total=11)
+    r = RR.decide([F(kev="True", cve_id="CVE-1", source_tool="nuclei"), known, posture])
+    assert r["disposition"] == "INSUFFICIENT_EVIDENCE" and r["rule"] == "§7 exposure not recorded"
+    assert "reached from the internet" in r["reason"] and r["citations"] == ["F1", "A1"]
+    ioc = ev("I1", SourceType.THREAT_INTEL, indicator="203.0.113.45", tags=[])
+    assert RR.decide([F(source_tool="misp"), known, ioc])["disposition"] == "ESCALATE"
+    assert RR.decide([F(source_tool="sigma", title="New Cron File Created"), known])["disposition"] == "MONITOR"
+    assert RR.decide([F(source_tool="sigma"), posture])["rule"] == "§7 unknown asset"
+
+
+def test_a_touched_decoy_escalates_whatever_its_technique():
+    t = ev("T1", SourceType.ATTACK_MAPPING, technique="T1552.001")
+    f = F(source_tool="sigma", title="Sigma: Decoy File Touched [/opt/billing/.env]")
+    bare = ev("A1", SourceType.ASSET, host_id="web-01")          # exposure never recorded
+    assert RR.decide([f, bare, t])["disposition"] == "ESCALATE"
+    r = RR.decide([f, A(), t])
+    assert r["disposition"] == "ESCALATE" and r["citations"] == ["F1"]
+    assert RR.decide([F(source_tool="trivy", title="Decoy File Touched"), A(), t])["disposition"] == "MONITOR"
+
+
 def test_a_recorded_false_positive_is_dismissed():
     assert RR.decide([F(triage_status="false_positive"), A()])["disposition"] == "DISMISS"
 
