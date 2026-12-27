@@ -1,0 +1,27 @@
+id: defense-drill
+title: Autonomous defense, three fire drills from event to firewall block
+group: detection
+order: 515
+requirements: []
+run: set -o pipefail; { make detection-on && make agent-run && bash scripts/lab/defense-drill.sh "$STEP_OUT"; } 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 40
+uses:
+- machine
+after:
+- stack-up
+needs:
+  stack: true
+  commands:
+  - docker
+measures:
+- id: drills_passed
+  what: fire drills that reached the firewall, out of three
+  unit: ''
+- id: event_to_block_s
+  what: median time from the marker event on the host to the confirmed block
+  unit: s
+- id: slowest_s
+  what: slowest of them
+  unit: s
+note: Detection and scoring run all the time (they start with the stack) and stay on afterwards. With sign-in on, set VYREX_TOKEN. No requirement in the PRDS sets a limit for this time.

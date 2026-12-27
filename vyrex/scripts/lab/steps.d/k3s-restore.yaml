@@ -1,0 +1,37 @@
+id: k3s-restore
+title: Back up, destroy and restore the database cluster
+group: cluster
+order: 700
+requirements:
+- NFR-REL-03
+run: 'set -o pipefail; make k3d-restore-drill 2>&1 | tee "$STEP_OUT/out.txt" && "${LAB_PYTHON:-python3}" scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/out.txt"
+  rto_s=''RTO [^:]*: (\d+) s'' failed=''(\d+) failed'''
+minutes: unknown
+timeout_minutes: 60
+uses:
+- machine
+after:
+- stack-up
+needs:
+  stack: true
+  commands:
+  - docker
+  - k3d
+  - kubectl
+  - helm
+  disk_gb: 15
+measures:
+- id: rto_s
+  requirement: NFR-REL-03
+  what: time to restore
+  unit: s
+  op: <=
+  limit: 14400
+  laptop: 63
+  laptop_source: eval/results/k3d-restore-drill-plugin-20261218/result.md
+- id: failed
+  requirement: NFR-REL-03
+  what: drill checks failed
+  unit: ''
+  op: ==
+  limit: 0

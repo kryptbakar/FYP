@@ -43,7 +43,7 @@ machine can route to it that becomes an exposure. Measured on 2026-08-22:
 
 | Port | Service | Auth today |
 |---|---|---|
-| 8000 | API | **none** — `API_AUTH_REQUIRED=false`, includes `/actions/*/approve`, `/defense/*` |
+| 8000 | API | **none** — `API_AUTH_REQUIRED=false`, includes `/actions/*/approve`, `/defense/*`. Switch it on before autonomous defense is used: approvals mean nothing if anybody can give them |
 | 11434 | Ollama | **none** |
 | 4222 / 8222 | NATS | **none** — publish/subscribe to all telemetry |
 | 8025 | Mailpit | none |
@@ -61,10 +61,9 @@ Postgres, TimescaleDB and OpenSearch are already loopback-bound — leave them t
    token with `POST /auth/login`. Note `/agent/triage` is admin-only
    (`auth_guard.py` `ADMIN_PREFIXES`).
 
-2. **Bind the unauthenticated services to loopback.** In `docker-compose.yml` /
-   `docker-compose.n8n.yml`, prefix the host side with `127.0.0.1:` exactly as
-   postgres/opensearch already do — `ollama`, `nats`, `mailpit`. They are consumed by
-   other containers over the internal Docker network, so nothing breaks.
+2. **Unauthenticated services listen on loopback.** NATS, Ollama and Mailpit are bound to
+   `127.0.0.1` in the compose files. The API, console, Grafana and n8n follow `BIND_ADDR` in
+   `.env`: `127.0.0.1` keeps them on this machine too. (The table above is the state of 2026-08-22.)
 
 3. **Leave `ingest-edge` on `0.0.0.0:8443`.** It must be reachable from the lab segment,
    and it is the one service designed for that: mutual TLS, client-certificate required.
@@ -117,23 +116,28 @@ Postgres, TimescaleDB and OpenSearch are already loopback-bound — leave them t
 
 ### The certificate detail that decides this
 
-`certs/server.crt` carries **`SAN: DNS:ingest-edge, DNS:localhost, IP:127.0.0.1`**
-(hardcoded at `scripts/gen-certs.sh:35`). An agent dialling `https://192.168.56.1:8443`
-therefore fails hostname verification — the IP is not in the certificate.
+By default `certs/server.crt` carries **`SAN: DNS:ingest-edge, DNS:localhost, IP:127.0.0.1`**.
+An agent dialling `https://192.168.56.1:8443` therefore fails hostname verification — the IP is
+not in the certificate. There are two ways to solve it.
 
-**Fix, no regeneration required.** Point the name at the address inside the VM:
+**Put the address in the certificate** (best with several machines). Only the server certificate
+is issued again; the CA, the agents' certificates and the signing keys stay:
+
+```bash
+SERVER_NAMES="192.168.56.1" bash scripts/gen-certs.sh
+docker compose restart ingest-edge
+bash scripts/gen-certs.sh agent laptop-1 laptop-2      # one client certificate per machine
+```
+
+**Or point the name at the address** inside the VM:
 
 ```bash
 echo "192.168.56.1  ingest-edge" | sudo tee -a /etc/hosts
 ```
 
 The agent then connects to `https://ingest-edge:8443`, the SAN matches, and mutual TLS
-completes. This is the right answer for the lab: regenerating with `--force` would also
-roll the CA, the agent certificate and the Ed25519 command-signing key, all of which are
-already baked into running containers.
-
-For a multi-host deployment later, make the SAN list configurable instead of hardcoded —
-that is the one real change `gen-certs.sh` needs before it can serve more than one machine.
+completes. Never use `--force` for this: it would also roll the CA, the agent certificate and the
+Ed25519 command-signing key, all of which are already baked into running containers.
 
 ### Build a static Linux binary (no Go needed on Windows)
 
@@ -179,7 +183,18 @@ ENABLE_SYSINFO=true
 ENABLE_NETWORK=true
 ENABLE_FIM=true
 ENABLE_OSQUERY=true          # degrades gracefully if osqueryi is absent
-FIM_PATHS=/etc,/usr/local/bin
+# FIM_PATHS: leave it out. The agent's own list covers /etc, SSH keys, shell start-up files,
+# cron and the program directories; a shorter list here once hid a planted SSH key.
+
+# Commands, hunts and automatic defense. Without these four the agent only reports.
+RESPONSE_ENABLED=true
+API_URL=http://<server address>:8000
+SERVER_PUBKEY=/etc/vyrex/certs/command_signing.pub.b64     # copy it from vyrex/certs/
+# On the server: docker compose exec api python -m app.agent_auth enroll agent-001 lab-vm-01
+AGENT_API_TOKEN=<the token that prints, shown once>
+# Decoys: files that look worth stealing and that nothing uses. Any touch is an alert, and the
+# level "automatic" freezes the session that did it. Leave whole-disk backups to skip them.
+DECOY_FILES=/opt/billing/.env=env,/opt/backup/.pgpass=pgpass
 AGENT_BATCH_SIZE=50
 AGENT_FLUSH_SEC=10
 ```

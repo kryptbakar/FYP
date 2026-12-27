@@ -1,0 +1,23 @@
+id: k3s-ingest-drain
+title: Lose nothing while nodes restart under load
+group: cluster
+order: 720
+requirements:
+- NFR-REL-04
+run: set -o pipefail; make k3d-ingest-drain 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 60
+uses:
+- machine
+after:
+- stack-up
+needs:
+  images:
+  - vyrex-ingest-edge:latest
+  commands:
+  - docker
+  - k3d
+  - kubectl
+  - helm
+  disk_gb: 15
+measures: []

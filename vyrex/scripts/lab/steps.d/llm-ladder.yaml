@@ -1,0 +1,27 @@
+id: llm-ladder
+title: Investigator models from 3B to 32B, with injection and proof modes
+group: llm
+order: 300
+requirements:
+- NFR-VAL-03
+run: set -o pipefail; PY="${LAB_PYTHON:-python3}" OUT="$STEP_KEEP/llm" CASES="${CASES:-eval/llm-bench/corpus-67-20261129T142532Z.json}"
+  START_OLLAMA=1 bash scripts/lab/llm-ladder.sh 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 1440
+uses:
+- machine
+after:
+- stack-up
+needs:
+  python:
+  - httpx
+  - psycopg
+  - pydantic
+  - langgraph
+  commands:
+  - docker
+  disk_gb: 80
+  internet: true
+  ram_gb: 32
+measures: []
+note: Pulls about 60 GB of models the first time. Set MODELS to shorten the list. Starts the model server itself, on the NVIDIA card if Docker can use one.

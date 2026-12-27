@@ -1,0 +1,33 @@
+id: attack-sim
+title: Atomic Red Team plan against the real agent and rules
+group: detection
+order: 520
+requirements:
+- NFR-VAL-02
+run: 'set -o pipefail; make attack-sim OUT="$STEP_OUT/run" 2>&1 | tee "$STEP_OUT/out.txt" && cp "$STEP_OUT/run/result.json" "$STEP_OUT/out.txt"
+  && "${LAB_PYTHON:-python3}" scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/out.txt" coverage=''"coverage": ([\d.]+)'' median_ttd=''"median_ttd_s":
+  ([\d.]+)'' baseline_findings=''"baseline_findings": (\d+)'''
+minutes: 30
+timeout_minutes: 90
+uses:
+- machine
+after:
+- stack-up
+needs:
+  stack: true
+  commands:
+  - docker
+measures:
+- id: coverage
+  requirement: NFR-VAL-02
+  what: share of techniques detected (reported next to the sealed laptop result, never merged with it)
+  unit: ''
+- id: median_ttd
+  requirement: NFR-VAL-02
+  what: median time to detect
+  unit: s
+- id: baseline_findings
+  requirement: NFR-VAL-02
+  what: findings on normal activity
+  unit: ''
+minutes_source: Makefile target attack-sim (laptop)

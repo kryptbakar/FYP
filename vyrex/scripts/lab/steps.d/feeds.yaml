@@ -1,0 +1,26 @@
+id: feeds
+title: 'Load the real vulnerability feeds: the whole NVD, EPSS, KEV, exploits and distribution verdicts'
+group: tests
+order: 110
+requirements: []
+run: set -o pipefail; { docker compose --profile feeds run --rm feed-sync --feeds kev,epss,nvd,exploit,poc,distro
+  --nvd-full --resume && make assess exploit-predict risk-score && docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER"
+  -d "$POSTGRES_DB" -Atc "SELECT count(*) FROM nvd_cve"' | sed 's/^/cves=/'; } 2>&1 | tee "$STEP_OUT/out.txt"; rc=$?; "${LAB_PYTHON:-python3}"
+  scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/out.txt" cves='^cves=(\d+)'; exit $rc
+minutes: unknown
+timeout_minutes: 240
+uses:
+- machine
+after:
+- stack-up
+needs:
+  stack: true
+  internet: true
+  disk_gb: 20
+measures:
+- id: cves
+  requirement: ''
+  what: CVEs in the local copy
+  unit: ''
+note: Without this step the database holds only the small demo feeds, and the comparison with Trivy and Grype says nothing.
+  A free NVD_API_KEY in .env saves about 20 minutes of waiting. A run that stopped continues where it was.

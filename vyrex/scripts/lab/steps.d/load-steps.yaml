@@ -1,0 +1,19 @@
+id: load-steps
+title: Latency at rising event rates on an isolated pipeline
+group: perf
+order: 230
+requirements:
+- NFR-PERF-08
+run: set -o pipefail; PYTHON="${LAB_PYTHON:-python3}" make loadtest-pipeline OUT="$STEP_OUT/run" 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 60
+uses:
+- machine
+needs:
+  stack: true
+  python:
+  - httpx
+  - psycopg
+measures: []
+after:
+- stack-up

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Real-kernel test of host isolation and release (FR-RSP-06 / FR-RSP-08).
+# Real-kernel test of host isolation and release (FR-RSP-06 / FR-RSP-08), and of the two actions
+# VYREX may take by itself: a timed address block and a session pause (D-083).
 # Two throwaway containers on their own Docker network: a lab server (command channel and
 # mutual-TLS ingest) and a PRIVILEGED agent container. The nftables rules live in the agent
 # container's network namespace, never on the host, and the running VYREX stack is not used.
@@ -25,4 +26,4 @@ docker run --rm --privileged --network "$ID" -v "$ID:/lab" -e LAB_AGENT_DIR=/lab
   apk add -q nftables >/dev/null
   for _ in $(seq 1 50); do [ -e /lab/ready ] && break; sleep 0.2; done
   echo "kernel $(uname -r), $(nft --version)"
-  /lab/lab.test -test.v -test.count=1 -test.run TestRealIsolation' 2>&1 | tee "$OUT"
+  /lab/lab.test -test.v -test.count=1 -test.run "TestReal(Isolation|Block|Pause)"' 2>&1 | tee "$OUT"

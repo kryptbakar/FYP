@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# OLDER runner, kept because docs/TRACEABILITY-AGREED-TO.md cites it. Use scripts/lab/lab.sh.
+#
 # One command for the lab server: every test suite and every benchmark VYREX has, with the
 # environment recorded and one summary report (docs/LAB-SERVER-RUNBOOK.md).
 #

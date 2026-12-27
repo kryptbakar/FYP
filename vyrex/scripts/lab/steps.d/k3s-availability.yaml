@@ -1,0 +1,38 @@
+id: k3s-availability
+title: Pod kill, node drain and node loss on three nodes
+group: cluster
+order: 710
+requirements:
+- NFR-REL-04
+run: set -o pipefail; make k3d-availability 2>&1 | tee "$STEP_OUT/out.txt"; "${LAB_PYTHON:-python3}" scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/out.txt"
+  drain_failed='2 node drain \(PDB\) \| \d+ \| (\d+)' node_loss_window_s='4 hard node loss \| \d+ \| \d+ \| [\d.]+% \| (\d+)'
+minutes: unknown
+timeout_minutes: 60
+uses:
+- machine
+after:
+- stack-up
+needs:
+  images:
+  - vyrex-api:latest
+  commands:
+  - docker
+  - k3d
+  - kubectl
+  - helm
+  disk_gb: 15
+measures:
+- id: drain_failed
+  requirement: NFR-REL-04
+  what: API requests failed while a node drains
+  unit: ''
+  op: ==
+  limit: 0
+  laptop: 0
+  laptop_source: eval/results/k3d-availability-20261218/result.md
+- id: node_loss_window_s
+  requirement: NFR-REL-04
+  what: window with failures after a hard node loss
+  unit: s
+  laptop: 54
+  laptop_source: eval/results/k3d-availability-20261218/result.md

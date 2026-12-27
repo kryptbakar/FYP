@@ -1,0 +1,42 @@
+id: soak-24h
+title: 24 hours at half the rated load
+group: soak
+order: 900
+requirements:
+- NFR-PERF-08
+run: set -o pipefail; PYTHON="${LAB_PYTHON:-python3}" bash scripts/loadtest/loadtest.sh soak 500 1440 "$STEP_OUT/run" 2>&1 | tee "$STEP_OUT/out.txt" && "${LAB_PYTHON:-python3}"
+  scripts/loadtest/soak_report.py "$STEP_OUT/run"* | tee "$STEP_OUT/report.txt"; cat "$STEP_OUT"/run/*.md >> "$STEP_OUT/report.txt" 2>/dev/null;
+  "${LAB_PYTHON:-python3}" scripts/lab/collect.py "$STEP_OUT" "$STEP_OUT/report.txt" growth_pct='all three \| [\d.]+ \| [\d.]+ \| ([+-][\d.]+)%'
+  lost='^\| [\d,]+ \| [\d,]+ \| [\d,]+ \| \*\*(\d+)\*\*' minutes='^(\d+) one-minute chunks'
+minutes: unknown
+timeout_minutes: 1560
+uses:
+- machine
+needs:
+  stack: true
+  python:
+  - httpx
+  - psycopg
+measures:
+- id: growth_pct
+  requirement: NFR-PERF-08
+  what: memory growth over the soak
+  unit: '%'
+  op: <=
+  limit: 10
+  laptop: -11.3
+  laptop_source: eval/results/soak-20261219-6h/report.md (213 minutes, not 24 h)
+- id: lost
+  requirement: NFR-PERF-08
+  what: events lost
+  unit: ''
+  op: ==
+  limit: 0
+- id: minutes
+  requirement: NFR-PERF-08
+  what: minutes of load
+  unit: min
+  op: '>='
+  limit: 1440
+after:
+- stack-up

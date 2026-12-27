@@ -1,0 +1,34 @@
+id: k3s-full-install
+title: The whole chart on three nodes
+group: cluster
+order: 730
+requirements:
+- NFR-QUA-07
+run: set -o pipefail; { docker build --build-arg MODEL=smollm2:135m -t vyrex-ollama-model:smollm2-135m
+  deploy/ollama-model && bash deploy/smoke/k3d-full-install.sh; } 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 150
+uses:
+- machine
+after:
+- stack-up
+needs:
+  images:
+  - vyrex-api:latest
+  - vyrex-console:latest
+  - vyrex-ingest-edge:latest
+  - vyrex-workers:latest
+  - vyrex-enrichment:latest
+  - vyrex-feed-sync:latest
+  - vyrex-risk-engine:latest
+  - vyrex-investigation-orchestrator:latest
+  commands:
+  - docker
+  - k3d
+  - kubectl
+  - helm
+  - htpasswd
+  - openssl
+  disk_gb: 40
+  ram_gb: 32
+measures: []

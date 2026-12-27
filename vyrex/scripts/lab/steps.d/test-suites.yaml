@@ -1,0 +1,27 @@
+id: test-suites
+title: Every test suite, on throwaway databases
+group: tests
+order: 105
+after:
+- stack-up
+requirements: []
+run: set -o pipefail; bash scripts/test-live.sh all 2>&1 | tee "$STEP_OUT/out.txt"; rc=$?; "${LAB_PYTHON:-python3}" scripts/lab/collect.py "$STEP_OUT"
+  "$STEP_OUT/out.txt" failed.sum='(\d+) failed' passed.sum='(\d+) passed'; exit $rc
+minutes: unknown
+timeout_minutes: 120
+uses:
+- machine
+needs:
+  commands:
+  - docker
+  disk_gb: 15
+  stack: true
+measures:
+- id: passed
+  requirement: ''
+  what: tests passed
+  unit: ''
+- id: failed
+  requirement: ''
+  what: tests failed
+  unit: ''

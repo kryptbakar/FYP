@@ -1,0 +1,21 @@
+id: stack-up
+title: Build every image, start the stack and prove it is healthy (make demo)
+group: tests
+order: 100
+requirements: []
+run: set -o pipefail; { make certs && docker compose --profile feeds --profile ml --profile agentic --profile tools
+  build && make demo; } 2>&1
+  | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 90
+uses:
+- machine
+needs:
+  commands:
+  - docker
+  ram_gb: 8
+  disk_gb: 20
+  files:
+  - .env
+measures: []
+note: 'Leaves the stack running: later steps use it. The database then holds the small demo feeds; step feeds loads the real ones.'

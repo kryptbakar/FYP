@@ -14,7 +14,7 @@ hardware that matches a deployment, and the investigator's model-size question g
 | RAM | 32 GB | 64 GB (14B-32B models + the full tool stack) |
 | GPU | none (CPU inference is slow) | NVIDIA, 24 GB+ VRAM (32B at 4-bit fits in ~20 GB) |
 | Disk | 200 GB SSD | 500 GB (NVD mirror, images, model weights, PCAPs) |
-| OS | Ubuntu 22.04/24.04 or Debian 12 | same, with the NVIDIA Container Toolkit |
+| OS | Ubuntu 22.04 or 24.04 | 24.04, with the NVIDIA Container Toolkit |
 
 x86-64 matters: the images are amd64, so on this machine nothing runs under emulation and every
 performance figure stops understating (NFR-VAL-03).
@@ -22,39 +22,41 @@ performance figure stops understating (NFR-VAL-03).
 ## 2. Bring-up (about an hour)
 
 ```bash
-git clone <repo> && cd vyrex && git checkout term3/agreed-to-security
-cp .env.example .env              # set every secret (docs/PRODUCTION-DEPLOYMENT.md §4)
-bash scripts/gen-certs.sh         # dev PKI for mTLS / NATS TLS
-docker compose build              # native amd64 builds
-docker compose up -d && make demo # health proof: should print DEMO READY
-# model server with the GPU
-docker compose -f docker-compose.yml -f docker-compose.n8n.yml -f docker-compose.gpu.yml up -d ollama
+git clone <repo> && cd <repo>/vyrex && git checkout term3/agreed-to-security
+bash scripts/lab/lab.sh setup       # Docker, cluster tools, Python; then log out and in once
+bash scripts/lab/lab.sh env         # .env with fresh random passwords, web ports on this machine only
+bash scripts/lab/lab.sh preflight   # repeat until nothing is left to fix
+bash scripts/lab/lab.sh run --only stack-up,test-suites,feeds
 ```
 
-Seed the same data the laptop measured: `make feeds-sync` (the live mirror, on the connected
-host) or carry the signed cache in (docs/AIRGAP.md §3).
+`stack-up` builds every image and proves the stack is healthy (`make demo`). `feeds` loads the same
+data the laptop measured: the whole NVD catalogue, EPSS, KEV, exploits and the Debian and Ubuntu
+verdicts. `make feeds-sync` alone fetches only the CVEs changed in the last 7 days. The signed cache
+can be carried in instead (docs/AIRGAP.md §3).
 
 ## 3. One command for everything
 
 ```bash
-pip install -r services/investigation-orchestrator/requirements.txt   # for the LLM ladder
-bash scripts/lab/run-all.sh
+bash scripts/lab/lab.sh run --detach
 ```
 
 It records the machine (CPU, RAM, GPU, git commit), then runs each step into its own log under
-`eval/lab-runs/<time>/` and writes `SUMMARY.md`. A failing step never stops the next.
+`eval/lab-runs/<time>/`; `lab.sh report` compares the results with the limits. A failing step never
+stops the next. docs/LAB-DAY-CHECKLIST.md is the full walk-through. The older `scripts/lab/run-all.sh`
+does a part of the same work without the checks; use `lab.sh`.
 
 | Step | What it re-measures | Laptop result to compare with |
 |---|---|---|
-| `tests` | every suite (API, workers, enrichment, feeds, NATS, bridges, orchestrator, Go agent and edge) | all green, 2026-12-17 |
-| `demo` | `make demo` end to end | DEMO READY in ~114 s |
-| `perf` | B1 ingest throughput, B2 end-to-end latency, B3 API load (k6), B5 scoring | docs/BENCHMARKS.md, run of record 2026-11-30 |
+| `test-suites` | every suite (API, workers, enrichment, feeds, NATS, bridges, orchestrator, Go agent and edge) | all green, 2026-12-17 |
+| `stack-up` | `make demo` end to end | DEMO READY in ~114 s |
+| `ingest-throughput`, `ingest-latency`, `api-load` | B1, B2 and B3 (k6) | docs/BENCHMARKS.md, run of record 2026-11-30 |
 | `matcher` | VYREX vs Trivy vs Grype on real images | identical fixable sets on 8 images |
 | `ghost` | running-but-patched CVEs scanners cannot see | 166 running CVEs, Trivy/Grype 0 |
-| `isolate` | real-kernel host isolation and release (FR-RSP-06/08) | 3/3 cut, API reachable, ruleset restored |
-| `llm` | the investigator ladder (below) | docs/AGENT-ORCHESTRATION.md "Re-measured 2026-12-15" |
+| `host-isolation` | real-kernel host isolation and release (FR-RSP-06/08) | 3/3 cut, API reachable, ruleset restored |
+| `llm-ladder` | the investigator ladder (below) | docs/AGENT-ORCHESTRATION.md "Re-measured 2026-12-15" |
 
-Run a subset with `ONLY="llm"` or `SKIP="perf matcher"`; preview with `DRY_RUN=1`.
+Run a part with `--only llm` or leave some out with `--skip perf,matcher`; `lab.sh plan` previews it.
+The table lists the main steps; `lab.sh plan` lists all of them.
 
 ## 4. The investigator ladder (the novelty experiment)
 

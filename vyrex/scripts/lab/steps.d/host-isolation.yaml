@@ -1,0 +1,15 @@
+id: host-isolation
+title: Isolate a host, block an address and freeze a login session on a real kernel, then undo each
+group: detection
+order: 510
+requirements:
+- FR-RSP-06
+run: set -o pipefail; bash scripts/lab/isolate-lab.sh 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 20
+uses:
+- machine
+needs:
+  commands:
+  - docker
+measures: []

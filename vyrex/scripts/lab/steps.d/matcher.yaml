@@ -1,0 +1,19 @@
+id: matcher
+title: Vulnerability matcher against Trivy and Grype on real images
+group: perf
+order: 240
+requirements: []
+run: set -o pipefail; bash eval/bench/run_bench.sh "$STEP_OUT/run" 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 180
+uses:
+- machine
+after:
+- feeds
+needs:
+  stack: true
+  commands:
+  - docker
+  disk_gb: 20
+  internet: true
+measures: []

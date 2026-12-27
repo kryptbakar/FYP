@@ -1,0 +1,21 @@
+id: ghost
+title: Running-but-patched CVEs that scanners miss
+group: detection
+order: 500
+requirements: []
+run: set -o pipefail; make ghost-bench 2>&1 | tee "$STEP_OUT/out.txt"
+minutes: unknown
+timeout_minutes: 60
+uses:
+- machine
+after:
+- matcher
+needs:
+  stack: true
+  files:
+  - forecasts/2026-12-01/ranking.csv.gz
+  commands:
+  - docker
+  internet: true
+measures: []
+note: Uses the scanner databases that step matcher downloads. The forecast file is not in git; copy it from the backup.

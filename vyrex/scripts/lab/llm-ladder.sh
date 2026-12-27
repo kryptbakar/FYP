@@ -35,6 +35,19 @@ INJECT="${INJECT:-1}"
 INJECT_CASES="${INJECT_CASES:-eval/llm-bench/corpus-67-20261129T142532Z.json}"
 INJECT_SCHEMAS="${INJECT_SCHEMAS:-evidence-first+rubric evidence-first}"
 
+# START_OLLAMA=1: start the model server of docker-compose.n8n.yml first, on the NVIDIA card when
+# Docker can use one (docker-compose.gpu.yml), otherwise on the processor.
+if [ "${START_OLLAMA:-0}" = 1 ] && [ "$PROVIDER" = ollama ]; then
+  files=(-f docker-compose.yml -f docker-compose.n8n.yml)
+  if command -v nvidia-smi >/dev/null && docker info -f '{{json .Runtimes}}' | grep -q nvidia; then files+=(-f docker-compose.gpu.yml); echo "model server: NVIDIA card"
+  else echo "model server: processor only (large models will be slow)"; fi
+  docker compose "${files[@]}" up -d ollama || { echo "the model server did not start"; exit 1; }
+  for _ in $(seq 1 60); do curl -sf "$URL/api/version" >/dev/null && break; sleep 2; done
+fi
+if [ "$PROVIDER" = ollama ]; then
+  curl -sf "$URL/api/version" >/dev/null || { echo "no model server answers at $URL"; exit 1; }
+fi
+
 mkdir -p "$OUT"
 echo "LLM ladder: provider=$PROVIDER url=$URL cases=$CASES schemas=$SCHEMAS -> $OUT"
 [ -f "$CASES" ] || { echo "no case file $CASES (dump one: python -m orchestrator.benchmark --cases 67 --dump-evidence FILE)"; exit 2; }
@@ -44,12 +57,13 @@ OUT_ABS="$(cd "$OUT" && pwd)"
 summary="$OUT_ABS/summary.md"
 { echo "# LLM ladder $(date -u +%Y-%m-%dT%H:%MZ)"; echo; echo "provider $PROVIDER, cases $CASES, repeats $REPEATS"; echo; } > "$summary"
 
+good=0; bad=0
 for m in $MODELS; do
   safe="$(echo "$m" | tr '/:' '__')"
   echo "== $m"
   if [ "$PROVIDER" = "ollama" ]; then
     curl -sf "$URL/api/pull" -d "{\"name\":\"$m\",\"stream\":false}" >/dev/null \
-      || { echo "   pull failed for $m: skipped"; echo "- $m: pull FAILED" >> "$summary"; continue; }
+      || { echo "   pull failed for $m: skipped"; echo "- $m: pull FAILED" >> "$summary"; bad=$((bad+1)); continue; }
   fi
   ( cd services/investigation-orchestrator && \
     OLLAMA_URL="$URL" ORCH_LLM_PROVIDER="$PROVIDER" ORCH_LLM_SCHEMA_FORMAT="$SCHEMA_FORMAT" \
@@ -58,8 +72,9 @@ for m in $MODELS; do
       --evidence-file "$CASES_ABS" --out "$OUT_ABS/$safe.md" ) > "$OUT_ABS/$safe.log" 2>&1
   rc=$?
   if [ $rc -eq 0 ] && [ -f "$OUT_ABS/$safe.md" ]; then
-    grep -E '^\| `' "$OUT_ABS/$safe.md" | head -3 >> "$summary"
+    grep -E '^\| `' "$OUT_ABS/$safe.md" | head -3 >> "$summary"; good=$((good+1))
   else
+    bad=$((bad+1))
     echo "- $m: benchmark FAILED (exit $rc, see $safe.log)" >> "$summary"
   fi
   if [ "$INJECT" = "1" ] && [ -f "$INJECT_CASES" ]; then
@@ -77,3 +92,5 @@ for m in $MODELS; do
   fi
 done
 echo; echo "summary: $summary"; cat "$summary"
+echo "models measured: $good, failed: $bad"
+[ "$good" -gt 0 ] && [ "$bad" -eq 0 ]
