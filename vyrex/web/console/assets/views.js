@@ -9,21 +9,41 @@ const STATE = { ranking: [], assets: {}, filters: { domain: '', severity: '', to
 // triaged-away lifecycle states that leave the active queue (DefectDojo pattern)
 const CLOSED_STATES = new Set(['false_positive', 'risk_accepted', 'mitigated', 'resolved']);
 
+/* Counts of everything open, from the database (/stats/summary). The loaded list stops at a
+   number of rows, so counting it said "150" on a site with 600. Older server: count the list. */
+function openTotals(ranking, stats) {
+  if (stats && stats.open) return stats.open;
+  const t = { n: ranking.length, clusters: new Set(ranking.map(f => (f.consensus && f.consensus.primary) || f.id)).size, kev: 0, agreed: 0, bands: { critical: 0, high: 0, medium: 0, low: 0, info: 0 }, by_tool: {}, by_asset: {} };
+  ranking.forEach(r => {
+    const k = r.source_tool || 'agent', c = r.consensus || {}, a = t.by_asset[r.asset_id] = t.by_asset[r.asset_id] || { n: 0, top: 0 };
+    t.bands[band(r.risk_score)]++; t.by_tool[k] = (t.by_tool[k] || 0) + 1; if (r.kev) t.kev++; if ((c.n_sources ?? c.n_tools ?? 1) > 1) t.agreed++;
+    a.n++; a.top = Math.max(a.top, +r.risk_score || 0);
+  });
+  return t;
+}
+/* Every investigation ever made, from the database (the list a page loads stops at 50). One that was
+   "running" when the analyst was switched off is not in flight: it goes on when the analyst is back. */
+function invTotals(status, list) {
+  const told = (status || {}).investigations || {}, n = Object.keys(told).length ? told : null, of = k => n ? n[k] || 0 : (list || []).filter(i => i.status === k).length;
+  const live = INV_LIVE_STATES.reduce((s, k) => s + of(k), 0), up = !status || !status.analyst || status.analyst.up;
+  return { n: n ? Object.values(n).reduce((a, b) => a + b, 0) : (list || []).length, live: up ? live : 0, waiting: up ? 0 : live };
+}
 function assetMeta(id) { return STATE.assets[id] || { hostname: id }; }
 function exposureOf(id) { const a = assetMeta(id); return a.exposure || null; }
 
 /* ---- 4.1 Triage ------------------------------------------------------ */
 async function viewTriage(root) {
   root.append(loading('Loading ranked decisions…'));
-  const [ranking, assets] = await Promise.all([API.ranking(), API.assets()]);
+  const [ranking, assets, stats] = await Promise.all([API.ranking(1000), API.assets(), API.stats()]);
   STATE.ranking = ranking; STATE.assets = {}; (assets || []).forEach(a => STATE.assets[a.host_id] = a);
   root.innerHTML = '';
+  const all = openTotals(ranking, stats), total = all.n; let shown = 100;
 
   STATE.selected = new Set();
   const tools = [...new Set(ranking.map(f => f.source_tool || 'agent'))].sort();
   const SEVRANK = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1, INFO: 0 };
   const bar = h('div', { class: 'panel-h' },
-    h('h2', {}, 'Decision queue'), h('span', { class: 'sub' }, '· ranked by composite risk'), h('span', { class: 'spring' }),
+    h('h2', {}, 'Decision queue'), h('span', { class: 'sub' }, total > ranking.length ? `· the ${ranking.length} riskiest of ${total}` : `· ${total} ranked by risk`, all.unscored ? ` · ${all.unscored} more have no score yet` : ''), h('span', { class: 'spring' }),
     h('div', { class: 'filters', id: 'filters' },
       sortSel(),
       sel('domain', ['', 'application', 'system', 'network', 'endpoint'], STATE.filters.domain, 'domain'),
@@ -58,7 +78,8 @@ async function viewTriage(root) {
     const rows = filteredRows();
     list.innerHTML = '';
     if (!rows.length) { list.append(emptyState('No findings match the current filters', 'Try clearing the search box or widening the severity / source-tool filters above.', 'triage')); renderBulk(); return; }
-    rows.forEach(r => list.append(decisionCard(r)));
+    rows.slice(0, shown).forEach(r => list.append(decisionCard(r)));
+    if (rows.length > shown) list.append(h('button', { class: 'btn', style: 'align-self:center', onclick: () => { shown += 200; renderCards(); } }, `Show more (${rows.length - shown} left)`));
     renderBulk();
   }
   function renderBulk() {
@@ -131,6 +152,7 @@ function decisionCard(r) {
 
 /* ---- 4.2 Finding detail (hero) -------------------------------------- */
 async function openFinding(id) {
+  loadCwe();
   const drawer = $('#drawer'), inner = $('#drawer-inner');
   $('#scrim').classList.add('show'); drawer.classList.add('show');
   inner.innerHTML = ''; inner.append(h('div', { class: 'drawer-b' },
@@ -413,15 +435,15 @@ function evidencePanel(evidence) {
   return h('div', { class: 'panel' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Evidence records'),
     h('span', { class: 'sub' }, '· hash-chained, tamper-evident'), h('span', { class: 'spring', style: 'flex:1' }),
     csvBtn('CSV', 'vyrex-compliance-evidence.csv', () => [['id', 'rule', 'asset', 'status', 'recorded', 'hash'],
-      ...(evidence || []).map(e => [e.id, e.rule_id, e.asset_id, e.status, e.recorded_at, e.hash])])),
+      ...(evidence || []).map(e => [e.seq ?? e.id, e.rule_id, e.asset_id, e.status, e.created_at || e.recorded_at, e.hash])])),
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
       h('thead', {}, h('tr', {}, ['#', 'Control', 'Host', 'Status', 'Recorded', 'Hash (chain)'].map(t => h('th', {}, t)))),
       h('tbody', {}, (evidence || []).length ? evidence.map(e => h('tr', {},
-        h('td', { class: 'mono' }, String(e.id)),
+        h('td', { class: 'mono' }, String(e.seq ?? e.id)),
         h('td', { class: 'mono' }, e.rule_id),
         h('td', { class: 'mono' }, e.asset_id),
         h('td', {}, statusChip(e.status)),
-        h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, ago(e.recorded_at)),
+        h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, ago(e.created_at || e.recorded_at)),
         h('td', {}, h('span', { class: 'faint mono', style: 'font-size:var(--t-3xs)' }, (e.hash || '').slice(0, 18) + '…'))))
         : [h('tr', {}, h('td', { colspan: '6', class: 'faint', style: 'padding:var(--s-4);text-align:center' }, 'No evidence records yet.'))]))));
 }
@@ -479,7 +501,7 @@ async function viewIncidents(root) {
     statTile(2, 'Contained', String(counts[2] + counts[3]), null, 'contained + remediated', 'ok')));
   animateCounts(root);
   root.append(h('div', { class: 'panel-h', style: 'border:none;padding:0 2px 14px' },
-    h('h2', {}, 'Cases'), h('span', { class: 'sub' }, `· ${incidents.length} open · audit chain ${audit.ok ? 'verified ✓' : 'needs check'}`),
+    h('h2', {}, 'Cases'), h('span', { class: 'sub' }, `· ${openTotal} open · audit chain ${audit.ok ? 'verified ✓' : 'needs check'}`),
     h('span', { class: 'spring', style: 'flex:1' }),
     h('button', { class: 'btn sm primary', title: 'group correlated high-risk findings into incidents',
       onclick: async (e) => { const btn = e.target.closest('button'); btn.disabled = true; btn.textContent = 'Correlating…';
@@ -520,24 +542,26 @@ function openIncident(inc, actions) {
   b.append(block('SLA', h('div', { class: 'row' }, inc.sla_breached ? chip('breached', 'kev') : chip('on track', 'ok'),
     h('span', { class: 'faint mono', style: 'font-size:var(--t-2xs)' }, 'due ' + (inc.sla_due || '—')))));
 
-  // AI investigation (agentic — self-hosted LLM pivots the incident into a narrative + kill-chain)
+  b.append(h('button', { class: 'btn sm', onclick: () => saveIncidentReport(inc.id) }, 'Save signed report'));
+
+  // AI investigation: the same engine, evidence and checks as for a finding
   const aiBox = h('div', {});
   b.append(block('AI investigation', h('div', {},
     h('div', { class: 'row', style: 'gap:var(--s-2);flex-wrap:wrap' },
-      h('button', { class: 'btn primary sm', onclick: runInvestigate, html: ic('model') + '<span style="margin-left:6px">Investigate with AI</span>' }),
-      h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, 'self-hosted LLM · pivots findings → assets → IOCs → ATT&CK')),
+      h('button', { class: 'btn primary sm', onclick: runInvestigate, html: ic('model') + '<span style="margin-left:6px">Investigate</span>' }),
+      h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, 'Runs in the background. Every claim must cite evidence.')),
     aiBox)));
+  API.incidentInvestigations(inc.id).then(list => { if (list && list.length) openInvestigation(list[0].investigation_id, aiBox); }).catch(() => {});
   async function runInvestigate() {
-    aiBox.innerHTML = ''; aiBox.append(loading('The AI is investigating this incident…'));
-    const r = await API.agentInvestigate(inc.id).catch(() => ({ error: 'request failed' }));
-    aiBox.innerHTML = '';
-    if (r.error) { aiBox.append(h('div', { class: 'callout', style: 'margin-top:var(--s-2)' }, r.error)); return; }
-    aiBox.append(investigationView(r.result || {}));
+    const r = await API.startInvestigation(inc.id, 'incident').catch(e => ({ error: e.message || 'request failed' }));
+    if (!r.investigation_id || r.simulated) { aiBox.innerHTML = ''; aiBox.append(h('div', { class: 'callout', style: 'margin-top:var(--s-2)' }, r.error || 'No live API: nothing was started.')); return; }
+    openInvestigation(r.investigation_id, aiBox);
   }
 
   // attack chain (kill-chain order over the linked findings' ATT&CK techniques)
-  const chain = killChain(evidence);
-  if (chain) b.append(block('Attack chain (MITRE ATT&CK)', chain));
+  const chainAt = h('div', {});
+  b.append(chainAt);
+  loadAttack().then(() => { const c = killChain(evidence); if (c) chainAt.append(block('What was seen, by ATT&CK tactic', c)); });
 
   // linked evidence
   b.append(block(`Linked evidence (${evidence.length})`, evidence.length
@@ -558,19 +582,6 @@ function openIncident(inc, actions) {
   const obsBox = h('div', {}, loading('Loading observables…')); b.append(block('Observables', obsBox));
   loadCasework(inc.id, tasksBox, obsBox);
 }
-function investigationView(res) {
-  const sec = (label, body) => h('div', { style: 'margin-top:var(--s-3)' },
-    h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-1)' }, label), body);
-  return h('div', { class: 'fade', style: 'margin-top:var(--s-2)' },
-    res.narrative ? h('div', { class: 'summary', style: 'font-size:var(--t-sm)' }, res.narrative) : null,
-    (res.timeline || []).length ? sec('Timeline', h('div', { class: 'stack', style: 'gap:6px' }, res.timeline.map((t, i) =>
-      h('div', { class: 'row', style: 'gap:var(--s-2);align-items:flex-start' },
-        h('span', { class: 'mono faint', style: 'font-size:var(--t-2xs);min-width:18px' }, (i + 1) + '.'),
-        h('div', {}, h('span', { style: 'font-weight:520' }, t.step || ''), t.detail ? h('span', { class: 'prose', style: 'font-size:var(--t-xs)' }, ' — ' + t.detail) : null))))) : null,
-    (res.killchain || []).length ? sec('Kill-chain (ATT&CK)', h('div', { class: 'wrap' }, res.killchain.map(k =>
-      h('span', { class: 'chip attack', title: k.evidence || '' }, (k.tactic || '') + ' · ' + (k.technique || ''))))) : null,
-    (res.recommendations || []).length ? sec('Recommended next steps', h('ul', { class: 'lims' }, res.recommendations.map(x => h('li', {}, x)))) : null);
-}
 const TASK_NEXT = { todo: 'in_progress', in_progress: 'done', done: 'todo' };
 async function loadCasework(incId, tasksBox, obsBox) {
   renderTasks(incId, tasksBox, await API.tasks(incId).catch(() => []));
@@ -588,39 +599,50 @@ function renderTasks(incId, box, tasks) {
     if (e.key === 'Enter' && inp.value.trim()) { const t = await API.addTask(incId, { title: inp.value.trim() }); tasks.push({ id: t.id, title: inp.value.trim(), status: 'todo' }); inp.value = ''; renderTasks(incId, box, tasks); } } });
   box.append(h('div', { class: 'row', style: 'margin-top:var(--s-2)' }, inp));
 }
+/* An address, domain or hash marked "watched" here is compared with everything every machine reports, until 90 days after the case is closed. */
+const OBS_WATCH = ['ip', 'domain', 'hash'];
 function renderObs(incId, box, obs) {
   box.innerHTML = '';
   const TYPECLS = { ip: 'net', domain: 'net', url: 'net', host: 'asset', cve: 'code', hash: 'code' };
+  const again = async () => renderObs(incId, box, await API.observables(incId).catch(() => obs));
   if (obs && obs.length) box.append(h('div', { class: 'wrap' }, obs.map(o =>
-    h('span', { class: 'obs' }, chip(o.type, ''), entityChip(o.value, TYPECLS[o.type] || 'code'),
-      o.is_ioc ? chip('IOC', 'kev') : null, o.tlp ? chip('TLP:' + o.tlp, 'mono') : null))));
+    h('span', { class: 'obs', title: o.note || null }, chip(o.type, ''), entityChip(o.value, TYPECLS[o.type] || 'code'),
+      OBS_WATCH.includes(o.type) ? h('button', { class: 'chip ' + (o.is_ioc ? 'kev' : ''), title: o.is_ioc ? 'VYREX looks for this on every machine. Click to stop.' : 'Click to look for this on every machine',
+        onclick: async () => { await API.addObservable(incId, { type: o.type, value: o.value, is_ioc: !o.is_ioc, tlp: o.tlp || 'amber' });
+          toast(o.is_ioc ? 'No longer watched because of this case' : `Watching for ${o.value} on every machine`, true); await again(); } }, o.is_ioc ? 'watched' : 'watch') : null,
+      o.tlp ? chip('TLP:' + o.tlp, 'mono') : null,
+      h('button', { class: 'chip', title: 'Take it off this case', 'aria-label': `Take ${o.value} off this case`, onclick: async () => { await API.removeObservable(incId, o.id); await again(); } }, '×')))));
   else box.append(h('div', { class: 'faint', style: 'font-size:var(--t-xs)' }, 'No observables yet.'));
-  box.append(h('div', { class: 'row', style: 'margin-top:10px;gap:var(--s-2)' },
-    h('button', { class: 'btn sm', onclick: async () => { await API.autoObservables(incId); toast('Observables seeded from linked findings', true); renderObs(incId, box, await API.observables(incId).catch(() => obs)); } }, 'Auto-seed from findings')));
+  const inp = h('input', { class: 'txt', placeholder: 'Address, domain, hash, link, account…', 'aria-label': 'Add an observable', onkeydown: e => { if (e.key === 'Enter') return add(); } });
+  const watch = h('input', { type: 'checkbox', id: 'obswatch' });
+  async function add() {
+    const value = inp.value.trim();
+    if (!value) return;
+    const o = await API.addObservable(incId, { value, is_ioc: watch.checked });
+    toast(o.is_ioc ? `${o.value} is on the case, and watched on every machine` : `${o.value} is on the case`, true); await again();
+  }
+  box.append(h('div', { class: 'row', style: 'margin-top:10px;gap:var(--s-2);flex-wrap:wrap' }, inp,
+    h('label', { for: 'obswatch', class: 'row', style: 'gap:6px;font-size:var(--t-xs)' }, watch, 'watch for it on every machine'),
+    h('button', { class: 'btn sm primary', onclick: add }, 'Add'),
+    h('button', { class: 'btn sm', onclick: async () => { const r = await API.autoObservables(incId); toast(r.seeded ? `${r.seeded} added from the findings` : 'The findings name nothing new', true); await again(); } }, 'Take from the findings')));
 }
 
-/* Kill-chain ordering of ATT&CK techniques present in a finding set. */
-const KILLCHAIN = [
-  ['Initial access', ['T1190', 'T1133', 'T1566', 'T1078']],
-  ['Execution', ['T1059', 'T1203', 'T1204']],
-  ['Privilege escalation', ['T1068', 'T1548']],
-  ['Defense evasion', ['T1562', 'T1070']],
-  ['Command & control', ['T1071', 'T1071.001', 'T1090', 'T1571']],
-  ['Exfiltration', ['T1041', 'T1048']],
-  ['Impact', ['T1486']],
-];
+/* What was seen on the machine, in the order of ATT&CK's tactics. A weakness is not a step of an attack:
+   one that only could be used is left out. */
+const happened = (f) => ['sigma', 'misp', 'watchlist', 'falco', 'suricata'].includes(f.source_tool) || /^(auth\.|dev\.|net\.suspicious_egress)/.test(f.rule_id || '');
 function killChain(findings) {
-  const present = new Set((findings || []).map(f => f.attack).filter(Boolean));
-  if (!present.size) return null;
-  const phases = KILLCHAIN.map(([name, techs]) => {
-    const hit = techs.filter(t => present.has(t) || present.has(String(t).split('.')[0]));
-    return { name, hit };
-  }).filter(p => p.hit.length);
+  const T = ATTACK_TABLE, by = new Map();
+  if (!T) return null;
+  (findings || []).filter(f => f.attack && happened(f)).forEach(f => {
+    const t = attackNow(f.attack), tac = ((T.techniques[t] || [])[1] || [])[0];
+    if (tac) by.set(tac, (by.get(tac) || new Set()).add(t));
+  });
+  const phases = T.tactics.filter(([k]) => by.has(k));
   if (!phases.length) return null;
   const row = h('div', { class: 'killchain' });
-  phases.forEach((p, i) => {
-    row.append(h('div', { class: 'kphase' }, h('div', { class: 'pn' }, p.name),
-      h('div', { class: 'pt' }, p.hit.map(t => chip(t, 'attack')))));
+  phases.forEach(([k, name], i) => {
+    row.append(h('div', { class: 'kphase' }, h('div', { class: 'pn' }, name),
+      h('div', { class: 'pt' }, [...by.get(k)].map(t => { const c = chip(t, 'attack'); c.title = attackName(t); return c; }))));
     if (i < phases.length - 1) row.append(h('div', { class: 'karr', html: ic('chevron') }));
   });
   return row;
@@ -629,71 +651,55 @@ function killChain(findings) {
 /* ---- 4.5 Sensors & Fusion ------------------------------------------- */
 async function viewFusion(root) {
   root.append(skPanel(['90%', '80%']), h('div', { style: 'height:14px' }), skPanel());
-  const [ranking, stats, ver, chain] = await Promise.all([API.ranking(), API.stats(), API.version(), API.chain()]);
+  const [ranking, plat] = await Promise.all([API.ranking(), API.platform()]);
+  // the finding most tools agree on, with its real score: nothing here is an example
+  const best = ranking.filter(f => f.consensus && f.consensus.n_tools > 1).sort((a, b) => b.consensus.n_tools - a.consensus.n_tools || b.risk_score - a.risk_score)[0];
+  const ex = best || ranking[0] ? await API.explain((best || ranking[0]).id) : null;
+  const modelVer = (ex && ((ex.ml_explanation || {}).model_version || (ex.finding || {}).model_version)) || '—';
   root.innerHTML = '';
-  const byTool = {}; let corroborated = 0, modelVer = '—';
-  ranking.forEach(f => { const t = f.source_tool || 'agent'; byTool[t] = (byTool[t] || 0) + 1; if (f.consensus && f.consensus.n_tools > 1) corroborated++; });
-  const ex = ranking[0] ? await API.explain(ranking[0].id) : null;
-  modelVer = (ex && (ex.ml_explanation || {}).model_version) || (ex && (ex.finding || {}).model_version) || '—';
-
-  // pipeline strip
-  const stage = (nm, val, ds) => h('div', { class: 'stage' }, h('div', { class: 'nm' }, h('span', { class: 'statdot active' }), nm), h('div', { class: 'mv' }, val), h('div', { class: 'ds' }, ds));
+  const STAGE = { on: ['working', 'active'], off: ['not working', 'crit'], part: ['incomplete', 'warn'] };
+  const n = st => (plat.stages || []).filter(s => st.includes(s.state)).length, bad = n(['off']), open = n(['part', 'unknown']);
   root.append(h('div', { class: 'stack fade' },
-    consensusReveal(),
-    h('div', { class: 'panel pad' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Pipeline'),
-      h('div', { class: 'pipe' },
-        stage('feed-sync', 'mirrored', 'NVD · EPSS · KEV (only egress)'),
-        stage('ingest-edge', 'mTLS', 'authenticated telemetry'),
-        stage('JetStream', 'streaming', 'durable broker · replay'),
-        stage('workers', 'active', 'enrich · normalize · store'),
-        stage('scoring', n0(stats.assets ? ranking.length : 0), 'findings scored'),
-        stage('fusion', String(corroborated), 'clusters corroborated >1 tool'))),
-    h('div', { class: 'panel pad' }, h('div', { class: 'row', style: 'margin-bottom:var(--s-3)' }, h('div', { class: 'sec-label' }, 'Sensors & integrated tools'),
-      h('span', { class: 'spring' }), h('span', { class: 'faint mono', style: 'font-size:var(--t-2xs)' }, 'model ' + modelVer)),
-      sensorsGrid(byTool))));
+    h('div', { class: 'panel pad' }, h('div', { class: 'row', style: 'margin-bottom:var(--s-3)' }, h('div', { class: 'sec-label' }, 'The way of an event, as it is now'),
+      h('span', { class: 'spring', style: 'flex:1' }), chip(bad ? `${bad} not working` : open ? `${open} of ${plat.stages.length} not complete` : 'all working', bad ? 'kev' : open ? 'warn' : 'ok')),
+      h('div', { class: 'pipe' }, (plat.stages || []).map(s => h('div', { class: 'stage' },
+        h('div', { class: 'nm' }, h('span', { class: 'statdot ' + (STAGE[s.state] || [0, 'optional'])[1] }), s.name),
+        h('div', { class: 'mv', style: s.state === 'off' ? 'color:var(--sev-crit)' : null }, (STAGE[s.state] || ['not known'])[0]),
+        h('div', { class: 'ds' }, s.now), h('div', { class: 'ds faint' }, s.role))))),
+    consensusReveal(best, ex),
+    h('div', { class: 'panel pad' }, h('div', { class: 'row', style: 'margin-bottom:var(--s-3)' }, h('div', { class: 'sec-label' }, 'Tools and what they last sent'),
+      h('span', { class: 'spring', style: 'flex:1' }), h('span', { class: 'faint mono', style: 'font-size:var(--t-2xs)' }, 'model ' + modelVer)),
+      sensorsGrid(plat.tools))));
 }
-/* Fusion "at a glance" — the hero consensus reveal (animated by Storyline Mode).
-   Renders in its final state when viewed normally; story.js resets + plays it. */
-function consensusReveal() {
-  const tools = [['agent', 'endpoint agent'], ['trivy', 'Trivy scanner'], ['suricata', 'Suricata IDS']];
+/* The finding most independent tools agree on (animated by Storyline Mode, which resets and plays it). */
+function consensusReveal(f, ex) {
+  if (!f) return h('div', { class: 'panel pad' }, h('div', { class: 'sec-label' }, 'Several tools, one finding'),
+    h('div', { class: 'faint', style: 'margin-top:var(--s-2)' }, 'No open finding was seen by two tools yet. When a second tool reports the same thing on the same machine, it appears here and its score rises.'));
+  const c = f.consensus, w = +c.weight || 0, pts = +((ex && ex.composite_components) || {}).consensus || 0, alone = f.risk_score - pts;
   return h('div', { class: 'panel pad consensus-reveal' },
-    h('div', { class: 'row', style: 'margin-bottom:3px' }, h('div', { class: 'sec-label' }, 'Multi-tool consensus'),
-      h('span', { class: 'spring', style: 'flex:1' }), chip('fusion', 'consensus')),
-    h('div', { class: 'faint mono', style: 'font-size:var(--t-2xs);margin-bottom:var(--s-4)' }, 'CVE-2023-4911 · web-prod-03 · dedup_key ce940f3478795574998a'),
-    h('div', { class: 'cr-tools' }, tools.map(([t, d]) => h('div', { class: 'cr-tool on', 'data-tool': t },
+    h('div', { class: 'row', style: 'margin-bottom:3px' }, h('div', { class: 'sec-label' }, 'Several tools, one finding'),
+      h('span', { class: 'spring', style: 'flex:1' }), h('button', { class: 'btn sm', onclick: () => openFinding(f.id) }, 'Open it')),
+    h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-bottom:var(--s-4)' }, `${f.title} · ${f.asset_id}`),
+    h('div', { class: 'cr-tools' }, c.tools.map(t => h('div', { class: 'cr-tool on', 'data-tool': t },
       h('div', { class: 'cr-ring' }, h('span', { html: ic('shieldcheck') })),
-      h('div', { class: 'cr-tn mono' }, t), h('div', { class: 'cr-td faint' }, d)))),
+      h('div', { class: 'cr-tn mono' }, t), h('div', { class: 'cr-td faint' }, 'reported it')))),
     h('div', { class: 'cr-meterwrap' },
-      h('div', { class: 'cr-meter' }, h('i', { class: 'cr-fill', style: 'width:100%' })),
+      h('div', { class: 'cr-meter' }, h('i', { class: 'cr-fill', style: `width:${Math.round(w * 100)}%` })),
       h('div', { class: 'cr-ticks' }, ['0', '0.5', '1.0'].map(x => h('span', {}, x)))),
-    h('div', { class: 'cr-weight' }, 'consensus weight ', h('b', { class: 'mono cr-w' }, '1.0'),
-      h('span', { class: 'faint', style: 'margin-left:var(--s-2);font-size:var(--t-2xs)' }, '· 3 independent tools corroborate'),
-      h('span', { class: 'spring', style: 'flex:1' })),
-    h('div', { class: 'cf cr-cf show' }, h('span', {}, 'if only one tool had flagged this'),
-      h('span', { class: 'd down' }, '−21 → 73 (High)')));
+    h('div', { class: 'cr-weight' }, 'agreement ', h('b', { class: 'mono cr-w' }, w.toFixed(1)),
+      h('span', { class: 'faint', style: 'margin-left:var(--s-2);font-size:var(--t-2xs)' }, `· ${c.n_tools} tools on the same machine`)),
+    pts ? h('div', { class: 'cf cr-cf show' }, h('span', {}, 'without the agreement the score would be'),
+      h('span', { class: 'd down' }, `${n0(alone)} instead of ${n0(f.risk_score)}`)) : null);
 }
-function sensorsGrid(byTool) {
-  const TOOLS = [
-    { nm: 'Endpoint agent', role: 'eBPF · osquery · YARA · FIM', env: 'system_info · fim_event', key: 'agent', st: 'active' },
-    { nm: 'Suricata', role: 'Network IDS', env: 'ids_alert', key: 'suricata', st: 'monitoring' },
-    { nm: 'Zeek', role: 'Traffic analysis', env: 'traffic_metadata', key: 'zeek', st: 'monitoring' },
-    { nm: 'Wazuh', role: 'Host FIM / SCA', env: 'fim_event · scan_finding', key: 'wazuh', st: 'active' },
-    { nm: 'Trivy', role: 'Image / package CVEs', env: 'scan_finding', key: 'trivy', st: 'active' },
-    { nm: 'Nuclei', role: 'Template scans', env: 'scan_finding', key: 'nuclei', st: 'active' },
-    { nm: 'MISP', role: 'IOC threat intel', env: 'ioc_match', key: 'misp', st: 'monitoring' },
-    { nm: 'OpenCTI', role: 'ATT&CK mapping', env: 'attack tag', key: 'opencti', st: 'monitoring' },
-    { nm: 'Sigma', role: 'Detection rules', env: 'log query', key: 'sigma', st: 'monitoring' },
-    { nm: 'Falco', role: 'Runtime syscalls', env: 'runtime_alert', key: 'falco', st: 'optional' },
-  ];
-  return h('div', { class: 'sensors' }, TOOLS.map(t => {
-    const cnt = byTool[t.key] || 0;
-    const st = t.st === 'optional' ? 'optional' : (cnt > 0 ? 'active' : t.st);
-    const label = t.st === 'optional' ? 'optional (D-031)' : (cnt > 0 ? 'active' : t.st);
-    return h('div', { class: 'sensor' },
-      h('div', { class: 'top' }, h('div', {}, h('div', { class: 'nm' }, t.nm), h('div', { class: 'role' }, t.role))),
-      h('div', { class: 'stat' }, h('span', { class: 'statdot ' + st }), label,
-        h('span', { style: 'flex:1' }), h('span', { class: 'mono faint' }, cnt ? `${cnt} findings` : '')),
-      h('div', { class: 'faint mono', style: 'font-size:var(--t-3xs);margin-top:7px' }, t.env));
+function sensorsGrid(tools) {
+  const SAY = { on: ['active', 'reporting'], part: ['monitoring', 'partly'], off: ['crit', 'silent'], none: ['optional', 'not connected'], unknown: ['optional', 'not known'] };
+  return h('div', { class: 'sensors' }, (tools || []).map(t => {
+    const [dot, word] = SAY[t.state] || SAY.unknown;
+    return h('div', { class: 'sensor', 'data-state': t.state },
+      h('div', { class: 'top' }, h('div', {}, h('div', { class: 'nm' }, t.name), h('div', { class: 'role' }, t.role))),
+      h('div', { class: 'stat' }, h('span', { class: 'statdot ' + dot }), word,
+        h('span', { style: 'flex:1' }), h('span', { class: 'mono faint' }, t.findings ? `${t.findings} findings` : '')),
+      h('div', { class: 'faint', style: 'font-size:var(--t-3xs);margin-top:7px' }, t.now));
   }));
 }
 
@@ -706,9 +712,7 @@ async function viewOverview(root) {
   const assets = await API.assets(); STATE.assets = {}; (assets || []).forEach(a => STATE.assets[a.host_id] = a);
   root.innerHTML = '';
 
-  const bands = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
-  ranking.forEach(r => bands[band(r.risk_score)]++);
-  const kev = stats.kev_findings ?? ranking.filter(r => r.kev).length;
+  const all = openTotals(ranking, stats), bands = all.bands, kev = all.kev;
   const openInc = incidents.filter(i => !/resolved|closed|remediated/i.test(i.status || '')).length;
   const breaches = incidents.filter(i => i.sla_breached).length;
   const by = {}; (comp.by_status || []).forEach(s => by[s.status] = s.count);
@@ -716,31 +720,28 @@ async function viewOverview(root) {
   const cis = Math.round(((by.pass || 0) / graded) * 100);
   const techniques = [...new Set(ranking.map(r => r.attack).filter(Boolean))];
 
-  const toolCount = new Set(ranking.map(r => r.source_tool || 'agent')).size;
+  const toolCount = Object.keys(all.by_tool).length;
   const top = ranking[0] || {};
   const peakBand = top.risk_score != null ? band(top.risk_score) : 'info';
   const peakHost = top.asset_id ? (assetMeta(top.asset_id).hostname || top.asset_id) : null;
 
   // ---- cinematic command-center hero (login design language: radar/grid backdrop,
   //      floating live tool widgets, big display type + live stats, scrolling ticker) ----
-  root.append(cmdHero({ ranking, bands, kev, openInc, breaches, cis, toolCount, chain, recent, top, peakBand, peakHost }));
+  root.append(cmdHero({ ranking, all, bands, kev, openInc, breaches, cis, toolCount, chain, recent, top, peakBand, peakHost }));
 
   // ---- live pipeline: the whole platform as one connected picture ----
   // Investigations are fetched separately and tolerated as empty: the orchestrator runs
   // behind the `agentic` profile, so on a core-only stack this panel must still render
   // rather than take the whole Overview down with it.
-  const invs = await API.investigations(50).catch(() => []);
-  const toolCounts = {};
-  ranking.forEach(f => { const t = f.source_tool || 'agent'; toolCounts[t] = (toolCounts[t] || 0) + 1; });
-  const clusterKeys = new Set(ranking.map(f => (f.consensus && f.consensus.primary) || f.id));
+  const invs = invTotals(await API.orchestratorStatus().catch(() => null));
   root.append(systemFlowPanel({
-    tools: Object.entries(toolCounts).map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n),
-    findings: ranking.length,
-    clusters: clusterKeys.size,
-    corroborated: ranking.filter(f => f.consensus && f.consensus.n_tools > 1).length,
-    scored: ranking.filter(f => f.risk_score != null).length,
-    investigations: (invs || []).length,
-    inflight: (invs || []).filter(i => INV_LIVE_STATES.includes(i.status)).length,
+    tools: Object.entries(all.by_tool).map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n),
+    findings: all.n,
+    clusters: all.clusters,
+    corroborated: all.agreed,
+    scored: all.n,
+    investigations: invs.n,
+    inflight: invs.live,
   }));
 
   // ---- bento row 1: KPI deltas (entry points) ----
@@ -762,16 +763,13 @@ async function viewOverview(root) {
     { label: 'Medium', value: bands.medium, color: 'var(--muted)' },
     { label: 'Low', value: bands.low, color: 'var(--faint)' },
     { label: 'Info', value: bands.info, color: 'var(--neutral-3)' }];
-  let trendData = (trends || []).map(t => ({ v: +t.avg_risk || 0, label: (t.snap_date || '').slice(5) }));
-  let trendSub = '· avg composite risk · 7-day';
-  if (trendData.length < 2) {   // no historical snapshots yet → plot the live risk profile (real scores) so it never reads empty
-    trendData = ranking.slice(0, 28).map(r => ({ v: +r.risk_score || 0, label: '' }));
-    trendSub = '· risk profile · ranked findings';
-  }
-  const tDist = tile({ span: 4, title: 'Risk distribution', sub: `· ${ranking.length} findings`, cls: 'fade' },
-    donut(donutSegs, { centerValue: ranking.length, centerLabel: 'ranked', size: 150 }));
+  const trendData = (trends || []).map(t => ({ v: +t.avg_risk || 0, label: (t.snap_date || '').slice(5) }));
+  const trendSub = `· average risk of the open findings · ${trendData.length} day${trendData.length === 1 ? '' : 's'}`;
+  const oneDay = trendData.length < 2;
+  const tDist = tile({ span: 4, title: 'Risk distribution', sub: `· ${all.n} findings`, cls: 'fade' },
+    donut(donutSegs, { centerValue: all.n, centerLabel: 'ranked', size: 150 }));
   const tTrend = tile({ span: 4, title: 'Posture trend', sub: trendSub, cls: 'fade' },
-    areaChart(trendData, { height: 150, labels: true, color: 'var(--accent)' }));
+    oneDay ? h('div', { class: 'faint', style: 'font-size:var(--t-sm)' }, 'One day of history so far. The line starts tomorrow.') : areaChart(trendData, { height: 150, labels: true, color: 'var(--accent)' }));
   const tRadar = tile({ span: 4, title: 'Threat radar', sub: '· live · by severity', cls: 'fade' },
     h('div', { class: 'row', style: 'gap:14px;align-items:center;justify-content:center' },
       threatRadar(ranking, { size: 156 }),
@@ -819,12 +817,9 @@ function cmdHero(o) {
 
   // floating widgets — confined to the right-side radar zone so they never collide with the
   // left-aligned content; live numbers, not static labels.
-  const widgets = [
-    ['Trivy', '67%', '12%', '1.1s'], [`KEV ${o.kev}`, '84%', '14%', '1.4s'],
-    ['Nuclei', '88%', '30%', '1.7s'], ['Suricata', '71%', '31%', '0s'],
-    [`CIS ${o.cis}%`, '87%', '50%', '1s'], ['MISP', '75%', '52%', '.6s'],
-    [`${o.toolCount}-tool fusion`, '83%', '68%', '2.6s'], ['Wazuh', '67%', '70%', '2.2s'],
-    ['Falco', '90%', '40%', '3s'], ['Sigma', '79%', '40%', '.3s']];
+  const SPOT = [['67%', '12%', '1.1s'], ['88%', '30%', '1.7s'], ['71%', '31%', '0s'], ['75%', '52%', '.6s'], ['67%', '70%', '2.2s'], ['90%', '40%', '3s'], ['79%', '40%', '.3s']];
+  const widgets = [[`KEV ${o.kev}`, '84%', '14%', '1.4s'], [`CIS ${o.cis}%`, '87%', '50%', '1s'], [`${o.toolCount} tools`, '83%', '68%', '2.6s'],
+    ...Object.entries(o.all.by_tool).sort((x, y) => y[1] - x[1]).slice(0, SPOT.length).map(([t, n], i) => [`${t} ${n}`, ...SPOT[i]])];
   const wbox = h('div', { class: 'ch-widgets', 'aria-hidden': 'true' });
   widgets.forEach(([t, x, y, d]) => wbox.append(h('span', { class: 'ch-w', style: `--x:${x};--y:${y};--d:${d}` }, h('i'), t)));
   wrap.append(wbox);
@@ -832,7 +827,7 @@ function cmdHero(o) {
   // foreground — display type + live peak + stats + trust chips + actions
   const stat = (v, l, tone) => h('div', { class: tone || '' }, h('b', {}, String(v)), h('span', {}, l));
   wrap.append(h('div', { class: 'ch-main' },
-    h('div', { class: 'ch-kicker' }, 'Security Operations · Air-Gapped · Live'),
+    h('div', { class: 'ch-kicker' }, 'Security operations · runs without internet'),
     h('div', { class: 'ch-title' },
       h('span', { class: 'ch-name' }, 'VYREX'),
       h('span', { class: 'ch-peak' }, h('b', { class: 'hero-n ' + o.peakBand }, peak), h('span', {}, '/ 100 peak risk'))),
@@ -840,14 +835,13 @@ function cmdHero(o) {
       ? h('span', {}, 'Top exposure ', eAsset(o.peakHost), ' — ', top.title || 'ranked #1')
       : 'Live exposure across the estate, ranked and explained — the one decision that matters, right now.'),
     h('div', { class: 'ch-stats' },
-      stat(o.ranking.length, 'ranked'),
+      stat(o.all.n, 'ranked'),
       stat(o.bands.critical, 'critical', o.bands.critical ? 'crit' : ''),
       stat(o.kev, 'KEV', o.kev ? 'warn' : ''),
       stat(o.openInc, 'incidents', o.breaches ? 'crit' : ''),
       stat(o.cis + '%', 'CIS', o.cis < 60 ? 'warn' : 'ok'),
       stat(o.toolCount, 'tools fused')),
     h('div', { class: 'ch-trust wrap' },
-      chip('Air-gap sealed', 'ok'),
       chip(o.chain.ok ? 'Evidence chain intact' : 'Evidence check', o.chain.ok ? 'ok' : 'kev'),
       chip('Explainable scoring', 'intel'),
       chip('Ed25519-signed actions', 'consensus')),
@@ -856,12 +850,9 @@ function cmdHero(o) {
         html: ic('target') + '<span style="margin-left:7px">Run guided demo</span>' }),
       h('button', { class: 'btn', onclick: () => go('triage') }, 'Open triage queue'))));
 
-  // scrolling ticker — real recent detections (fall back to trust beats when none)
+  // scrolling ticker: real recent detections, or a plain statement that there are none
   const beats = (o.recent || []).slice(0, 10).map(d => ({ tool: d.source_tool || 'agent', txt: d.title }));
-  const fallback = [{ tool: 'air-gap', txt: 'verified · 0 bytes egress' },
-    { tool: 'evidence', txt: 'chain intact · tamper-evident' },
-    { tool: 'consensus', txt: 'multi-tool corroboration active' }];
-  const list = beats.length ? beats : fallback;
+  const list = beats.length ? beats : [{ tool: 'detections', txt: 'none recorded recently' }];
   const track = h('div', { class: 'lt-track' });
   [...list, ...list].forEach(b => track.append(h('span', {}, '● ', h('b', {}, b.tool), ' ' + b.txt)));
   wrap.append(h('div', { class: 'ch-ticker' }, track));
@@ -900,29 +891,42 @@ function detectionRow(d, seen) {
 }
 
 /* ---- 4.7 Hunt (full-text search over raw telemetry) ------------------ */
+const HUNT_KINDS = { process_event: 'programs', audit_event: 'sign-ins and rights', network_flow: 'connections', fim_event: 'file changes', ids_alert: 'network alerts', runtime_alert: 'container alerts', traffic_metadata: 'network traffic',
+  osquery_result: 'inventory', scan_finding: 'scan results', system_info: 'machine data', device_event: 'devices', agent_health: 'agent health' };
+const HUNT_TRY = [['a program', 'payload.exe:*nc'], ['a command', '"curl" AND "sh"'], ['an address', 'payload.remote_ip:10.0.0.5'], ['a wrong password', 'kind:audit_event AND failed']];
 async function viewHunt(root) {
   root.innerHTML = '';
-  const KINDS = ['', 'ids_alert', 'network_flow', 'fim_event', 'runtime_alert', 'traffic_metadata', 'osquery_result', 'scan_finding'];
-  let kind = '', minutes = 1440;
-  const input = h('input', { class: 'txt', placeholder: 'Lucene query — e.g. payload.dest_port:4444 or "Cobalt Strike"  ·  blank = all', onkeydown: e => { if (e.key === 'Enter') run(); } });
-  const kindSel = h('select', { onchange: e => { kind = e.target.value; run(); } }, KINDS.map(k => h('option', { value: k }, k || 'all kinds')));
-  const timeSel = h('select', { onchange: e => { minutes = +e.target.value; run(); } },
-    [['60', 'last hour'], ['1440', 'last 24h'], ['10080', 'last 7d'], ['43200', 'last 30d']].map(([v, l]) => h('option', { value: v, selected: v === '1440' ? 'selected' : null }, l)));
-  const results = h('div', { class: 'stack', style: 'gap:var(--s-2)' });
-  root.append(h('div', { class: 'panel pad fade' },
-    h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Search raw telemetry (OpenSearch)'),
-    h('div', { class: 'huntbar' }, input, kindSel, timeSel, h('button', { class: 'btn primary', onclick: () => run() }, 'Search'))),
-    h('div', { class: 'panel', style: 'margin-top:14px' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Results'),
-      h('span', { class: 'sub', id: 'huntcount' }, '')), h('div', { style: 'padding:var(--s-2) 14px 14px' }, results)));
-  run();
-  async function run() {
-    results.innerHTML = ''; results.append(loading('Searching…'));
-    const r = await API.logs(input.value.trim(), kind, minutes);
-    results.innerHTML = '';
-    const cnt = $('#huntcount'); if (cnt) cnt.textContent = r.available === false ? '· OpenSearch unavailable (showing none)' : `· ${r.total} event(s)`;
-    if (!r.hits || !r.hits.length) { results.append(emptyState('No events match this query', 'Adjust the Lucene query, widen the time range, or pick a different telemetry kind.', 'hunt')); return; }
+  const S = { q: STATE.huntQ || '', kind: '', host: '', minutes: STATE.huntQ ? 43200 : 1440, rows: [] }; STATE.huntQ = '';
+  const input = h('input', { class: 'txt', 'aria-label': 'Search events', placeholder: 'words, or a field: payload.remote_port:4444', onkeydown: e => { if (e.key === 'Enter') find(); } }); input.value = S.q;
+  const timeSel = h('select', { 'aria-label': 'Time', onchange: e => { S.minutes = +e.target.value; run(); } },
+    [['60', 'last hour'], ['1440', 'last 24 hours'], ['10080', 'last 7 days'], ['43200', 'last 30 days']].map(([v, l]) => h('option', { value: v, selected: v === String(S.minutes) ? 'selected' : null }, l)));
+  const count = h('span', { class: 'sub' }), facets = h('div', { class: 'hunt-facets' }), chart = h('div', { class: 'hunt-time' }), results = h('div', { class: 'stack', style: 'gap:var(--s-2)' }), more = h('div', { style: 'text-align:center;padding:10px' });
+  root.append(h('div', { class: 'panel pad fade' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Search everything the machines sent'),
+    h('div', { class: 'huntbar' }, input, timeSel, h('button', { class: 'btn primary', onclick: () => find() }, 'Search')),
+    h('div', { class: 'row', style: 'gap:8px;margin-top:10px;flex-wrap:wrap;font-size:var(--t-2xs)' }, h('span', { class: 'faint' }, 'Try:'), HUNT_TRY.map(([t, q]) => h('button', { class: 'btn sm', title: q, onclick: () => { input.value = q; find(); } }, t)))),
+    h('div', { class: 'panel', style: 'margin-top:14px' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Events'), count, h('span', { style: 'margin-left:auto' }, csvBtn('Save these as CSV', 'vyrex-events.csv', () => S.rows.map(x => ({ time: x.ingested_at, host: x.hostname, kind: x.kind, what: logLine(x), event: JSON.stringify(x.payload) }))))),
+      chart, facets, h('div', { style: 'padding:var(--s-2) 14px 4px' }, results), more));
+  function find() { S.q = input.value.trim(); S.kind = ''; S.host = ''; return run(); }
+  const pick = (key, v) => { S[key] = S[key] === v ? '' : v; run(); };
+  async function run(next) {
+    if (!next) { S.rows = []; results.innerHTML = ''; results.append(loading('Searching…')); chart.innerHTML = ''; }
+    more.innerHTML = '';
+    let r; try { r = await API.logs(S.q, S.kind, S.minutes, S.host, S.rows.length); } catch (e) { results.innerHTML = ''; facets.innerHTML = ''; count.textContent = ''; results.append(h('div', { class: 'callout' }, e.message)); return; }
+    if (!next) { results.innerHTML = ''; facets.innerHTML = ''; }
+    if (r.available === false) { count.textContent = ''; results.append(h('div', { class: 'callout' }, 'The event store does not answer, so nothing can be said about events now.')); return; }
+    S.rows.push(...r.hits);
+    count.textContent = `· ${r.total.toLocaleString()} event${r.total === 1 ? '' : 's'}` + (S.kind ? `, only ${HUNT_KINDS[S.kind] || S.kind}` : '') + (S.host ? `, only ${S.host}` : '');
+    if (!next) {
+      const chips = (key, list, name) => list.length > 1 || S[key] ? h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, list.slice(0, 14).map(x => h('button', { class: 'btn sm' + (S[key] === x.name ? ' primary' : ''), title: x.name, onclick: () => pick(key, x.name) }, `${name(x.name)} ${x.n.toLocaleString()}`))) : null;
+      facets.append(...[chips('kind', r.kinds || [], k => HUNT_KINDS[k] || k), chips('host', r.hosts || [], x => x)].filter(Boolean));
+      const top = Math.max(1, ...(r.time || []).map(t => t.n));
+      if ((r.time || []).length > 1) chart.append(...r.time.map(t => h('i', { title: `${tkWhen(t.at)}: ${t.n}`, style: `height:${t.n ? Math.max(4, Math.round(44 * t.n / top)) : 1}px` })));
+    }
+    if (!S.rows.length) { results.append(emptyState('No event matches', S.q ? 'Try fewer words or a longer time. Words are searched whole; use * for a part of a word (curl*).' : 'No machine sent anything in this time.', 'hunt')); return; }
     r.hits.forEach(hit => results.append(logRow(hit)));
+    if (S.rows.length < r.total) more.append(S.rows.length < 9800 ? h('button', { class: 'btn sm', onclick: () => run(true) }, `Show more (${S.rows.length} of ${r.total.toLocaleString()})`) : h('span', { class: 'faint' }, 'Narrow the search to see older ones.'));
   }
+  await run();
 }
 function logRow(hit) {
   const box = h('div', { class: 'prov' });
@@ -937,6 +941,8 @@ function logRow(hit) {
 }
 function logLine(hit) {
   const p = hit.payload || {};
+  if (hit.kind === 'process_event') return `${p.user ? p.user + ': ' : ''}${p.cmdline || p.exe || p.name || ''}${p.parent_name || p.parent_exe ? `   from ${p.parent_name || String(p.parent_exe).split('/').pop()}` : ''}`;
+  if (hit.kind === 'audit_event') return [String(p.action || p.type || 'event').replace(/_/g, ' '), p.user || p.account, p.remote_ip ? 'from ' + p.remote_ip : null, p.path || p.cmdline || p.service || p.target].filter(Boolean).join(' · ');
   if (hit.kind === 'ids_alert') return `${p.signature || 'alert'} — ${p.src_ip || ''}→${p.dest_ip || ''}:${p.dest_port || ''}`;
   if (hit.kind === 'network_flow') return `${p.direction || ''} ${p.local_ip || ''}:${p.local_port || ''} → ${p.remote_ip || ''}:${p.remote_port || ''}`;
   if (hit.kind === 'fim_event') return `${p.change || ''} ${p.path || ''}`;
@@ -949,40 +955,25 @@ function logLine(hit) {
 /* ---- 4.8 Trust Center (audit integrity + air-gap assurance) ---------- */
 async function viewTrust(root) {
   root.append(skKpis(), h('div', { style: 'height:14px' }), skPanel(['85%', '70%', '90%']));
-  const [resp, comp, events, actions, access] = await Promise.all([API.auditVerify(), API.chain(), API.auditEvents(40), API.actions(), API.accessAudit(50)]);
+  const [resp, comp, events, actions, access, plat] = await Promise.all([API.auditVerify(), API.chain(), API.auditEvents(40), API.actions(), API.accessAudit(50), API.platform()]);
   root.innerHTML = '';
 
-  const EGRESS = [
-    ['feed-sync', 'NVD · EPSS · KEV mirror', 'allowed (sole egress)', true],
-    ['api', 'analyst & integration traffic', 'denied', false],
-    ['workers', 'enrichment & fan-out', 'denied', false],
-    ['ingest-edge', 'agent mTLS ingest', 'denied', false],
-    ['console', 'analyst UI', 'denied', false],
-    ['opensearch · postgres · nats', 'data plane', 'denied', false],
-  ];
-  const egAllowed = EGRESS.filter(e => e[3]).length, egDenied = EGRESS.length - egAllowed;
+  const gap = plat.air_gap || { state: 'unknown', why: 'This server does not say.' }, sealed = gap.sealed || [], leaks = gap.open || [];
+  const WORD = { sealed: ['SEALED', 'ok'], open: ['OPEN', 'high'], unknown: ['NOT CHECKED', ''] }[gap.state] || ['NOT CHECKED', ''];
   root.append(bento(
-    tile({ span: 3, hero: true, title: 'Air-gap egress', cls: 'fade' },
-      h('div', { class: 'hero', style: 'align-items:flex-end;gap:8px' },
-        h('div', { class: 'hero-n info', style: 'font-size:34px' }, 'SEALED'),
-        h('div', {}, h('div', { class: 'hero-of' }, 'containment'),
-          h('div', { class: 'hero-sub' }, `${egDenied}/${EGRESS.length} services egress-denied`))),
-      h('div', { class: 'faint', style: 'font-size:var(--t-2xs)' }, 'only feed-sync may reach the internet')),
-    tile({ span: 3, title: 'Egress map', cls: 'fade' },
-      donut([
-        { label: 'Contained', value: egDenied, color: 'var(--success)' },
-        { label: 'Egress', value: egAllowed, color: 'var(--warning)' }],
-        { centerValue: egDenied, centerLabel: 'denied', size: 130 })),
+    tile({ span: 6, hero: true, title: 'Can this installation reach the internet?', cls: 'fade' },
+      h('div', { class: 'hero-n ' + WORD[1], style: 'font-size:34px' }, WORD[0]),
+      h('div', { class: 'faint', style: 'font-size:var(--t-xs);line-height:var(--lh-base)' }, gap.why)),
     integrityTile(3, 'Response audit chain', resp),
     integrityTile(3, 'Compliance evidence chain', comp)));
   animateCounts(root);
+  const rows = [...leaks.map(x => [x.service, x.why, 'kev', 'can reach out']), ...sealed.map(x => [x, 'closed network only', 'ok', 'sealed'])];
   root.append(h('div', { class: 'panel fade', style: 'margin-top:14px' },
-    h('div', { class: 'panel-h' }, h('h2', {}, 'Air-gap egress matrix'), h('span', { class: 'sub' }, '· default-deny; enforced by K3s NetworkPolicy / verify-egress')),
-    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ['Service', 'Role', 'Outbound', ''].map(t => h('th', {}, t)))),
-      h('tbody', {}, EGRESS.map(([s, role, state, eg]) => h('tr', {},
-        h('td', { class: 'mono' }, s), h('td', {}, role), h('td', {}, chip(state, eg ? 'warn' : 'ok')),
-        h('td', {}, eg ? chip('egress', 'warn') : chip('contained', 'ok')))))))));
+    h('div', { class: 'panel-h' }, h('h2', {}, 'Programs and their way out'), h('span', { class: 'sub' }, gap.checked_at ? `· checked ${ago(gap.checked_at)} with make airgap-verify` : '· never checked on this installation')),
+    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl egress' },
+      h('thead', {}, h('tr', {}, ['Program', 'Network', ''].map(t => h('th', {}, t)))),
+      h('tbody', {}, rows.length ? rows.map(([n, why, tone, word]) => h('tr', {}, h('td', { class: 'mono' }, n), h('td', {}, why), h('td', {}, chip(word, tone))))
+        : [h('tr', {}, h('td', { colspan: '3', class: 'faint', style: 'padding:var(--s-4)' }, `Start VYREX with docker-compose.airgap.yml and run make airgap-verify: it tries to get out, looks at every running program and writes the result here. Only ${(gap.allowed || ['feed-sync']).join(' and ')} may reach the internet, and only while a person runs them.`))])))));
 
   root.append(intelAgePanel(await API.freshness()));
 
@@ -1080,16 +1071,17 @@ async function viewModel(root) {
       h('div', { class: 'k' }, 'Retrain'), h('div', {}, (m.training || {}).retrain_cadence || '—')),
     h('div', { class: 'callout' }, h('strong', {}, 'Stated honestly: '),
       lims.length ? h('ul', { class: 'lims' }, lims.map(l => h('li', {}, l))) : 'No limitations recorded.')));
+  driftPanel().then(p => root.append(p)).catch(() => root.append(pageNote('Forecast input: the API did not answer.')));
 }
 
 /* ---- 4.10 Assets (inventory + host detail) --------------------------- */
 async function viewAssets(root) {
   root.append(loading('Loading asset inventory…'));
-  const [assets, ranking] = await Promise.all([API.assets(), API.ranking()]);
+  const [assets, ranking, stats] = await Promise.all([API.assets(), API.ranking(), API.stats()]);
   STATE.ranking = ranking; STATE.assets = {}; (assets || []).forEach(a => STATE.assets[a.host_id] = a);
   root.innerHTML = '';
-  const cnt = {}, top = {};
-  ranking.forEach(r => { cnt[r.asset_id] = (cnt[r.asset_id] || 0) + 1; top[r.asset_id] = Math.max(top[r.asset_id] || 0, +r.risk_score); });
+  const all = openTotals(ranking, stats), cnt = {}, top = {};
+  Object.entries(all.by_asset).forEach(([k, v]) => { cnt[k] = v.n; top[k] = v.top; });
 
   const intExposed = (assets || []).filter(a => a.exposure === 'internet').length;
   const peak = Math.max(0, ...Object.values(top));
@@ -1100,7 +1092,7 @@ async function viewAssets(root) {
         h('div', {}, h('div', { class: 'hero-of' }, 'hosts monitored'),
           h('div', { class: 'hero-sub' }, `${intExposed} internet-exposed`)))),
     statTile(3, 'Internet-exposed', String(intExposed), kpiDelta('as_int', intExposed), 'attack surface', intExposed ? 'warn' : 'ok'),
-    statTile(3, 'Open findings', String(ranking.length), kpiDelta('as_find', ranking.length), 'across all hosts', ranking.length ? 'warn' : 'ok'),
+    statTile(3, 'Open findings', String(all.n), kpiDelta('as_find', all.n), 'across all hosts', all.n ? 'warn' : 'ok'),
     statTile(2, 'Peak risk', peak ? n0(peak) : '—', null, 'highest host', peak >= 80 ? 'crit' : peak >= 60 ? 'warn' : 'ok')));
 
   const tbl = h('table', { class: 'tbl' },
@@ -1109,7 +1101,7 @@ async function viewAssets(root) {
       h('td', {}, eAsset(a.hostname || a.host_id)),
       h('td', {}, a.os || '—'),
       h('td', { class: 'mono' }, a.ip || '—'),
-      h('td', {}, a.exposure ? chip(a.exposure, a.exposure === 'internet' ? 'warn' : '') : '—'),
+      h('td', {}, a.exposure ? chip(a.exposure, a.exposure === 'internet' ? 'warn' : '') : h('span', { class: 'faint' }, 'not recorded')),
       h('td', {}, critBar(a.criticality)),
       h('td', { class: 'mono' }, String(cnt[a.host_id] || 0)),
       h('td', {}, top[a.host_id] ? h('span', { class: 'sc ' + band(top[a.host_id]), style: 'font-family:var(--mono)' }, n0(top[a.host_id])) : '—')))));
@@ -1118,6 +1110,7 @@ async function viewAssets(root) {
     csvBtn('Export', 'soc-assets.csv', () => [['host', 'os', 'ip', 'exposure', 'criticality', 'findings'],
       ...(assets || []).map(a => [a.hostname || a.host_id, a.os || '', a.ip || '', a.exposure || '', a.criticality, cnt[a.host_id] || 0])])),
     h('div', { style: 'overflow-x:auto' }, tbl)));
+  scansPanel(assets).then(p => root.append(p)).catch(e => root.append(pageNote('Scanner reports: ' + e.message)));
 }
 function critBar(v) {
   const n = v == null ? 0.5 : +v;
@@ -1131,18 +1124,11 @@ async function openAsset(id) {
   inner.innerHTML = '';
   inner.append(h('div', { class: 'drawer-h' },
     h('div', {}, h('div', { style: 'font-size:17px;font-weight:600' }, a.hostname || a.host_id),
-      h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:5px' }, `${a.os || '—'} · ${a.ip || '—'} · ${a.exposure || 'internal'}-exposed`)),
+      h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:5px' }, `${a.os || '—'} · ${a.ip || '—'} · ${a.internet_exposed == null ? 'internet exposure not stated' : a.internet_exposed ? 'reachable from the internet' : 'not reachable from the internet'}`)),
     h('div', { class: 'x', html: ic('x'), onclick: closeDrawer })));
   const b = h('div', { class: 'drawer-b' }); inner.append(b);
 
-  // editable criticality (drives the composite score)
-  let crit = a.criticality == null ? 0.5 : +a.criticality;
-  const val = h('span', { class: 'mono', style: 'min-width:34px;text-align:right' }, crit.toFixed(2));
-  const slider = h('input', { type: 'range', min: '0', max: '1', step: '0.05', value: String(crit), oninput: e => { crit = +e.target.value; val.textContent = crit.toFixed(2); } });
-  const save = h('button', { class: 'btn primary sm', onclick: async () => { save.disabled = true; save.textContent = 'Saving…'; await API.patchAsset(id, crit); toast('Criticality updated — applied on the next scoring run', true); save.disabled = false; save.textContent = 'Save'; } }, 'Save');
-  b.append(block('Business criticality', h('div', { class: 'stack', style: 'gap:var(--s-2)' },
-    h('div', { class: 'faint', style: 'font-size:var(--t-2xs)' }, 'Feeds the composite risk score (4% weight). Tune to your business.'),
-    h('div', { class: 'row' }, slider, val, h('span', { class: 'spring', style: 'flex:1' }), save))));
+  b.append(assetWorthBlock(a));
 
   b.append(block(`Findings (${findings.length})`, findings.length
     ? h('div', {}, findings.map(r => h('div', { class: 'evrow', tabindex: '0', onclick: () => openFinding(r.id), onkeydown: e => { if (e.key === 'Enter') openFinding(r.id); } },
@@ -1152,6 +1138,7 @@ async function openAsset(id) {
     : h('div', { class: 'faint', style: 'font-size:var(--t-xs)' }, 'No findings on this host.')));
 
   b.append(fixPlanBlock(id));
+  b.append(dependentsBlock(id));
 
   const flist = (flows && flows.hits) || [];
   b.append(block(`Network flows (${flist.length})`, flist.length
@@ -1192,18 +1179,17 @@ async function viewManager(root) {
   root.append(loading('Loading operations…'));
   const [ranking, incidents, stats] = await Promise.all([API.ranking(), API.incidents(), API.stats()]);
   root.innerHTML = '';
-  const bands = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
-  ranking.forEach(r => bands[band(r.risk_score)]++);
+  const all = openTotals(ranking, stats), bands = all.bands;
   const open = incidents.filter(i => !/resolved|closed|remediated/i.test(i.status || ''));
   const breaches = incidents.filter(i => i.sla_breached);
 
   root.append(bento(
     tile({ span: 4, hero: true, title: 'Decision queue', cls: 'fade' },
       h('div', { class: 'hero', style: 'align-items:flex-end;gap:10px' },
-        h('div', { class: 'hero-n ' + (bands.critical ? 'critical' : 'info') }, String(ranking.length)),
+        h('div', { class: 'hero-n ' + (bands.critical ? 'critical' : 'info') }, String(all.n)),
         h('div', {}, h('div', { class: 'hero-of' }, 'findings ranked'),
           h('div', { class: 'hero-sub' }, `${bands.critical} critical · ${bands.high} high`))),
-      h('div', { style: 'margin-top:2px' }, riskBandBar(bands, ranking.length))),
+      h('div', { style: 'margin-top:2px' }, riskBandBar(bands, all.n))),
     statTile(3, 'Open incidents', String(open.length), kpiDelta('mgr_open', open.length), `${incidents.length} total`, open.length ? 'warn' : 'ok'),
     statTile(3, 'SLA breaches', String(breaches.length), kpiDelta('mgr_sla', breaches.length), breaches.length ? 'attention required' : 'within SLA', breaches.length ? 'crit' : 'ok'),
     statTile(2, 'Assets', String(stats.assets ?? '—'), kpiDelta('mgr_assets', stats.assets || 0, 'up'), 'monitored', 'ok')));
@@ -1218,9 +1204,9 @@ async function viewManager(root) {
         h('td', { class: 'mono' }, String(v.open)), h('td', { class: 'mono' }, String(v.total))))))));
 
   // detection coverage by tool
-  const byTool = {}; ranking.forEach(r => { const t = r.source_tool || 'agent'; byTool[t] = (byTool[t] || 0) + 1; });
+  const byTool = all.by_tool;
   const maxT = Math.max(1, ...Object.values(byTool));
-  const coverage = h('div', { class: 'panel pad' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Detection coverage by tool'),
+  const coverage = h('div', { class: 'panel pad' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Open findings by tool'),
     h('div', { class: 'sfbars' }, Object.entries(byTool).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
       h('div', { class: 'sfbar' }, h('div', { class: 'k' }, k),
         h('div', { class: 'tr' }, h('i', { class: 'pos', style: `left:0;width:${(v / maxT) * 100}%;background:var(--accent)` })),
@@ -1244,27 +1230,32 @@ async function viewManager(root) {
 /* ---- 4.12 Settings (identity, integrations, retention, model loop) --- */
 async function viewSettings(root) {
   root.append(loading('Loading settings…'));
-  const [me, fb, dets] = await Promise.all([API.whoami(), API.feedbackStats(), API.detections()]);
+  const [me, fb, dets, plat] = await Promise.all([API.whoami(), API.feedbackStats(), API.detections(), API.platform()]);
   root.innerHTML = '';
 
   // identity & access
-  const ROLES = [['admin', 'Full control — request & approve containment, manage settings'],
-    ['analyst', 'Triage, investigate, request actions, submit feedback'],
-    ['viewer', 'Read-only access to dashboards and findings']];
-  root.append(h('div', { class: 'panel pad fade' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Identity & access (SSO)'),
+  // the rules of app/auth_guard.py in words; an administrator cannot approve
+  const ROLES = [['admin', 'People, agents, rules and the defense level. Can ask for and refuse containment, never approve it'],
+    ['approver', 'One of the two people who say yes to containment. Can undo an action and stop the defense'],
+    ['analyst', 'Triage, cases, investigations, hunts, and asking for containment'],
+    ['viewer', 'Looks, changes nothing'],
+    ['automation', 'n8n. Opens cases and asks for containment, cannot approve or change settings']];
+  root.append(h('div', { class: 'panel pad fade' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Who is signed in'),
     h('div', { class: 'kv' },
-      h('div', { class: 'k' }, 'Signed in as'), h('div', {}, me.user ? eAsset(me.user) : h('span', { class: 'faint' }, 'not authenticated')),
-      h('div', { class: 'k' }, 'Role'), h('div', {}, chip(me.role || 'viewer', 'consensus')),
+      h('div', { class: 'k' }, 'Signed in as'), h('div', {}, me.user ? eAsset(me.user) : h('span', { class: 'faint' }, 'nobody: sign-in is not required here')),
+      h('div', { class: 'k' }, 'Role'), h('div', {}, me.role ? chip(me.role, 'consensus') : h('span', { class: 'faint' }, 'none')),
       h('div', { class: 'k' }, 'Email'), h('div', { class: 'mono' }, me.email || '—'),
-      h('div', { class: 'k' }, 'SSO'), h('div', {}, me.sso || 'none')),
-    h('div', { class: 'sec-label', style: 'margin:18px 0 10px' }, 'Roles (Keycloak realm → RBAC)'),
+      h('div', { class: 'k' }, 'Signed in through'), h('div', {}, me.sso || 'none'),
+      ...(me.mfa == null ? [] : [h('div', { class: 'k' }, 'Second factor'), h('div', {}, me.mfa ? 'used' : 'not used')])),
+    h('div', { class: 'row', style: 'gap:var(--s-2);margin-top:var(--s-3)' }, h('button', { class: 'btn sm', onclick: () => go('account') }, 'Password and second factor'),
+      me.role === 'admin' ? h('button', { class: 'btn sm', onclick: () => go('people') }, 'People and roles') : null),
+    h('div', { class: 'sec-label', style: 'margin:18px 0 10px' }, 'Roles'),
     h('table', { class: 'tbl' }, h('tbody', {}, ROLES.map(([r, d]) => h('tr', {},
       h('td', {}, chip(r, me.role === r ? 'consensus' : '')), h('td', {}, d)))))));
 
   // integrations health
-  const byTool = {}; dets.forEach(d => byTool[d.source_tool] = (byTool[d.source_tool] || 0) + (+d.hits || 0));
-  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Integration health'),
-    sensorsGrid(byTool)));
+  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Tools and what they last sent'),
+    sensorsGrid(plat.tools)));
 
   // detection catalog
   root.append(h('div', { class: 'panel fade', style: 'margin-top:14px' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Detection catalog'),
@@ -1284,13 +1275,9 @@ async function viewSettings(root) {
         h('div', { class: 'k' }, 'Total labels'), h('div', { class: 'mono' }, String(fb.total ?? 0)),
         ...(fb.by_action || []).flatMap(x => [h('div', { class: 'k' }, x.action), h('div', { class: 'mono' }, String(x.n))])),
       h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:10px' }, 'Folded into: ' + ((fb.incorporated_in_models || []).join(', ') || '—'))),
-    h('div', { class: 'panel pad' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Data retention'),
+    h('div', { class: 'panel pad' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'How long it is kept'),
       h('div', { class: 'kv' },
-        h('div', { class: 'k' }, 'Telemetry (JetStream)'), h('div', {}, '7 days'),
-        h('div', { class: 'k' }, 'Logs (OpenSearch)'), h('div', {}, '90 days'),
-        h('div', { class: 'k' }, 'Findings & audit'), h('div', {}, 'retained (append-only)'),
-        h('div', { class: 'k' }, 'Backups (Velero)'), h('div', {}, 'daily 30d · weekly 90d')),
-      h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:10px' }, 'Configured per deployment; shown for transparency.'))));
+        ...(plat.keeping || []).flatMap(x => [h('div', { class: 'k' }, x.what), h('div', {}, x.how)])))));
 }
 
 /* ---- 4.13 Alerts inbox (topbar bell) -------------------------------- */
@@ -1358,194 +1345,6 @@ function playbookRunner(f) {
   return box;
 }
 
-/* ---- 4.15 Playbooks (SOAR) ------------------------------------------ */
-async function viewPlaybooks(root) {
-  root.append(loading('Loading playbooks…'));
-  const [pbs, runs] = await Promise.all([API.playbooks(), API.playbookRuns()]);
-  root.innerHTML = '';
-
-  // automation engine (n8n) — the bridge that makes VYREX an automated SOC analyst
-  root.append(h('div', { class: 'panel pad fade', style: 'margin-bottom:14px' },
-    h('div', { class: 'row', style: 'gap:var(--s-3);align-items:flex-start' },
-      h('span', { html: ic('fusion'), style: 'width:22px;height:22px;color:var(--accent);flex:none' }),
-      h('div', { style: 'flex:1;min-width:0' },
-        h('div', { style: 'font-weight:560;font-size:var(--t-md)' }, 'Automation engine — n8n'),
-        h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:2px;line-height:var(--lh-base)' },
-          'Self-hosted & air-gapped. VYREX hands findings to n8n (the “Hand off to n8n automation” playbook) and routes alerts to it via a webhook channel; n8n calls back into the API to correlate, alert & report — the unattended analyst loop. Containment still needs two-person approval.')),
-      h('a', { class: 'btn sm', href: location.protocol + '//' + location.hostname + ':5678', target: '_blank', rel: 'noopener',
-        html: ic('globe') + '<span style="margin-left:6px">Open n8n</span>' })),
-    h('div', { class: 'wrap', style: 'margin-top:var(--s-3)' },
-      chip('auto-triage · 15m', 'mono'), chip('critical responder · webhook', 'mono'), chip('alert intake · webhook', 'mono'),
-      chip('SLA escalation · hourly', 'mono'), chip('IOC responder · 20m', 'mono'), chip('daily report · 08:00', 'mono')),
-    h('div', { class: 'faint', style: 'font-size:var(--t-3xs);margin-top:var(--s-2);font-family:var(--mono)' },
-      'pwsh scripts/dev.ps1 n8n-up · import deploy/n8n/workflows/ · docs/N8N-AUTOMATION.md')));
-
-  root.append(h('div', { class: 'panel fade' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Playbooks'),
-    h('span', { class: 'sub' }, '· containment-safe automation (analyst-controlled)')),
-    h('div', { class: 'pbgrid' }, (pbs || []).map(p => h('div', { class: 'pbcard' },
-      h('div', { class: 'row', style: 'gap:var(--s-2)' }, h('div', { class: 'pbn' }, p.name),
-        h('span', { class: 'spring', style: 'flex:1' }), chip(p.trigger || 'manual', p.trigger === 'manual' ? '' : 'attack'), chip(p.enabled ? 'enabled' : 'off', p.enabled ? 'ok' : '')),
-      h('div', { class: 'pbd' }, p.description || ''),
-      h('div', { class: 'wrap', style: 'margin-top:var(--s-2)' }, (p.actions || []).map(a => chip(a.type.replace('_', ' '), 'mono'))))))));
-  root.append(h('div', { class: 'panel fade', style: 'margin-top:14px' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Recent runs'),
-    h('span', { class: 'sub' }, `· ${(runs || []).length}`)),
-    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ['Run', 'Playbook', 'Trigger', 'Steps', 'Status', 'By', 'When'].map(t => h('th', {}, t)))),
-      h('tbody', {}, (runs || []).length ? runs.map(r => h('tr', {},
-        h('td', { class: 'mono' }, '#' + r.id), h('td', {}, r.playbook_id), h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, r.trigger_ref || ''),
-        h('td', {}, h('div', { class: 'wrap', style: 'gap:4px' }, (r.steps || []).map(s => chip(s.action, s.ok ? 'ok' : 'kev')))),
-        h('td', {}, chip(r.status, r.status === 'completed' ? 'ok' : 'warn')), h('td', {}, r.run_by || ''),
-        h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, ago(r.created_at))))
-        : [h('tr', {}, h('td', { colspan: '7', class: 'faint', style: 'padding:18px;text-align:center' }, 'No runs yet.'))])))));
-}
-
-/* ---- 4.16 Live Hunt (Velociraptor fleet collection) ----------------- */
-async function viewLiveHunt(root) {
-  root.append(loading('Loading hunts…'));
-  const hunts = await API.hunts();
-  root.innerHTML = '';
-  const ARTIFACTS = [['processes', 'running processes'], ['listening_ports', 'listening ports'], ['file_search', 'file search (glob)'], ['osquery', 'osquery SQL']];
-  const name = h('input', { class: 'txt', placeholder: 'Hunt name…' });
-  const art = h('select', {}, ARTIFACTS.map(([v, l]) => h('option', { value: v }, l)));
-  const query = h('input', { class: 'txt', placeholder: 'query — osquery SQL / file glob (optional)' });
-  const target = h('input', { class: 'txt', value: 'all', style: 'max-width:190px' });
-  const run = h('button', { class: 'btn primary', onclick: async () => {
-    if (!name.value.trim()) { toast('Name the hunt', false); return; }
-    await API.createHunt({ name: name.value.trim(), artifact: art.value, query: query.value || null, target: target.value || 'all' });
-    toast('Hunt queued — agents collect on next poll', true); go('livehunt');
-  } }, 'Launch hunt');
-  root.append(h('div', { class: 'panel pad fade' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Launch a live hunt (read-only fleet collection)'),
-    h('div', { class: 'huntbar' }, name, art, query, target, run),
-    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:var(--s-2)' }, 'Collection-only — never executes a destructive action. Agents poll, collect the artifact, and return rows.')));
-  root.append(h('div', { class: 'panel fade', style: 'margin-top:14px' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Hunts'), h('span', { class: 'sub' }, `· ${hunts.length}`)),
-    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ['Hunt', 'Artifact', 'Target', 'Status', 'Results', 'When'].map(t => h('th', {}, t)))),
-      h('tbody', {}, hunts.length ? hunts.map(hu => h('tr', { tabindex: '0', onclick: () => openHunt(hu.id), onkeydown: e => { if (e.key === 'Enter') openHunt(hu.id); } },
-        h('td', {}, h('span', { class: 'mono' }, '#' + hu.id), ' ', hu.name),
-        h('td', {}, chip(hu.artifact, 'mono')),
-        h('td', { class: 'mono' }, hu.target),
-        h('td', {}, chip(hu.status, hu.status === 'completed' ? 'ok' : hu.status === 'collecting' ? 'warn' : '')),
-        h('td', { class: 'mono' }, String(hu.result_count ?? 0)),
-        h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, ago(hu.created_at))))
-        : [h('tr', {}, h('td', { colspan: '6', class: 'faint', style: 'padding:18px;text-align:center' }, 'No hunts yet — launch one above.'))])))));
-}
-async function openHunt(id) {
-  const inner = $('#drawer-inner'); $('#scrim').classList.add('show'); $('#drawer').classList.add('show');
-  inner.innerHTML = ''; inner.append(loading('Loading hunt…'));
-  const hu = await API.hunt(id);
-  inner.innerHTML = '';
-  inner.append(h('div', { class: 'drawer-h' }, h('div', {}, h('div', { class: 'wrap', style: 'margin-bottom:9px' }, chip(hu.artifact || 'artifact', 'mono'), chip(hu.status || 'queued', hu.status === 'completed' ? 'ok' : 'warn')),
-    h('div', { style: 'font-size:17px;font-weight:600' }, hu.name || ('Hunt #' + id)),
-    h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:5px' }, `target ${hu.target || 'all'} · by ${hu.created_by || '—'}`)),
-    h('div', { class: 'x', html: ic('x'), onclick: closeDrawer })));
-  const b = h('div', { class: 'drawer-b' }); inner.append(b);
-  const results = hu.results || [];
-  if (!results.length) { b.append(h('div', { class: 'empty' }, 'No results collected yet — agents return rows as they poll.')); return; }
-  results.forEach(r => {
-    const rows = r.rows || [];
-    const box = h('div', { class: 'block' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-2)' }, eAsset(r.asset_id || r.agent_id), ` · ${r.row_count} rows · ${ago(r.collected_at)}`));
-    if (rows.length) {
-      const cols = [...new Set(rows.flatMap(x => Object.keys(x)))].slice(0, 6);
-      box.append(h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-        h('thead', {}, h('tr', {}, cols.map(c => h('th', {}, c)))),
-        h('tbody', {}, rows.slice(0, 50).map(x => h('tr', {}, cols.map(c => h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, String(x[c] ?? '')))))))));
-    } else box.append(h('div', { class: 'faint', style: 'font-size:var(--t-xs)' }, 'no rows from this host'));
-    b.append(box);
-  });
-}
-
-/* ---- 4.22 Alerting (channels + routing rules + delivery log) -------- */
-async function viewAlerting(root) {
-  root.append(loading('Loading alerting…'));
-  let [channels, rules, deliveries] = await Promise.all([API.alertChannels(), API.alertRules(), API.alertDeliveries()]);
-  root.innerHTML = '';
-
-  // channels
-  const cname = h('input', { class: 'txt', placeholder: 'Channel name…' });
-  const ctype = h('select', {}, ['webhook', 'email', 'slack'].map(t => h('option', { value: t }, t)));
-  const ctarget = h('input', { class: 'txt', placeholder: 'URL / email / slack hook…' });
-  const cadd = h('button', { class: 'btn primary', onclick: async () => { if (!cname.value.trim() || !ctarget.value.trim()) { toast('Name + target required', false); return; } await API.addChannel({ name: cname.value.trim(), type: ctype.value, target: ctarget.value.trim() }); toast('Channel added', true); go('alerting'); } }, 'Add channel');
-  const chBody = h('tbody', {});
-  const renderCh = () => { chBody.innerHTML = ''; channels.forEach(c => chBody.append(h('tr', { class: c.enabled ? '' : 'dim' },
-    h('td', {}, c.name), h('td', {}, chip(c.type, 'mono')), h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, c.target),
-    h('td', {}, h('button', { class: 'btn sm', onclick: async () => { const r = await API.testChannel(c.id); toast(`Test: ${r.status}${r.detail ? ' (' + r.detail + ')' : ''}`, r.status === 'delivered'); go('alerting'); } }, 'Test')),
-    h('td', {}, h('span', { class: 'rtoggle' + (c.enabled ? ' on' : ''), role: 'button', tabindex: '0', onclick: async () => { c.enabled = !c.enabled; await API.patchChannel(c.id, c.enabled); renderCh(); } }))))); };
-  renderCh();
-  root.append(h('div', { class: 'panel pad fade' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Notification channels'),
-    h('div', { class: 'huntbar' }, cname, ctype, ctarget, cadd),
-    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin:8px 0 12px' }, 'Webhook delivery is real (internal POST, air-gap-friendly). Email/Slack are recorded as queued until a transport is wired at the site.'),
-    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['Channel', 'Type', 'Target', 'Test', 'On'].map(t => h('th', {}, t)))), chBody))));
-
-  // routing rules
-  root.append(h('div', { class: 'panel fade', style: 'margin-top:14px' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Routing rules'), h('span', { class: 'sub' }, `· ${rules.length}`)),
-    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ['Rule', 'Min severity', 'Kind', 'Channel', 'On'].map(t => h('th', {}, t)))),
-      h('tbody', {}, rules.length ? rules.map(r => h('tr', {}, h('td', {}, r.name), h('td', {}, chip(r.min_severity, r.min_severity === 'critical' ? 'kev' : 'warn')), h('td', { class: 'mono' }, r.kind || 'any'), h('td', {}, r.channel_name || ('#' + r.channel_id)), h('td', {}, chip(r.enabled ? 'on' : 'off', r.enabled ? 'ok' : ''))))
-        : [h('tr', {}, h('td', { colspan: '5', class: 'faint', style: 'padding:var(--s-4);text-align:center' }, 'No routing rules.'))])))));
-
-  // delivery log
-  root.append(h('div', { class: 'panel fade', style: 'margin-top:14px' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Delivery log'), h('span', { class: 'sub' }, `· ${deliveries.length}`),
-    h('span', { class: 'spring', style: 'flex:1' }), h('button', { class: 'btn sm primary', onclick: async () => { const r = await API.dispatchAlerts(); toast(`${r.deliveries} alert(s) dispatched`, true); go('alerting'); } }, 'Dispatch now')),
-    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ['Channel', 'Subject', 'Status', 'Detail', 'When'].map(t => h('th', {}, t)))),
-      h('tbody', {}, deliveries.length ? deliveries.map(d => h('tr', {}, h('td', {}, d.channel_name), h('td', {}, d.subject), h('td', {}, chip(d.status, d.status === 'delivered' ? 'ok' : d.status === 'failed' ? 'kev' : 'warn')), h('td', { class: 'faint', style: 'font-size:var(--t-2xs)' }, d.detail || ''), h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, ago(d.created_at))))
-        : [h('tr', {}, h('td', { colspan: '5', class: 'faint', style: 'padding:var(--s-4);text-align:center' }, 'No deliveries yet.'))])))));
-}
-
-/* ---- 4.21 Detection rules management -------------------------------- */
-async function viewDetections(root) {
-  root.append(loading('Loading detection rules…'));
-  let [rules, stats] = await Promise.all([API.detectionRules(), API.ruleStats()]);
-  root.innerHTML = '';
-  const detHits = stats.hits ?? rules.reduce((a, r) => a + (r.hits || 0), 0);
-  root.append(bento(
-    tile({ span: 4, hero: true, title: 'Detection rules', cls: 'fade' },
-      h('div', { class: 'hero', style: 'align-items:flex-end;gap:10px' },
-        h('div', { class: 'hero-n info' }, String(stats.n ?? rules.length)),
-        h('div', {}, h('div', { class: 'hero-of' }, `${stats.enabled ?? rules.filter(r => r.enabled).length} enabled`),
-          h('div', { class: 'hero-sub' }, 'sigma · suricata · yara · domain'))),
-      h('div', { class: 'faint', style: 'font-size:var(--t-2xs)' }, 'tamper-evident rule catalog')),
-    statTile(4, 'Total hits', String(detHits), kpiDelta('det_hits', detHits, 'up'), 'across all rules'),
-    statTile(4, 'Sources', String((stats.by_source || []).length || 4), null, 'rule engines')));
-
-  // author a rule
-  const name = h('input', { class: 'txt', placeholder: 'Rule name…' });
-  const src = h('select', {}, ['sigma', 'suricata', 'yara', 'domain'].map(s => h('option', { value: s }, s)));
-  const tech = h('input', { class: 'txt', placeholder: 'ATT&CK (e.g. T1190)', style: 'max-width:170px' });
-  const sev = h('select', {}, ['critical', 'high', 'medium', 'low'].map(s => h('option', { value: s, selected: s === 'medium' ? 'selected' : null }, s)));
-  const logic = h('input', { class: 'txt', placeholder: 'detection logic / signature…' });
-  const add = h('button', { class: 'btn primary', onclick: async () => {
-    if (!name.value.trim()) { toast('Name the rule', false); return; }
-    await API.createRule({ name: name.value.trim(), source: src.value, technique: tech.value || null, severity: sev.value, logic: logic.value || null });
-    toast('Detection rule created', true); go('detections');
-  } }, 'Create rule');
-  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'Author a detection rule'),
-    h('div', { class: 'huntbar' }, name, src, tech, sev, add), h('div', { class: 'row', style: 'margin-top:var(--s-2)' }, logic)));
-
-  // rules table
-  const body = h('tbody', {});
-  const render = () => { body.innerHTML = ''; rules.forEach(r => body.append(ruleRow(r, () => render()))); };
-  render();
-  root.append(h('div', { class: 'panel fade', style: 'margin-top:14px' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Detection rules'), h('span', { class: 'sub' }, `· ${rules.length}`),
-    h('span', { class: 'spring', style: 'flex:1' }), csvBtn('CSV', 'vyrex-detection-rules.csv', () => [['name', 'source', 'technique', 'severity', 'enabled', 'hits'], ...rules.map(r => [r.name, r.source, r.technique || '', r.severity, r.enabled, r.hits])])),
-    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ['Rule', 'Source', 'ATT&CK', 'Severity', 'Hits', 'Status'].map(t => h('th', {}, t)))),
-      body))));
-  root.append(await generatedRulesPanel());
-}
-function ruleRow(r, refresh) {
-  const toggle = h('span', { class: 'rtoggle' + (r.enabled ? ' on' : ''), title: 'enable/disable', role: 'button', tabindex: '0',
-    onclick: async () => { r.enabled = !r.enabled; await API.patchRule(r.id, { enabled: r.enabled }); toast(`Rule ${r.enabled ? 'enabled' : 'disabled'}`, true); refresh(); },
-    onkeydown: e => { if (e.key === 'Enter') { r.enabled = !r.enabled; API.patchRule(r.id, { enabled: r.enabled }); refresh(); } } });
-  return h('tr', { class: r.enabled ? '' : 'dim' },
-    h('td', {}, h('div', {}, r.name), r.logic ? h('div', { class: 'faint mono', style: 'font-size:var(--t-3xs);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:380px' }, r.logic) : null),
-    h('td', {}, chip(r.source, 'mono')),
-    h('td', {}, r.technique ? eCode(r.technique) : '—'),
-    h('td', {}, severity(r.severity)),
-    h('td', { class: 'mono' }, String(r.hits || 0)),
-    h('td', {}, toggle));
-}
-
 /* B2: how old is our intelligence, and what does that age cost? (ml/staleness.py) */
 function intelAgePanel(f) {
   if (!f || !f.feeds) return h('div', {});
@@ -1555,17 +1354,19 @@ function intelAgePanel(f) {
     : years.some(([, c]) => c.at_this_age == null)
       ? `Mirror is ${lag.toFixed(1)} days old: beyond the ${f.measured_up_to_days}-day range the replay measured.`
       : years.map(([y, c]) => `${y} replay: recall ${c.at_this_age.toFixed(3)} vs ${c.fresh.toFixed(3)} fresh (−${c.lost_points} pts; fresh EPSS ${c.fresh_epss_baseline.toFixed(3)})`).join(' · ');
-  const tone = lag == null ? '' : lag <= 7 ? 'ok' : lag <= 30 ? 'warn' : 'kev';
+  const tone = f.sample || f.partial ? 'warn' : lag == null ? '' : lag <= 7 ? 'ok' : lag <= 30 ? 'warn' : 'kev';
   return h('div', { class: 'panel fade', style: 'margin-top:14px' },
     h('div', { class: 'panel-h' }, h('h2', {}, 'Intelligence age: the price of the air gap'),
       h('span', { class: 'sub' }, lag == null ? '' : `· forecast inputs ${lag.toFixed(1)} days old (oldest: ${f.oldest_forecast_feed})`),
-      h('span', { class: 'spring', style: 'flex:1' }), lag == null ? null : chip(lag <= 7 ? 'weekly cadence' : lag <= 30 ? 'stale' : 'very stale', tone)),
-    h('div', { class: 'pad', style: 'font-size:var(--t-xs)' }, costLine),
+      h('span', { class: 'spring', style: 'flex:1' }), lag == null ? null : chip(f.sample ? 'samples' : f.partial ? 'incomplete' : lag <= 7 ? 'weekly cadence' : lag <= 30 ? 'stale' : 'very stale', tone)),
+    h('div', { class: 'pad', style: 'font-size:var(--t-xs)' }, f.sample ? 'These are the few sample rows that ship with VYREX, not the real lists: most vulnerabilities are not known here. Load the real ones with make feeds-sync FULL=1 on a machine with internet.'
+      : f.partial ? `Only ${Number(f.cves).toLocaleString('en')} CVEs are loaded, the ones that changed lately. Older weaknesses have no severity here until the whole list is loaded once: make feeds-sync FULL=1.` : costLine),
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ['Feed', 'Rows', 'Mode', 'Synced', 'Age'].map(t => h('th', {}, t)))),
+      h('thead', {}, h('tr', {}, ['Feed', 'Rows', 'Mode', 'Loaded here', 'Data from', 'Age'].map(t => h('th', {}, t)))),
       h('tbody', {}, f.feeds.map(r => h('tr', {},
         h('td', { class: 'mono' }, r.feed), h('td', { class: 'mono' }, String(r.rows ?? '—')), h('td', {}, chip(r.mode || '—', 'mono')),
         h('td', { class: 'mono faint' }, String(r.synced_at || '').slice(0, 16).replace('T', ' ')),
+        h('td', { class: 'mono faint' }, r.mode === 'seed' ? 'samples' : String(r.as_of || r.synced_at || '').slice(0, 10)),
         h('td', { class: 'mono' }, r.age_days == null ? '—' : `${r.age_days.toFixed(1)} d`)))))),
     h('div', { class: 'faint pad', style: 'font-size:var(--t-2xs)' }, `${f.method}. ${f.note}.`));
 }
@@ -1624,7 +1425,7 @@ async function viewBlindspots(root) {
       h('thead', {}, h('tr', {}, ['CVE', 'Hosts', 'Likelihood', 'Detection coverage', 'Content referencing it'].map(t => h('th', {}, t)))),
       body)),
     h('div', { class: 'faint pad', style: 'font-size:var(--t-2xs)' },
-      s.limit + (out.synced ? ` Detection content synced ${String(out.synced.synced_at).slice(0, 16).replace('T', ' ')} (${out.synced.mode}).` : ''))));
+      s.limit + (out.synced ? ` Detection content from ${String(out.synced.synced_at).slice(0, 16).replace('T', ' ')} (${out.synced.mode}).` : ''))));
 }
 
 /* D2: rules compiled from Nuclei templates, verified by the harness, deployed only after two approvals */
@@ -1656,40 +1457,59 @@ async function generatedRulesPanel() {
 }
 
 /* ---- 4.20 Coverage (ATT&CK matrix + posture trend) ------------------ */
+const COV = { seen: ['seen here', 'A detector reported this technique on a machine here.'],
+  blind: ['possible, nobody watches', 'An open weakness here could be used this way, and no running rule names the technique.'],
+  possible: ['possible, watched', 'An open weakness here could be used this way. A running rule names the technique.'],
+  watched: ['watched', 'A running rule names this technique. Nothing was seen.'] };
 async function viewCoverage(root) {
-  root.append(loading('Loading coverage & trends…'));
+  root.append(loading('Loading coverage…'));
   const [cov, trends] = await Promise.all([API.attackCoverage(), API.postureTrends()]);
+  const all = cov.techniques || [], names = cov.tactic_names || {};
   root.innerHTML = '';
-  root.append(h('div', { class: 'panel pad fade' }, h('div', { class: 'row', style: 'margin-bottom:var(--s-3)' },
-    h('div', { class: 'sec-label' }, 'Risk posture trend'), h('span', { class: 'spring', style: 'flex:1' }),
-    h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, `${(trends || []).length} daily snapshot(s)`)),
-    trendChart(trends)));
-  root.append(h('div', { style: 'height:14px' }), bento(
-    tile({ span: 4, hero: true, title: 'ATT&CK coverage', cls: 'fade' },
-      h('div', { class: 'hero', style: 'align-items:flex-end;gap:10px' },
-        h('div', { class: 'hero-n ' + (cov.covered ? 'warn' : 'info') }, String(cov.covered || 0)),
-        h('div', {}, h('div', { class: 'hero-of' }, `of ${cov.total_known || 0} known`),
-          h('div', { class: 'hero-sub' }, 'techniques observed'))),
-      h('div', { class: 'faint', style: 'font-size:var(--t-2xs)' }, 'mapped to our offline ATT&CK KB')),
-    tile({ span: 4, title: 'Coverage map', sub: `· ${cov.total_known || 0} known`, cls: 'fade' },
-      donut([
-        { label: 'Observed', value: cov.covered || 0, color: 'var(--accent)' },
-        { label: 'Not seen', value: Math.max(0, (cov.total_known || 0) - (cov.covered || 0)), color: 'var(--neutral-3)' }],
-        { centerValue: Math.round((cov.covered || 0) / (cov.total_known || 1) * 100) + '%', centerLabel: 'covered', size: 140 })),
-    statTile(2, 'Tactics', String((cov.tactics || []).length), null, 'kill-chain'),
-    statTile(2, 'Top technique', (cov.techniques && cov.techniques[0] ? cov.techniques[0].technique : '—'), null, (cov.techniques && cov.techniques[0] ? cov.techniques[0].name : ''), 'crit')));
+  if (!cov.detector_running) root.append(h('div', { class: 'callout fade', style: 'margin-bottom:14px' }, `Nothing is watched right now: ${cov.why_not || 'the detector is not running'}. What was seen before is still shown.`));
+  root.append(bento(
+    statTile(3, 'Watched', String(cov.watched || 0), null, `of ${cov.of || 0} techniques, by ${cov.rules || 0} running rules`),
+    statTile(3, 'Seen here', String(cov.seen || 0), null, 'reported by a detector', cov.seen ? 'warn' : ''),
+    statTile(3, 'Possible here', String(cov.possible || 0), null, 'an open weakness allows it'),
+    statTile(3, 'Possible, nobody watches', String(cov.blind || 0), null, 'write a rule for these first', cov.blind ? 'crit' : '')));
   animateCounts(root);
-  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-3)' }, 'ATT&CK coverage by tactic — click a technique to investigate'),
-    h('div', { class: 'attackmx' }, (cov.tactics || []).map(tac => h('div', { class: 'attcol' },
-      h('div', { class: 'atth' }, tac.replace(/-/g, ' ')),
-      (cov.techniques || []).filter(t => t.tactic === tac).map(t => attCell(t)))))));
+  let show = 'here';
+  const box = h('div', {}), detail = h('div', {});
+  const buttons = h('div', { class: 'row', style: 'gap:8px' });
+  const draw = () => {
+    buttons.innerHTML = ''; box.innerHTML = ''; detail.innerHTML = '';
+    [['here', 'What concerns this site'], ['all', 'Everything watched']].forEach(([k, t]) => buttons.append(h('button', { class: 'btn sm' + (show === k ? ' primary' : ''), onclick: () => { show = k; draw(); } }, t)));
+    const list = all.filter(t => show === 'all' || t.state !== 'watched');
+    const cols = (cov.tactics || []).filter(k => list.some(t => t.tactic === k));
+    if (!list.length) { box.append(h('div', { class: 'faint', style: 'font-size:var(--t-sm)' }, 'No technique was seen here and no open weakness points to one.')); return; }
+    box.append(h('div', { class: 'attackmx' }, cols.map(k => h('div', { class: 'attcol' }, h('div', { class: 'atth' }, names[k] || String(k).replace(/-/g, ' ')),
+      list.filter(t => t.tactic === k).map(t => attCell(t, () => { detail.innerHTML = ''; detail.append(attDetail(t)); detail.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }))))));
+  };
+  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
+    h('div', { class: 'row', style: 'margin-bottom:var(--s-3);gap:12px;flex-wrap:wrap' }, h('div', { class: 'sec-label' }, 'Techniques by tactic'), buttons, h('span', { class: 'spring', style: 'flex:1' }),
+      Object.entries(COV).map(([k, [t, tip]]) => h('span', { class: 'attkey', title: tip }, h('i', { class: 'st-' + k }), t))),
+    box, detail,
+    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:var(--s-3)' }, `${cov.method || ''} ATT&CK ${cov.attack_version || ''}. ${cov.notice || ''}`)));
+  draw();
+  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, h('div', { class: 'row', style: 'margin-bottom:var(--s-3)' },
+    h('div', { class: 'sec-label' }, 'Risk posture trend'), h('span', { class: 'spring', style: 'flex:1' }),
+    h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, (trends || []).length === 1 ? '1 day' : `${(trends || []).length} days`)),
+    trendChart(trends)));
 }
-function attCell(t) {
-  const intensity = t.tool_count >= 3 ? 'i3' : t.tool_count === 2 ? 'i2' : 'i1';
-  return h('div', { class: 'attcell ' + intensity + ' ' + band(t.top_risk), tabindex: '0', title: `${t.technique} ${t.name} — ${t.findings} findings, ${t.tool_count} tools`,
-    onclick: () => { STATE.q = t.technique; go('search'); }, onkeydown: e => { if (e.key === 'Enter') { STATE.q = t.technique; go('search'); } } },
-    h('div', { class: 'tn' }, t.technique), h('div', { class: 'td' }, t.name),
-    h('div', { class: 'tm' }, h('span', { class: 'mono' }, t.findings + 'f'), ' · ', (t.tools || []).join(', ')));
+function attCell(t, onclick) {
+  const what = t.state === 'watched' ? `${t.rules} rule${t.rules === 1 ? '' : 's'}`
+    : [t.seen ? `seen ${t.seen}x` : null, t.possible ? `${t.possible} weakness${t.possible === 1 ? '' : 'es'}` : null, t.rules ? `${t.rules} rule${t.rules === 1 ? '' : 's'}` : 'no rule'].filter(Boolean).join(' · ');
+  return h('div', { class: 'attcell st-' + t.state, tabindex: '0', role: 'button', title: `${t.technique} ${t.name}: ${(COV[t.state] || [''])[0]}`, onclick, onkeydown: e => { if (e.key === 'Enter') onclick(); } },
+    h('div', { class: 'tn' }, t.technique), h('div', { class: 'td' }, t.name), h('div', { class: 'tm' }, what));
+}
+function attDetail(t) {
+  return h('div', { class: 'attdetail' },
+    h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' }, h('b', {}, `${t.technique} ${t.name}`), chip((COV[t.state] || [t.state])[0], t.state === 'blind' ? 'kev' : t.state === 'seen' ? 'warn' : t.state === 'watched' ? 'ok' : ''),
+      h('span', { class: 'spring', style: 'flex:1' }),
+      t.findings ? h('button', { class: 'btn sm', onclick: () => { STATE.q = ((t.filed_as || [])[0] || t.technique).split('.')[0]; go('search'); } }, `Show ${t.findings} finding${t.findings === 1 ? '' : 's'}`) : null,
+      t.rules ? null : h('button', { class: 'btn sm primary', onclick: () => go('detections') }, 'Write a rule')),
+    h('div', { style: 'font-size:var(--t-sm);margin-top:6px' }, (COV[t.state] || ['', ''])[1], t.hosts ? ` On ${t.hosts} machine${t.hosts === 1 ? '' : 's'}, from ${(t.tools || []).join(', ')}.` : ''),
+    (t.rule_names || []).length ? h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:6px' }, `Rules: ${t.rule_names.join('; ')}${t.rules > t.rule_names.length ? ` and ${t.rules - t.rule_names.length} more` : ''}.`) : null);
 }
 function trendChart(series) {
   series = series || [];
@@ -1788,25 +1608,36 @@ async function viewSearch(root) {
   root.append(loading(`Searching "${q}"…`));
   const r = await API.search(q);
   root.innerHTML = '';
-  root.append(h('div', { class: 'panel-h', style: 'border:none;padding:0 2px 14px' }, h('h2', {}, `Results for "${q}"`), h('span', { class: 'sub' }, `· ${r.total} match(es)`)));
-  const sect = (title, rows, render) => rows && rows.length ? h('div', { class: 'panel fade', style: 'margin-bottom:14px' },
-    h('div', { class: 'panel-h' }, h('h2', {}, title), h('span', { class: 'sub' }, `· ${rows.length}`)),
+  const T = r.totals || {}, times = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  root.append(h('div', { class: 'panel-h', style: 'border:none;padding:0 2px 14px' }, h('h2', {}, `Results for "${q}"`), h('span', { class: 'sub' }, `· ${times(r.total, 'match').replace('matchs', 'matches')}`),
+    r.events ? h('button', { class: 'btn sm', style: 'margin-left:auto', onclick: () => { STATE.huntQ = `"${q}"`; go('hunt'); } }, `${times(r.events, 'event')} in the last 30 days`)
+      : h('span', { class: 'sub', style: 'margin-left:auto' }, r.events === 0 ? 'no event of the last 30 days contains it' : r.events === null ? 'the event store did not answer' : '')));
+  const sect = (title, rows, render, key) => rows && rows.length ? h('div', { class: 'panel fade', style: 'margin-bottom:14px' },
+    h('div', { class: 'panel-h' }, h('h2', {}, title), h('span', { class: 'sub' }, T[key] > rows.length ? `· the first ${rows.length} of ${T[key]}` : `· ${rows.length}`)),
     h('div', {}, rows.map(render))) : null;
   [
     sect('Findings', r.findings, f => h('div', { class: 'orow', tabindex: '0', onclick: () => openFinding(f.id), onkeydown: e => { if (e.key === 'Enter') openFinding(f.id); } },
       h('div', { class: 'sc ' + band(f.risk_score) }, n0(f.risk_score)),
       h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'tt' }, f.title),
-        h('div', { class: 'wrap', style: 'margin-top:5px' }, severity(f.severity), eAsset(f.asset_id), f.cve_id ? eCode(f.cve_id) : null, f.kev ? chip('KEV', 'kev') : null)))),
+        h('div', { class: 'wrap', style: 'margin-top:5px' }, severity(f.severity), eAsset(f.asset_id), f.cve_id ? eCode(f.cve_id) : null, f.kev ? chip('KEV', 'kev') : null, f.attack ? chip(f.attack, 'attack') : null, f.triage_status && f.triage_status !== 'open' ? chip(f.triage_status.replace(/_/g, ' '), 'mono') : null))), 'findings'),
+    sect('Cases', r.cases, c => h('div', { class: 'orow', tabindex: '0', onclick: () => openCase(c), onkeydown: e => { if (e.key === 'Enter') openCase(c); } },
+      h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'tt' }, `#${c.id} ${c.title}`), h('div', { class: 'wrap', style: 'margin-top:5px' }, severity(c.severity), chip(String(c.status).replace(/_/g, ' '), 'mono'), h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, ago(c.created_at))))), 'cases'),
     sect('Assets', r.assets, a => h('div', { class: 'orow', tabindex: '0', onclick: () => openAsset(a.host_id), onkeydown: e => { if (e.key === 'Enter') openAsset(a.host_id); } },
       h('span', { html: ic('assets'), style: 'width:18px;height:18px;color:var(--muted)' }),
       h('div', { style: 'flex:1' }, h('div', { class: 'tt' }, a.hostname || a.host_id),
-        h('div', { class: 'wrap', style: 'margin-top:5px' }, chip(a.os || '—', 'mono'), a.ip ? eNet(a.ip) : null, a.exposure ? chip(a.exposure, a.exposure === 'internet' ? 'warn' : '') : null)))),
+        h('div', { class: 'wrap', style: 'margin-top:5px' }, chip(a.os || '—', 'mono'), a.ip ? eNet(a.ip) : null, a.exposure ? chip(a.exposure, a.exposure === 'internet' ? 'warn' : '') : null))), 'assets'),
     sect('CVEs', r.cves, c => h('div', { class: 'orow', tabindex: '0', onclick: () => openCve(c.cve_id), onkeydown: e => { if (e.key === 'Enter') openCve(c.cve_id); } },
-      h('div', { style: 'flex:1' }, h('div', { class: 'wrap' }, eCode(c.cve_id), c.cwe ? chip(c.cwe, 'mono') : null, c.kev ? chip('KEV', 'kev') : null, c.cvss_score ? chip('CVSS ' + n1(c.cvss_score), '') : null, h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, `${c.occurrences} finding(s)`))))),
+      h('div', { style: 'flex:1' }, h('div', { class: 'wrap' }, eCode(c.cve_id), c.cwe ? chip(c.cwe, 'mono') : null, c.kev ? chip('KEV', 'kev') : null, c.cvss_score ? chip('CVSS ' + n1(c.cvss_score), '') : null, h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, c.occurrences ? `${c.occurrences} finding${c.occurrences === 1 ? '' : 's'} here` : 'in the catalogue, not found on a machine here')))), 'cves'),
     sect('Indicators', r.iocs, i => h('div', { class: 'orow', tabindex: '0', onclick: () => openIp(i.indicator), onkeydown: e => { if (e.key === 'Enter') openIp(i.indicator); } },
-      h('div', { style: 'flex:1' }, h('div', { class: 'wrap' }, eNet(i.indicator), chip(i.type || 'ioc', 'mono'))))),
+      h('div', { style: 'flex:1' }, h('div', { class: 'wrap' }, eNet(i.indicator), chip(i.type || 'ioc', 'mono'), i.source ? chip(`on the ${i.source}`, 'mono') : null, i.sightings ? h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, `seen ${i.sightings} time${i.sightings === 1 ? '' : 's'}`) : null))), 'iocs'),
   ].filter(Boolean).forEach(s => root.append(s));
   if (!r.total) root.append(h('div', { class: 'empty' }, 'No matches.'));
+}
+
+/* A case found by the search: the drawer needs the whole row and its actions. */
+async function openCase(c) {
+  const [l, acts] = await Promise.all([API.incidents().catch(() => []), API.actions().catch(() => [])]);
+  openIncident(l.find(x => x.id === c.id) || c, acts);
 }
 
 /* ---- CVE entity page (drawer) --------------------------------------- */
@@ -1821,18 +1652,7 @@ async function openCve(cveId) {
     h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:5px' }, `${(d.affected_assets || []).length} affected asset(s) · ${(d.findings || []).length} finding(s)`)),
     h('div', { class: 'x', html: ic('x'), onclick: closeDrawer })));
   const b = h('div', { class: 'drawer-b' }); inner.append(b);
-  if (m.description) b.append(h('div', { class: 'summary' }, m.description));
-  const kv = h('div', { class: 'kv' });
-  if (m.cvss_score) kv.append(h('div', { class: 'k' }, 'CVSS'), h('div', { class: 'mono' }, n1(m.cvss_score)));
-  if (m.cwe) kv.append(h('div', { class: 'k' }, 'CWE'), h('div', {}, eCode(m.cwe), ' · ', cweName(m.cwe)));
-  if (d.epss) kv.append(h('div', { class: 'k' }, 'EPSS'), h('div', { class: 'mono' }, pct(d.epss.epss)));
-  if (d.kev) kv.append(h('div', { class: 'k' }, 'KEV due'), h('div', { class: 'mono' }, d.kev.due_date || '—'));
-  if (kv.children.length) b.append(block('CVE intelligence', kv));
-  if ((d.exploits || []).length) b.append(block('Public exploits', h('div', { class: 'wrap' }, d.exploits.map(e => chip(`${e.source}: ${e.ref}`, 'mono')))));
-  b.append(block(`Findings (${(d.findings || []).length})`, (d.findings || []).length
-    ? h('div', {}, d.findings.map(f => h('div', { class: 'evrow', tabindex: '0', onclick: () => openFinding(f.id), onkeydown: e => { if (e.key === 'Enter') openFinding(f.id); } },
-        h('span', { class: 'sc ' + band(f.risk_score) }, n0(f.risk_score)), h('span', { style: 'flex:1;min-width:0' }, f.title), eAsset(f.asset_id))))
-    : h('div', { class: 'faint', style: 'font-size:var(--t-xs)' }, 'No findings.')));
+  cveFacts(d).forEach(x => b.append(x));
 }
 
 /* ---- IP / indicator entity page (drawer) ---------------------------- */
@@ -1862,7 +1682,7 @@ async function viewIntel(root) {
   root.innerHTML = '';
   const actors = attr.actors || [], malware = attr.malware || [];
   root.append(bento(
-    statTile(3, 'Threat actors', String(actors.length), null, actors[0] ? 'top: ' + actors[0].name : 'none attributed', actors.length ? 'crit' : 'ok'),
+    statTile(3, 'Threat actors', String(actors.length), null, actors[0] ? 'top: ' + actors[0].name : 'the feed names none', actors.length ? 'crit' : 'ok'),
     statTile(3, 'Malware families', String(malware.length), null, malware[0] ? 'top: ' + malware[0].name : 'none seen', malware.length ? 'warn' : 'ok'),
     statTile(3, 'IOC sightings', String((sight || []).length), kpiDelta('intel_ioc', (sight || []).length, 'up'), 'observed indicators', (sight || []).length ? 'warn' : 'ok'),
     statTile(3, 'Fusion clusters', String((clusters || []).length), null, 'multi-tool corroboration', 'ok')));
@@ -1871,7 +1691,7 @@ async function viewIntel(root) {
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
       h('thead', {}, h('tr', {}, ['Actor', 'Findings'].map(t => h('th', {}, t)))),
       h('tbody', {}, actors.length ? actors.map(a => h('tr', {}, h('td', {}, chip(a.name, 'kev')), h('td', { class: 'mono' }, String(a.findings))))
-        : [h('tr', {}, h('td', { colspan: '2', class: 'faint', style: 'padding:var(--s-4);text-align:center' }, 'No attribution yet.'))]))));
+        : [h('tr', {}, h('td', { colspan: '2', class: 'faint', style: 'padding:var(--s-4);text-align:center' }, 'No indicator seen here names an actor. VYREX does not guess one.'))]))));
   const malTbl = h('div', { class: 'panel' }, h('div', { class: 'panel-h' }, h('h2', {}, 'Malware'), h('span', { class: 'sub' }, '· families seen')),
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
       h('thead', {}, h('tr', {}, ['Malware', 'Findings'].map(t => h('th', {}, t)))),
@@ -1933,10 +1753,10 @@ async function viewAgent(root) {
     h('div', { class: 'row', style: 'gap:var(--s-3);align-items:flex-start' },
       h('span', { html: ic('model'), style: 'width:24px;height:24px;color:var(--accent);flex:none' }),
       h('div', { style: 'flex:1;min-width:0' },
-        h('div', { class: 'row', style: 'gap:var(--s-2)' }, h('div', { style: 'font-weight:560;font-size:var(--t-md)' }, 'AI analyst — agentic triage'),
+        h('div', { class: 'row', style: 'gap:var(--s-2)' }, h('div', { style: 'font-weight:560;font-size:var(--t-md)' }, 'AI analyst'),
           h('span', { class: 'live ' + (ready ? 'live' : 'demo') }, h('span', { class: 'dot' }), ready ? 'LLM ready' : (s.reachable ? 'model not pulled' : 'LLM offline'))),
         h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:2px;line-height:var(--lh-base)' },
-          'A self-hosted ' + (s.model || 'LLM') + ' reasons over your already-explained findings and proposes governed triage decisions — fully air-gapped, nothing egresses. It can escalate / monitor / dismiss; containment still needs two-person approval.')),
+          'Queues a full investigation for each of the highest-risk open findings that has no recent report. The model (' + (s.model || 'self-hosted') + ') runs on this site, must cite evidence, and only proposes. Containment still needs two people.')),
       h('button', { class: 'btn primary', disabled: ready ? null : 'disabled', onclick: run, html: ic('model') + '<span style="margin-left:6px">Run AI triage</span>' })),
     !ready ? h('div', { class: 'callout', style: 'margin-top:var(--s-3)' }, 'Self-hosted LLM not ready. Pull the model once: ',
       h('span', { class: 'mono', style: 'font-size:var(--t-2xs)' }, 'docker exec vyrex-ollama ollama pull ' + (s.model || 'llama3.2:3b'))) : null));
@@ -1945,30 +1765,31 @@ async function viewAgent(root) {
   const runsBox = h('div', {}); if ((runs || []).length) runsBox.append(agentRunsPanel(runs)); root.append(runsBox);
 
   async function run() {
-    out.innerHTML = ''; out.append(loading('The AI analyst is reasoning over open findings…'));
-    const r = await API.agentTriage(8).catch(() => ({ error: 'request failed' }));
+    out.innerHTML = ''; out.append(loading('Queueing investigations…'));
+    const r = await API.triageQueue(8).catch(e => ({ error: e.message || 'request failed' }));
     out.innerHTML = '';
-    if (r.error) { out.append(h('div', { class: 'callout', style: 'margin-top:14px' }, r.error)); return; }
-    out.append(agentDecisionsPanel(r));
-    try { runsBox.innerHTML = ''; runsBox.append(agentRunsPanel(await API.agentRuns())); } catch {}
+    out.append(r.error || r.simulated
+      ? h('div', { class: 'callout', style: 'margin-top:14px' }, r.error || 'No live API: nothing was queued.')
+      : triageQueuedPanel(r));
   }
 }
-function agentDecisionsPanel(r) {
-  const decChip = d => chip(d || '—', d === 'ESCALATE' ? 'exploit' : d === 'DISMISS' ? 'mono' : 'warn');
+function triageQueuedPanel(r) {
+  const q = r.queued || [];
   return h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
-    h('div', { class: 'row', style: 'gap:var(--s-2);flex-wrap:wrap' }, h('div', { style: 'font-weight:560' }, 'AI triage'),
-      chip(r.model || 'llm', 'mono'), chip((r.considered || 0) + ' considered', 'mono'), chip((r.escalated || 0) + ' escalated', r.escalated ? 'exploit' : 'ok')),
-    r.summary ? h('div', { class: 'prose', style: 'font-size:var(--t-sm);margin-top:var(--s-2);line-height:var(--lh-base)' }, r.summary) : null,
-    (r.decisions || []).length ? h('div', { style: 'overflow-x:auto;margin-top:var(--s-3)' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ['Decision', 'Finding', 'Asset', 'Reasoning'].map(t => h('th', {}, t)))),
-      h('tbody', {}, r.decisions.map(d => h('tr', { onclick: () => d.id && openFinding(d.id) },
-        h('td', {}, decChip(d.decision)), h('td', {}, d.title || ('#' + d.id)),
-        h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, d.asset_id || '—'),
-        h('td', { class: 'prose', style: 'font-size:var(--t-xs)' }, d.reason || '—')))))) : null);
+    h('div', { class: 'row', style: 'gap:var(--s-2);flex-wrap:wrap' }, h('div', { style: 'font-weight:560' }, 'Queued'),
+      chip(q.length + ' investigations', 'mono'), r.left_for_later ? chip(r.left_for_later + ' left for later', 'warn') : null,
+      h('span', { style: 'flex:1' }), h('button', { class: 'btn sm', onclick: () => go('investigations') }, 'Open investigations')),
+    r.stopped_by ? h('div', { class: 'callout', style: 'margin-top:var(--s-2)' }, r.stopped_by) : null,
+    q.length ? h('div', { style: 'overflow-x:auto;margin-top:var(--s-3)' }, h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, ['Finding', 'Asset', 'Severity', 'Risk'].map(t => h('th', {}, t)))),
+      h('tbody', {}, q.map(f => h('tr', { onclick: () => openFinding(f.id) },
+        h('td', {}, f.title || ('#' + f.id)), h('td', { class: 'mono' }, f.asset_id || '—'),
+        h('td', {}, f.severity || '—'), h('td', { class: 'mono' }, n0(f.risk_score)))))))
+      : h('div', { class: 'faint', style: 'margin-top:var(--s-2)' }, 'Every high-risk open finding already has a recent report or a run in progress.'));
 }
 function agentRunsPanel(runs) {
   return h('div', { class: 'panel fade', style: 'margin-top:14px;overflow:hidden' },
-    h('div', { class: 'panel-h' }, h('h2', {}, 'Recent AI-analyst runs'), h('span', { class: 'sub' }, '· governed: proposes only')),
+    h('div', { class: 'panel-h' }, h('h2', {}, 'Earlier one-shot runs'), h('span', { class: 'sub' }, '· kept as history')),
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
       h('thead', {}, h('tr', {}, ['Run', 'Model', 'Considered', 'Escalated', 'Summary', 'When'].map(t => h('th', {}, t)))),
       h('tbody', {}, runs.map(r => h('tr', {},
@@ -1991,7 +1812,7 @@ async function viewAutomation(root) {
         h('div', { class: 'row', style: 'gap:var(--s-2)' }, h('div', { style: 'font-weight:560;font-size:var(--t-md)' }, 'Automation engine — n8n'),
           h('span', { class: 'live ' + (s.reachable ? 'live' : 'demo') }, h('span', { class: 'dot' }), s.reachable ? 'reachable' : 'unreachable')),
         h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:2px;line-height:var(--lh-base)' },
-          'Self-hosted & air-gapped. VYREX feeds n8n from playbook hand-offs and the alert channel; n8n calls back into the API to triage, alert & report. Containment still needs two-person approval.')),
+          'Runs on this site. VYREX feeds n8n from playbook hand-offs and the alert channel; n8n calls back into the API to triage, alert & report. Containment still needs two-person approval.')),
       h('a', { class: 'btn sm', href: location.protocol + '//' + location.hostname + ':5678', target: '_blank', rel: 'noopener',
         html: ic('globe') + '<span style="margin-left:6px">Open n8n</span>' })),
     h('div', { class: 'kv', style: 'margin-top:var(--s-3)' },
@@ -2039,7 +1860,7 @@ function tkHero(title, sub) {
     h('div', {}, h('div', { class: 'sec-label', style: 'letter-spacing:.6px;text-transform:uppercase;font-size:var(--t-2xs)' }, 'Analyst toolkit'),
       h('h2', { style: 'font-size:17px;font-weight:560;margin-top:3px' }, title),
       h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:2px' }, sub)),
-    chip('air-gapped · deterministic', 'consensus'));
+    chip('works offline', 'consensus'));
 }
 function tkMeter(pct, sevCls) { // 0..100 horizontal meter
   return h('div', { class: 'tk-meter' }, h('i', { class: 'fill ' + (sevCls || ''), style: `width:${Math.max(2, Math.min(100, pct))}%` }));
@@ -2095,212 +1916,45 @@ async function viewVitals(root) {
 
 /* ---- Threat News ---------------------------------------------------- */
 async function viewNews(root) {
-  const data = tkNews();
-  const sc = sevClass(data.threat_level);
-  root.append(tkHero('Threat news', 'Bundled offline intel feed · threat level derived from item severity'));
-  root.append(h('div', { class: 'panel pad fade tk-threatbar ' + sc, style: 'margin-top:14px;display:flex;align-items:center;gap:14px' },
-    h('div', { class: 'tk-pulse ' + sc }),
-    h('div', {}, h('div', { class: 'faint', style: 'font-size:var(--t-2xs);text-transform:uppercase;letter-spacing:.6px' }, 'Current threat level'),
-      h('div', { style: 'font-size:20px;font-weight:560' }, severity(data.threat_level))),
-    h('span', { class: 'spring', style: 'flex:1' }),
-    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);max-width:360px;text-align:right' }, data.note)));
-  root.append(h('div', { class: 'stack fade', style: 'margin-top:14px' }, data.items.map(it =>
-    h('div', { class: 'panel pad tk-news' },
-      h('div', { class: 'row', style: 'gap:10px;align-items:flex-start' }, severity(it.severity),
-        h('div', { style: 'flex:1' }, h('div', { style: 'font-weight:520;font-size:14px' }, it.title),
-          h('div', { class: 'prose', style: 'font-size:var(--t-sm);margin-top:4px' }, it.summary),
-          h('div', { class: 'wrap', style: 'margin-top:var(--s-2)' }, (it.tags || []).map(t => chip(t, 'mono')))),
-        h('div', { class: 'faint', style: 'font-size:var(--t-2xs);text-align:right;white-space:nowrap' }, h('div', {}, it.source), h('div', { class: 'mono', style: 'margin-top:3px' }, it.published)))))));
-}
-
-/* ---- Log Analyzer --------------------------------------------------- */
-const TK_LOG_SAMPLE = `Jan 12 10:22:01 web01 sshd[2211]: Failed password for invalid user admin from 203.0.113.7 port 51244 ssh2
-Jan 12 10:22:03 web01 sshd[2213]: Failed password for invalid user root from 203.0.113.7 port 51250 ssh2
-Jan 12 10:24:18 web01 kernel: nf_conntrack: too many connections from 203.0.113.7
-Jan 12 10:31:55 web01 nginx: 198.51.100.4 "GET /index.php?id=1' UNION SELECT password FROM users--"
-Jan 12 10:40:12 web01 sudo: deploy : TTY=pts/0 ; COMMAND=/usr/bin/apt-get install nmap
-Jan 12 10:41:09 web01 useradd[3120]: new user: name=svc_backup, uid=0`;
-async function viewLogScan(root) {
-  root.append(tkHero('AI log analyzer', 'Paste raw log lines — heuristic detection flags suspicious activity, no data leaves the appliance'));
-  const out = h('div', { id: 'tk-log-out' });
-  const ta = tkTextarea('tk-log-in', 'Paste syslog / auth.log / web-access lines here…', 9);
-  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, ta,
-    h('div', { class: 'row', style: 'gap:var(--s-2);margin-top:10px' },
-      h('button', { class: 'btn primary', onclick: run }, 'Analyze logs'),
-      h('button', { class: 'btn', onclick: () => { ta.value = TK_LOG_SAMPLE; } }, 'Load sample'),
-      h('button', { class: 'btn', onclick: () => { ta.value = ''; out.innerHTML = ''; } }, 'Clear'))));
-  root.append(out);
-  function run() {
-    const r = tkLog(ta.value);
-    const sc = sevClass(r.severity);
-    out.innerHTML = '';
-    out.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
-      h('div', { class: 'row', style: 'gap:var(--s-3)' }, severity(r.severity),
-        h('div', { style: 'flex:1' }, h('div', { style: 'font-weight:520' }, r.summary),
-          h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:3px' }, `${r.findings.length} matched · ${r.lines} lines`)),
-        h('div', { style: 'width:160px' }, tkMeter(r.score, sc), h('div', { class: 'faint mono', style: 'font-size:var(--t-3xs);text-align:right;margin-top:3px' }, 'risk ' + r.score))),
-      r.recommendations.length ? h('div', { class: 'callout', style: 'margin-top:var(--s-3)' }, h('strong', {}, 'Recommended: '),
-        h('ul', { class: 'lims' }, r.recommendations.map(t => h('li', {}, t)))) : null));
-    if (r.findings.length) out.append(h('div', { class: 'panel fade', style: 'margin-top:14px;overflow:hidden' },
-      h('div', { class: 'panel-h' }, h('h2', {}, 'Detected events')),
-      h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-        h('thead', {}, h('tr', {}, ['Severity', 'Type', 'Log line'].map(t => h('th', {}, t)))),
-        h('tbody', {}, r.findings.map(f => h('tr', { title: f.tip },
-          h('td', {}, severity(f.sev)), h('td', {}, f.type), h('td', { class: 'mono', style: 'font-size:var(--t-2xs);color:var(--text-2)' }, f.line))))))));
-  }
-}
-
-/* ---- Phishing Email Analyzer ---------------------------------------- */
-const TK_MAIL_SAMPLE = `From: Security Team <no-reply@paypa1-secure.com>
-Reply-To: collect@mail.ru
-Subject: Urgent: your account will be suspended within 24 hours
-
-Dear customer,
-
-We detected unusual activity. You must verify your login and password
-immediately or your account will be suspended. Click here:
-http://bit.ly/secure-verify-now
-
-Attachment: invoice.zip`;
-async function viewPhishing(root) {
-  root.append(tkHero('Phishing email analyzer', 'Paste raw email (with headers) — live IOC extraction + 0–10 threat score, fully offline'));
-  const ta = tkTextarea('tk-mail-in', 'Paste raw email content including headers (From:, Subject:, Reply-To:)…', 9);
-  const hdr = h('div', { class: 'tk-hdr mono', id: 'tk-mail-hdr' });
-  const strip = h('div', { class: 'wrap', id: 'tk-mail-ioc', style: 'margin-top:var(--s-2)' });
-  const out = h('div', { id: 'tk-mail-out' });
-  function live() {
-    const r = tkEmail(ta.value);
-    hdr.innerHTML = '';
-    hdr.append(h('span', { class: 'faint' }, 'FROM '), h('span', {}, r.from || '—'), h('span', { class: 'faint', style: 'margin-left:14px' }, 'SUBJ '), h('span', {}, r.subject || '—'));
-    strip.innerHTML = '';
-    r.iocs.forEach(i => strip.append(h('span', { class: 'tk-ioc ' + i.kind, title: i.detail }, i.tag)));
-  }
-  ta.addEventListener('input', live);
-  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, ta, hdr, strip,
-    h('div', { class: 'row', style: 'gap:var(--s-2);margin-top:10px' },
-      h('button', { class: 'btn primary', onclick: run }, 'Analyze email'),
-      h('button', { class: 'btn', onclick: () => { ta.value = TK_MAIL_SAMPLE; live(); } }, 'Load sample'),
-      h('button', { class: 'btn', onclick: () => { ta.value = ''; hdr.innerHTML = ''; strip.innerHTML = ''; out.innerHTML = ''; } }, 'Clear'))));
-  root.append(out);
-  function run() {
-    const r = tkEmail(ta.value);
-    const sc = sevClass(r.level);
-    out.innerHTML = '';
-    out.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
-      h('div', { class: 'row', style: 'gap:14px' },
-        h('div', { class: 'tk-score ' + sc }, h('div', { class: 'n mono' }, r.score.toFixed(1)), h('div', { class: 'd' }, '/10')),
-        h('div', { style: 'flex:1' }, h('div', { class: 'row', style: 'gap:10px' }, severity(r.level), h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, 'confidence ' + r.confidence)),
-          tkMeter(r.score * 10, sc),
-          h('div', { class: 'prose', style: 'font-size:var(--t-sm);margin-top:10px' }, r.recommendation))),
-      r.iocs.length ? h('div', { style: 'margin-top:14px' }, h('div', { class: 'sec-label', style: 'margin-bottom:var(--s-2)' }, 'Indicators of compromise'),
-        h('div', { class: 'stack', style: 'gap:6px' }, r.iocs.map(i => h('div', { class: 'tk-iocrow' }, h('span', { class: 'tk-ioc ' + i.kind }, i.tag), h('span', { class: 'prose', style: 'font-size:var(--t-xs)' }, i.detail))))) : null,
-      r.links.length ? h('div', { style: 'margin-top:14px' }, h('div', { class: 'sec-label', style: 'margin-bottom:6px' }, 'Embedded URLs (do not click)'),
-        h('div', { class: 'stack', style: 'gap:4px' }, r.links.map(u => h('div', { class: 'mono', style: 'font-size:var(--t-2xs);color:var(--warning);word-break:break-all' }, u)))) : null));
-  }
-}
-
-/* ---- CVE Lookup ----------------------------------------------------- */
-async function viewCveLookup(root) {
-  root.append(tkHero('CVE lookup', 'Resolve a CVE against the bundled intelligence store + a deterministic plain-English brief'));
-  const inp = h('input', { id: 'tk-cve-in', class: 'tk-input mono', placeholder: 'CVE-2023-4911', spellcheck: 'false' });
-  const out = h('div', { id: 'tk-cve-out' });
+  root.append(tkHero('Threat news', 'What is new in this site\'s own feeds: CISA KEV, exploit lists, EPSS and MISP. Nothing is fetched from the internet'));
+  const wait = loading('Reading the feeds…'); root.append(wait);
+  const d = await API.news(); wait.remove();
+  if (!d) { root.append(emptyState('No answer', 'VYREX could not read its feeds.')); return; }
+  const n = d.here;
   root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
-    h('div', { class: 'row', style: 'gap:var(--s-2)' }, inp,
-      h('button', { class: 'btn primary', onclick: run }, 'Look up')),
-    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:var(--s-2)' }, 'Air-gapped: resolves against VYREX\'s offline CVE/exploit store (no NVD call).')));
-  root.append(out);
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
-  async function run() {
-    const id = (inp.value || '').trim().toUpperCase();
-    if (!/^CVE-\d{4}-\d+/.test(id)) { out.innerHTML = ''; out.append(h('div', { class: 'callout', style: 'margin-top:14px' }, 'Enter a valid CVE id, e.g. CVE-2023-4911.')); return; }
-    out.innerHTML = ''; out.append(loading('Resolving ' + id + '…'));
-    const d = (await API.entityCve(id).catch(() => ({}))) || {};
-    const m = d.meta || d;   // live response nests CVE fields under .meta; demo is flat
-    const data = {
-      cve_id: id,
-      description: m.description || d.description,
-      cvss_score: m.cvss_score != null ? m.cvss_score : (d.cvss_score != null ? d.cvss_score : d.cvss),
-      severity: m.cvss_severity || m.severity || d.severity,
-      cwe: m.cwe || d.cwe,
-      kev: !!d.kev,
-      exploit_available: (d.exploits || []).length > 0 || d.exploit_available,
-      exploit_refs: d.exploits || d.exploit_refs,
-    };
-    const ex = tkCveExplain(data);
-    out.innerHTML = '';
-    const sc = sevClass(ex.severity);
-    out.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
-      h('div', { class: 'row', style: 'gap:var(--s-3)' }, h('h2', { class: 'mono', style: 'font-size:16px;font-weight:560' }, ex.id),
-        severity(ex.severity), ex.score != null ? chip('CVSS ' + (+ex.score).toFixed(1), sc === 'critical' || sc === 'high' ? 'exploit' : 'mono') : null,
-        ex.cwe ? chip(ex.cwe, 'mono') : null, ex.exploited ? chip('exploit', 'exploit') : null),
-      data.description ? h('div', { class: 'prose', style: 'font-size:var(--t-sm);margin-top:10px' }, data.description) : null));
-    const S = ex.sections;
-    const block = (t, body) => h('div', { class: 'panel pad', style: 'margin-top:var(--s-3)' }, h('div', { class: 'sec-label', style: 'margin-bottom:6px' }, t), h('div', { class: 'prose', style: 'font-size:var(--t-sm)' }, body));
-    out.append(h('div', { class: 'fade' }, block('What it is', S.what), block('How it works', S.how), block('Who is affected', S.who), block('How to fix it', S.fix),
-      h('div', { class: 'callout', style: 'margin-top:var(--s-3)' }, h('strong', {}, 'Risk rating: '), S.risk)));
-  }
-}
-
-/* ---- IR Playbook ---------------------------------------------------- */
-const TK_IR_SAMPLE = 'Multiple failed SSH logins from 203.0.113.7 followed by a successful root login and creation of a new uid-0 account on web01.';
-async function viewIrPlaybook(root) {
-  root.append(tkHero('IR playbook generator', 'Paste an alert — get a NIST SP 800-61 phased, incident-type-specific checklist'));
-  const ta = tkTextarea('tk-ir-in', 'Paste an alert, log excerpt, or incident description…', 5);
-  const out = h('div', { id: 'tk-ir-out' });
-  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, ta,
-    h('div', { class: 'row', style: 'gap:var(--s-2);margin-top:10px' },
-      h('button', { class: 'btn primary', onclick: run }, 'Generate playbook'),
-      h('button', { class: 'btn', onclick: () => { ta.value = TK_IR_SAMPLE; } }, 'Load sample'),
-      h('button', { class: 'btn', onclick: () => { ta.value = ''; out.innerHTML = ''; } }, 'Clear'))));
-  root.append(out);
-  function run() {
-    const p = tkPlaybook(ta.value);
-    out.innerHTML = '';
-    const phase = (title, items) => h('div', { class: 'panel pad', style: 'margin-top:var(--s-3)' },
-      h('div', { class: 'sec-label', style: 'margin-bottom:10px' }, title),
-      h('div', { class: 'stack', style: 'gap:2px' }, items.map(s => {
-        const row = h('label', { class: 'tk-ck' }, h('input', { type: 'checkbox', onchange: e => row.classList.toggle('done', e.target.checked) }), h('span', {}, s));
-        return row;
-      })));
-    out.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px;display:flex;align-items:center;gap:var(--s-3)' },
-      severity(p.severity), h('div', { style: 'flex:1' }, h('div', { class: 'faint', style: 'font-size:var(--t-2xs);text-transform:uppercase;letter-spacing:.5px' }, 'Incident classification'),
-        h('div', { style: 'font-size:16px;font-weight:560' }, p.classification)),
-      h('button', { class: 'btn sm', onclick: () => exportPlaybook(p) }, 'Export .txt')));
-    out.append(h('div', { class: 'fade' },
-      phase('Immediate actions — first 15 minutes', p.immediate),
-      phase('Short-term containment — first hour', p.containment),
-      phase('Investigation checklist', p.investigation),
-      phase('Escalation', p.escalation),
-      phase('Lessons learned', p.lessons)));
-  }
-  function exportPlaybook(p) {
-    const lines = [`VYREX — Incident Response Playbook`, `Classification: ${p.classification}`, `Severity: ${p.severity}`, ''];
-    const sec = (t, a) => { lines.push(t.toUpperCase()); a.forEach(s => lines.push('  [ ] ' + s)); lines.push(''); };
-    sec('Immediate actions (first 15 min)', p.immediate); sec('Short-term containment (first hour)', p.containment);
-    sec('Investigation checklist', p.investigation); sec('Escalation', p.escalation); sec('Lessons learned', p.lessons);
-    const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: `ir-playbook-${p.classification.replace(/\W+/g, '-').toLowerCase()}.txt` });
-    document.body.append(a); a.click(); a.remove();
-    if (typeof toast === 'function') toast('Playbook exported', true);
-  }
+    h('div', { style: 'font-size:var(--t-md);font-weight:560' }, !d.looked_at ? 'No feed has been imported yet'
+      : n ? `${n} of ${d.looked_at} items concern machines on this site` : `None of the ${d.looked_at} items concerns a machine on this site`),
+    h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:3px' }, (d.feeds || []).length
+      ? 'Feeds read: ' + d.feeds.map(f => `${f.feed} ${String(f.synced_at || 'never').slice(0, 10)}`).join(', ') + '.' : 'Run make feeds-sync on a connected machine and carry the signed cache in.'),
+    d.sample_only ? h('div', { class: 'callout', style: 'margin-top:10px' }, 'Only the small sample that ships with VYREX is loaded. Import the full feeds to see what is really new.') : null));
+  const row = it => h('div', { class: 'panel pad tk-news' }, h('div', { class: 'row', style: 'gap:10px;align-items:flex-start' }, severity(it.severity),
+    h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'font-weight:520;font-size:14px' }, it.title),
+      h('div', { class: 'prose', style: 'font-size:var(--t-sm);margin-top:4px' }, it.text),
+      h('div', { class: 'wrap', style: 'margin-top:var(--s-2)' }, it.cve_id ? chip(it.cve_id, 'mono') : null,
+        it.hosts ? it.names.map(x => h('button', { class: 'btn sm mono', onclick: () => openAsset(x) }, x)) : h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, 'no machine here'),
+        it.hosts > it.names.length ? h('span', { class: 'faint' }, `and ${it.hosts - it.names.length} more`) : null)),
+    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);text-align:right;white-space:nowrap' }, h('div', {}, it.source), h('div', { class: 'mono', style: 'margin-top:3px' }, it.date || 'no date'))));
+  const part = (title, items) => items.length ? h('div', { style: 'margin-top:18px' }, h('div', { class: 'sec-label' }, title), h('div', { class: 'stack fade', style: 'margin-top:8px' }, items.map(row))) : null;
+  root.append(h('div', {}, part('Concerns this site', d.items.filter(i => i.hosts)), part('Everything else, newest first', d.items.filter(i => !i.hosts))));
 }
 
 /* ---- Port Scanner --------------------------------------------------- */
 async function viewPortScan(root) {
-  root.append(tkHero('Port scanner', 'Multithreaded TCP scan — restricted to localhost & private ranges (10/8, 172.16/12, 192.168/16)'));
-  const inp = h('input', { id: 'tk-scan-target', class: 'tk-input mono', value: '127.0.0.1', spellcheck: 'false' });
+  root.append(tkHero('Port scanner', 'Which doors of a machine are open, seen from this server. Private addresses only'));
+  const inp = h('input', { id: 'tk-scan-target', class: 'tk-input mono', placeholder: 'address, or the name of a machine VYREX knows', spellcheck: 'false' });
   const mode = h('select', { id: 'tk-scan-mode', class: 'tk-input', style: 'max-width:200px' },
-    h('option', { value: 'quick' }, 'Quick — 22 key ports'),
-    h('option', { value: 'attack' }, 'Attack surface — 21 ports'),
+    h('option', { value: 'quick' }, 'Quick, 22 common ports'),
+    h('option', { value: 'attack' }, 'Often attacked, 21 ports'),
     h('option', { value: 'top100' }, 'Top 100'),
-    h('option', { value: 'full' }, 'Full — 1–1024'));
+    h('option', { value: 'full' }, 'Full, 1 to 1024'));
   const out = h('div', { id: 'tk-scan-out' });
   const btn = h('button', { class: 'btn primary', onclick: run }, 'Start scan');
   root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
     h('div', { class: 'row', style: 'gap:var(--s-2);flex-wrap:wrap' }, inp, mode, btn),
-    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:var(--s-2)' }, 'Only scan systems you own or are authorised to test. Public IPs are refused by the server.')));
+    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:var(--s-2)' }, 'Scan only machines you may test. The server refuses public addresses.')));
   root.append(out);
   async function run() {
+    if (!inp.value.trim()) { inp.focus(); return; }
     btn.disabled = true; btn.textContent = 'Scanning…';
     out.innerHTML = ''; out.append(loading('Scanning ' + inp.value + '…'));
     const r = await API.portScan(inp.value.trim(), mode.value).catch(() => ({ error: 'scan failed' }));
@@ -2308,11 +1962,13 @@ async function viewPortScan(root) {
     out.innerHTML = '';
     if (r.error) { out.append(h('div', { class: 'callout', style: 'margin-top:14px' }, r.error)); return; }
     const a = r.assessment || {};
-    const posture = a.posture === 'MODERATE' ? 'MEDIUM' : (a.posture || 'LOW');
+    const posture = a.posture === 'MODERATE' ? 'MEDIUM' : (a.posture || 'LOW'), said = r.answers || {};
     out.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px;display:flex;gap:var(--s-3);align-items:center' },
-      severity(posture),
-      h('div', { style: 'flex:1' }, h('div', { style: 'font-weight:520' }, a.summary || `${(r.open || []).length} open port(s).`),
-        h('div', { class: 'faint mono', style: 'font-size:var(--t-2xs);margin-top:3px' }, `${r.resolved_ip} · ${r.scanned} ports scanned · ${r.mode}`))));
+      posture === 'UNKNOWN' ? chip('no answer', 'mono') : severity(posture),
+      h('div', { style: 'flex:1' }, h('div', { style: 'font-weight:520' }, a.summary),
+        r.note ? h('div', { class: 'prose', style: 'font-size:var(--t-sm);margin-top:4px' }, r.note) : null,
+        h('div', { class: 'faint mono', style: 'font-size:var(--t-2xs);margin-top:3px' }, [r.resolved_ip, r.host && r.host !== r.target ? r.host : null, `${r.scanned} ports asked`,
+          ...['open', 'closed', 'silent', 'unreachable'].filter(k => said[k]).map(k => `${said[k]} ${k}`)].filter(Boolean).join(' · ')))));
     if ((r.open || []).length) out.append(h('div', { class: 'panel fade', style: 'margin-top:14px;overflow:hidden' },
       h('div', { class: 'panel-h' }, h('h2', {}, 'Open ports'), h('span', { class: 'sub' }, '· ' + r.open.length)),
       h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
@@ -2320,24 +1976,31 @@ async function viewPortScan(root) {
         h('tbody', {}, r.open.map(p => h('tr', {},
           h('td', { class: 'mono' }, String(p.port)), h('td', {}, p.service), h('td', {}, severity(p.risk)),
           h('td', { class: 'mono', style: 'font-size:var(--t-2xs);color:var(--muted)' }, p.banner || '—'))))))));
-    if ((a.notes || []).length) out.append(h('div', { class: 'callout', style: 'margin-top:14px' }, h('strong', {}, 'Hardening: '),
+    if ((a.notes || []).length) out.append(h('div', { class: 'callout', style: 'margin-top:14px' }, h('strong', {}, 'What to do: '),
       h('ul', { class: 'lims' }, a.notes.map(nn => h('li', {}, nn)))));
   }
 }
 
 /* ---- Security Assistant --------------------------------------------- */
 async function viewAssistant(root) {
-  root.append(tkHero('Security assistant', 'Offline knowledge base — deterministic answers on core SOC concepts (no LLM, no egress)'));
-  const log = h('div', { class: 'tk-chat', id: 'tk-chat' });
-  const inp = h('input', { id: 'tk-chat-in', class: 'tk-input', placeholder: 'Ask about CVSS, KEV, ATT&CK, phishing, ransomware, IR…', autocomplete: 'off' });
-  function bubble(who, text) { log.append(h('div', { class: 'tk-msg ' + who }, h('div', { class: 'b' }, text))); log.scrollTop = log.scrollHeight; }
-  function send(q) { q = (q || inp.value).trim(); if (!q) return; bubble('me', q); inp.value = ''; const r = tkAssistant(q); setTimeout(() => bubble('ai', r.answer), 120); }
+  root.append(tkHero('Security assistant', 'Explains terms from a glossary written by people, and answers questions about this site from its database. No AI, no internet'));
+  const log = h('div', { class: 'tk-chat', id: 'tk-chat', 'aria-live': 'polite' });
+  const inp = h('input', { id: 'tk-chat-in', class: 'tk-input', maxlength: '300', 'aria-label': 'Your question', placeholder: 'What is a reverse shell? Are we under attack?', autocomplete: 'off' });
+  function bubble(who, ...what) { log.append(h('div', { class: 'tk-msg ' + who }, h('div', { class: 'b' }, ...what))); log.scrollTop = log.scrollHeight; }
+  async function send(q) {
+    q = String(q || inp.value).trim(); if (!q) return;
+    bubble('me', q); inp.value = '';
+    const r = await API.ask(q).catch(e => ({ status: 'refused', answer: 'The question was not sent: ' + e.message, lines: [] }));
+    bubble('ai', r.answer, (r.lines || []).length ? h('ul', { style: 'margin:6px 0 0;padding-left:18px' }, r.lines.slice(0, 6).map(l => h('li', {}, l.text))) : null,
+      r.total > 6 ? h('div', { class: 'faint', style: 'margin-top:4px' }, `The first 6 of ${r.total}. The Ask page shows more, with links.`) : null,
+      r.status === 'refused' && (r.try || []).length ? h('div', { class: 'wrap', style: 'margin-top:8px' }, r.try.slice(0, 4).map(t => h('button', { class: 'chip tool', onclick: () => send(t) }, t))) : null);
+  }
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
   root.append(h('div', { class: 'panel fade', style: 'margin-top:14px;overflow:hidden' }, log,
     h('div', { class: 'tk-chatbar' }, inp, h('button', { class: 'btn primary', onclick: () => send() }, 'Ask'))));
-  bubble('ai', 'I\'m the VYREX security assistant — fully offline. Ask me about CVSS, KEV, EPSS, ATT&CK, phishing, ransomware, incident response, or port exposure.');
+  bubble('ai', 'Ask me what a word means, what to do first in an attack, or how this site is doing.');
   root.append(h('div', { class: 'wrap fade', style: 'margin-top:10px' },
-    ['What is CVSS?', 'KEV vs EPSS?', 'How do I handle ransomware?', 'Explain MITRE ATT&CK'].map(s =>
+    ['What is a reverse shell?', 'KEV vs EPSS?', 'How do I handle ransomware?', 'Are we under attack?', 'Is VYREX ok?', 'What should I fix first?'].map(s =>
       h('button', { class: 'chip tool', onclick: () => send(s) }, s))));
 }
 
@@ -2384,6 +2047,8 @@ function invQueueTabs(counts) {
     }));
 }
 
+const INV_VERDICT = { ESCALATE: ['act now', 'exploit'], MONITOR: ['keep an eye on it', 'warn'], DISMISS: ['close it', 'ok'], INSUFFICIENT_EVIDENCE: ['not enough evidence', 'mono'] };
+const verdictChip = v => { const [text, tone] = INV_VERDICT[v] || [v, 'mono']; return chip(text, tone); };
 async function viewInvestigations(root) {
   root.append(skPanel(['60%', '40%']));
   const [list, status, counts] = await Promise.all([
@@ -2413,8 +2078,7 @@ async function viewInvestigations(root) {
       ? h('div', { class: 'callout', style: 'margin-top:var(--s-3)' },
           INV_REVIEW
             ? 'Nothing in this queue awaits an analyst. Reviewed reports leave it.'
-            : 'No investigations yet. Open a finding in Triage and choose "Investigate", '
-              + 'or POST /investigations with a finding id.')
+            : 'No investigations yet. They start by themselves when an attack is seen, or open a finding in Triage and choose "Investigate".')
       : null));
 
   if (!(list || []).length) return;
@@ -2424,15 +2088,16 @@ async function viewInvestigations(root) {
     h('div', { class: 'panel-h' }, h('h2', {}, 'Recent investigations'),
       h('span', { class: 'sub' }, '- click one to inspect its execution')),
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
-      h('thead', {}, h('tr', {}, ['Status', 'Subject', 'Trigger', 'Model', 'Took', 'When']
+      h('thead', {}, h('tr', {}, ['Status', 'Subject', 'Verdict', 'Started', 'Model', 'Took', 'When']
         .concat(INV_REVIEW ? ['Model says', 'Rules say', 'Published'] : []).map(t => h('th', {}, t)))),
       h('tbody', {}, list.map(iv => h('tr', {
         style: 'cursor:pointer',
         onclick: () => openInvestigation(iv.investigation_id, detail),
       },
         h('td', {}, invChip(iv.status)),
-        h('td', {}, (iv.subject_type || 'finding') + ' #' + iv.subject_id),
-        h('td', {}, chip(iv.trigger_type || 'manual', 'mono')),
+        h('td', {}, iv.subject_title || '', h('div', { class: 'faint', style: 'font-size:var(--t-2xs)' }, `${iv.subject_type || 'finding'} #${iv.subject_id}${iv.subject_host ? ' on ' + iv.subject_host : ''}`)),
+        h('td', {}, iv.recommended_disposition ? verdictChip(iv.recommended_disposition) : iv.status === 'failed' ? 'none' : ''),
+        h('td', {}, chip(iv.trigger_type === 'automatic' ? 'by itself' : 'asked by ' + (iv.requested_by || 'a person'), 'mono')),
         h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' }, iv.model_name || '-'),
         h('td', { class: 'mono', style: 'font-size:var(--t-2xs)' },
           iv.duration_ms ? invDur(iv.duration_ms) : '-'),
@@ -2540,7 +2205,7 @@ function systemFlowPanel(d) {
     stage(X.fuse, 'fusion', String(d.clusters), d.corroborated + ' corroborated'),
     stage(X.score, 'scoring', String(d.scored), 'composite + ML'),
     stage(X.invest, 'investigate', String(d.investigations), d.inflight ? d.inflight + ' in flight' : 'LangGraph'),
-    stage(X.resp, 'response', '2-person', 'never automatic', 'gated'));
+    stage(X.resp, 'response', '2-person', 'permanent actions', 'gated'));
 
   return h('div', { class: 'panel pad fade sf-panel' },
     h('div', { class: 'row', style: 'gap:var(--s-2);align-items:baseline;margin-bottom:var(--s-2)' },
@@ -2567,8 +2232,9 @@ function invOrchestratorStrip(status, list) {
   const oldestMin = s.oldest_pending
     ? Math.max(0, Math.round((Date.now() - new Date(s.oldest_pending).getTime()) / 60000))
     : null;
-  const cited = list.filter(iv => iv.status === 'completed').length;
-  const inflight = list.filter(iv => INV_LIVE_STATES.includes(iv.status)).length;
+  // "partial" is finished as well: one step of it was skipped, and its report says so.
+  const n = s.investigations || {}, one = k => n[k] != null ? n[k] : list.filter(iv => iv.status === k).length, part = one('partial'), cited = one('completed') + part;
+  const now = invTotals(s.investigations ? s : null, list), inflight = now.live;
 
   // A backlog that is merely waiting on a slow model is normal; one that has been waiting
   // for many minutes with nothing running is not, so only that case gets a warning colour.
@@ -2578,16 +2244,20 @@ function invOrchestratorStrip(status, list) {
     h('div', { class: 'ing-stat-v' + (tone ? ' is-' + tone : '') }, value),
     h('div', { class: 'ing-stat-l' }, label));
 
+  const a = s.analyst || {};
   return h('div', { class: 'ing-strip' },
-    stat('in flight', String(inflight), inflight ? 'run' : null),
+    stat('analyst', a.ready ? 'ready' : a.up ? 'no model' : 'not running', a.ready ? 'run' : 'warn'),
+    now.waiting ? stat('stopped midway', String(now.waiting), 'warn') : stat('in flight', String(inflight), inflight ? 'run' : null),
     stat('queued', String(pending), stalled ? 'warn' : null),
     stat('oldest wait', oldestMin == null ? '—' : oldestMin + 'm', stalled ? 'warn' : null),
-    stat('completed', String(cited), null),
-    stalled
-      ? h('div', { class: 'ing-strip-note' },
-          'Work is queued with nothing running. Check the orchestrator is up: '
-          + 'docker compose --profile agentic ps')
-      : null);
+    stat(part ? `finished, ${part} with a gap` : 'finished', String(cited), null),
+    h('div', { class: 'ing-strip-note' + (a.ready && !stalled ? ' faint' : '') },
+      !s.analyst ? null
+        : a.ready ? (stalled ? 'Work is queued with nothing running. ' : '')
+            + (a.by_itself_per_hour ? `New attacks are looked into without anybody asking, up to ${a.by_itself_per_hour} an hour (${a.by_itself_last_hour || 0} in the last hour). Model: ${a.model}.`
+              : `Investigates only when asked (INVESTIGATE_PER_HOUR is 0). Model: ${a.model}.`)
+          : a.up ? `The analyst runs but cannot answer: ${a.why_not}. Requests wait until it can.`
+            : 'The investigation service is not running, so requests wait. Start it with: docker compose --profile agentic up -d investigation-orchestrator'));
 }
 
 const INV_LIVE_STATES = ['queued', 'running'];
@@ -2850,9 +2520,10 @@ function invReportPanel(iv, report, evidence) {
       chip(report.recommended_severity || '-', 'mono'),
       conf != null ? chip('confidence ' + conf.toFixed(2), conf >= 0.7 ? 'ok' : 'warn') : null,
       chip(report.completeness || 'complete', report.completeness === 'partial' ? 'warn' : 'ok')),
-    report.summary ? h('div', { class: 'prose', style: 'font-size:var(--t-sm);line-height:var(--lh-base)' }, report.summary) : null,
-
+    invBrief(report.brief, citeLink),
     invRubricCheck(report.rubric_check, citeLink),
+    report.summary ? h('div', { style: 'margin-top:var(--s-3)' }, h('div', { class: 'sec-label' }, 'What the language model wrote'),
+      h('div', { class: 'prose', style: 'font-size:var(--t-xs);line-height:var(--lh-base);margin-top:var(--s-1)' }, String(report.summary).split('Model summary was: ').pop())) : null,
     invProofSummary(report.proof),
 
     claims.length
@@ -2876,12 +2547,12 @@ function invReportPanel(iv, report, evidence) {
 
     (report.missing_evidence || []).length
       ? h('div', { style: 'margin-top:var(--s-3)' },
-          h('div', { class: 'sec-label' }, 'What the model said was missing'),
+          h('div', { class: 'sec-label' }, 'What would have helped'),
           h('ul', { class: 'prose', style: 'font-size:var(--t-xs);margin:var(--s-2) 0 0 18px' },
             report.missing_evidence.map(m => h('li', {}, m))))
       : null,
 
-    (report.recommended_next_steps || []).length
+    !report.brief && (report.recommended_next_steps || []).length
       ? h('div', { style: 'margin-top:var(--s-3)' },
           h('div', { class: 'sec-label' }, 'Proposed next steps (proposal only - containment needs two-person approval)'),
           h('ul', { class: 'prose', style: 'font-size:var(--t-xs);margin:var(--s-2) 0 0 18px' },
@@ -2889,6 +2560,19 @@ function invReportPanel(iv, report, evidence) {
       : null,
 
     invReviewRow(iv, report));
+}
+
+// Facts and next steps written by code from the evidence (orchestrator/brief.py). They come first:
+// they are right also when the model was slow, wrong or not there.
+function invBrief(b, citeLink) {
+  if (!b || !(b.facts || []).length) return null;
+  const list = (title, items, row) => items.length ? h('div', { style: 'margin-top:var(--s-3)' }, h('div', { class: 'sec-label' }, title),
+    h('div', { class: 'stack', style: 'gap:var(--s-2);margin-top:var(--s-2)' }, items.map(row))) : null;
+  const line = (mark, text) => h('div', { class: 'row', style: 'gap:var(--s-2);align-items:flex-start' }, h('div', { style: 'flex:none;padding-top:1px;min-width:26px' }, mark),
+    h('div', { class: 'prose', style: 'font-size:var(--t-sm);flex:1' }, text));
+  return h('div', {}, list('What is known', b.facts, f => line((f.citation_ids || []).map(citeLink), f.text)),
+    list('What to do next (proposals: nothing here acts)', b.next_steps || [], (s, i) => line(h('span', { class: 'mono faint' }, (i + 1) + '.'), s)),
+    (b.gaps || []).length ? h('div', { class: 'faint', style: 'margin-top:var(--s-3);font-size:var(--t-xs)' }, 'Not recorded: ' + b.gaps.join('; ') + '.') : null);
 }
 
 // Hybrid adjudication (orchestrator graph.guard_rubric): the labelling rubric's decision

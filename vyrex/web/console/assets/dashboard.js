@@ -227,53 +227,52 @@ async function viewCommandDeck(root) {
   // zeros (FR-WS-06): rethrow it so the whole view shows the unavailable state.
   const j = (p, f) => (p && p.catch ? p.catch(e => { if (e && e.unavailable) throw e; return f; }) : Promise.resolve(f));
   const [ranking, stats, comp, incidents, chain, assets, invs, orch, agent,
-         model, cov, recent, dets, clusters, dstats, ddec, decoys, attrib,
-         actions, vitals, ready, audit, rules, trends, review] = await Promise.all([
+         model, cov, recent, dets, clusters, dstats, ddec, dpol, decoys, attrib,
+         actions, vitals, ready, audit, rules, trends, review, self, plat] = await Promise.all([
     j(API.ranking(), []), j(API.stats(), {}), j(API.compSummary(), {}),
     j(API.incidents(), []), j(API.chain(), {}), j(API.assets(), []),
     j(API.investigations(50), []), j(API.orchestratorStatus(), {}),
     j(API.agentStatus(), {}), j(API.modelCard(), {}), j(API.attackCoverage(), {}),
     j(API.recent(200), []), j(API.detections(), []), j(API.clusters(), []),
-    j(API.defenseStats(), {}), j(API.defenseDecisions(60), []), j(API.decoys(), []),
+    j(API.defenseStats(), {}), j(API.defenseDecisions(60), []), j(API.defensePolicy(), {}), j(API.decoys(), []),
     j(API.attribution(), {}), j(API.actions(), []), j(API.nodeVitals(), {}),
     j(API.ready(), {}), j(API.accessAudit(30), []), j(API.ruleStats(), {}),
-    j(API.postureTrends(), []), j(API.reviewCounts(), {}),
+    j(API.postureTrends(), []), j(API.reviewCounts(), {}), j(API.selfCheck(), {}), j(API.platform(), {}),
   ]);
   root.innerHTML = '';
+  // VYREX not being all right outranks everything it could show: a silent agent makes the rest look calm.
+  if ((self.problems || []).length) root.append(h('a', { class: 'callout', href: '#/duty', style: 'display:block;border-color:var(--sev-crit);margin-bottom:14px;text-decoration:none;color:inherit' },
+    `${self.problems.slice(0, 3).map(p => p.title).join('. ')}${self.problems.length > 3 ? `. And ${self.problems.length - 3} more` : ''}. Open "By itself" to see what that means.`));
 
   const d = { ranking, stats, comp, incidents, chain, assets, invs, orch, agent,
-              model, cov, recent, dets, clusters, dstats, ddec, decoys, attrib,
-              actions, vitals, ready, audit, rules, trends };
+              model, cov, recent, dets, clusters, dstats, ddec, dpol, decoys, attrib,
+              actions, vitals, ready, audit, rules, trends, plat };
 
   // ---- derive, once, from real rows -----------------------------------
-  const byTool = {};
-  ranking.forEach(f => { const t = f.source_tool || 'agent'; byTool[t] = (byTool[t] || 0) + 1; });
+  // Totals come from the whole database (openTotals, views.js): the ranking is only its riskiest part.
+  const all = openTotals(ranking, stats), byTool = all.by_tool, total = all.n + (all.unscored || 0);
   const toolMax = Math.max(1, ...Object.values(byTool));
   // Cluster count comes from the fusion endpoint where it is available, because
   // that is the same COALESCE(observable_key, dedup_key) grouping the engine
   // uses. Falling back to a distinct-primary count over the ranking keeps the
   // tile populated when the optional endpoint is down.
   // Independent sources (ml/reliability.py); n_tools for findings scored before 2026-12-18.
-  const corroborated = ranking.filter(f => f.consensus
-    && (f.consensus.n_sources != null ? f.consensus.n_sources : f.consensus.n_tools) > 1).length;
-  const nClusters = clusters.length
-    || new Set(ranking.map(f => (f.consensus && f.consensus.primary) || f.id)).size;
-  const scored = ranking.filter(f => f.risk_score != null).length;
-  const kev = ranking.filter(f => f.kev).length;
-  const inflight = invs.filter(i => ['queued', 'running'].includes(i.status)).length;
+  const corroborated = all.agreed, nClusters = all.clusters, kev = all.kev;
+  const scored = all.unscored != null ? all.n : ranking.filter(f => f.risk_score != null).length;
+  const work = invTotals(orch.investigations ? orch : null, invs), inflight = work.live;
   const needReview = (review && review.any && review.any.pending) || 0;
   const openInc = incidents.filter(i => !/resolved|closed|remediated/i.test(i.status || '')).length;
   const byStatus = {}; (comp.by_status || []).forEach(s => byStatus[s.status] = s.count);
   const graded = (byStatus.pass || 0) + (byStatus.fail || 0) + (byStatus.partial || 0) || 1;
   const cis = Math.round(((byStatus.pass || 0) / graded) * 100);
   const exposed = assets.filter(a => a.internet_exposed).length;
-  Object.assign(d, { byTool, toolMax, corroborated, nClusters, scored, kev,
+  Object.assign(d, { total, bands: all.bands, byTool, toolMax, corroborated, nClusters, scored, kev,
                      inflight, needReview, openInc, byStatus, cis, exposed });
 
   const deck = {
     aria: `VYREX platform: ${assets.length} assets, ${Object.keys(byTool).length} tools, `
-        + `${ranking.length} findings fused into ${nClusters} clusters, ${scored} scored, `
-        + `${invs.length} investigated. Response is gated behind two-person approval.`,
+        + `${total} findings fused into ${nClusters} clusters, ${scored} scored, `
+        + `${work.n} investigated. Response is gated behind two-person approval.`,
     layers: {
       assets: {
         value: assets.length, note: exposed + ' internet-facing', flowing: assets.length > 0,
@@ -283,13 +282,13 @@ async function viewCommandDeck(root) {
         })),
       },
       tools: {
-        value: Object.keys(byTool).length, note: 'reporting', flowing: ranking.length > 0,
+        value: Object.keys(byTool).length, note: 'reporting', flowing: total > 0,
         hot: true,
         items: Object.entries(byTool).sort((a, b) => b[1] - a[1]).slice(0, 5)
           .map(([t, n]) => ({ label: t, n, weight: n / toolMax, on: true })),
       },
       ingest: {
-        value: 'mTLS', note: 'JetStream', flowing: ranking.length > 0,
+        value: 'mTLS', note: 'JetStream', flowing: total > 0,
         items: [{ label: 'workers', n: null, weight: 0.5, on: true }],
       },
       fusion: {
@@ -302,13 +301,13 @@ async function viewCommandDeck(root) {
                 { label: 'ML', n: null, weight: 0.4, on: !!model.model_version }],
       },
       reason: {
-        value: invs.length, note: inflight ? inflight + ' in flight' : 'LangGraph',
-        flowing: invs.length > 0,
+        value: work.n, note: inflight ? inflight + ' in flight' : 'LangGraph',
+        flowing: work.n > 0,
         items: [{ label: agent.model || 'no model', n: null, weight: 0.55,
                   on: !!agent.model_ready }],
       },
       govern: {
-        value: '2-person', note: 'never automatic', flowing: false,
+        value: '2-person', note: 'permanent actions', flowing: false,
         items: [{ label: 'Ed25519', n: null, weight: 0.45, on: true }],
       },
     },
@@ -316,15 +315,15 @@ async function viewCommandDeck(root) {
 
   root.append(deckHeader(d));
   root.append(deckCounters({
-    findings: ranking.length, clusters: nClusters, corroborated, scored, kev,
+    findings: total, clusters: nClusters, corroborated, scored, kev,
     assets: assets.length, exposed, tools: Object.keys(byTool).length,
-    incidents: openInc, cis, invs: invs.length, inflight, needReview,
-    mttc: (dstats.sentinel || {}).mttc_ms,
+    incidents: openInc, cis, invs: work.n, inflight, needReview,
+    acted: (dstats.sentinel || {}).median_ms,
     decoys: (dstats.decoys || {}).total || 0,
   }));
 
   root.append(deckBoard(d, deck));
-  root.append(hudFrame());
+  root.append(hudFrame(plat.air_gap));
 
   startDeckPolling(root);
 }
@@ -334,13 +333,13 @@ async function viewCommandDeck(root) {
    and `pointer-events: none`, so it cannot affect layout, hit-testing or the
    single-screen fit — which is why it is safe to add after that guarantee was
    measured. Rendered always, revealed only by `body.wallmode`. */
-function hudFrame() {
+function hudFrame(gap) {
   return h('div', { class: 'dk-hud', 'aria-hidden': 'true' },
     h('i', { class: 'dk-hud-c tl' }), h('i', { class: 'dk-hud-c tr' }),
     h('i', { class: 'dk-hud-c bl' }), h('i', { class: 'dk-hud-c br' }),
     h('i', { class: 'dk-hud-scan' }),
     h('div', { class: 'dk-hud-tag' }, 'VYREX // COMMAND DECK'),
-    h('div', { class: 'dk-hud-tag is-r' }, 'AIR-GAPPED · NO EGRESS'));
+    h('div', { class: 'dk-hud-tag is-r' }, gapWord(gap).toUpperCase()));
 }
 
 /* ---- header: identity, clock, health, wall mode ---------------------- */
@@ -352,7 +351,7 @@ function deckHeader(d) {
   return h('div', { class: 'dk-head fade' },
     h('div', { class: 'dk-head-l' },
       h('div', { class: 'dk-hd-title' }, 'Command Deck'),
-      h('div', { class: 'dk-hd-sub' }, 'security operations · air-gapped')),
+      h('div', { class: 'dk-hd-sub' }, 'security operations · ' + gapWord((d.plat || {}).air_gap))),
     h('div', { class: 'dk-head-pills' }, pills),
     h('div', { class: 'dk-head-r' },
       h('div', { class: 'dk-clock', id: 'dk-clock' }, new Date().toLocaleTimeString()),
@@ -444,7 +443,7 @@ function deckCounters(c) {
          c.needReview ? c.needReview + ' need an analyst' : c.inflight ? c.inflight + ' in flight' : 'idle',
          c.needReview ? 'warn' : c.inflight ? 'run' : null),
     cell(c.incidents, 'open incidents', 'SLA tracked', c.incidents ? 'warn' : null),
-    cell(c.mttc == null ? '—' : c.mttc + 'ms', 'mean time to contain', 'autonomous engine'),
+    cell(c.acted == null ? '—' : (c.acted / 1000).toFixed(1) + 's', 'event to action, median', 'autonomous defense'),
     cell(c.cis + '%', 'CIS posture', 'hash-chained'));
 }
 
@@ -610,11 +609,11 @@ function timelinePanel(d) {
    assuming it was an array is what blanked this view on its first run. */
 function attackPanel(d) {
   const cov = d.cov || {};
-  const techs = Array.isArray(cov) ? cov : (cov.techniques || []);
-  const tactics = Array.isArray(cov) ? [] : (cov.tactics || []);
+  const techs = (cov.techniques || []).filter(t => t.findings);      // rules without a finding are on the Coverage page
+  const tactics = cov.tactics || [];
   if (!techs.length) {
     return card('ATT&CK coverage', null, 'dk-w6',
-      chEmpty('no techniques mapped yet — run intel-enrich'));
+      chEmpty(`Nothing seen and no open weakness points to a technique. ${cov.watched || 0} techniques are watched.`));
   }
   // Group into kill-chain columns. Tactic order comes from the API so the
   // columns stay in the order the backend considers canonical.
@@ -628,7 +627,7 @@ function attackPanel(d) {
   })).filter(c => c.cells.length);
 
   const multi = techs.filter(t => (t.tool_count || 0) > 1).length;
-  return card('ATT&CK coverage', `${techs.length} techniques · ${cols.length} tactics`, 'dk-w6',
+  return card('ATT&CK techniques', `${cov.seen || 0} seen · ${cov.possible || 0} possible through a weakness · ${cov.watched || 0} watched by a rule`, 'dk-w6',
     chHeat(cols),
     h('div', { class: 'faint dk-note' },
       multi
@@ -720,8 +719,7 @@ function fusionPanel(d) {
 
 /* ---- risk distribution ---------------------------------------------- */
 function riskPanel(d) {
-  const bands = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
-  d.ranking.forEach(r => bands[band(r.risk_score)]++);
+  const bands = d.bands;
   return card('Risk distribution', d.scored + ' scored', 'dk-w3',
     chBars(CH_SEV.map(b => ({ label: b, value: bands[b], cls: b })), { dense: true }));
 }
@@ -750,22 +748,16 @@ function scatterPanel(d) {
 
 /* ---- autonomous defense --------------------------------------------- */
 function defensePanel(d) {
-  const s = d.dstats || {};
-  const sent = s.sentinel || {}, dec = s.decoys || {};
-  const verdicts = {};
-  (d.ddec || []).forEach(x => { const v = x.verdict || 'UNKNOWN'; verdicts[v] = (verdicts[v] || 0) + 1; });
-  const TONE = { ESCALATE: 'critical', MONITOR: 'medium', DISMISS: 'info',
-                 INSUFFICIENT_EVIDENCE: 'low' };
-  const slices = Object.entries(verdicts).map(([k, v]) =>
-    ({ label: k.toLowerCase().replace(/_/g, ' '), value: v, cls: TONE[k] || 'info' }));
-  return card('Autonomous defense', (sent.mode || 'advisory') + ' mode', 'dk-w3',
-    chDonut(slices, { center: sent.decisions ?? 0, centerSub: 'decisions',
-                      empty: 'engine has not run' }),
+  const s = d.dstats || {}, sent = s.sentinel || {}, dec = s.decoys || {}, p = d.dpol || {}, modes = {};
+  const NAME = { autonomous: ['acted alone', 'critical'], reflex: ['standing order', 'high'], two_person_queued: ['asked people', 'medium'], held: ['did nothing', 'info'] };
+  (d.ddec || []).filter(x => x.trigger && x.trigger !== 'drill').forEach(x => { modes[x.mode] = (modes[x.mode] || 0) + 1; });
+  return card('Autonomous defense', p.stopped ? 'stopped' : (p.level || 'advisory') + ' level', 'dk-w3',
+    chDonut(Object.entries(modes).map(([k, v]) => ({ label: (NAME[k] || [k])[0], value: v, cls: (NAME[k] || [0, 'info'])[1] })), { center: sent.decisions ?? 0, centerSub: 'decisions', empty: 'no decision yet' }),
     h('div', { class: 'dk-kv' },
-      kv('auto-executed', String(sent.auto_executed ?? 0)),
-      kv('mean time to contain', sent.mttc_ms == null ? '—' : sent.mttc_ms + ' ms'),
+      kv('acted alone, confirmed', String(sent.auto_executed ?? 0)),
+      kv('median, event to action', sent.median_ms == null ? '—' : (sent.median_ms / 1000).toFixed(1) + ' s'),
       kv('decoys armed', `${(d.decoys || []).filter(x => x.state === 'armed').length} / ${dec.total ?? (d.decoys || []).length}`),
-      kv('decoys tripped', String(dec.tripped ?? 0))));
+      kv('decoys touched', String(dec.tripped ?? 0))));
 }
 
 /* ---- compliance ------------------------------------------------------ */
@@ -877,12 +869,15 @@ function vitalsPanel(d) {
 }
 
 /* ---- trust / air-gap: the project's central claim as verifiable facts -- */
+/* Only what was looked up is said: sealed needs a check that passed (GET /platform). */
+const gapWord = gap => ({ sealed: (gap || {}).way_to_slack ? 'sealed, but for Slack' : 'air gap checked', open: 'NOT sealed' })[(gap || {}).state] || 'works offline';
 function trustPanel(d) {
+  const gap = (d.plat || {}).air_gap || {};
   return card('Trust & air-gap', 'the central claim', 'dk-w4',
     h('div', { class: 'dk-kv' },
       kv('evidence chain', d.chain && d.chain.ok ? 'intact' : 'unverified'),
       kv('chain length', String((d.chain && d.chain.length) ?? '—')),
-      kv('egress', 'feed-sync only'),
+      h('div', { title: gap.why || '' }, kv('way out', { sealed: 'none, checked', open: 'there is one' }[gap.state] || 'not checked')),
       kv('response', 'two-person + Ed25519'),
       kv('orchestrator DB role', 'no write on response_actions')),
     h('div', { class: 'dk-audit' },

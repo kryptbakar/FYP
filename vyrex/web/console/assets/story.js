@@ -39,7 +39,7 @@ const STORY = [
     caption: 'Request host isolation → two-person approval → an Ed25519-signed command dispatches over the channel → the agent executes. Every step is auditable.',
     highlight: '#drawer .gate', onEnter: driveApprovalGate },
   { id: 'trust', route: 'trust', title: 'Nothing left the building',
-    caption: 'The hash-chained audit verifies intact and tamper-evident. The egress matrix shows every service contained — zero bytes egressed.',
+    caption: 'The hash-chained audit verifies intact and tamper-evident. The check from inside the server found no way out to the internet.',
     highlight: '#view .tbl', onEnter: animateTrust },
 ];
 
@@ -118,7 +118,7 @@ function renderCaption(step, i) {
   cap.append(
     h('div', { class: 'sc-top' },
       h('span', { class: 'sc-step mono' }, `${i + 1} / ${STORY.length}`),
-      h('span', { class: 'sc-tag' }, 'Storyline'),
+      h('span', { class: 'sc-tag' }, 'Storyline · example data'),
       h('span', { style: 'flex:1' }),
       h('button', { class: 'sc-x', title: 'Exit (Esc)', onclick: endStory, html: ic('x') })),
     h('div', { class: 'sc-title' }, step.title),

@@ -1,83 +1,9 @@
 /* =====================================================================
-   Analyst Toolkit engines — capabilities ported from the A.R.I.S. dashboard,
-   reimplemented as DETERMINISTIC, OFFLINE, EXPLAINABLE rule engines so they fit
-   VYREX's air-gap thesis (A.R.I.S. used a cloud-pulled RSS + a local Ollama LLM;
-   we use rules + bundled data — nothing is fetched, nothing leaves the box).
-   An optional local LLM (e.g. Ollama) could later enrich the prose; these engines
-   are the always-available baseline. Pure functions on the global scope.
+   The analyst's tools: log check, e-mail check, CVE lookup, response plan.
+   Logs and e-mails are read by the server (POST /toolkit/log, /toolkit/email), which also knows the
+   threat lists and what the machines here have met. Nothing is sent outside this site.
    ===================================================================== */
 'use strict';
-
-/* ---- Phishing / email analyzer -------------------------------------- */
-function tkEmail(text) {
-  text = text || '';
-  const grab = re => ((text.match(re) || [])[1] || '').trim();
-  const from = grab(/^From:\s*(.+)$/im);
-  const subject = grab(/^Subject:\s*(.+)$/im);
-  const replyTo = grab(/^Reply-To:\s*(.+)$/im);
-  const returnPath = grab(/^Return-Path:\s*(.+)$/im);
-
-  const iocs = []; let score = 0;
-  const add = (tag, detail, w, kind) => { iocs.push({ tag, detail, kind }); score += w; };
-  const addr = s => (s.match(/@([\w.-]+)/) || [])[1] || '';
-
-  const links = (text.match(/https?:\/\/[^\s>"')]+/gi) || []);
-  if (links.length) add('LINKS', links.length + ' embedded URL(s)', 1.4, 'net');
-  if (/(bit\.ly|tinyurl|t\.co|goo\.gl|ow\.ly|is\.gd|cutt\.ly)/i.test(text)) add('SHORTENER', 'URL shortener hides destination', 2, 'crit');
-  if (/(attachment|\.exe|\.zip|\.scr|\.docm|\.xlsm|\.iso|\.img|\.html?\b|\.js\b)/i.test(text)) add('ATTACHMENT', 'suspicious attachment / file type', 2, 'crit');
-  if (/(urgent|immediate|verify|suspend|locked|within \d+\s*(hours|minutes)|act now|final notice|expire)/i.test(text)) add('URGENCY', 'pressure / urgency language', 1.5, 'net');
-  if (/(password|credential|login|sign[- ]?in|confirm your|update your (account|payment)|ssn|otp|one[- ]time code|bank)/i.test(text)) add('CREDENTIALS', 'credential / sensitive-data solicitation', 2, 'crit');
-  const ips = text.match(/\b\d{1,3}(\.\d{1,3}){3}\b/g);
-  if (ips) add('IP-LITERAL', ips.length + ' raw IP address(es)', 1, 'code');
-  if (replyTo && from && addr(replyTo) && addr(replyTo).toLowerCase() !== addr(from).toLowerCase()) add('REPLY-MISMATCH', `reply-to (${addr(replyTo)}) ≠ from (${addr(from)})`, 2, 'crit');
-  if (returnPath && from && addr(returnPath) && addr(returnPath).toLowerCase() !== addr(from).toLowerCase()) add('PATH-MISMATCH', 'return-path ≠ from (spoofing)', 1.5, 'crit');
-  const fdom = addr(from);
-  if (/-/.test(fdom) && /(secure|account|verify|update|support|login|service|billing)/i.test(fdom)) add('LOOKALIKE', `sender domain looks impersonated (${fdom})`, 1.5, 'net');
-  if (/dear (customer|user|sir|madam|account holder)/i.test(text)) add('GENERIC-GREETING', 'impersonal greeting', 0.5, 'code');
-  if (/(invoice|payment|wire|transfer|gift card|crypto|btc)/i.test(text)) add('FINANCIAL-LURE', 'financial / payment lure', 1, 'net');
-
-  score = Math.min(10, Math.round(score * 10) / 10);
-  const level = score >= 7 ? 'HIGH' : score >= 4 ? 'MEDIUM' : 'LOW';
-  const confidence = iocs.length >= 4 ? 'High' : iocs.length >= 2 ? 'Medium' : 'Low';
-  const recommendation = level === 'HIGH'
-    ? 'Do not interact. Report to the SOC, quarantine the message, block the sender domain and all embedded URLs, and check whether anyone already clicked.'
-    : level === 'MEDIUM'
-      ? 'Treat with caution. Verify the sender through a known, independent channel before acting — do not click links or open attachments.'
-      : 'Few indicators. Remain cautious and verify any unexpected request, but no strong phishing signal detected.';
-  return { from, subject, replyTo, score, level, confidence, iocs, recommendation, links: links.slice(0, 12) };
-}
-
-/* ---- Log analyzer --------------------------------------------------- */
-const TK_LOGRULES = [
-  { re: /(union\s+select|or\s+1=1|';--|<script>|\.\.\/\.\.\/|\/etc\/passwd|cmd\.exe|powershell\s+-enc|base64\s+-d)/i, type: 'Exploit attempt (injection / RCE)', sev: 'CRITICAL', tip: 'Likely web/command exploit — review WAF logs, isolate the target, and patch the affected service.' },
-  { re: /(malware|trojan|ransom|\bc2\b|beacon|cobalt\s?strike|mimikatz|reverse shell|meterpreter)/i, type: 'Malware / C2 indicator', sev: 'CRITICAL', tip: 'Isolate the host immediately and begin incident response — this is an active compromise signal.' },
-  { re: /(failed password|authentication failure|invalid user|failed login|login failed|access denied)/i, type: 'Failed authentication', sev: 'HIGH', tip: 'Possible brute force — correlate by source IP/volume, enable lockout + MFA, block offending IPs.' },
-  { re: /(port ?scan|nmap|masscan|syn flood|too many connections|connection refused.*repeated)/i, type: 'Reconnaissance / scan', sev: 'HIGH', tip: 'Block the scanning source and review which services are externally reachable.' },
-  { re: /(useradd|adduser|net user .*\/add|new user created|net localgroup administrators .*\/add)/i, type: 'Account creation / persistence', sev: 'HIGH', tip: 'Verify the new account is authorised — attackers create accounts for persistence.' },
-  { re: /(audit.*(disabled|cleared)|log.*cleared|defender.*disabled|firewall.*disabled|stopped the .* service)/i, type: 'Defense evasion', sev: 'HIGH', tip: 'A security control was tampered with — investigate who/what disabled it and when.' },
-  { re: /(sudo:.*COMMAND|session opened for user root|elevated|privilege|uac bypass|runas)/i, type: 'Privileged access', sev: 'MEDIUM', tip: 'Confirm the privileged session was expected and authorised.' },
-  { re: /(segfault|kernel:.*oom|out of memory|disk full|no space left)/i, type: 'System instability', sev: 'MEDIUM', tip: 'Investigate the failing/OOM process; instability can mask or accompany an attack.' },
-  { re: /(accepted password|session opened|login succeeded|authentication succeeded)/i, type: 'Successful login', sev: 'LOW', tip: 'Baseline event — note source and time for correlation.' },
-];
-function tkLog(text) {
-  const lines = (text || '').split(/\r?\n/).filter(l => l.trim());
-  const findings = [];
-  for (const l of lines) {
-    for (const r of TK_LOGRULES) {
-      if (r.re.test(l)) { findings.push({ line: l.trim().slice(0, 220), type: r.type, sev: r.sev, tip: r.tip }); break; }
-    }
-  }
-  const order = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
-  const flagged = findings.filter(f => f.sev !== 'LOW');
-  const severity = findings.length ? findings.reduce((m, f) => order[f.sev] > order[m] ? f.sev : m, 'LOW') : 'LOW';
-  const counts = {}; findings.forEach(f => counts[f.sev] = (counts[f.sev] || 0) + 1);
-  const recommendations = [...new Set(flagged.map(f => f.tip))].slice(0, 6);
-  const score = Math.min(100, findings.reduce((a, f) => a + order[f.sev] * 9, 0));
-  const summary = flagged.length
-    ? `${flagged.length} suspicious event(s) across ${lines.length} log line(s) — highest severity ${severity}.`
-    : `No known-bad patterns found in ${lines.length} log line(s). Continue monitoring.`;
-  return { lines: lines.length, findings, severity, score, counts, recommendations, summary };
-}
 
 /* ---- IR playbook (NIST SP 800-61) ----------------------------------- */
 const TK_IRTYPES = [
@@ -91,8 +17,10 @@ const TK_IRTYPES = [
   { re: /(ddos|denial of service|flood|amplif)/i, name: 'Denial of Service', sev: 'HIGH' },
   { re: /(scan|recon|nmap|enumerat|probe)/i, name: 'Reconnaissance / Port Scan', sev: 'MEDIUM' },
 ];
-function tkPlaybook(alert) {
-  const t = TK_IRTYPES.find(x => x.re.test(alert || '')) || { name: 'Unclassified Security Incident', sev: 'MEDIUM' };
+// Every kind the text mentions, with the words that say so. The person decides; the first one is only the most serious.
+const tkKinds = (text) => TK_IRTYPES.map(t => ({ name: t.name, sev: t.sev, word: ((text || '').match(t.re) || [])[0] })).filter(t => t.word);
+function tkPlaybook(alert, kind) {
+  const t = TK_IRTYPES.find(x => kind ? x.name === kind : x.re.test(alert || '')) || { name: 'Unclassified Security Incident', sev: 'MEDIUM' };
   const tail = {
     'Ransomware': ['Disconnect affected hosts from the network (do NOT power off — preserve memory).', 'Identify the ransomware family and check for a known decryptor.', 'Locate and protect backups; verify they are offline and intact.'],
     'Data Exfiltration': ['Identify the destination and protocol; block it at the egress firewall.', 'Determine the data classification and volume that left.', 'Preserve netflow/proxy logs for the exfiltration window.'],
@@ -140,64 +68,256 @@ function tkPlaybook(alert) {
   };
 }
 
-/* ---- CVE explainer (deterministic, from existing CVE data) ---------- */
-function tkCveExplain(d) {
-  d = d || {};
-  const id = d.cve_id || d.id || 'this CVE';
-  const sev = (d.severity || '').toUpperCase() || 'UNKNOWN';
-  const score = d.cvss_score != null ? d.cvss_score : (d.cvss != null ? d.cvss : null);
-  const cwe = d.cwe || '';
-  const desc = d.description || d.summary || '';
-  const cweLabel = (typeof cweName === 'function' && cwe) ? cweName(cwe) : '';
-  const exploited = d.exploit_available || d.kev || /exploit/i.test(JSON.stringify(d.exploit_refs || ''));
-  const what = desc
-    ? desc
-    : `${id} is a disclosed vulnerability${cweLabel ? ` involving ${cweLabel.toLowerCase()} (${cwe})` : ''}.`;
-  const how = cweLabel
-    ? `The weakness class is ${cwe} — ${cweLabel}. An attacker abuses this by supplying crafted input or conditions that the affected software fails to handle safely, leading to the impact described above.`
-    : 'An attacker triggers the flaw by interacting with the vulnerable component in a way its developers did not anticipate, causing unintended behaviour.';
-  const who = `Any system running the affected software/version is exposed. ${sev === 'CRITICAL' || sev === 'HIGH' ? 'Internet-facing and unpatched instances are at the highest risk and should be treated as urgent.' : 'Exposure depends on configuration and reachability; prioritise by asset criticality.'}`;
-  const fix = `Apply the vendor patch or upgrade to a fixed version as the primary remediation. Until patched: restrict network access to the component, apply vendor/WAF mitigations, and increase monitoring on the affected hosts.${exploited ? ' Public exploitation is known — patch on an emergency timeline.' : ''}`;
-  const risk = `${sev}${score != null ? ` · CVSS ${(+score).toFixed(1)}` : ''}${exploited ? ' · known exploited' : ''}. ${sev === 'CRITICAL' ? 'Top-priority remediation.' : sev === 'HIGH' ? 'High-priority remediation.' : sev === 'MEDIUM' ? 'Schedule remediation in the normal cycle.' : 'Remediate per standard cadence.'}`;
-  return { id, severity: sev, score, cwe, exploited: !!exploited, sections: { what, how, who, fix, risk } };
+/* ---- Parts the log and the e-mail check share ----------------------- */
+const TK_TONE = { critical: 'critical', high: 'critical', medium: 'warning', low: 'success' };
+const tkSafe = (u) => String(u || '').replace(/^http/i, 'hxxp').replace(/\./g, '[.]');      // cannot be clicked, not even after copying
+const tkWhen = (s) => s ? new Date(s).toLocaleString() : '';
+const tkHead = (sev, title, sub, ...rest) => h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
+  h('div', { class: 'row', style: 'gap:var(--s-3);align-items:flex-start' }, sev ? severity(sev) : chip('nothing found', 'mono'),
+    h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'font-size:var(--t-md);font-weight:560' }, title), sub ? h('div', { class: 'faint', style: 'font-size:var(--t-xs);margin-top:3px' }, sub) : null)), ...rest);
+const tkMissed = (e) => h('div', { class: 'callout', style: 'margin-top:14px' }, e && e.message ? e.message : 'The server did not answer, so nothing was checked.');
+
+/* Is it on a list, and has a machine here met it? With a button that makes the detector watch for it. */
+function tkSeen(r) {
+  if (!(r.iocs || []).length) return null;
+  const met = r.iocs.filter(i => i.met && i.met.events).length;
+  return h('div', { class: 'panel fade', style: 'margin-top:14px;overflow:hidden' },
+    h('div', { class: 'panel-h' }, h('h2', {}, 'What this site knows about the addresses'),
+      h('span', { class: 'sub' }, !r.searched ? '· the event store did not answer, so nobody looked whether a machine here met them' : met ? `· ${met} of ${r.iocs.length} met by machines here in the last 30 days` : '· no machine here met them in the last 30 days')),
+    h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, ['Address or file', 'Found in', 'On a list', 'Met by', ''].map(t => h('th', {}, t)))),
+      h('tbody', {}, r.iocs.map(i => {
+        const watched = (i.listed || []).some(x => x.by === 'watch list');
+        const btn = h('button', { class: 'btn sm', disabled: watched ? 'disabled' : null, onclick: async () => {
+          await API.addWatch({ value: i.value, severity: 'high', reason: `${r.verdict ? 'E-mail' : 'Log'} check: ${i.where}`.slice(0, 300) });
+          btn.textContent = 'Watched'; btn.disabled = true; toast('The detector now watches for it, and looks through the last 30 days', true);
+        } }, watched ? 'Watched' : 'Watch for it');
+        return h('tr', {}, h('td', { class: 'mono', style: 'font-size:var(--t-2xs);word-break:break-all' }, i.type === 'hash' ? i.value.slice(0, 20) + '…' : tkSafe(i.value)), h('td', { class: 'faint' }, i.where),
+          h('td', {}, (i.listed || []).length ? h('span', { style: 'color:var(--critical-text)' }, i.listed.map(x => x.by + (x.info ? `: ${x.info}` : '')).join('; ')) : h('span', { class: 'faint' }, 'no')),
+          h('td', {}, !r.searched ? h('span', { class: 'faint' }, 'not known') : i.met && i.met.events ? h('span', {}, i.met.hosts.map(x => eAsset(x)), h('span', { class: 'faint', style: 'font-size:var(--t-2xs)' }, ` ${i.met.events} events, last ${ago(i.met.last)}`)) : h('span', { class: 'faint' }, 'nobody')),
+          h('td', { style: 'text-align:right' }, API.role === 'viewer' ? null : btn));
+      })))),
+    r.listed_total ? null : h('div', { class: 'faint', style: 'padding:10px 16px;font-size:var(--t-2xs)' }, 'The threat lists on this server are empty, so "no" in the third column says little.'));
 }
 
-/* ---- Security assistant (offline knowledge base) -------------------- */
-const TK_KB = [
-  { re: /(what is|explain).*(this|vyrex|platform)|^vyrex/i, a: 'VYREX is an air-gapped SOC & vulnerability-intelligence platform: it ingests findings from multiple tools, fuses and de-duplicates them, scores risk with an explainable composite + XGBoost re-ranker (with SHAP), and drives triage, casework, hunting and signed response — all without anything leaving the building.' },
-  { re: /\bcvss\b/i, a: 'CVSS (Common Vulnerability Scoring System) rates vulnerability severity 0–10: 0.1–3.9 Low, 4.0–6.9 Medium, 7.0–8.9 High, 9.0–10 Critical. It is built from attack vector, complexity, privileges required, user interaction, and the impact to confidentiality/integrity/availability. Treat it as a starting prioritisation signal, not the whole story — combine it with exploitability (KEV/EPSS) and asset criticality.' },
-  { re: /\bkev\b|known exploited/i, a: 'KEV is CISA\'s Known Exploited Vulnerabilities catalog — CVEs with confirmed in-the-wild exploitation. A KEV flag should override raw CVSS for prioritisation: patch KEV items first regardless of score, because real-world exploitation is proven.' },
-  { re: /\bepss\b/i, a: 'EPSS (Exploit Prediction Scoring System) estimates the probability a CVE will be exploited in the next 30 days (0–1). Use it to prioritise the large middle band of vulnerabilities where CVSS alone does not discriminate well.' },
-  { re: /att&?ck|mitre/i, a: 'MITRE ATT&CK is a knowledge base of adversary tactics (the "why" — e.g. Initial Access, Persistence, Exfiltration) and techniques (the "how" — e.g. T1190 Exploit Public-Facing Application). Mapping detections to ATT&CK lets you measure coverage and reason about an attack chain rather than isolated alerts.' },
-  { re: /phish/i, a: 'Phishing red flags: urgency/threats, mismatched or look-alike sender domains, reply-to ≠ from, link shorteners or links whose text ≠ destination, unexpected attachments, and requests for credentials or payment. Verify out-of-band, never click to "confirm", and report to the SOC. The Phishing Analyzer tool here scores raw email content for exactly these indicators.' },
-  { re: /ransom/i, a: 'On suspected ransomware: isolate affected hosts from the network but do NOT power them off (preserve memory), protect/verify offline backups, identify the family and check for a decryptor, and begin formal IR. Containment speed limits blast radius more than anything else.' },
-  { re: /brute|credential stuffing|password spray/i, a: 'For brute-force / credential attacks: block the source, force-reset targeted credentials, verify lockout + MFA are enforced, and crucially check whether any attempt succeeded. Correlate by source IP and volume to distinguish noise from a targeted campaign.' },
-  { re: /incident response|\bir\b|playbook/i, a: 'NIST SP 800-61 frames IR in phases: Preparation → Detection & Analysis → Containment, Eradication & Recovery → Post-Incident Activity. The IR Playbook tool here generates a phased, incident-type-specific checklist (immediate / containment / investigation / escalation / lessons learned) from a pasted alert.' },
-  { re: /port|nmap|scan/i, a: 'Open ports are attack surface. The riskiest exposures are remote-admin and cleartext services (Telnet 23, VNC 5900, RDP 3389, SMB 445, databases like MySQL 3306 / PostgreSQL 5432 / MongoDB 27017 / Redis 6379). Expose only what is required, put management behind a VPN/jump host, and patch + authenticate everything reachable. The Port Scanner tool scans localhost/private ranges only.' },
-  { re: /air[- ]?gap/i, a: 'Air-gapped means the platform has no path to the public internet — no CDN, no telemetry, no cloud AI. VYREX is built this way on purpose: it is a selling point for sovereign/regulated/defence buyers because the system physically cannot exfiltrate data. Every analysis tool here runs locally and deterministically for that reason.' },
-];
-function tkAssistant(q) {
-  q = (q || '').trim();
-  if (!q) return { answer: 'Ask me about CVSS, KEV, EPSS, ATT&CK, phishing, ransomware, incident response, port exposure, or how VYREX works.', refs: [] };
-  const hit = TK_KB.find(k => k.re.test(q));
-  if (hit) return { answer: hit.a, refs: [] };
-  return {
-    answer: 'I don\'t have a curated answer for that in the offline knowledge base. This assistant is deterministic and runs fully air-gapped — it covers core SOC concepts (CVSS, KEV, EPSS, ATT&CK, phishing, ransomware, IR, port exposure). An optional local LLM could be attached to broaden it without breaking the air gap.',
-    refs: [],
-  };
+/* A case that carries what was found: the text, the addresses, and the steps still to do. */
+function tkCase(title, sev, text, iocs, tasks, bad) {
+  if (API.role === 'viewer') return null;
+  const b = h('button', { class: 'btn', onclick: async () => {
+    b.disabled = true;
+    try {
+      const c = await API.createIncident({ title: title.slice(0, 200), description: text.slice(0, 8000), severity: sev, finding_ids: [] });
+      for (const i of iocs || []) await API.addObservable(c.id, { type: i.type, value: i.value, is_ioc: !!bad, note: i.where });
+      for (const t of tasks || []) await API.addTask(c.id, { title: t });
+      b.textContent = `Case #${c.id} opened`; toast(`Case #${c.id} opened`, true);
+    } catch (e) { b.disabled = false; throw e; }
+  } }, 'Open a case');
+  return b;
 }
 
-/* ---- Threat news (bundled, offline; threat level derived) ----------- */
-const TK_NEWS = [
-  { title: 'Critical RCE in widely-used reverse proxy actively exploited', source: 'Advisory feed', severity: 'CRITICAL', published: '2026-06-16', summary: 'A pre-auth remote code execution flaw is under mass exploitation. Patch immediately; treat any unpatched internet-facing instance as compromised.', tags: ['RCE', 'KEV', 'T1190'] },
-  { title: 'Ransomware crew shifts to data-extortion-only model', source: 'Threat intel', severity: 'HIGH', published: '2026-06-15', summary: 'Group drops encryption in favour of pure exfiltration + extortion, shortening dwell time. Prioritise egress monitoring and DLP on crown-jewel data.', tags: ['Ransomware', 'Exfiltration', 'T1048'] },
-  { title: 'Phishing kit abuses look-alike domains with valid TLS', source: 'Threat intel', severity: 'HIGH', published: '2026-06-14', summary: 'Kit auto-provisions certificates so phishing pages show a padlock. Reinforce that TLS ≠ trust; rely on sender/domain verification and reporting.', tags: ['Phishing', 'T1566'] },
-  { title: 'New CVSS 9.8 deserialization bug in a popular app framework', source: 'NVD-style advisory', severity: 'CRITICAL', published: '2026-06-13', summary: 'Untrusted deserialization (CWE-502) yields RCE. A fixed release is available; inventory affected services and patch on an emergency timeline.', tags: ['CWE-502', 'Patch'] },
-  { title: 'Botnet scans for exposed databases and Redis instances', source: 'Sensor telemetry', severity: 'MEDIUM', published: '2026-06-12', summary: 'Opportunistic scanning for 3306/5432/6379/27017 with default creds. Ensure datastores are never internet-facing and require authentication.', tags: ['Recon', 'T1046'] },
-  { title: 'Guidance: rotate long-lived service tokens after recent disclosures', source: 'Best practice', severity: 'LOW', published: '2026-06-11', summary: 'Routine hardening reminder — shorten token lifetimes and prefer workload identity over static secrets.', tags: ['Hardening'] },
-];
-function tkNews() {
-  const order = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
-  const level = TK_NEWS.reduce((m, n) => order[n.severity] > order[m] ? n.severity : m, 'LOW');
-  return { threat_level: level, items: TK_NEWS, note: 'Bundled offline feed — air-gapped build does not fetch live RSS. Attach an outbound-allowed collector to refresh.' };
+/* ---- Log check ------------------------------------------------------ */
+const TK_LOG_SAMPLE = [...Array(14)].map((_, i) => `Jan 12 10:22:${String(i * 3).padStart(2, '0')} web01 sshd[2211]: Failed password for ${i % 3 ? 'root' : 'invalid user admin'} from 203.0.113.7 port ${51244 + i} ssh2`).concat([
+  'Jan 12 10:23:01 web01 sshd[2290]: Accepted password for root from 203.0.113.7 port 51300 ssh2',
+  'Jan 12 10:24:09 web01 useradd[3120]: new user: name=svc_backup, UID=0, GID=0, home=/root, shell=/bin/bash, from=/dev/pts/0',
+  'Jan 12 10:25:44 web01 systemd[1]: Stopped Security Auditing Service (auditd.service).',
+  '198.51.100.4 - - [12/Jan/2027:10:31:55 +0500] "GET /index.php?id=1%27%20UNION%20SELECT%20password%20FROM%20users HTTP/1.1" 200 5123 "-" "Mozilla/5.0"',
+  'Jan 12 10:40:12 web01 sshd[2300]: Failed password for ayesha from 10.0.0.21 port 40100 ssh2',
+  'Jan 12 10:40:19 web01 sshd[2300]: Accepted password for ayesha from 10.0.0.21 port 40100 ssh2']).join('\n');
+async function viewLogScan(root) {
+  root.append(tkHero('Log check', 'Paste lines from auth.log, syslog, the audit log or a web server. The lines of one source are judged together, and compared with what this site knows'));
+  const out = h('div', { id: 'tk-log-out' }), ta = tkTextarea('tk-log-in', 'Paste log lines here', 9);
+  const go = h('button', { class: 'btn primary', onclick: run }, 'Check the lines');
+  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, ta,
+    h('div', { class: 'row', style: 'gap:var(--s-2);margin-top:10px;flex-wrap:wrap' }, go, tkFile(ta, '.log,.txt', run),
+      h('button', { class: 'btn', onclick: () => { ta.value = TK_LOG_SAMPLE; run(); } }, 'Try an example'),
+      h('button', { class: 'btn', onclick: () => { ta.value = ''; out.innerHTML = ''; } }, 'Clear')),
+    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:8px' }, 'Reads: sign-ins (sshd, PAM), sudo, cron, accounts and groups, stopped services, audit EXECVE, and web access logs (Apache, nginx). Windows logs are not read.')));
+  root.append(out);
+  async function run() {
+    if (!ta.value.trim()) { ta.focus(); return; }
+    out.innerHTML = ''; out.append(loading('Reading the lines…')); go.disabled = true;
+    let r; try { r = await API.checkLog(ta.value); } catch (e) { out.innerHTML = ''; out.append(tkMissed(e)); return; } finally { go.disabled = false; }
+    out.innerHTML = '';
+    const serious = r.findings.filter(f => f.severity !== 'low');
+    const span = (f) => [f.count > 1 ? `${f.count} lines` : '1 line', f.first && f.last && f.first !== f.last ? `${f.first} to ${f.last}` : f.first].filter(Boolean).join(' · ');
+    const text = r.findings.map(f => `[${f.severity}] ${f.title}\n${f.why}\n${span(f)}\n${f.lines.map(l => `  ${l.no}: ${l.text}`).join('\n')}\nNext: ${f.do}`).join('\n\n');
+    out.append(tkHead(r.severity, r.text, `${r.read} of ${r.lines} lines read` + (r.unread ? `, ${r.unread} in a format VYREX does not know` : ''),
+      serious.length ? h('div', { class: 'row', style: 'margin-top:12px;gap:var(--s-2)' }, tkCase(`Log check: ${serious[0].title}`, serious[0].severity, text, r.iocs, serious.map(f => f.do), false)) : null));
+    r.findings.forEach(f => out.append(h('div', { class: 'panel pad fade', style: `margin-top:10px;border-left:3px solid var(--${TK_TONE[f.severity]})` },
+      h('div', { class: 'row', style: 'gap:10px;align-items:flex-start' }, severity(f.severity), h('div', { style: 'flex:1;min-width:0' },
+        h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('b', { style: 'font-weight:560' }, f.title), f.attack ? h('span', { class: 'chip attack', title: attackName(f.attack) }, f.attack) : null),
+        f.why ? h('div', { class: 'prose', style: 'font-size:var(--t-sm);margin-top:4px' }, f.why) : null,
+        h('div', { style: 'font-size:var(--t-sm);margin-top:4px;color:var(--text-2)' }, h('span', { class: 'faint' }, 'Next: '), f.do),
+        h('div', { class: 'tk-lines mono' }, f.lines.map(l => h('div', {}, h('span', { class: 'no' }, String(l.no)), l.text)), h('div', { class: 'faint' }, span(f)))))))) ;
+    if (r.unread) out.append(h('div', { class: 'panel pad fade', style: 'margin-top:10px' }, h('div', { class: 'sec-label' }, 'Not read'), h('div', { class: 'tk-lines mono' }, r.unread_examples.map(l => h('div', {}, h('span', { class: 'no' }, String(l.no)), l.text)))));
+    const seen = tkSeen(r); if (seen) out.append(seen);
+  }
 }
+/* A file goes into the text field; it never leaves this site. */
+function tkFile(ta, accept, then) {
+  const f = h('input', { type: 'file', accept, style: 'display:none', onchange: async () => {
+    const x = f.files[0]; if (!x) return;
+    if (x.size > 5e6) { toast('The file is larger than 5 MB'); return; }
+    ta.value = await x.text(); f.value = ''; then();
+  } });
+  return h('span', {}, f, h('button', { class: 'btn', onclick: () => f.click() }, 'Open a file'));
+}
+
+/* ---- E-mail check --------------------------------------------------- */
+const TK_MAIL_SAMPLE = `Authentication-Results: mx.example.edu.pk; spf=pass smtp.mailfrom=paypa1-secure.com; dkim=none; dmarc=none
+From: "PayPal Security" <no-reply@paypa1-secure.com>
+Reply-To: collect@mail.ru
+To: finance@example.edu.pk
+Subject: Your account will be suspended within 24 hours
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<p>Dear customer,</p><p>Verify your account now:</p>
+<a href="http://login.paypa1-secure.com/verify">https://www.paypal.com/signin</a>`;
+const TK_SIGN = { strong: ['critical', 'strong sign'], weak: ['warning', 'weak sign'], good: ['success', 'speaks for it'], note: ['faint', 'only noted'] };
+async function viewPhishing(root) {
+  root.append(tkHero('E-mail check', 'Paste a whole e-mail with its headers. VYREX reads it like a mail program, shows what is wrong and why, and looks whether a machine here met the addresses in it'));
+  const ta = tkTextarea('tk-mail-in', 'Paste the raw e-mail here. In most mail programs: "Show original" or "View source"', 9), out = h('div', { id: 'tk-mail-out' });
+  const go = h('button', { class: 'btn primary', onclick: run }, 'Check the e-mail');
+  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, ta,
+    h('div', { class: 'row', style: 'gap:var(--s-2);margin-top:10px;flex-wrap:wrap' }, go, tkFile(ta, '.eml,.txt,message/rfc822', run),
+      h('button', { class: 'btn', onclick: () => { ta.value = TK_MAIL_SAMPLE; run(); } }, 'Try an example'),
+      h('button', { class: 'btn', onclick: () => { ta.value = ''; out.innerHTML = ''; } }, 'Clear')),
+    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:8px' }, 'No link is opened and no attachment is run. The e-mail is not stored.')));
+  root.append(out);
+  async function run() {
+    if (!ta.value.trim()) { ta.focus(); return; }
+    out.innerHTML = ''; out.append(loading('Reading the e-mail…')); go.disabled = true;
+    let r; try { r = await API.checkEmail(ta.value); } catch (e) { out.innerHTML = ''; out.append(tkMissed(e)); return; } finally { go.disabled = false; }
+    out.innerHTML = '';
+    const n = (w) => r.signs.filter(s => s.weight === w).length, bad = r.verdict === 'phishing';
+    const met = (r.iocs || []).filter(i => i.met && i.met.events);
+    const next = r.verdict === 'no sign' ? [] : [
+      met.length ? `Look at ${[...new Set(met.flatMap(i => i.met.hosts))].join(', ')}: this machine met an address from the e-mail` : 'Ask who else received it and whether anybody clicked or answered',
+      'Remove the e-mail from all mailboxes that received it', ...(r.iocs || []).filter(i => i.type === 'domain').slice(0, 2).map(i => `Block ${tkSafe(i.value)} at the mail server and the firewall`),
+      'If somebody typed a password: change it now and end the open sessions'];
+    const text = [`From: ${r.from}`, `Reply-To: ${r.reply_to || '-'}`, `To: ${r.to}`, `Subject: ${r.subject}`, `Date: ${r.date || '-'}`, '', r.text, ...r.signs.map(s => `- ${TK_SIGN[s.weight][1]}: ${s.title} (${s.proof})`), '',
+      ...r.links.map(l => `link: ${tkSafe(l.url)}`), ...r.attachments.map(a => `file: ${a.name} ${a.sha256 || ''}`)].join('\n');
+    out.append(tkHead(bad ? 'critical' : r.verdict === 'suspicious' ? 'medium' : null, r.text, [`${n('strong')} strong and ${n('weak')} weak signs`, r.headers ? null : 'the headers are missing, so the sender could not be checked'].filter(Boolean).join(' · '),
+      r.headers ? h('div', { class: 'tk-hdr mono' }, [['From', r.from], ['Reply to', r.reply_to], ['To', r.to], ['Subject', r.subject]].filter(x => x[1]).map(([k, v]) => h('div', {}, h('span', { class: 'faint' }, k + ' '), v))) : null,
+      next.length ? h('div', { class: 'callout', style: 'margin-top:12px' }, h('strong', {}, 'Next'), h('ul', { class: 'lims' }, next.map(x => h('li', {}, x)))) : null,
+      next.length ? h('div', { class: 'row', style: 'margin-top:12px' }, tkCase(`E-mail: ${r.subject || r.from || 'no subject'}`, bad ? 'high' : 'medium', text, r.iocs, next, bad)) : null));
+    if (r.signs.length) out.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, h('div', { class: 'sec-label' }, 'Why'),
+      h('div', { class: 'stack', style: 'gap:9px;margin-top:10px' }, ['strong', 'weak', 'note', 'good'].flatMap(w => r.signs.filter(s => s.weight === w)).map(s => h('div', { class: 'tk-sign' },
+        h('i', { style: `background:var(--${TK_SIGN[s.weight][0]})` }), h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:520' }, s.title), h('div', { class: 'mono' }, s.proof)), h('span', { class: 'faint' }, TK_SIGN[s.weight][1]))))));
+    if (r.links.length || r.attachments.length) out.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
+      r.links.length ? h('div', {}, h('div', { class: 'sec-label' }, `Links (${r.links.length})`), h('div', { class: 'tk-lines mono' }, r.links.slice(0, 20).map(l => h('div', {}, tkSafe(l.url), l.shown && l.shown !== l.url ? h('span', { class: 'faint' }, `  shown as: ${l.shown}`) : null, l.through ? h('span', { class: 'faint' }, `  through ${tkSafe(l.through)}`) : null)))) : null,
+      r.attachments.length ? h('div', { style: r.links.length ? 'margin-top:14px' : '' }, h('div', { class: 'sec-label' }, `Attachments (${r.attachments.length})`), h('div', { class: 'tk-lines mono' }, r.attachments.map(a => h('div', {}, `${a.name}, ${a.size} bytes`, a.sha256 ? h('span', { class: 'faint' }, `  sha256 ${a.sha256}`) : null, (a.inside || []).length ? h('div', { class: 'faint' }, 'inside: ' + a.inside.join(', ')) : null)))) : null));
+    const seen = tkSeen(r); if (seen) out.append(seen);
+  }
+}
+
+/* ---- What the stored lists say about a CVE (page and drawer) -------- */
+const CVE_FIX = { fixed: 'fixed in', open: 'no fix yet', undetermined: 'not decided yet', not_affected: 'not affected', ignored: 'will not be fixed', 'end-of-life': 'release no longer maintained' };
+function cveFacts(d) {
+  const m = d.meta || {}, out = [], say = (t) => h('div', { class: 'faint', style: 'font-size:var(--t-xs)' }, t);
+  if (d.known === false) return [h('div', { class: 'callout' }, `No list on this server mentions ${d.cve_id}. `, d.catalogue < 250000
+    ? `Only ${d.catalogue} entries are loaded here, so that says little. Load the whole catalogue with make feeds-sync FULL=1.` : `The catalogue here holds ${d.catalogue.toLocaleString()} entries. The number may be wrong, reserved, or newer than the catalogue.`)];
+  if (m.description) out.push(h('div', { class: 'summary' }, m.description));
+  const w = d.weakness, k = d.kev, open = d.affected_assets || [];
+  out.push(block('On this site', open.length ? h('div', {}, h('div', { style: 'margin-bottom:8px;font-size:var(--t-sm)' }, `${open.length} machine${open.length === 1 ? ' has' : 's have'} it now:`), h('div', { class: 'wrap' }, open.slice(0, 20).map(x => eAsset(x)), open.length > 20 ? say(`and ${open.length - 20} more`) : null))
+    : say('No machine that reports to VYREX has it, as far as its package list shows.')));
+  if ((d.findings || []).length) out.push(block(`Findings (${d.findings.length})`, h('div', {}, d.findings.slice(0, 30).map(f => h('div', { class: 'evrow', tabindex: '0', onclick: () => openFinding(f.id), onkeydown: e => { if (e.key === 'Enter') openFinding(f.id); } },
+    h('span', { class: 'sc ' + band(f.risk_score) }, n0(f.risk_score)), h('span', { style: 'flex:1;min-width:0' }, f.title), eAsset(f.asset_id))))));
+  if (d.how) out.push(block('How it is used', h('div', { class: 'prose', style: 'font-size:var(--t-sm)' }, d.how.needs, d.how.can.length ? ` An attacker who succeeds can ${d.how.can.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : '')));
+  const e = d.epss, ex = d.exploits || [], use = [];
+  if (k) use.push(`Attackers use it: on CISA's list since ${String(k.date_added || '').slice(0, 10) || 'an unknown day'}` + (k.known_ransomware === 'Known' ? ', also for ransomware' : '') + (k.due_date ? `. US agencies had to fix it by ${String(k.due_date).slice(0, 10)}` : '') + '.');
+  if (e) use.push(`EPSS expects an attack within 30 days with ${pct(e.epss)}` + (e.percentile != null ? `, higher than ${Math.floor(e.percentile * 100)}% of all entries` : '') + (e.score_date ? ` (list of ${String(e.score_date).slice(0, 10)})` : '') + '.');
+  if (d.proofs) use.push(`${d.proofs.n} public proof${d.proofs.n === 1 ? '' : 's'} of concept on GitHub` + (d.proofs.first ? `, the first from ${String(d.proofs.first).slice(0, 10)}` : '') + '. Not checked: some are fakes or traps.');
+  out.push(block('In the wild', h('div', {}, use.length ? use.map(t => h('div', { class: 'prose', style: 'font-size:var(--t-sm);margin-bottom:5px' }, t)) : say('No list here says that it is being used.'),
+    ex.length ? h('div', { class: 'wrap', style: 'margin-top:8px' }, ex.slice(0, 12).map(x => h('span', { class: 'chip mono', title: x.title || '' }, `${x.source}: ${x.ref}`)), ex.length > 12 ? say(`and ${ex.length - 12} more`) : null) : null)));
+  if ((d.fixes || []).length) out.push(block('Fixed packages', h('table', { class: 'tbl' }, h('tbody', {}, d.fixes.slice(0, 30).map(f => h('tr', {}, h('td', {}, `${f.distro} ${f.release}`), h('td', { class: 'mono' }, f.package), h('td', {}, `${CVE_FIX[f.status] || f.status.replace(/_/g, ' ')} `, f.fixed_version ? h('span', { class: 'mono' }, f.fixed_version) : null)))))));
+  if ((d.products || []).length) out.push(block(`Affected products (${d.products_total})`, h('div', { style: 'font-size:var(--t-xs)' }, d.products.slice(0, 12).map(p => h('div', { style: 'margin-bottom:4px' }, h('span', { class: 'mono' }, `${p.vendor} ${p.product}`.replace(/_/g, ' ')), h('span', { class: 'faint' }, '  ' + p.versions.join('; ') + (p.more ? ` and ${p.more} more ranges` : '')))), d.products_total > 12 ? say(`and ${d.products_total - 12} more products`) : null)));
+  if ((d.rules || []).length) out.push(block('Ready-made checks and rules', h('div', { class: 'stack', style: 'gap:4px' }, d.rules.map(r => h('div', { style: 'font-size:var(--t-xs)' }, `${r.n} for ${{ scanner: 'the scanner', network: 'the network sensor', 'host-log': 'host logs' }[r.kind] || r.kind} (${r.source})`, h('span', { class: 'faint' }, r.deployed ? `, ${r.deployed} switched on here` : ', not switched on here'), h('span', { class: 'mono faint' }, '  ' + r.example))))));
+  const kv = h('div', { class: 'kv' }), row = (a, b) => b ? kv.append(h('div', { class: 'k' }, a), h('div', {}, b)) : null;
+  row('Name', d.name); row('CVSS', m.cvss_score ? `${n1(m.cvss_score)} ${m.cvss_severity || ''}` : null); row('Vector', m.cvss_vector ? h('span', { class: 'mono' }, m.cvss_vector) : null);
+  row('Weakness', w ? h('span', { title: w.text }, `${w.id} ${w.name}`) : m.cwe); row('Published', m.published ? String(m.published).slice(0, 10) : null); row('Last changed', m.last_modified ? String(m.last_modified).slice(0, 10) : null);
+  if (kv.children.length) out.push(block('Entry', kv));
+  return out;
+}
+async function viewCveLookup(root) {
+  root.append(tkHero('CVE lookup', 'Everything the lists on this server say about a vulnerability: who has it here, who uses it, which version fixes it'));
+  const inp = h('input', { id: 'tk-cve-in', class: 'tk-input mono', placeholder: 'CVE-2023-4911', spellcheck: 'false' }), out = h('div', { id: 'tk-cve-out' });
+  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, h('div', { class: 'row', style: 'gap:var(--s-2)' }, inp, h('button', { class: 'btn primary', onclick: run }, 'Look up')),
+    h('div', { class: 'faint', style: 'font-size:var(--t-2xs);margin-top:var(--s-2)' }, 'Read from the lists stored here. Nothing is asked from the internet.')));
+  root.append(out);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+  async function run() {
+    const id = (inp.value || '').trim().toUpperCase();
+    out.innerHTML = '';
+    if (!/^CVE-\d{4}-\d{4,}$/.test(id)) { out.append(h('div', { class: 'callout', style: 'margin-top:14px' }, 'A CVE number looks like this: CVE-2023-4911.')); return; }
+    out.append(loading('Looking up ' + id + '…'));
+    let d; try { d = await API.entityCve(id); } catch (e) { out.innerHTML = ''; out.append(tkMissed(e)); return; }
+    const m = d.meta || {};
+    out.innerHTML = '';
+    out.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
+      h('div', { class: 'row', style: 'gap:var(--s-3);flex-wrap:wrap;margin-bottom:12px' }, h('h2', { class: 'mono', style: 'font-size:16px;font-weight:560' }, id), d.name ? h('b', {}, d.name) : null, m.cvss_severity ? severity(m.cvss_severity) : null,
+        m.cvss_score ? chip('CVSS ' + n1(m.cvss_score), 'mono') : null, d.kev ? chip('KEV', 'kev') : null, (d.exploits || []).length ? chip('exploit', 'exploit') : null), h('div', { class: 'stack', style: 'gap:18px' }, cveFacts(d))));
+  }
+}
+
+/* ---- IR Playbook ---------------------------------------------------- */
+const TK_IR_SAMPLE = 'Multiple failed SSH logins from 203.0.113.7 followed by a successful root login and creation of a new uid-0 account on web01.';
+async function viewIrPlaybook(root) {
+  root.append(tkHero('Response plan', 'Paste an alert or describe what happened. You get the steps of NIST SP 800-61 for that kind of incident, and can put them into a case'));
+  const ta = tkTextarea('tk-ir-in', 'Paste an alert or describe what happened', 5);
+  const out = h('div', { id: 'tk-ir-out' });
+  root.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' }, ta,
+    h('div', { class: 'row', style: 'gap:var(--s-2);margin-top:10px' },
+      h('button', { class: 'btn primary', onclick: run }, 'Make the plan'),
+      h('button', { class: 'btn', onclick: () => { ta.value = TK_IR_SAMPLE; } }, 'Load sample'),
+      h('button', { class: 'btn', onclick: () => { ta.value = ''; out.innerHTML = ''; } }, 'Clear'))));
+  root.append(out);
+  async function run(kind) {
+    if (!ta.value.trim()) { ta.focus(); return; }
+    const kinds = tkKinds(ta.value), p = tkPlaybook(ta.value, typeof kind === 'string' ? kind : null);
+    const open = await API.incidents().then(l => l.filter(i => i.status !== 'closed' && i.status !== 'resolved')).catch(() => []);
+    out.innerHTML = '';
+    const why = (kinds.find(k => k.name === p.classification) || {}).word;
+    const pick = h('select', { class: 'tk-input', style: 'max-width:280px', 'aria-label': 'Kind of incident', onchange: e => run(e.target.value) },
+      [...new Set([p.classification, ...kinds.map(k => k.name), ...TK_IRTYPES.map(k => k.name)])].map(n => h('option', { value: n, selected: n === p.classification ? 'selected' : null }, n)));
+    const to = h('select', { class: 'tk-input', style: 'max-width:280px', 'aria-label': 'Case for the steps' }, h('option', { value: '' }, 'a new case'), open.slice(0, 50).map(i => h('option', { value: String(i.id) }, `#${i.id} ${i.title}`.slice(0, 60))));
+    const put = h('button', { class: 'btn sm', onclick: async () => {
+      put.disabled = true;
+      try {
+        const steps = [...p.immediate, ...p.containment, ...p.investigation];
+        const id = to.value || (await API.createIncident({ title: `${p.classification}: ${ta.value.trim()}`.slice(0, 200), description: ta.value.trim().slice(0, 8000), severity: p.severity.toLowerCase(), finding_ids: [] })).id;
+        for (const s of steps) await API.addTask(id, { title: s });
+        put.textContent = `${steps.length} steps are in case #${id}`; toast(`${steps.length} steps are in case #${id}`, true);
+      } catch (e) { put.disabled = false; throw e; }
+    } }, 'Put the steps into');
+    const phase = (title, items) => h('div', { class: 'panel pad', style: 'margin-top:var(--s-3)' },
+      h('div', { class: 'sec-label', style: 'margin-bottom:10px' }, title),
+      h('div', { class: 'stack', style: 'gap:2px' }, items.map(s => {
+        const row = h('label', { class: 'tk-ck' }, h('input', { type: 'checkbox', onchange: e => row.classList.toggle('done', e.target.checked) }), h('span', {}, s));
+        return row;
+      })));
+    out.append(h('div', { class: 'panel pad fade', style: 'margin-top:14px' },
+      h('div', { class: 'row', style: 'gap:var(--s-3);flex-wrap:wrap' }, severity(p.severity), pick,
+        h('span', { class: 'faint', style: 'font-size:var(--t-xs);flex:1' }, why ? `chosen because of "${why}"` + (kinds.length > 1 ? `, the text also fits ${kinds.filter(k => k.name !== p.classification).map(k => k.name).join(', ')}` : '') : 'no word in the text says what kind it is, so choose one'),
+        h('button', { class: 'btn sm', onclick: () => exportPlaybook(p) }, 'Save as text')),
+      API.role === 'viewer' ? null : h('div', { class: 'row', style: 'gap:var(--s-2);margin-top:10px' }, put, to)));
+    out.append(h('div', { class: 'fade' },
+      phase('Immediate actions — first 15 minutes', p.immediate),
+      phase('Short-term containment — first hour', p.containment),
+      phase('Investigation checklist', p.investigation),
+      phase('Escalation', p.escalation),
+      phase('Lessons learned', p.lessons)));
+  }
+  function exportPlaybook(p) {
+    const lines = [`VYREX — Incident Response Playbook`, `Classification: ${p.classification}`, `Severity: ${p.severity}`, ''];
+    const sec = (t, a) => { lines.push(t.toUpperCase()); a.forEach(s => lines.push('  [ ] ' + s)); lines.push(''); };
+    sec('Immediate actions (first 15 min)', p.immediate); sec('Short-term containment (first hour)', p.containment);
+    sec('Investigation checklist', p.investigation); sec('Escalation', p.escalation); sec('Lessons learned', p.lessons);
+    const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+    const a = h('a', { href: URL.createObjectURL(blob), download: `ir-playbook-${p.classification.replace(/\W+/g, '-').toLowerCase()}.txt` });
+    document.body.append(a); a.click(); a.remove();
+    if (typeof toast === 'function') toast('Playbook exported', true);
+  }
+}
+

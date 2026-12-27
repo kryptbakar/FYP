@@ -331,13 +331,13 @@ class FusionField {
   renderStats() {
     const d = this.d, nF = this.rows.size, pairs = this.arcs.length;
     this.statsEl.replaceChildren(
-      h('div', { class: 'ff-big' }, `${nF} findings → ${d.nClusters != null ? d.nClusters : '—'} clusters`),
-      h('div', null, `${this.toolCount} tools · ${this.assetCount} hosts · ${this.techCount} ATT&CK`),
+      h('div', { class: 'ff-big' }, `${d.total != null ? d.total : nF} open findings → ${d.nClusters != null ? d.nClusters : '—'} clusters`),
+      h('div', null, `${this.toolCount} tools · ${this.assetCount} host${this.assetCount === 1 ? '' : 's'} · ${this.techCount} ATT&CK`),
       h('div', null, `${d.corroborated || 0} corroborated · ${pairs} shared-host pair${pairs === 1 ? '' : 's'}`));
     this.emptyEl.style.display = nF ? 'none' : '';
     this.el.setAttribute('aria-label',
       `Fusion field: ${this.assetCount} hosts feed ${this.toolCount} tools; `
-      + `${nF} findings fused into ${d.nClusters} clusters, ${this.techCount} ATT&CK techniques.`);
+      + `${d.total != null ? d.total : nF} open findings fused into ${d.nClusters} clusters, ${this.techCount} ATT&CK techniques.`);
     this.updateSub();
   }
 
@@ -352,7 +352,7 @@ class FusionField {
       this.subEl.textContent = `assembling · ${done(this.toolNodes)}/${this.toolNodes.length} tools · `
         + `${done(hosts)}/${hosts.length} hosts · ${done(this.findings, FF_LINK_GROW)}/${this.findings.length} findings linked`;
     } else {
-      this.subEl.textContent = `fusion field · replaying ${nF} stored findings along their real path`;
+      this.subEl.textContent = `replaying ${nF} stored findings, open and closed`;
     }
   }
 
@@ -982,7 +982,7 @@ class FusionField {
       case 'tech':
         return [n.label + ' (MITRE ATT&CK)', `${n.n} finding${n.n === 1 ? '' : 's'} tagged`];
       case 'out':
-        return [n.label, n.sub, n.flow ? 'active' : (n.label === 'GOVERNANCE' ? 'never automatic' : 'idle')];
+        return [n.label, n.sub, n.flow ? 'active' : (n.label === 'GOVERNANCE' ? 'permanent actions need two people' : 'idle')];
       default:
         return [n.label || n.id];
     }

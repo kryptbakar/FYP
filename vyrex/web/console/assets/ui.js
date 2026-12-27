@@ -46,15 +46,18 @@ function band(score) { const n = +score; return n >= 80 ? 'critical' : n >= 60 ?
 const SEVLABEL = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Info' };
 const n1 = (v) => (v == null || v === '' ? '—' : (+v).toFixed(1));
 const n0 = (v) => (v == null || v === '' ? '—' : Math.round(+v).toString());
-const pct = (v) => (v == null ? '—' : Math.round(+v * 100) + '%');
-const ago = (s) => { if (!s) return '—'; const d = (Date.now() - new Date(s)) / 36e5; return d < 1 ? `${Math.max(1, Math.round(d * 60))}m ago` : d < 24 ? `${Math.round(d)}h ago` : `${Math.round(d / 24)}d ago`; };
+const pct = (v) => (v == null ? '—' : +v > 0 && +v < 0.01 ? 'under 1%' : Math.round(+v * 100) + '%');   // 0.09% is not 0%
+const ago = (s) => { if (!s) return '—'; const d = (Date.now() - new Date(s)) / 36e5; return d < 1 / 60 ? 'just now' : d < 1 ? `${Math.max(1, Math.round(d * 60))}m ago` : d < 24 ? `${Math.round(d)}h ago` : `${Math.round(d / 24)}d ago`; };
 
 /* ATT&CK technique names — static reference data (air-gap clean; no lookup) */
 const ATTACK = { T1190: 'Exploit Public-Facing Application', T1133: 'External Remote Services', T1566: 'Phishing', T1059: 'Command & Scripting Interpreter',
   T1203: 'Exploitation for Client Execution', T1068: 'Exploitation for Privilege Escalation', T1548: 'Abuse Elevation Control', T1562: 'Impair Defenses',
   T1070: 'Indicator Removal', T1071: 'Application Layer Protocol (C2)', 'T1071.001': 'Web Protocols (C2)', T1571: 'Non-Standard Port', T1090: 'Proxy',
   T1041: 'Exfiltration Over C2', T1048: 'Exfiltration Over Alternative Protocol', T1486: 'Data Encrypted for Impact', T1547: 'Boot/Logon Autostart', T1543: 'Create/Modify System Process' };
-const attackName = (t) => t ? (ATTACK[t] || ATTACK[String(t).split('.')[0]] || 'technique') : '';
+let ATTACK_TABLE = null;      // GET /attack/techniques: every technique of ATT&CK, from the copy that ships with VYREX
+const loadAttack = () => ATTACK_TABLE ? Promise.resolve(ATTACK_TABLE) : API.attackTechniques().then(t => (ATTACK_TABLE = t && t.techniques ? t : null)).catch(() => null);
+const attackNow = (t) => { const T = ATTACK_TABLE; t = String(t || ''); return !T ? t : T.techniques[t] ? t : T.replaced[t] || T.replaced[t.split('.')[0]] || t.split('.')[0]; };
+const attackName = (t) => t ? ((ATTACK_TABLE && (ATTACK_TABLE.techniques[attackNow(t)] || [])[0]) || ATTACK[t] || ATTACK[String(t).split('.')[0]] || 'technique') : '';
 
 /* CWE weakness-class names — static reference data (air-gap clean) */
 const CWE = { 'CWE-787': 'Out-of-bounds Write', 'CWE-843': 'Type Confusion', 'CWE-79': 'Cross-site Scripting',
@@ -63,7 +66,9 @@ const CWE = { 'CWE-787': 'Out-of-bounds Write', 'CWE-843': 'Type Confusion', 'CW
   'CWE-918': 'Server-Side Request Forgery', 'CWE-287': 'Improper Authentication', 'CWE-269': 'Improper Privilege Management',
   'CWE-94': 'Code Injection', 'CWE-200': 'Information Exposure', 'CWE-352': 'Cross-Site Request Forgery',
   'CWE-77': 'Command Injection', 'CWE-862': 'Missing Authorization', 'CWE-119': 'Memory Buffer Error' };
-const cweName = (c) => c ? (CWE[c] || 'weakness') : '';
+let CWE_TABLE = null;         // GET /weaknesses: all of them, once the page has asked
+const loadCwe = () => CWE_TABLE ? Promise.resolve(CWE_TABLE) : API.weaknesses().then(t => (CWE_TABLE = t || {})).catch(() => null);
+const cweName = (c) => c ? (((CWE_TABLE || {})[c] || [])[0] || CWE[c] || 'weakness') : '';
 function cweChip(f) { return f && f.cwe ? chip(f.cwe, 'mono') : null; }
 function predictedChip(f) { return f && f.cvss_predicted ? chip('predicted', 'warn') : null; }
 
@@ -549,8 +554,8 @@ function toast(msg, ok) { const t = $('#toast'); t.className = 'toast show' + (o
 /* ---- bento density system (layout primitives) ------------------------
    bento(...tiles)            → the 12-col packed grid container
    tile({span,title,sub,hero,actions,pad0,cls}, ...body) → one tile
-   statTile(...)              → a KPI tile with a 'vs yesterday' delta
-   kpiDelta(key, value, good) → a stable per-metric delta vs a persisted baseline */
+   statTile(...)              → a KPI tile, with a delta when one is known
+   kpiDelta(key, value, good) → change since the last earlier day seen live, or null */
 function bento(...tiles) { return h('div', { class: 'bento' }, tiles.flat().filter(Boolean)); }
 /* Make a bento tile a clickable entry point (navigation-by-dashboard). */
 function navTile(el, fn) {
@@ -590,24 +595,21 @@ function statTile(span, label, value, delta, sub, tone) {
     deltaEl(delta),
     sub ? h('div', { class: 's-sub' }, sub) : null);
 }
-/* Stable demo deltas: persist a per-metric baseline the first time a value is seen (seeded with a
-   small deterministic offset so a 'vs yesterday' figure shows immediately), then track real
-   movement on later loads. Deterministic — never random per render. */
-function kpiDelta(key, value, good, vs) {
-  let store = {};
-  try { store = JSON.parse(localStorage.getItem('vyrex_kpi_base') || '{}'); } catch {}
+/* Change since the last earlier day this browser saw the number live. No earlier day, or not
+   live: no delta. Nothing is made up to fill the space. */
+function kpiDelta(key, value, good, now) {
   const v = +value;
-  if (store[key] == null || !isFinite(v)) {
-    // seed a plausible prior: ±~8% nudged by a stable hash of the key
-    let hsh = 0; for (let i = 0; i < key.length; i++) hsh = (hsh * 31 + key.charCodeAt(i)) & 0xffff;
-    const sign = (hsh & 1) ? 1 : -1, mag = Math.max(1, Math.round(Math.abs(v) * (0.04 + (hsh % 7) / 100)));
-    store[key] = isFinite(v) ? v - sign * mag : v;
-    try { localStorage.setItem('vyrex_kpi_base', JSON.stringify(store)); } catch {}
-  }
-  const base = +store[key], diff = v - base;
-  const dir = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
-  const text = dir === 'flat' ? 'no change' : `${diff > 0 ? '+' : ''}${diff}`;
-  return { dir, text, good: good || 'down', vs: vs || 'vs yesterday' };
+  if (typeof API === 'undefined' || API.mode !== 'live' || !isFinite(v)) return null;
+  let store = {};
+  try { store = JSON.parse(localStorage.getItem('vyrex_kpi_days') || '{}'); } catch {}
+  const today = (now || new Date()).toLocaleDateString('en-CA'), days = store[key] || {};
+  const prev = Object.keys(days).filter(d => d < today).sort().pop();
+  store[key] = { ...(prev ? { [prev]: days[prev] } : {}), [today]: v };
+  try { localStorage.setItem('vyrex_kpi_days', JSON.stringify(store)); } catch {}
+  if (!prev) return null;
+  const diff = Math.round((v - days[prev]) * 100) / 100;
+  return { dir: diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat', text: diff ? `${diff > 0 ? '+' : ''}${diff}` : 'no change',
+    good: good || 'down', vs: 'since ' + prev };
 }
 
 /* ---- inline SVG charts (dependency-free, air-gap clean) --------------

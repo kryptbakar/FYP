@@ -51,7 +51,7 @@ const STUBS = [
   'sk', 'skLines', 'skPanel', 'severity', 'chip', 'consensusChip', 'exploitChip', 'patchByChip',
   'runtimeChip', 'triageChip', 'statChips', 'findingSummary', 'waterfall', 'ic', 'go',
   'counterfactuals', 'provenance', 'liveContainment', 'approvalGate', 'loading', 'eCode',
-  'attackName', 'cweName', 'eNet', 'consensusPanel',
+  'attackName', 'cweName', 'loadCwe', 'eNet', 'consensusPanel',
 ];
 const VIEWS_OVERRIDES = ['playbookRunner', 'intelGraphView', 'lifecyclePanel', 'feedbackForm', 'closeDrawer'];
 
