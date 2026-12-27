@@ -7,7 +7,7 @@
 #   - every service image (docker save)                → images.tar
 #   - the feed/tool mirror volumes (NVD/EPSS/KEV etc.) → volumes/*.tar
 #   - the Ollama model volume (the LLM weights)        → volumes/vyrex_ollamadata.tar.gz
-#   - the compose files + Makefile + .env.example      → repo config to run it
+#   - everything the programs mount from beside them   → config/ (tools/airgap/run-files.sh)
 #   - SHA256SUMS over all of the above                 → integrity, verified on install
 #   - FR-AIR-02 supply chain (tools/airgap/supplychain.sh):
 #       IMAGES.lock    every image pinned to its content digest, checked after loading
@@ -36,6 +36,7 @@
 # Usage (from repo root, on the staging host, after `make feeds-seed`/`mirror-sync`):
 #   bash tools/airgap/bundle.sh [OUT_DIR]      # default OUT_DIR=dist/vyrex-bundle
 #   PROFILES="feeds ml agentic" bash tools/airgap/bundle.sh   # core-only bundle
+#   METRICS=1 bash tools/airgap/bundle.sh       # also Prometheus, Loki and promtail (about 800 MB)
 #
 # Then: tar czf vyrex-bundle.tgz -C dist vyrex-bundle  and carry it inside.
 # =====================================================================
@@ -48,7 +49,9 @@ OUT="${1:-dist/vyrex-bundle}"
 # An unsigned bundle is refused by install.sh, so building one is wasted hours: check first.
 [ -f "${BUNDLE_SIGNING_KEY:-}" ] || {
   echo "!! BUNDLE_SIGNING_KEY must name the cosign private key (see the header)." >&2; exit 1; }
-COMPOSE_FILES=(docker-compose.yml docker-compose.tools.yml docker-compose.n8n.yml docker-compose.airgap.yml)
+COMPOSE_FILES=(docker-compose.yml docker-compose.tools.yml docker-compose.n8n.yml
+               docker-compose.airgap.yml docker-compose.airgap.tools.yml docker-compose.airgap.n8n.yml)
+[ "${METRICS:-}" != 1 ] || COMPOSE_FILES+=(docker-compose.observability.yml docker-compose.airgap.observability.yml)
 # EVERY profile, because `docker compose config --images` silently omits services whose
 # profile is not active — it does not warn, it just returns a shorter list. Without these
 # the bundle resolved 13 core images and left out the investigation orchestrator, the ML
@@ -65,20 +68,21 @@ COMPOSE_FILES=(docker-compose.yml docker-compose.tools.yml docker-compose.n8n.ym
 read -r -a PROFILES <<< "${PROFILES:-tools sensors scanners hostmon runtime intel agent feeds ml agentic}"
 # Mirror volumes created by feeds-seed + mirror-sync (names match the compose mounts),
 # plus ollamadata — the pulled LLM weights, which cannot be re-fetched inside the gap.
-VOLUMES=(vyrex_nuclei_templates vyrex_trivy_cache vyrex_sigma_rules vyrex_suricata_rules vyrex_ollamadata)
+VOLUMES=(vyrex_feedscache vyrex_nuclei_templates vyrex_trivy_cache vyrex_sigma_rules vyrex_suricata_rules vyrex_ollamadata)
 # Images the bundle is worthless without. Substring-matched against the resolved list, so
 # a renamed service or a dropped profile fails the build here rather than across the gap.
-REQUIRED_IMAGES=(investigation-orchestrator risk-engine api console workers)
+REQUIRED_IMAGES=(investigation-orchestrator risk-engine api console workers door)
 
 echo "==> preparing $OUT"
 rm -rf "$OUT"; mkdir -p "$OUT/volumes"
 
 echo "==> resolving image list from compose (all profiles)"
-mapfile -t IMAGES < <(docker compose \
+IMAGES=(alpine:3)      # the installer unpacks and checks with it. (No mapfile: macOS ships bash 3.2.)
+while IFS= read -r image; do [ -n "$image" ] && IMAGES+=("$image"); done < <(docker compose \
   $(printf -- '-f %s ' "${COMPOSE_FILES[@]}") \
   $(printf -- '--profile %s ' "${PROFILES[@]}") \
   config --images 2>/dev/null | sort -u)
-[ "${#IMAGES[@]}" -gt 0 ] || { echo "no images resolved — run 'make up' / build first" >&2; exit 1; }
+[ "${#IMAGES[@]}" -gt 1 ] || { echo "no images resolved — run 'make up' / build first" >&2; exit 1; }
 printf '%s\n' "${IMAGES[@]}" > "$OUT/images.list"
 echo "    ${#IMAGES[@]} images"
 
@@ -200,8 +204,7 @@ else
 fi
 
 echo "==> copying run config"
-mkdir -p "$OUT/config"
-cp "${COMPOSE_FILES[@]}" Makefile .env.example "$OUT/config/" 2>/dev/null || true
+bash tools/airgap/run-files.sh "$OUT/config"
 cp tools/airgap/install.sh "$OUT/install.sh"
 cp tools/airgap/supplychain.sh "$OUT/supplychain.sh"
 # FR-AGT-02 (c): an agent update release (agent/packaging/sign-agent.sh release) rides inside

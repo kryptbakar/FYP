@@ -38,6 +38,11 @@ svc_env() {  # $1 compose service -> its KEY=VALUE environment, image-level vari
 }
 svc_var() { svc_env "$1" | sed -n "s/^$2=//p" | head -1; }
 
+need_image() {  # $1 image, $2 service: these two live in docker-compose.tools.yml, so a new machine lacks them
+  docker image inspect "$1" >/dev/null 2>&1 \
+    || docker build -q -t "$1" -f "$ROOT/services/$2/Dockerfile" "$ROOT" >/dev/null
+}
+
 test_image() {  # $1 base image, $2 tag
   printf 'FROM %s\nUSER root\nRUN pip install --no-cache-dir -q pytest==8.3.4 jsonschema==4.23.0\n' "$1" > "$TMP/Dockerfile"
   # Build for the base image's own platform: images pulled or extracted for amd64 and images
@@ -54,7 +59,7 @@ run_api() {
     "SELECT 1 FROM pg_database WHERE datname='vyrex_test'" | grep -q 1 \
     || docker exec "$P-postgres-1" psql -U soc -d soc_central -qc "CREATE DATABASE vyrex_test" >/dev/null
   docker exec "$P-postgres-1" psql -U soc -d vyrex_test -qc \
-    "DROP TABLE IF EXISTS finding_explanations, findings CASCADE" >/dev/null 2>&1 || true
+    "DROP TABLE IF EXISTS finding_explanations, findings, assets, compliance_results CASCADE" >/dev/null 2>&1 || true
   # A fresh audit chain per run: whole-chain verify tests must not depend on what earlier
   # runs left behind. DROP is not blocked by the append-only row triggers, and this is the
   # throwaway database, never soc_central.
@@ -62,6 +67,9 @@ run_api() {
     "DROP TABLE IF EXISTS action_audit CASCADE" >/dev/null 2>&1 || true
   docker exec "$P-postgres-1" sh -c \
     "pg_dump -U soc -d soc_central -t findings -t finding_explanations --no-owner | psql -q -U soc -d vyrex_test" >/dev/null 2>&1 || true
+  # Hosts and compliance results arrive empty: the tests that need rows add their own.
+  docker exec "$P-postgres-1" sh -c \
+    "pg_dump -U soc -d soc_central -s -t assets -t compliance_results --no-owner | psql -q -U soc -d vyrex_test" >/dev/null 2>&1 || true
   # NFR-SEC-04 retention tests purge telemetry: give them the throwaway TimescaleDB only.
   docker exec "$P-timescaledb-1" psql -U soc -d soc_telemetry -tAc \
     "SELECT 1 FROM pg_database WHERE datname='vyrex_ts_test'" | grep -q 1 \
@@ -180,9 +188,16 @@ run_nats() {
 
 run_bridges() {
   echo "== sensor-bridge =="
+  need_image vyrex-sensor-bridge:latest sensor-bridge
   test_image vyrex-sensor-bridge:latest vyrex-sensor-bridge-test:local
   docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$ROOT:/repo" \
     -w /repo/services/sensor-bridge --entrypoint python vyrex-sensor-bridge-test:local \
+    -m pytest -p no:cacheprovider -q tests "$@"
+  echo "== wazuh-bridge (a pretend manager) =="
+  need_image vyrex-wazuh-bridge:latest wazuh-bridge
+  test_image vyrex-wazuh-bridge:latest vyrex-wazuh-bridge-test:local
+  docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$ROOT:/repo" \
+    -w /repo/services/wazuh-bridge --entrypoint python vyrex-wazuh-bridge-test:local \
     -m pytest -p no:cacheprovider -q tests "$@"
 }
 
@@ -193,11 +208,14 @@ run_intel() {
   docker exec "$P-timescaledb-1" psql -U soc -d soc_telemetry -tAc \
     "SELECT 1 FROM pg_database WHERE datname='vyrex_ts_test'" | grep -q 1 \
     || docker exec "$P-timescaledb-1" psql -U soc -d soc_telemetry -qc "CREATE DATABASE vyrex_ts_test" >/dev/null
+  local img="${INTEL_IMAGE:-vyrex-intel-enricher:latest}"
+  need_image "$img" intel-enricher
   local pw; pw="$(svc_var workers TIMESCALE_PASSWORD)"
   docker run --rm --network "$NET" -e PYTHONDONTWRITEBYTECODE=1 \
     -e TIMESCALE_TEST_DSN="host=timescaledb port=5432 dbname=vyrex_ts_test user=soc password=$pw" \
+    -e INTEL_TEST_DSN="host=timescaledb port=5432 dbname=vyrex_ts_test user=soc password=$pw" \
     -v "$ROOT:/repo:ro" -w /repo/services/intel-enricher --entrypoint python \
-    "${INTEL_IMAGE:-vyrex-intel-enricher:latest}" -m pytest -p no:cacheprovider -q tests "$@"
+    "$img" -m pytest -p no:cacheprovider -q tests "$@"
 }
 
 case "$SUITE" in

@@ -1,0 +1,28 @@
+# =====================================================================
+# A sealed VYREX that may still write in Slack: ONE program with a leg outside, and it lets
+# connections through to *.slack.com, port 443, and to nothing else (services/api/app/slackgate.py).
+#
+# This is a hole in the air gap, made on purpose by whoever puts a Slack token in .env. A site that may
+# not have one leaves this file out; then VYREX says in the console that it cannot reach Slack.
+# `make slack` adds it on a sealed site, and `make airgap-verify` tries it: Slack must work through
+# the gate and another address must be refused.
+# =====================================================================
+services:
+  slackgate:
+    build: ./services/api
+    image: ${COMPOSE_PROJECT_NAME:-vyrex}-api      # the API's own image, so an offline site has it; no setting, no token, no volume
+    command: ["python", "-m", "app.slackgate"]
+    restart: unless-stopped
+    networks: [socnet, egress]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "65534:65534"
+    environment: { PYTHONDONTWRITEBYTECODE: "1" }
+    healthcheck: { test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 3)"], interval: 30s, timeout: 5s, retries: 3 }
+    mem_limit: 96m
+    pids_limit: 64
+
+  api:
+    environment:
+      SLACK_PROXY: http://slackgate:8080

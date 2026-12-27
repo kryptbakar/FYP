@@ -29,6 +29,7 @@ PAIRS = [
     ("docker-compose.yml", "docker-compose.airgap.yml"),
     ("docker-compose.n8n.yml", "docker-compose.airgap.n8n.yml"),
     ("docker-compose.tools.yml", "docker-compose.airgap.tools.yml"),
+    ("docker-compose.observability.yml", "docker-compose.airgap.observability.yml"),
 ]
 
 # Services allowed to reach the internet, with the reason. Anything here is a deliberate,
@@ -36,6 +37,7 @@ PAIRS = [
 EXEMPT = {
     "feed-sync": "the single egress path: mirrors NVD/EPSS/KEV, dual-homed on purpose",
     "mirror-sync": "same job under a different entrypoint",
+    "door": "the way in: on `front` too, and its own firewall lets it start nothing outwards",
 }
 
 # Matches a service key at exactly two-space indent, whether the body is a nested block
@@ -124,6 +126,8 @@ def main() -> int:
 
         defined = services_in(stack)
         covered = set(services_in(overlay))
+        if stack_name != PAIRS[0][0]:       # this file only adds a setting to a program that the core overlay seals
+            covered |= set(services_in(root / PAIRS[0][0])) & set(services_in(root / PAIRS[0][1]))
         checked += len(defined)
 
         missing = [s for s in defined if s not in covered and s not in EXEMPT]

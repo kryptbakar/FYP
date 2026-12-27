@@ -1,0 +1,6 @@
+# The seal for docker-compose.observability.yml. Include the pair together (docker-compose.airgap.yml
+# explains why). Grafana reads both inside the sealed network; Prometheus' own page is not published.
+services:
+  prometheus: { networks: [socnet] }
+  loki:       { networks: [socnet] }
+  promtail:   { networks: [socnet] }

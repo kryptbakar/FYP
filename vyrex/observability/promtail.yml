@@ -1,10 +1,11 @@
-# Promtail ships Docker container logs to Loki, labelled by container name.
+# Promtail ships the logs of VYREX's own containers to Loki, labelled by service. It used to read
+# every container on the machine, also those of other projects. ${PROJECT} comes from compose.
 server:
   http_listen_port: 9080
   log_level: warn
 
 positions:
-  filename: /tmp/positions.yaml
+  filename: /positions/positions.yaml       # kept, so that a restart does not send everything again
 
 clients:
   - url: http://loki:3100/loki/api/v1/push
@@ -14,9 +15,14 @@ scrape_configs:
     docker_sd_configs:
       - host: unix:///var/run/docker.sock
         refresh_interval: 15s
+        filters:
+          - name: label
+            values: ["com.docker.compose.project=${PROJECT}"]
     relabel_configs:
       - source_labels: ["__meta_docker_container_name"]
         regex: "/(.*)"
         target_label: container
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_service"]
+        target_label: service
       - source_labels: ["__meta_docker_container_log_stream"]
         target_label: stream

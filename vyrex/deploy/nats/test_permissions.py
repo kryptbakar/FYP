@@ -22,7 +22,6 @@ import uuid
 
 import nats
 import pytest
-from nats.js.api import AckPolicy, ConsumerConfig
 
 sys.path.insert(0, "/repo/services/workers")
 
@@ -143,7 +142,9 @@ def test_each_service_can_use_its_own_inbox():
 
 
 # ------------------------------------------------------- the worker's real flow ---
-def test_the_workers_real_consume_ack_and_dead_letter_flow_works():
+@pytest.mark.parametrize("which", ["DURABLE", "SEARCH_DURABLE"])
+def test_the_workers_real_consume_ack_and_dead_letter_flow_works(which):
+    """One reader per store, each with its own place in the stream."""
     import worker as W
 
     async def flow():
@@ -151,13 +152,10 @@ def test_the_workers_real_consume_ack_and_dead_letter_flow_works():
         assert await _publish("ingest-edge", "telemetry.v1.system_info")
         nc, errors = await _connect("workers")
         js = nc.jetstream()
-        durable = W.DURABLE
-        psub = await js.pull_subscribe(
-            subject=f"{W.SUBJECT_PREFIX}.>", durable=durable, stream=W.STREAM,
-            inbox_prefix=f"{INBOX['workers']}.".encode(),
-            config=ConsumerConfig(durable_name=durable, ack_policy=AckPolicy.EXPLICIT,
-                                  ack_wait=W.ACK_WAIT, max_ack_pending=W.MAX_ACK_PENDING))
+        W.INBOX_PREFIX = INBOX["workers"]
+        psub = await W.subscribe(js, getattr(W, which))
         msgs = await psub.fetch(2, timeout=5)
+        await msgs[0].in_progress()                  # how an outage is waited out
         await msgs[0].ack()
         before = (await js.stream_info(W.DLQ_STREAM)).state.messages
         await W.dead_letter(js, msgs[1], f"probe {uuid.uuid4().hex[:6]}")
@@ -167,7 +165,7 @@ def test_the_workers_real_consume_ack_and_dead_letter_flow_works():
 
     n, parked, errors = run(flow())
     assert n == 2 and parked == 1
-    assert not [e for e in errors if "permissions violation" in e], errors
+    assert not [e for e in errors if "permissions violation" in e.lower()], errors
 
 
 def test_the_workers_cannot_consume_through_another_durable():

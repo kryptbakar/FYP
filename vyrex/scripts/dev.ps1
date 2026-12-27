@@ -7,7 +7,7 @@
 #>
 param(
   [Parameter(Position = 0)]
-  [ValidateSet('help','env','certs','up','down','clean','restart','ps','logs','health','clone-refs','clone-tools','produce','feeds-seed','feeds-sync','assess','risk-train','risk-score','sensors-test','wazuh-pull','scan-ingest','intel-enrich','console','mirror-sync','airgap-up','airgap-verify','seed','test','agent-run','n8n-up','n8n-down')]
+  [ValidateSet('help','env','certs','up','down','clean','restart','ps','logs','health','clone-refs','clone-tools','produce','feeds-seed','feeds-sync','assess','risk-train','risk-score','sensors-test','wazuh-pull','scan-ingest','intel-enrich','console','mirror-sync','airgap-up','airgap-verify','backup','restore','seed','test','agent-run','n8n-up','n8n-down')]
   [string]$Target = 'help',
   [int]$N = 500
 )
@@ -19,7 +19,7 @@ $Compose = 'docker compose'
 
 function Ensure-Env {
   if (-not (Test-Path "$Root\.env")) {
-    Copy-Item "$Root\.env.example" "$Root\.env"
+    python "$Root\scripts\lab\make_env.py"; if (-not (Test-Path "$Root\.env")) { Copy-Item "$Root\.env.example" "$Root\.env" }
     Write-Host "Created .env from .env.example"
   }
 }
@@ -65,7 +65,7 @@ switch ($Target) {
   'intel-enrich' {
     $ct = "$Compose -f docker-compose.yml -f docker-compose.tools.yml"
     Invoke-Expression "$ct build intel-enricher"
-    Invoke-Expression "$ct run --rm intel-enricher"
+    Invoke-Expression "$ct run --rm -e INTEL_LOOP_SEC= intel-enricher"
   }
   'console'       {
     Invoke-Expression "$Compose up -d --build console"
@@ -76,9 +76,10 @@ switch ($Target) {
     bash tools/airgap/mirror-sync.sh $seed
   }
   'airgap-up'     {
-    Ensure-Env; bash scripts/gen-certs.sh
-    Invoke-Expression "$Compose -f docker-compose.yml -f docker-compose.airgap.yml up -d --build"
+    bash tools/airgap/start-sealed.sh
   }
+  'backup'        { bash scripts/backup.sh }
+  'restore'       { bash scripts/restore.sh }
   'airgap-verify' { bash tools/airgap/verify-egress.sh }
   'down'     { Invoke-Expression "$Compose down" }
   'clean'    { Invoke-Expression "$Compose down -v" }
@@ -94,7 +95,6 @@ switch ($Target) {
   'seed'       { Write-Host "seed: not implemented until Phase 1" }
   'test'       { Write-Host "test: not implemented until Phase 1" }
   'agent-run'  {
-    Invoke-Expression "$Compose --profile agent up -d --build agent"
-    Write-Host "agent up. Follow logs:  $Compose logs -f agent"
+    bash scripts/agent-run.sh      # issues the agent's credential on first use
   }
 }

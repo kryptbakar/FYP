@@ -34,7 +34,14 @@ wait_for() {  # url seconds
     sleep 3
   done
 }
-api()      { curl -fsS -m 30 "$API$1"; }
+TOKEN=""
+api()      { curl -fsS -m 30 ${TOKEN:+-H "Authorization: Bearer $TOKEN"} "$API$1"; }
+login()    {  # only when API_AUTH_REQUIRED is on: the checks below read pages that then need a user
+  TOKEN="$(DU="${DEMO_USER:-admin}" DP="${DEMO_PASSWORD:-vyrex}" python3 -c 'import json, os; print(json.dumps({"username": os.environ["DU"], "password": os.environ["DP"]}))' \
+    | curl -fsS -m 30 -H 'Content-Type: application/json' -d @- "$API/auth/login" | json "d['token']")" && [ -n "$TOKEN" ] \
+    || fail "could not sign in as ${DEMO_USER:-admin}: set DEMO_USER and DEMO_PASSWORD (the password was changed?)"
+  ok "signed in as ${DEMO_USER:-admin} (API_AUTH_REQUIRED is on)"
+}
 console()  { curl -s -o /dev/null -w '%{http_code}' -m 30 "$CONSOLE$1"; }
 job()      {  # feed-sync|enrichment|risk-engine args...: one run of a job's image
   local s="$1" p=""; shift
@@ -69,6 +76,8 @@ until api /health/ready 2>/dev/null | grep -q '"status":"ready"'; do
   sleep 5
 done
 ok "$(api /health/ready | json "', '.join(k + ' ' + ('ok' if v['ok'] else 'DOWN') for k, v in d['checks'].items())")"
+
+if [ "${DEMO_TARGET:-compose}" = compose ] && [ "$(printf '%s' "${API_AUTH_REQUIRED:-false}" | tr A-Z a-z)" = true ]; then login; fi
 
 n_findings=$(psql_c "SELECT count(*) FROM findings" 2>/dev/null || echo 0)
 if [ "${DEMO_RESEED:-0}" = 1 ] || [ "$n_findings" = 0 ]; then

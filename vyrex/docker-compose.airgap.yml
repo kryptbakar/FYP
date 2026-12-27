@@ -37,9 +37,37 @@
 networks:
   socnet:
     internal: true        # Docker installs no default route -> no egress, period.
+  front:                  # where people and agents arrive. Only the door is on it.
+    driver_opts: { com.docker.network.bridge.enable_ip_masquerade: "false" }
   egress: {}              # ordinary bridge with NAT to the internet.
 
 services:
+  # ---- the way in ------------------------------------------------------------
+  # `internal: true` drops the published ports together with the internet, so until 2026-12-27 a
+  # sealed VYREX could not be opened in a browser and no agent on another machine could reach it.
+  # The door has one leg outside, passes incoming connections on, and its own firewall forbids it
+  # to start one outwards (deploy/door/door.sh). `make airgap-verify` tries exactly that.
+  door:
+    build: { context: ., dockerfile: deploy/door/Dockerfile }
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    dns: [127.0.0.1]                     # names of our own programs only: no question leaves the house
+    networks: [socnet, front]
+    environment:
+      DOOR_3001: "console:8081 proxy"
+      DOOR_8000: api:8000
+      DOOR_8443: ingest-edge:8443
+      DOOR_3000: grafana:3000
+    ports:
+      - "${BIND_ADDR:-0.0.0.0}:${CONSOLE_PORT:-3001}:3001"
+      - "${BIND_ADDR:-0.0.0.0}:${API_PORT:-8000}:8000"
+      - "${INGEST_PORT:-8443}:8443"
+      - "${BIND_ADDR:-0.0.0.0}:${GRAFANA_PORT:-3000}:3000"
+
   # ---- sealed runtime services (no internet at runtime) --------------------
   postgres:     { networks: [socnet] }
   timescaledb:  { networks: [socnet] }
@@ -51,6 +79,7 @@ services:
   grafana:      { networks: [socnet] }
   enrichment:   { networks: [socnet] }   # reads the CVE mirror from Postgres, never live
   console:      { networks: [socnet] }   # serves the SPA + proxies /api to the sealed API
+  intel-enricher: { networks: [socnet] }   # MISP, when used, must be inside this network
   risk-engine:  { networks: [socnet] }
   agent:        { networks: [socnet] }
   fake-producer: { networks: [socnet] }

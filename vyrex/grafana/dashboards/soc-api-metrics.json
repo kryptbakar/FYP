@@ -1,68 +1,198 @@
 {
-  "uid": "soc-api-metrics",
-  "title": "VYREX — API metrics",
-  "tags": ["vyrex", "observability"],
-  "timezone": "browser",
-  "schemaVersion": 39,
-  "version": 1,
-  "refresh": "30s",
-  "time": { "from": "now-1h", "to": "now" },
-  "panels": [
+ "uid": "soc-api-metrics",
+ "title": "VYREX — API metrics",
+ "tags": [
+  "vyrex",
+  "observability"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 2,
+ "refresh": "30s",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Request rate (req/s by route)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "soc-prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
     {
-      "id": 1,
-      "title": "Request rate (req/s by route)",
-      "type": "timeseries",
-      "datasource": { "type": "prometheus", "uid": "soc-prometheus" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum by (path) (rate(soc_http_requests_total[5m]))",
-          "legendFormat": "{{path}}"
-        }
-      ]
-    },
-    {
-      "id": 2,
-      "title": "Error rate (5xx, req/s)",
-      "type": "timeseries",
-      "datasource": { "type": "prometheus", "uid": "soc-prometheus" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(soc_http_requests_total{status=~\"5..\"}[5m]))",
-          "legendFormat": "5xx"
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "title": "p95 latency (s)",
-      "type": "timeseries",
-      "datasource": { "type": "prometheus", "uid": "soc-prometheus" },
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le, path) (rate(soc_http_request_duration_seconds_bucket[5m])))",
-          "legendFormat": "p95 {{path}}"
-        }
-      ]
-    },
-    {
-      "id": 4,
-      "title": "Total requests (1h)",
-      "type": "stat",
-      "datasource": { "type": "prometheus", "uid": "soc-prometheus" },
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(increase(soc_http_requests_total[1h]))",
-          "legendFormat": "requests"
-        }
-      ]
+     "refId": "A",
+     "expr": "sum by (path) (rate(soc_http_requests_total[5m]))",
+     "legendFormat": "{{path}}"
     }
-  ]
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Error rate (5xx, req/s)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "soc-prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(soc_http_requests_total{status=~\"5..\"}[5m])) or vector(0)",
+     "legendFormat": "5xx"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "p95 latency (s)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "soc-prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.95, sum by (le, path) (rate(soc_http_request_duration_seconds_bucket[5m])))",
+     "legendFormat": "p95 {{path}}"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Total requests (1h)",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "soc-prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(increase(soc_http_requests_total[1h]))",
+     "legendFormat": "requests"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Checks that failed (what VYREX found wrong with itself)",
+   "type": "state-timeline",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "soc-prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 16,
+    "x": 0,
+    "y": 16
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "vyrex_check_failing",
+     "legendFormat": "{{check}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "fine",
+         "color": "green"
+        }
+       }
+      },
+      {
+       "type": "range",
+       "options": {
+        "from": 1,
+        "to": 100000,
+        "result": {
+         "text": "failing",
+         "color": "red"
+        }
+       }
+      }
+     ],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 6,
+   "title": "Open cases and findings",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "soc-prometheus"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 16
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "vyrex_open_findings",
+     "legendFormat": "{{severity}} findings"
+    },
+    {
+     "refId": "B",
+     "expr": "vyrex_open_incidents",
+     "legendFormat": "cases"
+    }
+   ]
+  }
+ ]
 }

@@ -66,8 +66,8 @@ json.dump({"apiVersion": "batch/v1", "kind": "Job", "metadata": {"name": name}, 
 PY
   finish "$n"
 }
-enrichment_pause()  { k patch cronjob "$REL-enrichment" -p '{"spec":{"suspend":true}}'; }
-enrichment_resume() { k patch cronjob "$REL-enrichment" -p '{"spec":{"suspend":false}}'; }
+enrichment_pause()  { k scale deployment "$REL-enrichment" --replicas=0; }
+enrichment_resume() { k scale deployment "$REL-enrichment" --replicas=1; }
 start_stack() {
   step "1. every workload of the release is rolled out (nothing is installed or restarted)"
   local d

@@ -33,7 +33,6 @@ services:
   wazuh-bridge:   { networks: [socnet] }
 
   # ---- threat intel: local stores, matched offline -------------------------
-  intel-enricher:   { networks: [socnet] }
   misp:             { networks: [socnet] }
   misp-db:          { networks: [socnet] }
   misp-redis:       { networks: [socnet] }

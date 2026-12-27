@@ -12,13 +12,14 @@
 # says nothing about verdict quality); small volumes.
 #
 # Usage: bash deploy/smoke/k3d-full-install.sh [evidence-file]      KEEP=1 leaves the cluster up
+#        IMAGES_OF=<compose project> takes the images of another copy of the stack
 # Requires: docker, k3d, kubectl, helm, openssl, htpasswd, python3, the vyrex-* images built for
 # this machine's processor (FEED_IMG overrides feed-sync), deploy/ollama-model built, and about
 # 4 GB of free Docker memory: on an 8 GB machine stop the Compose stack first (docker compose stop).
 set -euo pipefail
 CLUSTER="${CLUSTER:-soc-full}"; NS=vyrex; CHART=deploy/helm/vyrex; OUT="${1:-}"; PORT="${PORT:-18443}"
 REG=registry.soc.local; TAG=1.0.0
-SERVICES=(api console ingest-edge workers enrichment feed-sync risk-engine investigation-orchestrator)
+SERVICES=(api console ingest-edge workers enrichment feed-sync risk-engine investigation-orchestrator intel-enricher)
 OLLAMA_IMG="${OLLAMA_IMG:-alpine/ollama:0.40.25}"; MODEL="${MODEL:-smollm2:135m}"
 MODEL_IMG="${MODEL_IMG:-vyrex-ollama-model:smollm2-135m}"; NGINX=nginx:1.27-alpine; PRODUCER=vyrex-fake-producer:k3d
 WORK="$(mktemp -d)"; DATA_REG="${REG}"
@@ -57,7 +58,7 @@ k3d cluster delete "${CLUSTER}" >/dev/null 2>&1 || true; k3d registry delete "${
 k3d registry create "${CLUSTER}-mirror" --port "127.0.0.1:${MPORT}" >/dev/null
 wait
 for s in "${SERVICES[@]}"; do
-  src="vyrex-$s:latest"; [ "$s" = feed-sync ] && src="${FEED_IMG:-$src}"
+  src="${IMAGES_OF:-vyrex}-$s:latest"; [ "$s" = feed-sync ] && src="${FEED_IMG:-$src}"
   mirror "$src" "vyrex-$s:${TAG}"
 done
 mirror "k3d-local/${OLLAMA_IMG}" ollama/ollama:smoke; mirror "${MODEL_IMG}" vyrex-ollama-model:smoke

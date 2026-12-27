@@ -36,6 +36,7 @@ data:
   # The API's /agent routes use the same model server as the orchestrator.
   OLLAMA_URL: {{ include "soc.ollamaUrl" . | quote }}
   OLLAMA_MODEL: {{ .Values.orchestrator.model | quote }}
+  LLM_THREADS: {{ .Values.orchestrator.llmThreads | quote }}
   API_LOG_LEVEL: "info"
   # Whose X-Real-IP the login throttle believes: the pod network (the API's ingress is
   # limited to the ingress controller and the console by networkpolicy.yaml).

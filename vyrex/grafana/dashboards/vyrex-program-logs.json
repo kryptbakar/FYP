@@ -1,0 +1,168 @@
+{
+ "uid": "vyrex-program-logs",
+ "title": "VYREX — what the programs write",
+ "tags": [
+  "vyrex",
+  "observability"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "30s",
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "service",
+    "label": "Program",
+    "type": "query",
+    "datasource": {
+     "type": "loki",
+     "uid": "soc-loki"
+    },
+    "query": {
+     "label": "service",
+     "refId": "v",
+     "stream": "",
+     "type": 1
+    },
+    "refresh": 2,
+    "includeAll": true,
+    "allValue": ".+",
+    "multi": true,
+    "current": {
+     "text": "All",
+     "value": "$__all"
+    }
+   },
+   {
+    "name": "word",
+    "label": "Contains",
+    "type": "textbox",
+    "query": "",
+    "current": {
+     "text": "",
+     "value": ""
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Lines that report a fault, per program",
+   "type": "timeseries",
+   "datasource": {
+    "type": "loki",
+    "uid": "soc-loki"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 16,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (service) (count_over_time({service=~\"$service\"} != `level=info` |~ `(?i)(\\berror\\b|\\bcritical\\b|\\bfatal\\b|exception|traceback|panic)` [5m]))",
+     "legendFormat": "{{service}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "stacking": {
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 2,
+   "title": "Lines per minute",
+   "type": "timeseries",
+   "datasource": {
+    "type": "loki",
+    "uid": "soc-loki"
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (service) (count_over_time({service=~\"$service\"} [1m]))",
+     "legendFormat": "{{service}}"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Faults",
+   "type": "logs",
+   "datasource": {
+    "type": "loki",
+    "uid": "soc-loki"
+   },
+   "gridPos": {
+    "h": 10,
+    "w": 24,
+    "x": 0,
+    "y": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "{service=~\"$service\"} != `level=info` |~ `(?i)(\\berror\\b|\\bcritical\\b|\\bfatal\\b|exception|traceback|panic)` |~ `(?i)$word`"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "showLabels": false,
+    "showCommonLabels": false,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true
+   }
+  },
+  {
+   "id": 4,
+   "title": "Everything",
+   "type": "logs",
+   "datasource": {
+    "type": "loki",
+    "uid": "soc-loki"
+   },
+   "gridPos": {
+    "h": 14,
+    "w": 24,
+    "x": 0,
+    "y": 18
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "{service=~\"$service\"} |~ `(?i)$word`"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "showLabels": false,
+    "showCommonLabels": false,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true
+   }
+  }
+ ]
+}

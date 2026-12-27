@@ -11,6 +11,9 @@ metadata:
   {{- end }}
 spec:
   schedule: {{ .schedule | quote }}
+  {{- if .byHand }}
+  suspend: true                      # a service does this all the time (detection.yaml); this is for running it by hand
+  {{- end }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 3
@@ -74,9 +77,8 @@ spec:
 {{- if $cache.signingPubkey }}{{ $_ := set $feedEnv "FEED_SIGNING_PUBKEY" $cache.signingPubkey }}{{ end -}}
 
 {{- /* Storage the jobs keep between runs. Without it feed-sync and the trainer fail: the pods
-       run with a read-only root filesystem. ReadWriteOnce is enough: the trainer (monthly,
-       04:30) and the scorer (daily, 05:00) do not overlap, and the scheduler puts a pod on
-       the node that holds its local-path volume. */ -}}
+       run with a read-only root filesystem. ReadWriteOnce is enough: one scorer runs
+       (detection.yaml), and the scheduler puts a pod on the node that holds its local-path volume. */ -}}
 {{- if not $cache.existingClaim }}
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -104,8 +106,8 @@ spec:
 # feed-sync: the AIR-GAPPED UPDATE CHANNEL (the only egress-allowed workload)
 {{ include "soc.cronjob" (dict "root" . "name" (printf "%s-feed-sync" (include "soc.fullname" .)) "component" "feed-sync" "image" .Values.jobs.feedSync.image "schedule" .Values.jobs.feedSync.schedule "args" .Values.jobs.feedSync.args "egress" .Values.jobs.feedSync.allowEgress "volume" $feeds "env" $feedEnv) }}
 ---
-{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-enrichment" (include "soc.fullname" .)) "component" "enrichment" "image" .Values.jobs.enrichment.image "schedule" .Values.jobs.enrichment.schedule "args" .Values.jobs.enrichment.args "egress" false "auditKey" true "timescale" true) }}
+{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-enrichment" (include "soc.fullname" .)) "component" "enrichment" "image" .Values.jobs.enrichment.image "schedule" .Values.jobs.enrichment.schedule "args" .Values.jobs.enrichment.args "egress" false "auditKey" true "timescale" true "byHand" .Values.assessment.enabled) }}
 ---
-{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-risk-train" (include "soc.fullname" .)) "component" "risk-engine" "image" .Values.jobs.riskEngine.image "schedule" .Values.jobs.riskEngine.schedule "args" .Values.jobs.riskEngine.args "egress" false "volume" $models "env" (dict "MODEL_DIR" "/models")) }}
+{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-risk-train" (include "soc.fullname" .)) "component" "risk-engine" "image" .Values.jobs.riskEngine.image "schedule" .Values.jobs.riskEngine.schedule "args" .Values.jobs.riskEngine.args "egress" false "volume" $models "env" (dict "MODEL_DIR" "/models") "byHand" .Values.scoring.enabled) }}
 ---
-{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-risk-score" (include "soc.fullname" .)) "component" "risk-engine" "image" .Values.jobs.riskEngine.image "schedule" .Values.jobs.riskEngine.score.schedule "args" .Values.jobs.riskEngine.score.args "egress" false "volume" $models "env" (dict "MODEL_DIR" "/models")) }}
+{{ include "soc.cronjob" (dict "root" . "name" (printf "%s-risk-score" (include "soc.fullname" .)) "component" "risk-engine" "image" .Values.jobs.riskEngine.image "schedule" .Values.jobs.riskEngine.score.schedule "args" .Values.jobs.riskEngine.score.args "egress" false "volume" $models "env" (dict "MODEL_DIR" "/models") "byHand" .Values.scoring.enabled) }}

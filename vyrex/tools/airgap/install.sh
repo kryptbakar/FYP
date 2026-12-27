@@ -64,33 +64,20 @@ if [ -d volumes ]; then
   done
 fi
 
-echo "==> 4. stage run config"
+echo "==> 4. put the run files in place"
 mkdir -p "$TARGET"
-cp -r config/* "$TARGET"/ 2>/dev/null || true
+cp -R config/. "$TARGET"/
 cd "$TARGET"
-[ -f .env ] || { cp .env.example .env; echo "    created .env from example — EDIT SECRETS before production"; }
 
-echo "==> 5. bring up the core stack + automation/LLM overlay (no internet needed)"
-# The n8n overlay carries n8n, mailpit and ollama. Restoring vyrex_ollamadata in step 3
-# is only half the job — without this overlay the weights sit in a volume nothing mounts.
-COMPOSE_ARGS=(-f docker-compose.yml)
-[ -f docker-compose.n8n.yml ] && COMPOSE_ARGS+=(-f docker-compose.n8n.yml)
-# `agentic` must be named explicitly or the investigation orchestrator never starts: a
-# profile keeps a service out of a bare `up -d`, so the LLM would be running with nothing
-# driving it. Deliberately NOT starting the rest:
-#   tools/sensors/scanners/intel  heavy, and they compete with the LLM for RAM
-#   feeds/ml/agent                one-shots (restart: "no"), run on a schedule instead
-# Their images are still in the bundle, so the commands printed in step 8 work offline.
-docker compose "${COMPOSE_ARGS[@]}" --profile agentic up -d
+# Sealed from the first minute: until 2026-12-27 this started the ordinary stack, whose programs
+# could all reach the internet, and carried too few files to start at all without the repository.
+echo "==> 5. start it cut off from the internet, and prove that it is"
+bash tools/airgap/start-sealed.sh
+COMPOSE_ARGS=(-f docker-compose.yml -f docker-compose.n8n.yml -f docker-compose.airgap.yml -f docker-compose.airgap.n8n.yml)
+port() { sed -n "s/^$1=//p" .env | tail -1 | tr -d '\r' | grep . || echo "$2"; }
+API="http://localhost:${API_PORT:-$(port API_PORT 8000)}"
 
-echo "==> 6. wait for readiness"
-API="http://localhost:${API_PORT:-8000}"
-for _ in $(seq 1 60); do
-  curl -fsS "$API/health/ready" >/dev/null 2>&1 && break || sleep 3
-done
-curl -fsS "$API/health/ready" && echo || { echo "readiness not reached — check 'docker compose logs'"; exit 1; }
-
-echo "==> 7. verify the LLM arrived with the bundle (a pull here would have no route)"
+echo "==> 6. verify the LLM arrived with the bundle (a pull here would have no route)"
 if docker ps --format '{{.Names}}' | grep -qx 'vyrex-ollama'; then
   WANT="$(sed -n 's/^ollama_model=//p' "$HERE/MANIFEST.txt" 2>/dev/null || true)"
   WANT="${WANT:-llama3.2:3b}"
@@ -124,9 +111,9 @@ else
   echo "    (ollama not running — AI analyst unavailable in this install)"
 fi
 
-echo "==> 8. verify the investigation orchestrator is running"
+echo "==> 7. verify the investigation orchestrator is running"
 # The LLM and the orchestrator fail independently: ollama can be up with nothing driving
-# it (step 7 would still pass), so check the consumer too.
+# it (step 6 would still pass), so check the consumer too.
 if docker compose "${COMPOSE_ARGS[@]}" --profile agentic ps --status running \
      --format '{{.Service}}' 2>/dev/null | grep -q 'investigation-orchestrator'; then
   echo "    orchestrator running — investigations will be picked up from the outbox"
@@ -135,10 +122,7 @@ else
   echo "    forever with no consumer. Check: docker compose --profile agentic logs" >&2
 fi
 
-echo "==> DONE. VYREX is up. Load the offline feed mirror if not already: make feeds-seed"
-echo "    Console: http://localhost:${CONSOLE_PORT:-3001}   API docs: $API/docs"
-echo "    On-demand profiles (images are in this bundle, no network needed):"
-echo "      docker compose --profile ml    run --rm risk-engine score   # composite + ML scoring"
-echo "      docker compose --profile intel run --rm intel-enricher      # ATT&CK / IOC / Sigma"
-echo "      docker compose --profile tools up -d                        # heavy sensor stack"
-echo "    REMINDER: set SOC_ENV=production (or API_AUTH_REQUIRED=true) + strong secrets before go-live."
+echo "==> DONE. VYREX is up, in $PWD."
+echo "    Console: http://localhost:${CONSOLE_PORT:-$(port CONSOLE_PORT 3001)}   API docs: $API/docs"
+echo "    The passwords and keys are in .env, made on this machine. Before real use set SOC_ENV=production there."
+echo "    Back it up: BACKUP_DIR=/another/disk bash scripts/backup.sh"

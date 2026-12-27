@@ -8,6 +8,11 @@
 # Idempotent: an existing CA is kept, and only MISSING certs are issued from it (so adding a
 # cert to this script does not invalidate the ones already deployed). --force regenerates all.
 #
+# For agents on other machines:
+#   SERVER_NAMES="10.0.0.5 vyrex.lab" bash scripts/gen-certs.sh   names and addresses agents dial;
+#                          only the ingest-edge certificate is issued again (then restart ingest-edge)
+#   bash scripts/gen-certs.sh agent laptop-1 [laptop-2 ...]       one client certificate per machine
+#
 # DEV ONLY. Real deployments issue short-lived certs from Vault/an internal CA.
 # certs/ is gitignored — never commit private keys.
 set -euo pipefail
@@ -24,6 +29,15 @@ cd "$DIR"
 DAYS=825
 
 FORCE=0; [ "${1:-}" = "--force" ] && FORCE=1
+SAN="DNS:ingest-edge, DNS:localhost, IP:127.0.0.1"
+for n in ${SERVER_NAMES:-}; do
+  case "$n" in
+    *[!A-Za-z0-9.:-]*) echo "not a host name or address: $n" >&2; exit 2 ;;
+    *:*) SAN="$SAN, IP:$n" ;;                                   # IPv6
+    *[!0-9.]*) SAN="$SAN, DNS:$n" ;;
+    *) SAN="$SAN, IP:$n" ;;
+  esac
+done
 need() { [ "$FORCE" = 1 ] || [ ! -f "$1" ]; }
 
 if need ca.crt; then
@@ -44,9 +58,30 @@ issue() {  # $1 file stem, $2 CN, $3 extfile contents
   rm -f "$1.csr" "$1.ext"
 }
 
+if [ "${1:-}" = agent ]; then
+  shift; [ $# -gt 0 ] || { echo "usage: gen-certs.sh agent <name> [<name> ...]" >&2; exit 2; }
+  for a in "$@"; do
+    case "$a" in ""|-*|*[!A-Za-z0-9.-]*) echo "an agent name has only letters, digits, dots and dashes: $a" >&2; exit 2 ;; esac
+    [ ! -f "$a.crt" ] || { echo "$a.crt exists already: kept"; continue; }
+    issue "$a" "$a" "extendedKeyUsage = clientAuth"
+    chmod 600 "$a.key"
+    echo "[+] certs/$a.crt and certs/$a.key: copy them with certs/ca.crt to that machine (AGENT_ID=$a)"
+  done
+  rm -f ca.srl
+  exit 0
+fi
+
+# Asked for a name the present certificate does not carry: issue it again, from the same CA.
+if [ -n "${SERVER_NAMES:-}" ] && [ -f server.crt ]; then
+  have="$(openssl x509 -in server.crt -noout -ext subjectAltName | sed 's/IP Address:/IP:/g')"
+  for n in ${SERVER_NAMES}; do
+    printf '%s\n' "$have" | tr -d ' ' | tr ',' '\n' | grep -qxiE "(DNS|IP):$(printf '%s' "$n" | sed 's/\./\\./g')" || { rm -f server.crt; break; }
+  done
+fi
+
 if need server.crt; then
-  echo "[*] server cert (ingest-edge)"
-  issue server ingest-edge "subjectAltName = DNS:ingest-edge, DNS:localhost, IP:127.0.0.1
+  echo "[*] server cert (ingest-edge): $SAN"
+  issue server ingest-edge "subjectAltName = $SAN
 extendedKeyUsage = serverAuth"
 fi
 
@@ -68,6 +103,13 @@ if need command_signing.key; then
   openssl genpkey -algorithm ed25519 -out command_signing.key 2>/dev/null
   # Raw 32-byte public key (last 32 bytes of the DER SPKI), base64 — what the Go agent verifies against.
   openssl pkey -in command_signing.key -pubout -outform DER 2>/dev/null | tail -c 32 | base64 | tr -d '\n' > command_signing.pub.b64
+fi
+
+if need receipt_signing.key; then
+  # D5: signs numbers in reports, many a minute. Never the command key: a key used that often
+  # must not also be able to isolate a host (app/receipts.py refuses the command key).
+  echo "[*] Ed25519 receipt-signing key (provenance receipts)"
+  openssl genpkey -algorithm ed25519 -out receipt_signing.key 2>/dev/null
 fi
 
 rm -f ./*.csr ./*.ext ca.srl

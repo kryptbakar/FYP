@@ -1,11 +1,10 @@
 # Observability stack — Prometheus (metrics) + Loki (logs) + promtail (shipper).
 # Opt-in overlay so the core stack stays light:
-#   docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
+#   make observability-up      (a sealed installation stays sealed: docker-compose.airgap.observability.yml)
 # Grafana (in the core compose) already has Prometheus + Loki datasources provisioned.
 services:
   prometheus:
     image: prom/prometheus:v3.1.0
-    container_name: vyrex-prometheus-1
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -14,36 +13,30 @@ services:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     ports:
-      - "${PROMETHEUS_PORT:-9090}:9090"
-    networks: [socnet]
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"      # no login of its own: this machine only
 
   loki:
     image: grafana/loki:3.3.2
-    container_name: vyrex-loki-1
     restart: unless-stopped
     command: -config.file=/etc/loki/config.yml
     volumes:
       - ./observability/loki.yml:/etc/loki/config.yml:ro
       - loki_data:/loki
-    networks: [socnet]
 
   promtail:
     image: grafana/promtail:3.3.2
-    container_name: vyrex-promtail-1
     restart: unless-stopped
-    command: -config.file=/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml -config.expand-env=true
+    environment:
+      PROJECT: ${COMPOSE_PROJECT_NAME:-vyrex}
     volumes:
+      - promtail_positions:/positions
       - ./observability/promtail.yml:/etc/promtail/config.yml:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on: [loki]
-    networks: [socnet]
 
 volumes:
   prometheus_data:
   loki_data:
-
-networks:
-  socnet:
-    external: true
-    name: vyrex_default
+  promtail_positions:

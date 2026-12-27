@@ -1,0 +1,70 @@
+{{- /* The three programs that work all the time: the detector (rules, indicators, sensor alerts,
+     decoys, password guessing), the assessment of machines and scanner reports, and the scorer.
+
+     Until 2026-12-27 this chart had no detector at all, assessed machines every six hours and
+     scored once a day, so a cluster install collected telemetry and found no attack in it. One
+     replica each: a second would do the same work twice. Recreate, because the scorer's volume is
+     ReadWriteOnce and two detectors must not overlap. */ -}}
+{{- $name := include "soc.fullname" . -}}
+{{- $models := default (printf "%s-models" $name) .Values.jobs.riskEngine.models.existingClaim -}}
+{{- $detector := dict "INTEL_LOOP_SEC" (toString .Values.detector.everySeconds) "MISP_URL" .Values.detector.mispUrl "MISP_LAST" .Values.detector.mispLast -}}
+{{- if and .Values.detector.mispUrl .Values.tls.internalCA.enabled }}{{ $_ := set $detector "MISP_CA" "/etc/vyrex/ca/ca.crt" }}{{ end -}}
+{{- $risk := dict "MODEL_DIR" "/models" "RISK_LOOK_SEC" "5" "RISK_INTERVAL" (toString .Values.scoring.everySeconds) "RISK_RETRAIN_LABELS" (toString .Values.scoring.retrainAfterVerdicts) "RISK_PREDICT_HOURS" "24" -}}
+{{- $enrich := dict "ASSESS_INTERVAL" (toString .Values.assessment.everySeconds) -}}
+{{- range $c := list
+      (dict "name" "detector" "values" .Values.detector "env" $detector "timescale" true "secrets" (list "soc-misp"))
+      (dict "name" "enrichment" "values" .Values.assessment "env" $enrich "timescale" true "secrets" (list "soc-audit"))
+      (dict "name" "risk-engine" "values" .Values.scoring "env" $risk "timescale" false "secrets" (list) "claim" $models) }}
+{{- if $c.values.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-{{ $c.name }}
+  labels: {{- include "soc.labels" $ | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: {{- include "soc.selector" (dict "root" $ "component" $c.name) | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "soc.podLabels" (dict "root" $ "component" $c.name) | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      securityContext: {{- include "soc.podSecurity" $ | nindent 8 }}
+      {{- include "soc.availability" (dict "root" $ "component" $c.name) | nindent 6 }}
+      containers:
+        - name: {{ $c.name }}
+          image: {{ include "soc.image" (dict "root" $ "name" $c.values.image) }}
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          securityContext: {{- include "soc.containerSecurity" $ | nindent 12 }}
+          envFrom:
+            - configMapRef: { name: {{ $name }}-config }
+            - secretRef: { name: soc-db }
+            {{- range $c.secrets }}
+            - secretRef: { name: {{ . }}, optional: true }
+            {{- end }}
+          env:
+            {{- if $c.timescale }}
+            {{- include "soc.timescalePassword" $ | nindent 12 }}
+            {{- end }}
+            {{- range $k, $v := $c.env }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+          volumeMounts:
+            {{- if $c.claim }}
+            - { name: work, mountPath: /models }
+            {{- end }}
+            {{- include "soc.caMount" $ | nindent 12 }}
+            {{- include "soc.tmpMount" $ | nindent 12 }}
+          resources: {{- toYaml $c.values.resources | nindent 12 }}
+      volumes:
+        {{- if $c.claim }}
+        - name: work
+          persistentVolumeClaim: { claimName: {{ $c.claim }} }
+        {{- end }}
+        {{- include "soc.caVolume" $ | nindent 8 }}
+        {{- include "soc.tmpVolume" (dict "size" "512Mi") | nindent 8 }}
+{{- end }}
+{{- end }}

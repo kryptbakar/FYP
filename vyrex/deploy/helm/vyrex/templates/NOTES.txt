@@ -5,6 +5,7 @@ Workloads:
   • Console        ({{ .Values.console.replicas }} replicas)  ← analyst workbench
   • Ingest-edge    ({{ .Values.ingestEdge.replicas }} replicas, mTLS :{{ .Values.ingestEdge.port }})
   • Stream workers ({{ .Values.workers.replicas }} replicas)
+  • Detector and scoring: running all the time (rules, indicators, decoys, risk score)
   • CronJobs       feed-sync (air-gapped update channel), enrichment, monthly retrain + daily score
 
 Access (trusted LAN only — egress to the internet is DENIED by NetworkPolicy):

@@ -106,3 +106,22 @@ spec:
         {{- end }}
       ports:
         - { protocol: TCP, port: {{ .Values.api.port }} }
+{{- with .Values.networkPolicy.localServers }}
+---
+# 6) The site's own servers outside the cluster: mail and webhooks for the API, MISP for the detector.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "soc.fullname" $ }}-allow-local-servers
+  labels: {{- include "soc.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/component, operator: In, values: [api, detector] }
+  policyTypes: [Egress]
+  egress:
+    {{- range . }}
+    - to: [{ ipBlock: { cidr: {{ .cidr }} } }]
+      ports: [{ protocol: TCP, port: {{ .port }} }]
+    {{- end }}
+{{- end }}
