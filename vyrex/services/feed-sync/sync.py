@@ -95,6 +95,7 @@ def load_aliases() -> dict[str, str]:
 
 
 REFRESHED: dict[str, str] = {}      # feeds written to the cache this run -> as_of
+CARRIED: dict[str, str] = {}        # what the signed manifest says about the lists that were carried in
 READ_FROM_CACHE: set[str] = set()    # feeds imported from a carried cache this run
 
 
@@ -186,7 +187,7 @@ def sync_detections(conn, client, mode: str) -> None:
                 cache_write("detections", [r for rows in upstream.values() for r in rows])
         deployed = detections.scan_deployed(DEPLOYED_RULES_DIR) if DEPLOYED_RULES_DIR.is_dir() else None
         n = db.replace_detections(conn, upstream, deployed)
-        db.record_sync(conn, "detections", n, mode)
+        db.record_sync(conn, "detections", n, mode, _as_of("detections", mode))
         log.info("detections: %d rows (upstream sources: %s; deployed rows: %s)", n,
                  ",".join(sorted(upstream)) or "none", "not mounted" if deployed is None else len(deployed))
     except (FileNotFoundError, httpx.HTTPError, ValueError, OSError) as e:
@@ -236,6 +237,31 @@ def seal_cache() -> None:
                     "(python cache_auth.py sign %s <secret>) before carrying it in", CACHE_DIR)
 
 
+def _in_cache(feed: str) -> bool:
+    if feed == "nvd-full":
+        return any((CACHE_DIR / "nvd-full").glob("page-*.json"))
+    if feed == "nvd":
+        return (CACHE_DIR / "nvd.json").exists() or _in_cache("nvd-full")
+    return all((CACHE_DIR / f"{n}.json").exists() for n in (("distro", "distro_bin") if feed == "distro" else (feed,)))
+
+
+def _as_of(feed: str, mode: str) -> datetime | None:
+    """When this list left its source: now for a live fetch, the manifest's date for a carried one,
+    nothing for the samples (nobody should read an age into them)."""
+    if mode == "seed":
+        return None
+    if mode == "online":
+        return datetime.now(timezone.utc)
+    read = [f for f in ((feed, "nvd-full") if feed == "nvd" else (feed,)) if f in READ_FROM_CACHE]
+    dates = [datetime.fromisoformat(CARRIED[f]) for f in read if f in CARRIED]
+    return max(dates) if dates else None
+
+
+def _newer(manifest: dict | None, a: str, b: str) -> bool:
+    dates = {f: m.get("as_of", "") for f, m in (manifest or {}).get("feeds", {}).items()}
+    return (CACHE_DIR / f"{a}.json").exists() and dates.get(a, "") > dates.get(b, "")
+
+
 # ----------------------------------------------------------------- main ------
 def main() -> None:
     ap = argparse.ArgumentParser()
@@ -256,6 +282,20 @@ def main() -> None:
     conn = db.connect(dsn())
     db.ensure_schema(conn)
     manifest = authenticate_cache(conn) if mode == "cache" else None
+    CARRIED.clear()
+    CARRIED.update({f: m["as_of"] for f, m in (manifest or {}).get("feeds", {}).items() if m.get("as_of")})
+
+    full = args.nvd_full
+    if mode == "cache":
+        # What the site was given is what is loaded. A list that did not travel used to stop the
+        # import with a crash halfway, and the full catalogue was ignored unless a flag asked for it.
+        absent = [f for f in sorted(feeds) if not _in_cache(f)]
+        for f in absent:
+            log.warning("%s is not in this cache: what was loaded before stays", f)
+        feeds -= set(absent)
+        full = full or _in_cache("nvd-full")
+        if not feeds and set(absent) - {"poc", "detections"}:      # those two are extra evidence
+            raise SystemExit(f"no vulnerability list in {CACHE_DIR}: nothing was loaded")
 
     # Package->product aliases are our curated config, refreshed every run.
     n = db.upsert_aliases(conn, load_aliases())
@@ -269,7 +309,7 @@ def main() -> None:
                 cache_write("kev", rows)
             # A full sync replaces the mirror (the catalogue is authoritative); --seed only upserts.
             n = db.upsert_kev(conn, rows) if mode == "seed" else db.replace_kev(conn, rows)
-            db.record_sync(conn, "kev", n, mode)
+            db.record_sync(conn, "kev", n, mode, _as_of("kev", mode))
 
         if "epss" in feeds:
             if mode == "seed":
@@ -279,10 +319,13 @@ def main() -> None:
             else:
                 rows = fetchers.fetch_epss(client, limit=args.epss_limit)
                 cache_write("epss", rows)
-            db.record_sync(conn, "epss", (db.upsert_epss if mode == "seed" else db.bulk_load_epss)(conn, rows), mode)
+            db.record_sync(conn, "epss", (db.upsert_epss if mode == "seed" else db.bulk_load_epss)(conn, rows), mode, _as_of("epss", mode))
 
-        if "nvd" in feeds and args.nvd_full and mode != "seed":
-            db.record_sync(conn, "nvd", nvd_full(conn, client, mode, args.resume), f"{mode}-full")
+        if "nvd" in feeds and full and mode != "seed":
+            n = nvd_full(conn, client, mode, args.resume)
+            if mode == "cache" and _newer(manifest, "nvd", "nvd-full"):
+                n += db.bulk_load_cves(conn, cache_read("nvd"))      # what changed after the full catalogue was made
+            db.record_sync(conn, "nvd", n, f"{mode}-full", _as_of("nvd", mode))
         elif "nvd" in feeds:
             if mode == "seed":
                 rows = load_fixture_nvd()
@@ -291,14 +334,14 @@ def main() -> None:
             else:
                 rows = fetchers.fetch_nvd(client, days=args.nvd_days, api_key=os.getenv("NVD_API_KEY") or None)
                 cache_write("nvd", rows)
-            db.record_sync(conn, "nvd", db.upsert_cves(conn, rows), mode)
+            db.record_sync(conn, "nvd", db.upsert_cves(conn, rows), mode, _as_of("nvd", mode))
 
         if "exploit" in feeds:
             rows = load_fixture_exploit() if mode == "seed" else (
                 cache_read("exploit") if mode == "cache" else fetchers.fetch_exploit_refs(client))
             if mode == "online":
                 cache_write("exploit", rows)
-            db.record_sync(conn, "exploit", db.upsert_exploit_refs(conn, rows), mode)
+            db.record_sync(conn, "exploit", db.upsert_exploit_refs(conn, rows), mode, _as_of("exploit", mode))
 
         if "distro" in feeds:
             if mode == "seed":
@@ -310,7 +353,7 @@ def main() -> None:
                     os.getenv("DISTRO_RELEASES", distro.DEFAULT_RELEASES)))
                 cache_write("distro", fixes)
                 cache_write("distro_bin", bins)
-            db.record_sync(conn, "distro", db.load_distro(conn, fixes, bins, mode), mode)
+            db.record_sync(conn, "distro", db.load_distro(conn, fixes, bins, mode), mode, _as_of("distro", mode))
             log.info("distro coverage: %s", ", ".join(f"{d}:{r}" for d, r in distro.coverage(fixes)) or "none")
 
         # Optional evidence for the exploitation model: it runs LAST and can never abort the
@@ -322,7 +365,7 @@ def main() -> None:
                 rows = cache_read("poc") if mode == "cache" else fetchers.fetch_poc_refs(client)
                 if mode != "cache":
                     cache_write("poc", rows)
-                db.record_sync(conn, "poc", db.replace_poc_refs(conn, rows), mode)
+                db.record_sync(conn, "poc", db.replace_poc_refs(conn, rows), mode, _as_of("poc", mode))
             except (FileNotFoundError, httpx.HTTPError, ValueError, OSError) as e:
                 conn.rollback()
                 log.warning("poc feed skipped (%s): the exploitation model keeps its previous PoC data", e)

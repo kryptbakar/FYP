@@ -158,6 +158,9 @@ CREATE TABLE IF NOT EXISTS feed_sync_log (
     mode       text,
     synced_at  timestamptz DEFAULT now()
 );
+-- When the DATA was fetched from its source. A cache carried in today can be a month old, and
+-- counting its age from the import made it read "0 days old" (2026-12-27).
+ALTER TABLE feed_sync_log ADD COLUMN IF NOT EXISTS as_of timestamptz;
 
 -- FR-VIN-05: the newest carried cache imported per feed (its as_of, from the signed
 -- manifest). A cache older than this is a rollback and is refused.
@@ -456,15 +459,15 @@ def record_import_state(conn: psycopg.Connection, as_of: dict[str, str]) -> None
                 (feed, t))
 
 
-def record_sync(conn: psycopg.Connection, feed: str, rows: int, mode: str) -> None:
+def record_sync(conn: psycopg.Connection, feed: str, rows: int, mode: str, as_of=None) -> None:
     with conn.cursor() as cur:
         cur.execute(
             """
-            INSERT INTO feed_sync_log (feed, rows, mode, synced_at)
-            VALUES (%s, %s, %s, now())
-            ON CONFLICT (feed) DO UPDATE SET rows = EXCLUDED.rows, mode = EXCLUDED.mode, synced_at = now()
+            INSERT INTO feed_sync_log (feed, rows, mode, synced_at, as_of)
+            VALUES (%s, %s, %s, now(), %s)
+            ON CONFLICT (feed) DO UPDATE SET rows = EXCLUDED.rows, mode = EXCLUDED.mode, synced_at = now(), as_of = EXCLUDED.as_of
             """,
-            (feed, rows, mode),
+            (feed, rows, mode, as_of),
         )
 
 

@@ -56,7 +56,29 @@ def parse_trivy(report: dict, asset_id: str, matcher: Matcher) -> list[dict]:
                 epss=e.get("epss"), epss_percentile=e.get("percentile"),
                 kev=k is not None, kev_due_date=(k["due_date"] if k else None),
                 source_tool="trivy", raw_ref=v.get("PrimaryURL") or target,
-                evidence={"target": target, "fixed_version": v.get("FixedVersion"), "pkg": v.get("PkgName")},
+                evidence={"artifact": report.get("ArtifactName"), "target": target, "fixed_version": v.get("FixedVersion"),
+                          "pkg": v.get("PkgName"), "status": v.get("Status")},
+            ))
+        for m in res.get("Misconfigurations") or []:
+            if (m.get("Status") or "FAIL") != "FAIL":
+                continue
+            sev = (m.get("Severity") or "UNKNOWN").upper()
+            rule = m.get("AVDID") or m.get("ID") or "misconfiguration"
+            out.append(_finding(
+                asset_id, "system", f"{rule}:{target}", title=m.get("Title") or rule,
+                severity=sev if sev in _SEV else "UNKNOWN", description=m.get("Message") or m.get("Description"),
+                source_tool="trivy", raw_ref=m.get("PrimaryURL") or target,
+                evidence={"artifact": report.get("ArtifactName"), "target": target, "rule": rule, "fix": m.get("Resolution")},
+            ))
+        for s in res.get("Secrets") or []:
+            sev = (s.get("Severity") or "HIGH").upper()
+            line = s.get("StartLine")
+            out.append(_finding(          # where the secret is, never the secret
+                asset_id, "system", f"secret.{s.get('RuleID')}:{target}:{line}",
+                title=f"{s.get('Title') or s.get('RuleID') or 'Secret'} stored in {target}",
+                severity=sev if sev in _SEV else "HIGH", description=f"Readable by anyone who can open {target}, line {line}.",
+                source_tool="trivy", raw_ref=target,
+                evidence={"artifact": report.get("ArtifactName"), "target": target, "line": line, "category": s.get("Category")},
             ))
     return out
 
@@ -75,15 +97,19 @@ def nuclei_asset(rec: dict, default: str) -> str:
     return host.lower()
 
 
-def parse_nuclei(records: list[dict], asset_id: str, matcher: Matcher) -> list[dict]:
+def parse_nuclei(records: list[dict], asset_id: str, matcher: Matcher, known: dict[str, str] | None = None) -> list[dict]:
+    """`known`: names and addresses of machines VYREX already has -> their id, so a hit on
+    http://10.0.0.7/ lands on the machine with that address, beside what its agent found."""
     out = []
     for rec in records:
         target = nuclei_asset(rec, asset_id)
+        target = (known or {}).get(target.lower(), target)
         info = rec.get("info", {})
         tid = rec.get("template-id")
         sev = (info.get("severity") or "info").upper()
         cves = (info.get("classification") or {}).get("cve-id") or []
-        cve = cves[0] if cves else None
+        cves = [cves] if isinstance(cves, str) else cves
+        cve = str(cves[0]).upper() if cves else None
         port = _port_of(rec.get("matched-at") or rec.get("host"))
         domain = "application" if cve else "network"
         e, k = _epss_kev(matcher, cve)

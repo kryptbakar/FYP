@@ -17,7 +17,9 @@ import compliance
 import db
 import domains
 import evidence
+import scan_imports
 import scanners
+import wazuh
 from matcher import Matcher, detect_release
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -60,6 +62,9 @@ def run_once() -> None:
 
         run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%SZ")
         assets = db.list_assets(ts)
+        now = time.monotonic()
+        _assessed.update(a["host_id"] for a in assets
+                         if now - _first_heard.setdefault(a["host_id"], now) >= SETTLE_SEC)
         log.info("assessing %d asset(s) [run_id=%s]", len(assets), run_id)
         total = comp_total = comp_appended = 0
         for a in assets:
@@ -113,8 +118,15 @@ def run_once() -> None:
                 listening=db.osquery_latest(ts, host_id, "listening_ports"),
                 users=db.osquery_latest(ts, host_id, "logged_in_users"),
                 inventory_complete=inventory_complete,
+                observed=db.answered(ts, host_id),
+                settings=(db.osquery_latest(ts, host_id, "host_settings") or [{}])[0],
             )
-            for result in compliance.evaluate_asset(state):
+            results, theirs = compliance.evaluate_asset(state), wazuh.checks_for(ts, host_id)
+            if theirs:
+                results, second = wazuh.assess(host_id, theirs, results)
+                total += db.upsert_findings(pg, second)
+                wazuh.close_passed(pg, host_id, second, run_id)
+            for result in results:
                 record = {
                     "run_id": run_id, "asset_id": host_id, "rule_id": result["rule_id"],
                     "status": result["status"], "evidence": result["evidence"],
@@ -125,7 +137,7 @@ def run_once() -> None:
                 comp_appended += appended
 
             log.info("asset=%s packages=%d flows=%d findings=%d compliance_rules=%d",
-                     host_id, len(packages), len(flows), n, len(compliance.RULES))
+                     host_id, len(packages), len(flows), n, len(results))
 
         log.info("vuln findings upserted: %d", total)
         for domain, severity, count in db.summary(pg):
@@ -174,6 +186,36 @@ def run_scan(trivy_path: str, nuclei_path: str, asset_id: str) -> None:
         pg.close()
 
 
+LOOK_SEC = float(env("SCAN_LOOK_SEC", "3"))
+SETTLE_SEC = 10                      # a new machine sends its package list in parts
+_first_heard: dict[str, float] = {}
+_assessed: set[str] = set()
+
+
+def between_runs(interval: float) -> None:
+    """Wait for the next assessment, reading scanner reports as they come in. Returns early for
+    a machine never assessed before: it used to have no compliance result and no known hole
+    for up to a whole interval."""
+    end = time.monotonic() + interval
+    while time.monotonic() < end:
+        time.sleep(min(LOOK_SEC, max(0.1, end - time.monotonic())))
+        try:
+            with db.connect(pg_dsn()) as pg:
+                jobs = scan_imports.waiting(pg)
+                if jobs:
+                    matcher = Matcher.load(pg)
+                    for j in jobs:
+                        scan_imports.read(pg, matcher, j["id"])
+            with db.connect(ts_dsn()) as ts:
+                now = time.monotonic()
+                for h in db.hosts_heard(ts):
+                    _first_heard.setdefault(h, now)
+            if any(now - t >= SETTLE_SEC for h, t in _first_heard.items() if h not in _assessed):
+                return
+        except Exception as e:  # noqa: BLE001 - a database restart ends this look, not the service
+            log.warning("could not look for scanner reports: %s", e)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--once", action="store_true", help="run a single assessment and exit")
@@ -207,7 +249,7 @@ def main() -> None:
             run_once()
         except Exception as e:  # keep the loop alive across transient DB hiccups
             log.error("assessment run failed: %s", e)
-        time.sleep(args.interval)
+        between_runs(args.interval)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ a minimal telemetry_raw is created there. Skipped otherwise.
 """
 from __future__ import annotations
 
+import json
 import os
 import uuid
 
@@ -132,3 +133,14 @@ def test_findings_no_longer_detected_close_and_reopen_on_regression_but_analyst_
     db.upsert_findings(conn, [a])                      # resolved by a HUMAN stays resolved
     assert conn.execute("SELECT triage_status FROM findings WHERE fingerprint=%s",
                         (a["fingerprint"],)).fetchone()[0] == "resolved"
+
+
+def test_only_the_newest_run_of_a_query_counts(conn):
+    """A telnet port that was closed an hour ago must not fail compliance for two days."""
+    conn.execute("ALTER TABLE telemetry_raw ADD COLUMN IF NOT EXISTS collected_at timestamptz")
+    for ago, port in ((60, "23"), (60, "22"), (0, "22"), (0, "443")):
+        conn.execute("""INSERT INTO telemetry_raw (host_id, kind, payload, ingested_at, collected_at)
+                        VALUES ('ports-1', 'osquery_result', %s, now() - make_interval(mins => %s), now() - make_interval(mins => %s))""",
+                     (json.dumps({"query_name": "listening_ports", "columns": {"port": port}}), ago, ago))
+    assert sorted(r["port"] for r in db.osquery_latest(conn, "ports-1", "listening_ports")) == ["22", "443"]
+    assert db.osquery_latest(conn, "ports-1", "logged_in_users") == []

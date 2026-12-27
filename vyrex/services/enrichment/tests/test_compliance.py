@@ -59,13 +59,40 @@ def test_approved_os_matching():
 def test_remote_root_login():
     assert _run("ORG-POL-002", _state(users=[{"user": "root", "host": "10.0.0.9"}]))["status"] == FAIL
     assert _run("ORG-POL-002", _state(users=[{"user": "alice", "host": "10.0.0.9"}]))["status"] == PASS
-    # no login data observed → pass (nothing bad seen), not a false fail
+    # the host was asked and nobody is logged in
     assert _run("ORG-POL-002", _state(users=[]))["status"] == PASS
 
 
+def test_a_host_that_said_nothing_passes_nothing():
+    """A network sensor passed "no remote root logins" and "no telnet port" on the live copy,
+    because an empty answer and no answer looked the same."""
+    s = State(os={}, pkg_names=set(), kernel=None, listening=[], users=[], inventory_complete=False, observed=False)
+    got = {r["rule_id"]: r["status"] for r in evaluate_asset(s)}
+    assert set(got.values()) == {NA}, got
+
+
+def test_a_library_every_debian_has_is_not_apparmor():
+    assert _run("CIS-1.3.1", _state(pkgs={"libselinux1", "bash"}))["status"] == FAIL
+    assert _run("CIS-1.3.1", _state(pkgs={"apparmor"}))["status"] == PASS
+    off = _state(pkgs={"apparmor"})
+    off.settings = {"apparmor_enabled": "N"}
+    assert _run("CIS-1.3.1", off)["status"] == FAIL          # installed and switched off
+
+
 def test_uncollected_evidence_is_not_applicable_not_false_pass():
-    # sshd_config isn't collected yet — the rule must be NA, never a bogus PASS.
     assert _run("CIS-5.2.7", _state(pkgs={"openssh-server"}))["status"] == NA
+
+
+def test_settings_the_agent_read_are_judged():
+    s = _state()
+    s.settings = {"ssh_server": "present", "permitrootlogin": "prohibit-password", "permitemptypasswords": "no", "passwd_mode": "0644", "shadow_mode": "0644", "pass_max_days": "99999"}
+    got = {r["rule_id"]: r["status"] for r in evaluate_asset(s)}
+    assert (got["CIS-5.2.7"], got["CIS-5.2.9"], got["CIS-6.1.1"], got["CIS-6.1.5"], got["CIS-5.4.1"]) == (FAIL, PASS, PASS, FAIL, FAIL)
+    s.settings = {"ssh_server": "present", "permitrootlogin": "no", "shadow_mode": "0640", "pass_max_days": "-1"}
+    got = {r["rule_id"]: r["status"] for r in evaluate_asset(s)}
+    assert (got["CIS-5.2.7"], got["CIS-6.1.5"], got["CIS-5.4.1"], got["CIS-6.1.1"]) == (PASS, PASS, FAIL, NA)
+    s.settings = {"ssh_server": "absent"}
+    assert _run("CIS-5.2.7", s)["status"] == NA
 
 
 def test_evidence_and_remediation_present():

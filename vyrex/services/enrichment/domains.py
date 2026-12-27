@@ -345,8 +345,10 @@ def assess_network(asset_id: str, flows: list[dict]) -> list[dict]:
         direction = fl.get("direction")
         if direction == "inbound":
             lp = fl.get("local_port")
-            if lp in SENSITIVE_PORTS:
-                exposed[lp].add(fl.get("local_ip") or "0.0.0.0")
+            ip = fl.get("local_ip") or "0.0.0.0"
+            # A database that listens on 127.0.0.1 is reachable from nowhere else.
+            if lp in SENSITIVE_PORTS and not ip.startswith("127.") and ip != "::1":
+                exposed[lp].add(ip)
         elif direction == "outbound":
             rp = fl.get("remote_port")
             if rp in SUSPICIOUS_EGRESS:

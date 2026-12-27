@@ -47,6 +47,7 @@ ALTER TABLE assets ADD COLUMN IF NOT EXISTS business_service      text;
 ALTER TABLE assets ADD COLUMN IF NOT EXISTS data_sensitivity      text;   -- public|internal|confidential|restricted
 ALTER TABLE assets ADD COLUMN IF NOT EXISTS internet_exposed      boolean;
 ALTER TABLE assets ADD COLUMN IF NOT EXISTS criticality_rationale text;
+ALTER TABLE assets ADD COLUMN IF NOT EXISTS context_changed_at    timestamptz;
 
 CREATE TABLE IF NOT EXISTS findings (
     id              bigserial PRIMARY KEY,
@@ -200,10 +201,17 @@ def list_assets(ts: psycopg.Connection) -> list[dict]:
         cur.execute(
             """
             SELECT host_id, max(hostname) AS hostname, max(ingested_at) AS last_seen
-            FROM telemetry_raw GROUP BY host_id
+            FROM telemetry_raw WHERE ingested_at > now() - interval '7 days' GROUP BY host_id
             """
         )
         return [{"host_id": h, "hostname": hn, "last_seen": ls} for (h, hn, ls) in cur.fetchall()]
+
+
+def hosts_heard(ts: psycopg.Connection, minutes: int = 5) -> set[str]:
+    with ts.cursor() as cur:
+        cur.execute("SELECT DISTINCT host_id FROM telemetry_raw WHERE kind = 'osquery_result' "
+                    "AND ingested_at > now() - make_interval(mins => %s)", (minutes,))
+        return {h for (h,) in cur.fetchall()}
 
 
 def os_for(ts: psycopg.Connection, host_id: str) -> dict | None:
@@ -303,16 +311,28 @@ def runtime_window(ts: psycopg.Connection, host_id: str, days: int = 7) -> dict:
             "loaded_in": loaded}
 
 
+def answered(ts: psycopg.Connection, host_id: str, window: str = "2 days") -> bool:
+    """Did this host answer any inventory question lately? If not, no row means nothing."""
+    with ts.cursor() as cur:
+        cur.execute("SELECT EXISTS (SELECT 1 FROM telemetry_raw WHERE host_id = %s AND kind = 'osquery_result' AND ingested_at > now() - %s::interval)", (host_id, window))
+        return bool(cur.fetchone()[0])
+
+
 def osquery_latest(ts: psycopg.Connection, host_id: str, query_name: str, window: str = "2 days") -> list[dict]:
-    """All column-dicts for the latest run of a named osquery query on this host."""
+    """The rows of the newest run of a named query on this host. The rows of one run are collected
+    together; a run is every 30 s. (It used to return every row of two days: a port that was closed
+    yesterday still failed compliance, and a busy host meant hundreds of thousands of rows.)"""
     with ts.cursor() as cur:
         cur.execute(
             """
-            SELECT payload->'columns' FROM telemetry_raw
-            WHERE host_id=%s AND kind='osquery_result' AND payload->>'query_name'=%s
-              AND ingested_at > now() - %s::interval
+            SELECT DISTINCT payload->'columns' FROM telemetry_raw
+            WHERE host_id=%(h)s AND kind='osquery_result' AND payload->>'query_name'=%(q)s
+              AND ingested_at > now() - %(w)s::interval
+              AND collected_at > (SELECT max(collected_at) FROM telemetry_raw
+                                   WHERE host_id=%(h)s AND kind='osquery_result' AND payload->>'query_name'=%(q)s
+                                     AND ingested_at > now() - %(w)s::interval) - interval '15 seconds'
             """,
-            (host_id, query_name, window),
+            {"h": host_id, "q": query_name, "w": window},
         )
         return [row[0] for row in cur.fetchall() if row[0]]
 

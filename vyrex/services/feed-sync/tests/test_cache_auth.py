@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -144,7 +145,8 @@ def test_a_file_outside_the_allow_list_aborts(tmp_path, keys, name):
     d = _cache(tmp_path)
     CA.sign_cache(d, sk)
     (d / name).write_text("payload")
-    with pytest.raises(CA.CacheRejected, match="not an allowed cache file type"):
+    same = name == "Kev.JSON" and "Kev.JSON" not in os.listdir(d)      # a disk that ignores case overwrote kev.json
+    with pytest.raises(CA.CacheRejected, match="differs from the signed" if same else "not an allowed cache file type"):
         CA.verify_cache(d, pub, {})
 
 

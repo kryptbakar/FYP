@@ -19,7 +19,9 @@ Import is refused (``CacheRejected``, nothing loaded) when:
 2. the signature is missing, malformed, made by another key, or does not verify — (a);
 3. a file is missing, unlisted, or differs from the manifest;
 4. a feed's ``as_of`` is older than the one already imported (rollback) — (b). The same
-   cache imported twice is allowed; it changes nothing.
+   cache imported twice is allowed; it changes nothing;
+5. a feed holds only changes (``base_as_of``) and this site is older than the state they
+   start from: an update in between was missed.
 
 Keys (the secret stays on the staging host, never inside):
     python cache_auth.py keygen   <secret.json> <public.pub>
@@ -210,6 +212,12 @@ def verify_cache(cache_dir: Path, pubkey_text: str, imported_as_of: dict[str, st
         if have and _ts(meta["as_of"]) < _ts(have):
             raise CacheRejected(f"rollback refused: the cache's '{feed}' feed is from {meta['as_of']}, "
                                 f"older than the {have} already imported")
+        # A weekly update (tools/optical/pack) holds only what changed since base_as_of. Applied to
+        # an older site it would leave stale rows in place that nobody would notice.
+        base = meta.get("base_as_of")
+        if base and imported_as_of is not None and (not have or _ts(have) < _ts(base)):
+            raise CacheRejected(f"an update was missed: this '{feed}' update starts from {base}, but this site has "
+                                f"{have or 'none'}. Import the missing update or a full cache first")
     return manifest
 
 
@@ -232,6 +240,8 @@ def _cli(argv: list[str]) -> int:
             m = write_manifest(d, dated)
             print("manifest:", len(m["files"]), "files;", ", ".join(f"{k} {v['as_of']}" for k, v in sorted(m["feeds"].items())))
         elif argv[:1] == ["sign"] and len(argv) == 3:
+            if not (Path(argv[1]) / MANIFEST).exists():      # a cache from before the manifest existed
+                _cli(["manifest", argv[1]])
             sign_cache(Path(argv[1]), Path(argv[2]))
             print("signed", Path(argv[1]) / SIGNATURE)
         elif argv[:1] == ["verify"] and len(argv) == 3:
