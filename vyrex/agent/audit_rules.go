@@ -287,7 +287,10 @@ func (r auditRule) key() string {
 
 type auditOptions struct {
 	read, write []string
-	pidFile     string // which process the loaded "ignore the agent" rules name
+	decoys      *decoySet
+	urgent      func(Sample)     // reflex.go: told at once of a decoy touch or tampering
+	peer        func(int) string // pause.go: where a session was opened from
+	pidFile     string           // which process the loaded "ignore the agent" rules name
 }
 
 // auditSource is a running audit subscription.

@@ -9,11 +9,10 @@ import (
 	"time"
 )
 
-// OsqueryCollector runs a small pack of osquery SQL via `osqueryi --json` and
-// ships each result row as an osquery_result sample. This is the pragmatic
-// "embed osqueryd" for the MVP: we drive the osquery binary rather than linking
-// its Thrift extension API. If osqueryi isn't installed the collector degrades
-// gracefully (logs once, emits nothing) so the agent still runs.
+// OsqueryCollector ships what this host IS: operating system, kernel, installed packages, listening
+// ports, logins. Each row is one osquery_result sample. With osqueryi installed it runs a small pack
+// of SQL via `osqueryi --json` (the binary is driven, its Thrift extension API is not linked).
+// Without it, or for a query it fails, the agent reads the same facts itself (inventory.go).
 //
 // Two cadences. Fast-changing state (listening ports, logged-in users) runs every
 // tick. The INVENTORY (OS release, kernel, installed packages) runs on start-up and
@@ -35,6 +34,7 @@ type OsqueryCollector struct {
 	lastInventory  time.Time
 	now            func() time.Time
 	run            func(ctx context.Context, path, query string) ([]map[string]any, error)
+	own            hostFiles
 	warnOne        sync.Once
 	log            interface{ Warn(string, ...any) }
 }
@@ -48,6 +48,7 @@ func newOsqueryCollector(every, inventoryEvery time.Duration, log interface {
 		bin:            "osqueryi",
 		log:            log,
 		now:            time.Now,
+		own:            hostFiles{root: "/"},
 		queries: map[string]string{
 			"listening_ports": "SELECT pid, port, protocol, address FROM listening_ports LIMIT 50;",
 			"logged_in_users": "SELECT user, host, tty, time FROM logged_in_users LIMIT 50;",
@@ -57,7 +58,8 @@ func newOsqueryCollector(every, inventoryEvery time.Duration, log interface {
 			"os_version":  "SELECT name, version, platform, codename, major, minor FROM os_version;",
 			"kernel_info": "SELECT version, arguments FROM kernel_info;",
 			// source: distro fixes are published per SOURCE package (glibc, not libc6).
-			"deb_packages": "SELECT name, version, source, arch FROM deb_packages;",
+			"deb_packages":  "SELECT name, version, source, arch FROM deb_packages;",
+			"host_settings": "", // no osquery table for it: the agent reads it itself (settings.go)
 		},
 	}
 	c.run = c.runOsquery
@@ -70,8 +72,8 @@ func (c *OsqueryCollector) Interval() time.Duration { return c.every }
 func (c *OsqueryCollector) Collect(ctx context.Context) ([]Sample, error) {
 	path, err := exec.LookPath(c.bin)
 	if err != nil {
-		c.warnOne.Do(func() { c.log.Warn("osqueryi not found; osquery collector disabled", "bin", c.bin) })
-		return nil, nil
+		c.warnOne.Do(func() { c.log.Warn("osqueryi is not installed; the agent reads the inventory itself", "bin", c.bin) })
+		path = ""
 	}
 	return c.collect(ctx, path), nil
 }
@@ -106,11 +108,18 @@ func hasQuery(samples []Sample, name string) bool {
 func (c *OsqueryCollector) runPack(ctx context.Context, path string, pack map[string]string, snapshot *string) []Sample {
 	var out []Sample
 	for name, q := range pack {
-		rows, err := c.run(ctx, path, q)
-		if err != nil {
-			// One bad query shouldn't sink the rest (e.g., a table missing on this OS).
-			c.log.Warn("osquery query failed", "query", name, "err", err)
-			continue
+		rows, err := []map[string]any(nil), error(nil)
+		if path != "" && q != "" {
+			rows, err = c.run(ctx, path, q)
+		}
+		if err != nil { // a table missing on this OS, a locked database, the time limit
+			c.log.Warn("osquery query failed; the agent looks itself", "query", name, "err", err)
+		}
+		if path == "" || q == "" || err != nil {
+			var ok bool
+			if rows, ok = c.own.rows(name); !ok {
+				continue // one that cannot be answered does not sink the rest
+			}
 		}
 		for _, row := range rows {
 			out = append(out, osqueryRow(name, row, snapshot, len(rows)))

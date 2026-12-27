@@ -44,6 +44,13 @@ collectors ──Sample──▶ scheduler ──Envelope──▶ shipper ─�
 | `user_disable` | `usermod -L` | `user_enable`: `usermod -U` |
 | `network_isolate` (FR-RSP-06) | loads ONE nftables table `inet vyrex_isolate` (priority -150, policy drop) that keeps only loopback, established replies, DNS to the host's resolvers, and the VYREX API + ingest addresses; refuses if nft is missing or an endpoint does not resolve; verifies the table is present | `network_release`: deletes only that table, then checks the host's ruleset (`nft -s list ruleset`) is identical to the snapshot taken before isolating |
 | `service_restart` | restarts an allow-listed unit (ghost vulnerabilities) | none |
+| `ip_block` | drops one address in both directions in its own nftables table `inet vyrex_block`; the kernel's own timer ends it | ends by itself, or `ip_unblock` |
+| `session_pause` | stops (SIGSTOP) every process of one login session | ends by itself, or `session_resume` |
+| `file_rollback` | puts the kept copy of a changed configuration file back, if the file is still the version people saw (`MEND_PATHS`) | `rollback_undo` |
+| `reflex_arm` | keeps a standing order: do one of the two timed actions when a decoy is opened or the recorder is attacked, also without the server | ends by itself, or `reflex_disarm` |
+| `drill` | reports a harmless marker event for a fire drill | none needed |
+
+Only `ip_block`, `session_pause`, ending one of them early and a drill can be signed without two people. The first two end by themselves (docs/AUTONOMOUS-DEFENSE.md, D-083). The agent refuses to block what the host needs (itself, gateway, DNS, the VYREX server, `DEFENSE_NEVER_BLOCK`) and to freeze a session that runs a service or belongs to an account in `DEFENSE_NEVER_PAUSE`. With every poll it tells the server which of the two it could not do, and why (`X-Agent-Cannot`). Results and notes that the server could not take are kept on disk and sent again. `RESPONSE_WAIT_SEC` lets the server hold a poll open, so that a command arrives at once.
 
 A reversal is requested against the original (`params.reverses = <action id>`); the server copies
 the target from the original and links both actions in the audit chain. Real-kernel test (a
@@ -169,3 +176,13 @@ Limits:
 
 See [../docs/DECISIONS.md](../docs/DECISIONS.md) D-015…D-017 for rationale (polling FIM,
 osqueryi vs Thrift, dual-layer resource caps).
+
+## Decoy files
+
+`DECOY_FILES=/home/deploy/.aws/credentials=aws,/srv/app/.env=env` makes the agent plant files that look worth stealing and report any program that touches one. Kinds: `aws`, `pgpass`, `env`, `sshkey`. Off by default.
+
+- An existing file is never overwritten. The secrets inside are random and unlock nothing.
+- Reads are seen through the kernel audit stream. Without it (`ENABLE_AUDIT=false`, or another audit daemon owns the stream) only a changed or deleted decoy is noticed, and the console says so.
+- A touch raises the critical finding "Decoy File Touched". What follows depends on the level of autonomous defense: by default two people are asked.
+- Exclude the decoy's path from backup and antivirus programs that read every file.
+- To remove a decoy, take it out of `DECOY_FILES`, restart the agent and delete the file.

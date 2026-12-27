@@ -25,7 +25,7 @@ func contractSamples(t *testing.T) []Sample {
 	snap := "s1"
 	return []Sample{
 		metric("cpu_percent", 12.5, "percent"),
-		flow("outbound", "10.0.0.5", 40000, "10.0.0.9", 4444),
+		flow("tcp", "outbound", "10.0.0.5", 40000, "10.0.0.9", 4444),
 		fimEvent("/etc/passwd", "modified", fileState{fp: "ab12", mode: 0o644, uid: 0, gid: 0}),
 		fimEvent("/usr/bin/helper", "attr", fileState{fp: "ab12", mode: 0o755 | os.ModeSetuid, uid: 0, gid: 0}),
 		fimEvent("/etc/cron.d/x", "deleted", fileState{uid: -1}),

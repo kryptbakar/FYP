@@ -15,7 +15,7 @@ FROM debian:bookworm-slim
 ARG INSTALL_OSQUERY=true
 ARG OSQUERY_VERSION=5.12.1
 RUN apt-get update \
- && apt-get install -y --no-install-recommends wget ca-certificates \
+ && apt-get install -y --no-install-recommends wget ca-certificates nftables \
  && if [ "$INSTALL_OSQUERY" = "true" ]; then \
       ( wget -qO /tmp/osquery.deb "https://pkg.osquery.io/deb/osquery_${OSQUERY_VERSION}-1.linux_amd64.deb" \
         && apt-get install -y --no-install-recommends /tmp/osquery.deb \

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -42,7 +43,8 @@ type ProcmonCollector struct {
 	maxQueue int
 
 	startOnce sync.Once
-	mode      string // "audit", "netlink" or "poll"
+	onAudit   atomic.Bool // the audit stream is the source, so file reads are seen
+	mode      string      // "audit", "netlink" or "poll"
 
 	audit     *auditOptions // nil = do not use the audit source
 	asm       *auditAssembler
@@ -84,14 +86,18 @@ func (c *ProcmonCollector) Interval() time.Duration {
 // Mode reports the source in use ("" before the first Collect).
 func (c *ProcmonCollector) Mode() string { return c.mode }
 
+func (c *ProcmonCollector) auditing() bool { return c.onAudit.Load() }
+
 func (c *ProcmonCollector) Collect(ctx context.Context) ([]Sample, error) {
 	c.startOnce.Do(func() {
 		why := procConnectorUsable(c.proc)
 		if why == "" && c.audit != nil {
 			c.asm = newAuditAssembler(c.users, c.lookup, hostSyscalls.names(), os.Getpid(), c.log)
+			c.asm.decoys, c.asm.urgent, c.asm.peer = c.audit.decoys, c.audit.urgent, c.audit.peer
 			src, err := startAudit(ctx, c.asm, *c.audit, c.onOverflow, c.log)
 			if err == nil {
 				c.auditSrc, c.mode = src, "audit"
+				c.onAudit.Store(true)
 				c.lostSeen, _ = src.lost()
 				c.log.Info("procmon source", "procmon_mode", c.mode, "reason", "")
 				return

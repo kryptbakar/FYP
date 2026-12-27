@@ -58,6 +58,10 @@ type Config struct {
 	AuditRead  []string
 	AuditWrite []string
 
+	// Decoy files to plant and watch (decoy.go): path=kind. None unless the administrator asks.
+	DecoyFiles []string
+	DecoyEvery time.Duration
+
 	// FIM watch paths.
 	FIMPaths      []string
 	FIMSetidPaths []string
@@ -78,7 +82,13 @@ type Config struct {
 	ServerPubKey    string // base64 raw Ed25519 public key the agent verifies against
 	ResponsePoll    time.Duration
 	QuarantineDir   string
-	RestartAllowed  []string // service_restart allow-list (A1: clear ghost vulnerabilities)
+	ResponseWait    time.Duration // the server may hold an empty poll open this long
+	RestartAllowed  []string      // service_restart allow-list (A1: clear ghost vulnerabilities)
+	// This host's own limits on automatic defense. They are local on purpose: a signed command
+	// cannot override them.
+	NeverBlock []string // addresses and networks ip_block refuses
+	NeverPause []string // accounts whose sessions session_pause refuses
+	MendPaths  []string // configuration kept in a known-good copy for file_rollback
 	// Replay protection (review fix D1.3). A signed command is only honoured while fresh
 	// (issued within CommandTTL, and no more than CommandSkew in the future), and its
 	// nonce is persisted under StateDir so it can never run twice — not even across a
@@ -136,6 +146,9 @@ func loadConfig() Config {
 		AuditRead:  splitCSV(env("AUDIT_READ_PATHS", strings.Join(defaultAuditRead, ","))),
 		AuditWrite: splitCSV(env("AUDIT_WRITE_PATHS", strings.Join(defaultAuditWrite, ","))),
 
+		DecoyFiles: splitCSV(env("DECOY_FILES", "")),
+		DecoyEvery: envSec("DECOY_INTERVAL_SEC", 300),
+
 		// Persistence and credential locations first (each path has its own budget).
 		FIMPaths: splitCSV(env("FIM_PATHS", "/etc,/root/.ssh,/root/.bashrc,/root/.profile,"+
 			"/home/*/.ssh,/home/*/.bashrc,/home/*/.profile,/var/spool/cron,/usr/local/bin,/usr/bin,/usr/sbin")),
@@ -154,14 +167,23 @@ func loadConfig() Config {
 		APIURL:          env("API_URL", "http://api:8000"),
 		ServerPubKey:    env("SERVER_PUBKEY", "/certs/command_signing.pub.b64"),
 		ResponsePoll:    envSec("RESPONSE_POLL_SEC", 10),
-		QuarantineDir:   env("QUARANTINE_DIR", "/quarantine"),
-		RestartAllowed:  splitCSV(env("RESTART_ALLOWED_SERVICES", "nginx,ssh,sshd,apache2,cron,rsyslog")),
-		CommandTTL:      envSec("COMMAND_TTL_SEC", 900),
-		CommandSkew:     envSec("COMMAND_SKEW_SEC", 120),
-		StateDir:        env("AGENT_STATE_DIR", "/var/lib/vyrex-agent"),
-		SpoolMaxMB:      envInt("AGENT_SPOOL_MAX_MB", 64),
+		ResponseWait:    envSec("RESPONSE_WAIT_SEC", 10),
+		NeverBlock:      splitCSV(env("DEFENSE_NEVER_BLOCK", "")),
+		NeverPause:      splitCSV(env("DEFENSE_NEVER_PAUSE", "")),
+		MendPaths: splitCSV(env("MEND_PATHS", "/etc/sudoers,/etc/sudoers.d,/etc/crontab,/etc/cron.d,/etc/cron.hourly,"+
+			"/etc/cron.daily,/etc/pam.d,/etc/ssh/sshd_config,/etc/ssh/sshd_config.d,/etc/ld.so.preload,/etc/systemd/system,"+
+			"/etc/profile.d,/root/.ssh/authorized_keys")),
+		QuarantineDir:  env("QUARANTINE_DIR", "/quarantine"),
+		RestartAllowed: splitCSV(env("RESTART_ALLOWED_SERVICES", "nginx,ssh,sshd,apache2,cron,rsyslog")),
+		CommandTTL:     envSec("COMMAND_TTL_SEC", 900),
+		CommandSkew:    envSec("COMMAND_SKEW_SEC", 120),
+		StateDir:       env("AGENT_STATE_DIR", "/var/lib/vyrex-agent"),
+		SpoolMaxMB:     envInt("AGENT_SPOOL_MAX_MB", 64),
 
-		HuntEnabled: envBool("HUNT_ENABLED", false),
+		// Hunts only read (processes, ports, file names, an allow-listed osquery table), so an agent
+		// that was given its own credential answers them unless its owner says no. This was off
+		// unless set, and nothing set it: no installation could answer a hunt.
+		HuntEnabled: envBool("HUNT_ENABLED", env("AGENT_API_TOKEN", "") != ""),
 		HuntPoll:    envSec("HUNT_POLL_SEC", 15),
 	}
 }

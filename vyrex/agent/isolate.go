@@ -153,7 +153,7 @@ func isolationScript(a allowSet) string {
 }
 
 func rulesetDigest(rs string) string {
-	h := sha256.Sum256([]byte(strings.TrimSpace(rs)))
+	h := sha256.Sum256([]byte(strings.TrimSpace(withoutBlockTable(rs))))
 	return hex.EncodeToString(h[:])
 }
 

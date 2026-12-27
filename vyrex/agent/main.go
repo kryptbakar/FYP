@@ -70,7 +70,22 @@ func main() {
 		os.Exit(1)
 	}
 
-	collectors := buildCollectors(cfg, log)
+	// Active-response responder (signed command channel). Made before the collectors, because a
+	// standing order acts on what the kernel sensor sees.
+	decoys := plantDecoys(cfg.DecoyFiles, cfg.StateDir, log)
+	factory := newFactory(cfg)
+	var responder *Responder
+	if cfg.ResponseEnabled {
+		if responder, err = newResponder(cfg, log); err != nil {
+			log.Error("responder disabled", "err", err)
+			responder = nil
+		} else {
+			responder.decoys, responder.sensing = decoys, cfg.EnableAudit && (cfg.EnableProcmon || cfg.EnableEBPF)
+			responder.emit = func(s Sample) { shipper.Submit(factory.wrap(s)) }
+		}
+	}
+
+	collectors := buildCollectors(cfg, log, decoys, responder)
 	if len(collectors) == 0 {
 		log.Error("no collectors enabled")
 		os.Exit(1)
@@ -81,7 +96,7 @@ func main() {
 	}
 	log.Info("collectors enabled", "collectors", names)
 
-	sched := newScheduler(newFactory(cfg), shipper, log, collectors...)
+	sched := newScheduler(factory, shipper, log, collectors...)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
@@ -92,14 +107,9 @@ func main() {
 	go func() { defer wg.Done(); shipper.Run(shipCtx) }()
 	go func() { defer wg.Done(); defer stopShipping(); sched.Run(ctx) }()
 
-	// Active-response responder (signed command channel).
-	if cfg.ResponseEnabled {
-		if responder, rerr := newResponder(cfg, log); rerr != nil {
-			log.Error("responder disabled", "err", rerr)
-		} else {
-			wg.Add(1)
-			go func() { defer wg.Done(); responder.Run(ctx) }()
-		}
+	if responder != nil {
+		wg.Add(1)
+		go func() { defer wg.Done(); responder.Run(ctx) }()
 	}
 
 	// Live-hunt channel (read-only fleet collection; Velociraptor pattern).
@@ -128,7 +138,7 @@ func record(cfg Config, log *slog.Logger) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		newScheduler(newFactory(cfg), sh, log, buildCollectors(cfg, log)...).Run(ctx)
+		newScheduler(newFactory(cfg), sh, log, buildCollectors(cfg, log, plantDecoys(cfg.DecoyFiles, cfg.StateDir, log), nil)...).Run(ctx)
 		close(sh.ch)
 	}()
 	for e := range sh.ch {
@@ -144,13 +154,13 @@ func record(cfg Config, log *slog.Logger) {
 }
 
 // buildCollectors assembles the enabled collectors from config.
-func buildCollectors(cfg Config, log *slog.Logger) []Collector {
+func buildCollectors(cfg Config, log *slog.Logger, decoys *decoySet, responder *Responder) []Collector {
 	var cs []Collector
 	if cfg.EnableSysinfo {
 		cs = append(cs, &SysinfoCollector{every: cfg.SysinfoEvery})
 	}
 	if cfg.EnableNetwork {
-		cs = append(cs, &NetworkCollector{every: cfg.NetworkEvery, max: 100})
+		cs = append(cs, &NetworkCollector{every: cfg.NetworkEvery, max: 400})
 	}
 	if cfg.EnableOsquery {
 		cs = append(cs, newOsqueryCollector(cfg.OsqueryEvery, cfg.InventoryEvery, log))
@@ -163,14 +173,24 @@ func buildCollectors(cfg Config, log *slog.Logger) []Collector {
 		cs = append(cs, &FIMCollector{every: cfg.FIMEvery, paths: cfg.FIMPaths, maxFiles: cfg.FIMMaxFiles,
 			setid: cfg.FIMSetidPaths})
 	}
+	readsWatched := func() bool { return false }
 	if cfg.EnableProcmon || cfg.EnableEBPF {
 		// Process starts and security events: kernel audit, then the process-event connector,
 		// then a /proc poll (col_procmon.go).
 		p := newProcmonCollector(cfg.ProcmonEvery, cfg.ProcmonPoll, log)
 		if cfg.EnableAudit {
-			p.audit = &auditOptions{read: cfg.AuditRead, write: cfg.AuditWrite, pidFile: filepath.Join(cfg.StateDir, "audit.pid")}
+			p.audit = &auditOptions{read: append(decoys.paths(), cfg.AuditRead...), write: append(decoys.paths(), cfg.AuditWrite...),
+				decoys: decoys, pidFile: filepath.Join(cfg.StateDir, "audit.pid")}
+			if responder != nil {
+				p.audit.urgent = responder.See
+				p.audit.peer = func(session int) string { return responder.freezer.Peer(uint64(session)) }
+			}
+			readsWatched = p.auditing
 		}
 		cs = append(cs, p)
+	}
+	if len(decoys.paths()) > 0 {
+		cs = append(cs, &DecoyCollector{every: cfg.DecoyEvery, set: decoys, readsWatched: readsWatched})
 	}
 	if cfg.EnableYARA {
 		cs = append(cs, newYARACollector(cfg.OsqueryEvery, cfg.YARAPaths, cfg.YARAMaxFiles, cfg.YARARulesPath, log))

@@ -38,6 +38,7 @@ if ! openssl pkeyutl -verify -pubin -inkey "$PUB" -rawin -in "$TMP" -sigfile "$S
   rm -f "$TMP"; refuse "the copied binary no longer matches its signature"
 fi
 mv -f "$TMP" "$ROOT/usr/local/bin/vyrex-agent"
+[ -n "$ROOT" ] || command -v nft >/dev/null || echo "WARNING: nft is missing, so this host can neither block an address nor be isolated: apt-get install nftables" >&2
 install -m 0644 "$HERE/vyrex-agent.service" "$ROOT/etc/systemd/system/vyrex-agent.service"
 install -d -m 0700 "$ROOT/etc/vyrex"
 # Record the version (update-agent.sh's downgrade check needs it) from a signed RELEASE beside

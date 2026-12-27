@@ -51,8 +51,8 @@ func TestOsqueryPolicyRefusesEverythingElse(t *testing.T) {
 }
 
 func TestRefusedHuntReturnsAReasonInsteadOfRunning(t *testing.T) {
-	rows := collectOsquery("SELECT * FROM curl WHERE url = 'http://evil.example/'")
-	if len(rows) != 1 || !strings.Contains(rows[0]["refused"].(string), "curl") {
-		t.Fatalf("expected one refusal row naming curl, got %v", rows)
+	rows, problem := collectOsquery("SELECT * FROM curl WHERE url = 'http://evil.example/'")
+	if len(rows) != 0 || !strings.Contains(problem, "curl") || !strings.Contains(problem, "policy") {
+		t.Fatalf("expected a refusal naming curl, got %v, %q", rows, problem)
 	}
 }

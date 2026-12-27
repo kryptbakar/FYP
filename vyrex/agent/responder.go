@@ -24,8 +24,10 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -35,6 +37,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -64,6 +67,21 @@ type Responder struct {
 	now    func() time.Time // injectable clock, so freshness is testable
 
 	skewWarned bool // already warned about this clock skew (log once per episode)
+	refused    refusals
+	look       func(string) (string, error) // exec.LookPath, replaceable in tests
+
+	timed   *timedStore // blocks and pauses in force, and when each ends (timed.go)
+	blocker *blocker
+	freezer *freezer
+	outbox  *outbox   // what the server has not been told yet
+	reflex  *reflexes // standing orders (reflex.go)
+	mender  *mender   // known-good copies of configuration files (mend.go); nil when not used
+	decoys  *decoySet
+	sensing bool         // the kernel sensor is on, so a standing order can see its trigger
+	emit    func(Sample) // sends one event down the ordinary telemetry path (fire drill)
+
+	cannotText string // timed actions this host could not carry out (timed.go), and when that was looked up
+	cannotAt   time.Time
 }
 
 func newResponder(cfg Config, log *slog.Logger) (*Responder, error) {
@@ -77,11 +95,27 @@ func newResponder(cfg Config, log *slog.Logger) (*Responder, error) {
 	if err != nil {
 		return nil, fmt.Errorf("replay-protection state: %w", err)
 	}
-	return &Responder{
+	// The same rule for actions that end by themselves: without the record of what is in force,
+	// a frozen session could stay frozen.
+	timed, err := loadTimed(cfg.StateDir)
+	if err != nil {
+		return nil, fmt.Errorf("record of timed actions: %w", err)
+	}
+	r := &Responder{
 		cfg: cfg, keys: keys,
 		client: apiClient(cfg, 15*time.Second), log: log,
-		nonces: nonces, now: time.Now,
-	}, nil
+		nonces: nonces, now: time.Now, look: exec.LookPath,
+		timed: timed, outbox: loadOutbox(cfg.StateDir, log),
+	}
+	r.blocker, r.freezer = r.newBlocker(), r.newFreezer()
+	r.loadOrders()
+	if len(cfg.MendPaths) > 0 {
+		if r.mender, err = openMender(cfg.MendPaths, cfg.StateDir); err != nil {
+			log.Error("no known-good copies: file_rollback is off", "err", err)
+			r.mender = nil
+		}
+	}
+	return r, nil
 }
 
 // nonceStore is the persisted set of command nonces this agent has accepted.
@@ -145,15 +179,25 @@ func (s *nonceStore) flush() error {
 }
 
 func (r *Responder) Run(ctx context.Context) {
-	r.log.Info("responder up (signed command channel)", "api", r.cfg.APIURL, "poll", r.cfg.ResponsePoll.String())
-	t := time.NewTicker(r.cfg.ResponsePoll)
-	defer t.Stop()
-	for {
+	r.log.Info("responder up (signed command channel)", "api", r.cfg.APIURL, "poll", r.cfg.ResponsePoll.String(),
+		"wait", r.cfg.ResponseWait.String())
+	var timers sync.WaitGroup
+	timers.Add(1)
+	go func() { defer timers.Done(); r.watchTimed(ctx) }()
+	defer timers.Wait()
+	for ctx.Err() == nil {
+		asked := time.Now()
+		got := r.poll(ctx)
+		r.flushNotes()
+		// The server holds an empty poll open (RESPONSE_WAIT_SEC), so a command arrives within a
+		// second of being signed. When it answers at once with nothing (an older server, an
+		// error), fall back to asking every RESPONSE_POLL_SEC.
+		if got > 0 || time.Since(asked) > time.Second {
+			continue
+		}
 		select {
 		case <-ctx.Done():
-			return
-		case <-t.C:
-			r.poll(ctx)
+		case <-time.After(r.cfg.ResponsePoll):
 		}
 	}
 }
@@ -162,6 +206,31 @@ func (r *Responder) Run(ctx context.Context) {
 // whose clock has drifted (NFR-SEC-05): signed commands carry an issue time and are
 // refused outside the freshness window, so a skewed clock silently blocks containment.
 const AgentTimeHeader = "X-Agent-Time"
+
+// AgentCannotHeader names the timed actions this host could not carry out, with the reason. Empty: none.
+const AgentCannotHeader = "X-Agent-Cannot"
+
+// AgentCertHeader says when this agent's own certificate ends. That day the server refuses the agent,
+// so the SOC is told weeks before (services/api/app/selfcheck.py).
+const AgentCertHeader = "X-Agent-Cert-Ends"
+
+// certEnds reads the date from the client certificate; empty when there is none to read. The file is
+// read again at every poll because a new certificate can be put in place while the agent runs.
+func certEnds(path string) string {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	block, _ := pem.Decode(raw)
+	if block == nil {
+		return ""
+	}
+	c, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return ""
+	}
+	return c.NotAfter.UTC().Format(time.RFC3339)
+}
 
 // ClockSkewWarn is the drift beyond which the agent warns about its own clock.
 const ClockSkewWarn = 60 * time.Second
@@ -194,27 +263,37 @@ func (r *Responder) checkClock(resp *http.Response) {
 	r.skewWarned = bad
 }
 
-func (r *Responder) poll(ctx context.Context) {
+// poll fetches and carries out the waiting commands; it returns how many there were.
+func (r *Responder) poll(ctx context.Context) int {
 	url := fmt.Sprintf("%s/v1/agents/%s/commands", r.cfg.APIURL, r.cfg.AgentID)
+	if r.cfg.ResponseWait > 0 {
+		url += fmt.Sprintf("?wait=%d", int(r.cfg.ResponseWait.Seconds()))
+	}
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	req.Header.Set("Authorization", "Bearer "+r.cfg.APIToken)
 	req.Header.Set(AgentTimeHeader, r.now().UTC().Format(time.RFC3339Nano))
+	req.Header.Set(AgentCannotHeader, r.cannot())
+	if ends := certEnds(r.cfg.ClientCert); ends != "" {
+		req.Header.Set(AgentCertHeader, ends)
+	}
 	resp, err := r.client.Do(req)
 	if err != nil {
-		return // server not reachable this tick; try again later
+		return 0 // server not reachable this tick; try again later
 	}
 	defer resp.Body.Close()
 	r.checkClock(resp)
 	if resp.StatusCode != http.StatusOK {
-		return
+		r.refused.warn(r.log, "command", resp)
+		return 0
 	}
 	var cmds []command
 	if err := json.NewDecoder(resp.Body).Decode(&cmds); err != nil {
-		return
+		return 0
 	}
 	for _, c := range cmds {
 		r.handle(c)
 	}
+	return len(cmds)
 }
 
 func (r *Responder) handle(c command) {
@@ -263,6 +342,9 @@ func (r *Responder) handle(c command) {
 		return
 	}
 	if !first {
+		if r.outbox.hasResult(c.ID) {
+			return // it ran; its result is still on the way
+		}
 		r.log.Warn("REFUSED command: replayed nonce", "action", c.ID)
 		r.report(c.ID, "verify_failed", "replayed command: this nonce was already accepted")
 		return
@@ -277,6 +359,8 @@ func (r *Responder) handle(c command) {
 		} else {
 			ok, out = r.keys.retire(key, signer)
 		}
+	case "reflex_arm": // kept exactly as signed, so it can be checked again at every start
+		ok, out = r.arm(c, p)
 	default:
 		ok, out = r.execute(p)
 	}
@@ -332,6 +416,33 @@ func (r *Responder) execute(p commandPayload) (bool, string) {
 		return r.restoreFile(p.Params)
 	case "user_enable":
 		return r.newAccounts().Enable(p.Params) // account.go
+	// Actions that end by themselves (timed.go), and ending one early.
+	case "ip_block":
+		return r.block(p.Params, strconv.Itoa(p.ActionID))
+	case "session_pause":
+		return r.pause(p.Params, strconv.Itoa(p.ActionID))
+	case "ip_unblock":
+		ip, why := blockAddress(p.Params)
+		if why != "" {
+			return false, why
+		}
+		return r.lift("ip_block", ip.String(), "lifted")
+	case "session_resume":
+		session, why := sessionParam(p.Params)
+		if why != "" {
+			return false, why
+		}
+		return r.lift("session_pause", strconv.FormatUint(session, 10), "lifted")
+	case "reflex_disarm":
+		return r.disarm(p.Params)
+	case "file_rollback":
+		return r.mender.Rollback(p.Params) // mend.go
+	case "rollback_undo":
+		return r.mender.Undo(p.Params)
+	case "baseline_accept":
+		return r.mender.Accept(p.Params)
+	case "drill":
+		return r.drill(p.Params)
 	default:
 		return false, "unknown action_type: " + p.ActionType
 	}
@@ -361,6 +472,22 @@ func (r *Responder) restartService(params map[string]any) (bool, string) {
 		return runCmd("systemctl", "restart", name)
 	}
 	return runCmd("service", name, "restart")
+}
+
+// drill sends one marked event down the ordinary telemetry path, so the whole chain (sensor data,
+// detection, decision, signed command, action) can be timed on this host. The address it names is
+// from TEST-NET-1 (RFC 5737), which belongs to nobody.
+func (r *Responder) drill(params map[string]any) (bool, string) {
+	ip, why := blockAddress(params)
+	if why != "" || !within(ip, "192.0.2.0/24") {
+		return false, "a drill uses an address from 192.0.2.0/24 only"
+	}
+	if r.emit == nil {
+		return false, "this agent cannot send a drill event"
+	}
+	r.emit(Sample{Kind: "audit_event", At: r.now(), Payload: map[string]any{"action": "defense_drill",
+		"drill_id": params["drill_id"], "remote_ip": ip.String(), "success": true}})
+	return true, "drill event sent"
 }
 
 func (r *Responder) quarantine(params map[string]any) (bool, string) {
@@ -402,6 +529,16 @@ func (r *Responder) killProcess(params map[string]any) (bool, string) {
 		return false, "missing/invalid 'pid' param"
 	}
 	pid := int(pidf)
+	if pid <= 1 || pid == os.Getpid() {
+		return false, fmt.Sprintf("refusing to kill pid %d", pid)
+	}
+	// Approval takes minutes, and a pid is reused: the program the approvers saw must still be
+	// the one running under it.
+	if want, _ := params["exe"].(string); want != "" {
+		if now, err := os.Readlink(fmt.Sprintf("/proc/%d/exe", pid)); err != nil || strings.TrimSuffix(now, " (deleted)") != want {
+			return false, fmt.Sprintf("pid %d is no longer %s: nothing was killed", pid, want)
+		}
+	}
 	proc, err := os.FindProcess(pid)
 	if err != nil {
 		return false, "find process: " + err.Error()
@@ -420,13 +557,29 @@ func runCmd(name string, args ...string) (bool, string) {
 	return true, fmt.Sprintf("%s ok: %s", name, string(out))
 }
 
+// report sends a result. One the server could not take is kept (outbox.go) and sent again: a result
+// lost on the way would leave the server not knowing what is in force on this host.
 func (r *Responder) report(actionID int, status, output string) {
-	body, _ := json.Marshal(map[string]string{"status": status, "output": output})
-	url := fmt.Sprintf("%s/v1/commands/%d/result", r.cfg.APIURL, actionID)
-	req, _ := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	body := map[string]any{"status": status, "output": output}
+	if !r.sendResult(actionID, body) {
+		body["action_id"] = strconv.Itoa(actionID) // text: a large number would come back from JSON as 1e+06
+		r.outbox.add("result", body)
+	}
+}
+
+// sendResult reports whether the server answered; a refusal is an answer.
+func (r *Responder) sendResult(actionID int, result map[string]any) bool {
+	body, _ := json.Marshal(result)
+	req, err := http.NewRequest(http.MethodPost, fmt.Sprintf("%s/v1/commands/%d/result", r.cfg.APIURL, actionID), bytes.NewReader(body))
+	if err != nil {
+		return true
+	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+r.cfg.APIToken)
-	if resp, err := r.client.Do(req); err == nil {
-		resp.Body.Close()
+	resp, err := r.client.Do(req)
+	if err != nil {
+		return false
 	}
+	resp.Body.Close()
+	return resp.StatusCode < 500 && resp.StatusCode != http.StatusUnauthorized && resp.StatusCode != http.StatusTooManyRequests
 }

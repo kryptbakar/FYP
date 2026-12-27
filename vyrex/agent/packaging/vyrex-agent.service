@@ -6,12 +6,12 @@
 # capabilities those jobs need, and the rest of the system is mounted read-only around it.
 #
 #   capability            why
-#   CAP_KILL              process_kill responder
+#   CAP_KILL              process_kill, session_pause (freezes and wakes one login session)
 #   CAP_SYS_PTRACE        runtime collector reads /proc/<pid>/maps and exe of every process
 #   CAP_DAC_READ_SEARCH   FIM and YARA read files they do not own
 #   CAP_DAC_OVERRIDE      quarantine/restore move files they do not own; usermod writes shadow
 #   CAP_FOWNER, CAP_CHOWN usermod and restore keep files' owners and modes
-#   CAP_NET_ADMIN         network_isolate loads/removes the `inet vyrex_isolate` nft table
+#   CAP_NET_ADMIN         network_isolate and ip_block load/remove their own nft tables
 #   CAP_AUDIT_CONTROL     the audit source loads its rules and registers for records (D-073)
 #   CAP_AUDIT_READ        ... or listens beside an auditd that is already there
 #   CAP_AUDIT_WRITE       usermod records the lock/unlock in the host's audit log
@@ -52,7 +52,8 @@ StateDirectory=vyrex-agent
 StateDirectoryMode=0700
 # usermod (user_disable) rewrites /etc/shadow via lock files in /etc; quarantine/restore act on
 # files where malware is found. Narrow these per site if a responder is not used.
-ReadWritePaths=/etc /tmp /var/tmp /dev/shm /home /opt /srv /usr/local
+# /root/.ssh is there for file_rollback (MEND_PATHS).
+ReadWritePaths=/etc /tmp /var/tmp /dev/shm /home /opt /srv /usr/local -/root/.ssh
 ProtectHome=false
 # PrivateTmp is OFF on purpose: YARA scans and quarantines the host's real /tmp.
 PrivateTmp=false

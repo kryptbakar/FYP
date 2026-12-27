@@ -2,6 +2,7 @@ package main
 
 import (
 	"log/slog"
+	"net"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 // number, remembers recent processes so a child can name its parent even after the parent has
 // exited, and folds repeats.
 type auditAssembler struct {
+	decoys  *decoySet // files nobody has a reason to open (decoy.go)
 	mu      sync.Mutex
 	groups  map[uint64]*auditGroup
 	out     []Sample
@@ -28,8 +30,11 @@ type auditAssembler struct {
 	recent    map[string]time.Time // repeat suppression
 	fanout    map[string]*connFan
 	syscalls  map[int]string
-	tampered  chan struct{} // a change that blinds the sensor was seen: startAudit repairs it
-	unwatched chan struct{} // a watched directory was deleted, and its rule with it
+	urgent    func(Sample)     // told at once of a decoy touch or tampering (reflex.go)
+	peer      func(int) string // the address a session was opened from, when its login was not seen
+	logins    map[int]string   // session -> the address it was opened from
+	tampered  chan struct{}    // a change that blinds the sensor was seen: startAudit repairs it
+	unwatched chan struct{}    // a watched directory was deleted, and its rule with it
 	log       *slog.Logger
 }
 
@@ -55,7 +60,7 @@ const (
 
 func newAuditAssembler(users *userNames, lookup func(int) (procInfo, bool), syscalls map[int]string, selfPID int, log *slog.Logger) *auditAssembler {
 	return &auditAssembler{groups: map[uint64]*auditGroup{}, max: 16384, procs: map[int]procInfo{},
-		lookup: lookup, users: users, selfPID: selfPID, recent: map[string]time.Time{},
+		logins: map[int]string{}, lookup: lookup, users: users, selfPID: selfPID, recent: map[string]time.Time{},
 		fanout: map[string]*connFan{}, syscalls: syscalls, tampered: make(chan struct{}, 1), unwatched: make(chan struct{}, 1), log: log}
 }
 
@@ -116,6 +121,9 @@ func (a *auditAssembler) drain(now time.Time) ([]Sample, int) {
 }
 
 func (a *auditAssembler) emit(s Sample) {
+	if act := s.Payload["action"]; a.urgent != nil && (act == "decoy_touched" || act == "sensor_tamper") {
+		go a.urgent(s) // not under this lock, and not held up by a full queue
+	}
 	if len(a.out) >= a.max {
 		a.dropped++
 		return
@@ -303,6 +311,16 @@ func (a *auditAssembler) finish(recs []auditRecord) {
 			if a.repeat(sc.at, action, exe, it.path, strconv.Itoa(sc.num("ses"))) {
 				continue
 			}
+			if d, ok := a.decoys.get(it.path); ok {
+				ex := map[string]any{"path": it.path, "decoy_kind": d.Kind, "operation": action}
+				if ses, in := base["session"].(int); in && base["login_ip"] == nil && a.peer != nil {
+					if ip := a.peer(ses); ip != "" {
+						a.logins[ses], ex["login_ip"] = ip, ip
+					}
+				}
+				send("decoy_touched", ex)
+				continue
+			}
 			ex := map[string]any{"path": it.path}
 			if c := map[string]string{"file_create": "created", "file_write": "modified",
 				"file_delete": "deleted", "file_attr": "attr"}[action]; c != "" {
@@ -408,6 +426,9 @@ func (a *auditAssembler) identity(p map[string]any, r auditRecord) {
 	}
 	if ses := r.num("ses"); ses >= 0 && ses != 4294967295 {
 		p["session"] = ses
+		if ip := a.logins[ses]; ip != "" {
+			p["login_ip"] = ip
+		}
 	}
 	if t := r.str("tty"); t != "" && t != "(none)" {
 		p["tty"] = t
@@ -438,6 +459,12 @@ func (a *auditAssembler) emitUser(name, action string, r auditRecord) {
 	}
 	if ip, _ := p["remote_ip"].(string); ip == "127.0.0.1" || ip == "" {
 		delete(p, "remote_ip")
+	} else if ses, in := p["session"].(int); in && p["success"] == true && (name == "USER_LOGIN" || name == "USER_START") && net.ParseIP(ip) != nil {
+		// Written by the login program as root, so it can be trusted, unlike SSH_CONNECTION.
+		if len(a.logins) >= 4096 {
+			a.logins = map[int]string{}
+		}
+		a.logins[ses], p["login_ip"] = ip, ip
 	}
 	if action == "service" {
 		p["unit"] = r.str("unit")
