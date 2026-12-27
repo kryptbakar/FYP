@@ -14,10 +14,10 @@ RUN pip install --no-cache-dir "psycopg[binary]==3.2.3"
 # CPU-only xgboost 2.x (see requirements.txt): loads ml/models/exploit-model-v3/ (and v2).
 RUN pip install --no-cache-dir xgboost-cpu==2.1.3
 COPY . ./
-# default: score on a loop (no-op-ish until a model is trained)
+# default: train when there is no model, then score whatever has no score (serve.py)
 # Unprivileged, like api/workers/enrichment (security scan finding DS002).
 RUN useradd --uid 10001 appuser \
  && mkdir -p /models && chown appuser /models
 USER appuser
 ENTRYPOINT ["python", "run.py"]
-CMD ["score", "--loop"]
+CMD ["serve"]

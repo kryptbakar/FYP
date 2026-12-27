@@ -3,6 +3,7 @@
   python run.py train                  # (re)train XGBoost on synthetic + analyst feedback
   python run.py score                  # score every finding once
   python run.py score --loop          # keep scoring on an interval
+  python run.py serve                 # look for work and do it (the container's default)
   python run.py evaluate              # ranking experiment: CVSS vs composite vs ML
   python run.py evaluate-fusion       # dedup false/missed-merge rates on labeled sample
   python run.py evaluate-scenario     # fusion + ranking on a scripted intrusion
@@ -99,6 +100,16 @@ def _event_key(finding_id: int, policy, run_started: str) -> str:
 
 
 def do_score_once(pg, ctx, explainer, mver, policy=None) -> int:
+    """One pass, never two at a time: the container scores by itself, and `make risk-score` may
+    be typed while it does. Two passes would each move risk_score to previous_risk_score."""
+    pg.execute("SELECT pg_advisory_lock(hashtext('vyrex.score'))")
+    try:
+        return _score_pass(pg, ctx, explainer, mver, policy)
+    finally:
+        pg.execute("SELECT pg_advisory_unlock(hashtext('vyrex.score'))")
+
+
+def _score_pass(pg, ctx, explainer, mver, policy=None) -> int:
     policy = policy or trigger.TriggerPolicy.from_env()
     run_started = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     findings = db.load_findings(pg)
@@ -250,7 +261,7 @@ def do_exploit_predict() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["train", "score", "evaluate", "evaluate-fusion", "evaluate-scenario",
-                                    "exploit-predict"])
+                                    "exploit-predict", "serve"])
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--interval", type=int, default=int(os.getenv("RISK_INTERVAL", "180")))
     ap.add_argument("--out", type=Path, default=Path(os.getenv("MODEL_DIR", "/models")) / "reports")
@@ -265,6 +276,9 @@ def main() -> None:
         do_evaluate_scenario(args.out)
     elif args.cmd == "exploit-predict":
         do_exploit_predict()
+    elif args.cmd == "serve":
+        import serve
+        serve.serve(dsn(), META_PATH)
     else:
         do_score(args.loop, args.interval)
 

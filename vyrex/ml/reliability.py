@@ -45,7 +45,7 @@ SOURCE_OF = {
     "agent": "endpoint-agent", "falco": "endpoint-agent",
     "trivy": "package-inventory", "grype": "package-inventory", "syft": "package-inventory",
     "nuclei": "active-scan", "nmap": "active-scan",
-    "misp": "threat-intel", "intel": "threat-intel",
+    "misp": "threat-intel", "intel": "threat-intel", "watchlist": "threat-intel",
     "yara": "file-scan",
 }
 REAL = {"mitigated", "risk_accepted", "accepted_risk", "confirmed", "true_positive"}

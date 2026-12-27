@@ -35,7 +35,7 @@ _ATTACK_GRADE = {
     # disagreeing about the same vocabulary. Graded above initial access (0.7) because the
     # attacker is already inside and expanding, below active C2 (0.9) because movement is
     # not yet control. test_attack_grade_covers_enricher.py stops this recurring.
-    "T1021": 0.75, "T1550": 0.8,                         # lateral movement
+    "T1021": 0.75, "T1210": 0.75, "T1550": 0.8,          # lateral movement
     "T1071": 0.9, "T1571": 0.9, "T1090": 0.85,           # command & control
     "T1041": 1.0, "T1048": 0.95,                         # exfiltration
     "T1486": 1.0, "T1490": 0.95,                         # impact
