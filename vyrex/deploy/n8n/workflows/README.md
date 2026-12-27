@@ -3,6 +3,25 @@
 Turn VYREX into an **automated SOC analyst**. These call only the internal VYREX API via the
 `VYREX_API` env var (`http://api:8000`, set by the compose overlay) — nothing egresses.
 
+## Start here: the Command Center
+
+**`00-vyrex-command-center.json`** is the one to show and to use. It follows a single case across
+one canvas: sense, understand, decide, respond, report. Around it are the hourly self-checks, a
+follow-up desk, a morning report, a weekly auditor's pack, a SOC assistant and a safety net.
+
+```bash
+bash deploy/n8n/setup.sh
+```
+
+This puts the canvas and its two local connections (Mailpit and Ollama, no secrets) into the
+running n8n. How it works and how to present it: [docs/N8N-AUTOMATION.md](../../../docs/N8N-AUTOMATION.md).
+
+The file is built by [`build_command_center.py`](../build_command_center.py). Change that script,
+not the JSON; `python3 -m pytest deploy/n8n/tests` checks both.
+
+> It listens on `/webhook/vyrex` and `/webhook/vyrex-alert`, like the older workflows below. Only
+> one published workflow can own a path, so publish the Command Center **or** the older ones.
+
 ## The complete catalog (one workflow, 27 automations)
 
 **`vyrex-complete-automation.json`** is the **full SOC automation catalog** in a single workflow —
@@ -71,6 +90,5 @@ VYREX detects ─▶ "Hand off to n8n" playbook ─▶ POST /webhook/vyrex ─�
 - `POST /alerts/dispatch` — route notifications to channels
 - `POST /reports` `{ "type": "posture" }` — generate a report
 
-> Air-gap note: these run entirely on the internal compose network. For a true air-gapped
-> deployment, move the `n8n` service onto `socnet` (the `internal: true` network in
-> `docker-compose.airgap.yml`) so it has no host route at all.
+> Air-gap note: these run entirely on the internal compose network. `make airgap-up` starts n8n on
+> the sealed network, so it has no route out of the machine at all.

@@ -13,7 +13,7 @@ services:
     container_name: vyrex-n8n
     restart: unless-stopped
     ports:
-      - "${N8N_PORT:-5678}:5678"
+      - "${BIND_ADDR:-0.0.0.0}:${N8N_PORT:-5678}:5678"
     environment:
       # --- air-gap hygiene: no telemetry, no version checks, no template fetches ---
       N8N_DIAGNOSTICS_ENABLED: "false"
@@ -21,6 +21,10 @@ services:
       N8N_TEMPLATES_ENABLED: "false"
       N8N_PERSONALIZATION_ENABLED: "false"
       N8N_HIRING_BANNER_ENABLED: "false"
+      # These two modules ask api.n8n.io for lists at start-up, whatever the switches above say
+      # (seen in the log of 2.35.4, 2026-12-25). Off, the log shows no attempt.
+      N8N_COMMUNITY_PACKAGES_ENABLED: "false"
+      N8N_DISABLED_MODULES: "mcp-registry,community-packages"
       EXTERNAL_FRONTEND_HOOKS_URLS: ""
       N8N_DIAGNOSTICS_CONFIG_FRONTEND: ""
       N8N_DIAGNOSTICS_CONFIG_BACKEND: ""
@@ -31,11 +35,19 @@ services:
       N8N_PORT: "5678"
       WEBHOOK_URL: "http://localhost:${N8N_PORT:-5678}/"
       GENERIC_TIMEZONE: UTC
+      # Runs at the same time; the others wait their turn. Without a limit the alerts of a whole day
+      # started twenty cases at once when n8n came up, and a laptop with the model on it stood still.
+      N8N_CONCURRENCY_PRODUCTION_LIMIT: ${N8N_CONCURRENCY:-2}
       # Workflows reference $env.VYREX_API / $env.CHAT_WEBHOOK_URL in expressions; n8n blocks env
       # access in nodes by default, so allow it (safe here: self-hosted, air-gapped, trusted).
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       # --- VYREX target the imported workflows call back into (open on the internal net) ---
       VYREX_API: "http://api:8000"
+      # Its own identity there: role "automation" (services/api/app/auth_guard.py). `make n8n-up`
+      # creates it. Blank works only while VYREX runs without sign-in.
+      VYREX_TOKEN: ${AUTOMATION_TOKEN:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      LLM_THREADS: ${LLM_THREADS:-4}
       # --- optional self-hosted chat fan-out (Mattermost/Slack/Rocket.Chat incoming webhook URL) ---
       CHAT_WEBHOOK_URL: "${CHAT_WEBHOOK_URL:-}"
     volumes:
@@ -48,6 +60,12 @@ services:
     # sealed and egress-capable at once, which is the same as not sealed. Verified
     # 2026-08-28; see docker-compose.airgap.n8n.yml.
 
+  # With Mailpit running, VYREX's own alert mail (app/delivery.py) lands there too.
+  api:
+    environment:
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+
   # Self-hosted email sink (air-gap-safe) so n8n alert fan-out has somewhere to land. Mailpit
   # catches SMTP on :1025 (internal) and shows every message in a web UI on :8025.
   mailpit:
@@ -55,7 +73,7 @@ services:
     container_name: vyrex-mailpit
     restart: unless-stopped
     ports:
-      - "${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"      # no login of its own: this machine only
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: "true"
       MP_SMTP_AUTH_ALLOW_INSECURE: "true"
@@ -69,13 +87,17 @@ services:
     container_name: vyrex-ollama
     restart: unless-stopped
     ports:
-      - "${OLLAMA_PORT:-11434}:11434"
+      - "127.0.0.1:${OLLAMA_PORT:-11434}:11434"      # no login of its own: this machine only
     # NOTE: pulling a model on a connected host may need explicit resolvers on some
     # Docker/WSL2 setups — that override lives in docker-compose.pull.yml and is opt-in
     # on purpose. It must NOT be here: `dns:` cannot be cleared by a later override file
     # (an override of `dns: []` is ignored and the entries survive), so a resolver set in
     # this file would follow the service into an air-gapped deployment with no way to
     # remove it, pointing a sealed container at 8.8.8.8. Verified 2026-08-28.
+    environment:
+      # Without this, every start asks ollama.com for "model recommendations", again a few hours
+      # later, and cloud models can be chosen (seen on the wire with 0.32.14, 2026-12-25).
+      OLLAMA_NO_CLOUD: "1"
     volumes:
       - ollamadata:/root/.ollama
     # see the note on n8n above: no explicit `networks:`, so socnet can replace it

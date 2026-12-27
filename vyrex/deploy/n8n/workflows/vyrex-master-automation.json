@@ -22,7 +22,8 @@
       "parameters": {
         "model": "llama3.2:3b",
         "options": {
-          "temperature": 0.2
+          "temperature": 0.2,
+          "numThread": "={{ +($env.LLM_THREADS ?? 4) }}"
         }
       },
       "id": "496bc813-1f34-4e10-8cf1-b54c1e9aa853",
@@ -76,7 +77,16 @@
       "parameters": {
         "toolDescription": "Get the current ranked queue of top open findings (severity, risk score, KEV, EPSS, consensus, ATT&CK technique, asset). Use this first.",
         "url": "={{ $env.VYREX_API }}/risk/ranking?limit=12",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "8a7d97e2-45d2-438f-9d64-fdce04595491",
       "name": "get_ranking",
@@ -100,6 +110,15 @@
               "type": "number"
             }
           ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
         }
       },
       "id": "273455d7-9b5c-4a5d-bf5b-6655f86a9e83",
@@ -115,7 +134,16 @@
       "parameters": {
         "toolDescription": "Get findings that multiple independent tools (scanner + agent + intel) corroborated on the same asset — the highest-confidence signal.",
         "url": "={{ $env.VYREX_API }}/fusion/clusters",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "0b09c1e5-6ad7-4523-9cb8-837062de781c",
       "name": "get_fusion_clusters",
@@ -130,7 +158,16 @@
       "parameters": {
         "toolDescription": "Get recent threat-intel sightings (MISP IOC matches / OpenCTI ATT&CK correlations) observed in the environment.",
         "url": "={{ $env.VYREX_API }}/intel/sightings",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "7cd58d7b-17d9-4883-9215-69a047bf8ab9",
       "name": "get_intel_sightings",
@@ -145,7 +182,16 @@
       "parameters": {
         "toolDescription": "Get the current compliance posture summary (pass/fail counts by control framework).",
         "url": "={{ $env.VYREX_API }}/compliance/summary",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "59e02250-6d31-49f9-b493-75c8aa2411fa",
       "name": "get_compliance_summary",
@@ -190,19 +236,28 @@
     },
     {
       "parameters": {
-        "toolDescription": "Run the VYREX investigation agent on an incident by its numeric id — returns a narrative, timeline and ATT&CK kill-chain.",
-        "url": "={{ $env.VYREX_API }}/agent/investigate",
+        "toolDescription": "Start a full VYREX investigation of an incident by its numeric id. Returns an investigation_id at once; the cited report appears in the console under Investigations when it is finished.",
+        "url": "={{ $env.VYREX_API }}/investigations",
         "options": {},
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{ \"incident_id\": {incident_id} }",
+        "jsonBody": "{ \"subject_type\": \"incident\", \"subject_id\": {incident_id} }",
         "placeholderDefinitions": {
           "values": [
             {
               "name": "incident_id",
               "description": "the incident id (integer)",
               "type": "number"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
             }
           ]
         }
@@ -233,6 +288,15 @@
               "type": "number"
             }
           ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
         }
       },
       "id": "e9bae1c3-90ef-4697-8a95-3c7de3ed5fa0",
@@ -252,7 +316,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{}"
+        "jsonBody": "{}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "e3e2ba72-369b-4544-9f0c-8431e1568cdb",
       "name": "dispatch_alerts",
@@ -280,6 +353,15 @@
               "type": "string"
             }
           ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
         }
       },
       "id": "f304a78d-b1d2-442f-aeb2-0c3ed5d4b8ec",
@@ -295,7 +377,16 @@
       "parameters": {
         "toolDescription": "Check whether the VYREX platform (Postgres, OpenSearch, NATS) is fully ready.",
         "url": "={{ $env.VYREX_API }}/health/ready",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "f9433df6-61a1-45ac-88ed-06a1c93db244",
       "name": "check_platform_health",
@@ -345,7 +436,16 @@
     {
       "parameters": {
         "url": "={{ $env.VYREX_API }}/risk/ranking?limit=50",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "ccd4604d-5f55-43ce-91fc-2c76f65660d2",
       "name": "Pull ranked findings",
@@ -363,7 +463,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"min_score\": 70, \"window_hours\": 24 }"
+        "jsonBody": "={ \"min_score\": 70, \"window_hours\": 24 }",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "af8d6b88-d7dd-4c9e-b18a-ef01121711f0",
       "name": "Correlate into incidents",
@@ -372,7 +481,8 @@
       "position": [
         -120,
         -100
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -381,7 +491,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={}"
+        "jsonBody": "={}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "5f04d99d-8e71-424e-b896-11801fb601b8",
       "name": "Route alerts to channels",
@@ -390,7 +509,8 @@
       "position": [
         140,
         -100
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -470,7 +590,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"min_score\": 60, \"window_hours\": 24 }"
+        "jsonBody": "={ \"min_score\": 60, \"window_hours\": 24 }",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "28210eaf-9147-4e9d-a7d8-9fea1507e9b1",
       "name": "Correlate (critical path)",
@@ -479,7 +608,8 @@
       "position": [
         -120,
         100
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -488,7 +618,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={}"
+        "jsonBody": "={}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "d4e29f86-27c2-4977-be39-638a2536eb64",
       "name": "Dispatch (critical path)",
@@ -497,7 +636,8 @@
       "position": [
         140,
         100
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -584,7 +724,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"min_score\": 60, \"window_hours\": 24 }"
+        "jsonBody": "={ \"min_score\": 60, \"window_hours\": 24 }",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "ce669775-597b-44a6-a012-010c17733bd7",
       "name": "Escalate (correlate)",
@@ -593,7 +742,8 @@
       "position": [
         -120,
         260
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -693,7 +843,16 @@
     {
       "parameters": {
         "url": "={{ $env.VYREX_API }}/incidents?limit=200",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "eed07f04-c841-4277-ad2f-a8cd6b9c8d58",
       "name": "Get incidents",
@@ -754,7 +913,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={}"
+        "jsonBody": "={}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "9b226d3d-63ac-4df4-85c1-852ca7708410",
       "name": "Escalate alerts",
@@ -763,7 +931,8 @@
       "position": [
         400,
         660
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -772,7 +941,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"type\": \"executive\" }"
+        "jsonBody": "={ \"type\": \"executive\" }",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "2d0bf694-36f8-46fb-a807-9672817503e9",
       "name": "Executive report",
@@ -781,7 +959,8 @@
       "position": [
         660,
         660
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -822,7 +1001,16 @@
     {
       "parameters": {
         "url": "={{ $env.VYREX_API }}/risk/ranking?limit=50",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "4f6b4ded-f9bc-4ca4-a8fb-275618cdea3d",
       "name": "Pull ranked findings (IOC scan)",
@@ -883,7 +1071,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"min_score\": 60, \"window_hours\": 24 }"
+        "jsonBody": "={ \"min_score\": 60, \"window_hours\": 24 }",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "f135b087-a425-49ed-8148-8fe03d43d78b",
       "name": "Correlate (IOC path)",
@@ -892,7 +1089,8 @@
       "position": [
         400,
         920
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -901,7 +1099,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={}"
+        "jsonBody": "={}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "ca991df5-a1a0-42ce-8cfe-7b3f58f82013",
       "name": "Dispatch (IOC path)",
@@ -910,7 +1117,8 @@
       "position": [
         660,
         920
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -955,7 +1163,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"type\": \"posture\" }"
+        "jsonBody": "={ \"type\": \"posture\" }",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "4223a2a3-e7bd-46a5-8cc2-a8c7c7cf5d09",
       "name": "Generate posture report",
@@ -973,7 +1190,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={}"
+        "jsonBody": "={}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "eeb39527-6c59-4af4-8fb5-7e55210370e9",
       "name": "Dispatch (posture)",
@@ -982,7 +1208,8 @@
       "position": [
         -120,
         1240
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -1022,12 +1249,21 @@
     },
     {
       "parameters": {
-        "url": "={{ $env.VYREX_API }}/agent/triage",
+        "url": "={{ $env.VYREX_API }}/investigations/triage",
         "options": {},
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"limit\": 8 }"
+        "jsonBody": "={ \"limit\": 8 }",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "250ca3ec-f95c-4ae1-8d2f-807df7664c68",
       "name": "Run AI analyst (Ollama)",
@@ -1045,7 +1281,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={}"
+        "jsonBody": "={}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "230f59be-d907-4901-b920-82d94b3514ab",
       "name": "Dispatch (AI triage)",
@@ -1054,7 +1299,8 @@
       "position": [
         -120,
         1500
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -1095,7 +1341,16 @@
     {
       "parameters": {
         "url": "={{ $env.VYREX_API }}/compliance/summary",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "bc0ae8a4-330a-4ff7-88c5-4b7525e77592",
       "name": "Get compliance summary",
@@ -1108,7 +1363,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const j = $input.first().json || {};\nconst pass = Number(j.pass ?? j.passed ?? 0);\nconst fail = Number(j.fail ?? j.failed ?? 0);\nconst total = pass + fail;\nconst rate = total > 0 ? pass / total : 1;\nreturn [{ json: { rate, total, driftScore: (rate < 0.7 && total > 0) ? 1 : 0 } }];"
+        "jsCode": "const by = Object.fromEntries(($input.first().json.by_status || []).map(s => [s.status, Number(s.count)]));\nconst pass = by.pass || 0, total = pass + (by.fail || 0) + (by.partial || 0), rate = total ? pass / total : 1;\nreturn [{ json: { rate, total, driftScore: total > 0 && rate < 0.7 ? 1 : 0 } }];"
       },
       "id": "57c0da74-40bd-4cbd-a2b7-5655c8b95bbc",
       "name": "Check pass-rate drift",
@@ -1156,7 +1411,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"type\": \"compliance\" }"
+        "jsonBody": "={ \"type\": \"compliance\" }",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "67073375-6bf2-4318-9c84-f461104827ed",
       "name": "Generate compliance report",
@@ -1165,16 +1429,26 @@
       "position": [
         400,
         1700
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
-        "url": "={{ $env.VYREX_API }}/alerts/dispatch",
+        "url": "={{ $env.VYREX_API }}/notifications",
         "options": {},
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={}"
+        "jsonBody": "={{ JSON.stringify({ title: 'Fewer than 70% of the security settings pass', body: 'The new compliance report names the machines.', severity: 'high', key: 'settings-low' }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "2381d6ed-88fb-4446-86fe-b2b55916a7ac",
       "name": "Dispatch (compliance)",
@@ -1183,7 +1457,8 @@
       "position": [
         660,
         1700
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -1224,7 +1499,16 @@
     {
       "parameters": {
         "url": "={{ $env.VYREX_API }}/response/audit/verify",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "4f1000a2-b703-48ce-aa50-31990ef9b9d5",
       "name": "Verify audit chain",
@@ -1266,12 +1550,21 @@
     },
     {
       "parameters": {
-        "url": "={{ $env.VYREX_API }}/alerts/dispatch",
+        "url": "={{ $env.VYREX_API }}/notifications",
         "options": {},
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={}"
+        "jsonBody": "={{ JSON.stringify({ title: 'The action log does not verify: treat it as tampering', body: ($json.reason || 'The chain is broken') + ', ' + $json.length + ' records', severity: 'critical', key: 'chain:action log' }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "7053679c-e153-4ab3-b3bf-ce513013d834",
       "name": "Dispatch (tamper alert)",
@@ -1280,7 +1573,8 @@
       "position": [
         140,
         1960
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -1321,7 +1615,22 @@
     {
       "parameters": {
         "url": "={{ $env.VYREX_API }}/health/ready",
-        "options": {}
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "5ff535dd-cc6e-4cdd-adcd-fee35b5f634d",
       "name": "Check readiness",
@@ -1364,12 +1673,21 @@
     },
     {
       "parameters": {
-        "url": "={{ $env.VYREX_API }}/alerts/dispatch",
+        "url": "={{ $env.VYREX_API }}/notifications",
         "options": {},
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={}"
+        "jsonBody": "={{ JSON.stringify({ title: 'VYREX cannot reach one of its stores', body: Object.entries($json.checks || {}).filter(([, c]) => !c.ok).map(([k, c]) => k + ': ' + c.detail).join('; ') || 'VYREX did not answer', severity: 'critical', key: 'store-down' }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "af1521ca-33de-49c9-ba04-292b2a72c26d",
       "name": "Dispatch (health alert)",
@@ -1378,7 +1696,8 @@
       "position": [
         140,
         2220
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -1419,7 +1738,16 @@
     {
       "parameters": {
         "url": "={{ $env.VYREX_API }}/fusion/clusters",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "e5d11c97-661d-4c71-886d-58b8b33e998d",
       "name": "Get fusion clusters",
@@ -1475,22 +1803,32 @@
     },
     {
       "parameters": {
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
+        "url": "={{ $env.VYREX_API }}/notifications",
         "options": {},
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"**VYREX fusion digest** — {{ $json.count }} corroborated cluster(s) in the last window.\" }"
+        "jsonBody": "={{ JSON.stringify({ title: $json.count + ' problem(s) seen by more than one tool', body: 'They are on the Fusion page.', severity: 'info', key: 'fusion-digest' }) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "b914391d-1a99-4986-a00a-0f745146faca",
-      "name": "Post digest to chat",
+      "name": "Tell the SOC (fusion digest)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         400,
         2480
       ],
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -1562,7 +1900,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={ \"min_score\": 60, \"window_hours\": 24 }"
+        "jsonBody": "={ \"min_score\": 60, \"window_hours\": 24 }",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "ddace03f-adaf-40cc-ad95-44fcbc198d43",
       "name": "Correlate (webhook IOC)",
@@ -1571,7 +1918,8 @@
       "position": [
         -120,
         2740
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -1580,7 +1928,16 @@
         "method": "POST",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={}"
+        "jsonBody": "={}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "4e130237-bbe0-42c1-955d-dee7349971cf",
       "name": "Dispatch (webhook IOC)",
@@ -1589,7 +1946,8 @@
       "position": [
         140,
         2740
-      ]
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -2202,7 +2560,7 @@
       "main": [
         [
           {
-            "node": "Post digest to chat",
+            "node": "Tell the SOC (fusion digest)",
             "type": "main",
             "index": 0
           }

@@ -1,0 +1,6857 @@
+{
+ "id": "vyrexCommandCenter",
+ "name": "VYREX Command Center",
+ "active": false,
+ "nodes": [
+  {
+   "parameters": {
+    "content": "# 🏰 VYREX Command Center\n### One signal comes in. It is investigated, decided, approved by a person, contained, fixed, proved and reported, with no internet.\n🟢 **People and triggers**\n\n🔵 **VYREX engine**\n\n🟣 **Local AI**\n\n🔴 **Containment and failures**\n\n🟡 **Notes and settings**",
+    "width": 1560,
+    "height": 330,
+    "color": 7
+   },
+   "id": "45d9b90a-c6e7-5c5f-8c26-600bd5023ce1",
+   "name": "Note: VYREX Command Center 0,-402",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    -402
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 📊 The canvas in numbers\n- **155** working nodes, **175** wires\n- **12** ways to start it\n- **65** calls to VYREX and local services\n- **3** local AI writers, each behind a fact guard\n- **1** human decision, then **2** approvers in VYREX\n- **0** internet addresses",
+    "width": 1000,
+    "height": 330,
+    "color": 5
+   },
+   "id": "ef6b196e-9ad4-56d4-8283-c1c14fb2d560",
+   "name": "Note: The canvas in numbers 1632,-402",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1632,
+    -402
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🧭 How to read this canvas\n- Follow the numbers **1 to 5**: that is one case, from signal to report.\n- **6** checks every hour that VYREX itself can be trusted.\n- **7** answers questions at any time.\n- Grey is a step. Colour is who does the work.\n\n**To show it:** run *Start Demo Run*, open Mailpit on port 8025 and answer the duty lead's email.",
+    "width": 2056,
+    "height": 330,
+    "color": 1
+   },
+   "id": "4829f46f-6f44-542d-93bd-266b28106fcd",
+   "name": "Note: How to read this canvas 2704,-402",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2704,
+    -402
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🔐 What stays outside n8n\n- Approving or signing containment\n- Changing a risk score or closing a case\n- Editing the audit log\n- Any address on the internet\n\nThese belong to VYREX, where a role, a second person and a signature are needed.",
+    "width": 1560,
+    "height": 330,
+    "color": 3
+   },
+   "id": "22accef6-3266-5d9c-9882-ee0c351137be",
+   "name": "Note: What stays outside n8n 4832,-402",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    4832,
+    -402
+   ]
+  },
+  {
+   "parameters": {
+    "content": "# Step 1️⃣ : Sense, every way a signal can enter",
+    "width": 1560,
+    "height": 1190,
+    "color": 7
+   },
+   "id": "fe30d2dc-d4d9-50f2-ad96-24220666d595",
+   "name": "Note: Step 1  Sense every way a signal can enter 0,0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🚨 Ways in\nFive doors, one path.",
+    "width": 480,
+    "height": 1060,
+    "color": 4
+   },
+   "id": "f25be377-03d7-5fb2-8630-45487b272d8a",
+   "name": "Note: Ways in 40,84",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    40,
+    84
+   ]
+  },
+  {
+   "parameters": {
+    "path": "vyrex",
+    "httpMethod": "POST",
+    "responseMode": "onReceived",
+    "options": {
+     "responseData": "Received by the VYREX Command Center"
+    }
+   },
+   "id": "7bcdf3a2-2669-516a-9c25-03b52a57a5d4",
+   "name": "Finding Hand-Off",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    90,
+    190
+   ],
+   "notes": "from a VYREX playbook",
+   "notesInFlow": true,
+   "webhookId": "f868a0e5-b23d-5e0a-b739-1ff7dd0436d7"
+  },
+  {
+   "parameters": {
+    "path": "vyrex-alert",
+    "httpMethod": "POST",
+    "responseMode": "onReceived",
+    "options": {
+     "responseData": "Received by the VYREX Command Center"
+    }
+   },
+   "id": "9ea7e679-3927-5cd8-9c5b-769d90f305a6",
+   "name": "Alert Channel",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    90,
+    374
+   ],
+   "notes": "from VYREX alert rules",
+   "notesInFlow": true,
+   "webhookId": "4e89bb18-eb41-5a92-925e-84d522e6eae1"
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 15
+      }
+     ]
+    }
+   },
+   "id": "6561b969-d44e-5be0-9f2e-044456d7ec88",
+   "name": "Patrol",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    90,
+    558
+   ],
+   "notes": "every 15 minutes",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "formTitle": "Report something suspicious",
+    "formDescription": "Tell the SOC what you saw. It is checked against live VYREX data.",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "Host name",
+       "placeholder": "lab-vm-01"
+      },
+      {
+       "fieldLabel": "What did you see?",
+       "fieldType": "textarea",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "Your name"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "58f215ed-0b07-588d-bcf3-ef99e994c6b7",
+   "name": "Staff Report Form",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.2,
+   "position": [
+    90,
+    742
+   ],
+   "notes": "any employee",
+   "notesInFlow": true,
+   "webhookId": "3f38e334-7c7b-59cc-8cdf-9636c345681f"
+  },
+  {
+   "parameters": {},
+   "id": "505f313c-9688-5f34-812b-e2fe61b9b46d",
+   "name": "Start Demo Run",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    90,
+    926
+   ],
+   "notes": "press to show it",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { source: 'playbook', finding_id: $json.body?.finding?.id ?? $json.body?.finding_id ?? null, host: null, note: '' } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "c100c524-8f02-5da8-9389-5c6ade451e29",
+   "name": "Tag Hand-Off",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    350,
+    190
+   ],
+   "notes": "source: playbook",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// VYREX sends every serious alert here. Only an alert about a finding can become a case. The others\n// (a silent machine, a full disk, n8n's own messages) are already in the console and in the mailboxes.\nconst b = $json.body || {}, id = b.ref_type === 'finding' ? b.ref_id : b.finding_id;\nif (id == null || ['automation', 'message', 'self_check', 'channel_down'].includes(b.kind)) return [];\nreturn [{ json: { source: 'alert', finding_id: id, host: null, note: b.subject ? `Alert: \"${String(b.subject).replace(/[<>]/g, ' ').slice(0, 300)}\"` : '' } }];"
+   },
+   "id": "6b8016ed-68e8-5d83-9678-686df1cab858",
+   "name": "Tag Alert",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    350,
+    374
+   ],
+   "notes": "only what can be a case",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { source: 'patrol', finding_id: null, host: null, note: '' } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "ca690e43-58f1-5653-9cbc-26c7941190b4",
+   "name": "Tag Patrol",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    350,
+    558
+   ],
+   "notes": "source: patrol",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { source: 'staff', finding_id: null, host: ($json['Host name'] || '').trim() || null, note: `Staff report, not checked: \"${String($json['What did you see?'] || '').replace(/[<>]/g, ' ').slice(0, 500)}\"` + ($json['Your name'] ? ` From: ${String($json['Your name']).replace(/[<>]/g, ' ').slice(0, 80)}.` : '') } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "99b59699-bafd-5cd9-8303-af59a0afa586",
+   "name": "Tag Staff Report",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    350,
+    742
+   ],
+   "notes": "source: staff",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { source: 'demo', finding_id: null, host: null, note: '' } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "7afa775a-b1a2-5c07-948e-429c5652271e",
+   "name": "Tag Demo",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    350,
+    926
+   ],
+   "notes": "source: demo",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## ⚙️ Settings\nOne place to change how the whole canvas behaves.",
+    "width": 236,
+    "height": 330,
+    "color": 1
+   },
+   "id": "80c5f288-e032-5a7b-8a70-19bd9256a502",
+   "name": "Note: Settings 552,420",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    552,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ {\n  soc_email: 'soc-team@soc.local', duty_lead: 'duty-lead@soc.local', management: 'management@soc.local',\n  critical_risk: 80, high_risk: 60, patrol_min_risk: 40,\n  ai_checks: 20, ai_queue_checks: 5, verdict_hours: 24 } }}",
+    "includeOtherFields": true,
+    "options": {}
+   },
+   "id": "402e73ac-32af-597f-921a-5ecf029370e8",
+   "name": "Command Settings",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    622,
+    558
+   ],
+   "notes": "addresses and limits",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 💡 Notes\n- The addresses land in **Mailpit** (port 8025), not on the internet.\n- A finding is patrolled again after 24 hours.\n- If VYREX does not answer, the run stops and the 🧯 safety net tells the operator.",
+    "width": 236,
+    "height": 370,
+    "color": 1
+   },
+   "id": "5b223476-2ab7-5ba6-837f-2dd07fe4a7eb",
+   "name": "Note: Notes 552,774",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    552,
+    774
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🛰️ Live picture of the site\nSix questions to VYREX at once.",
+    "width": 700,
+    "height": 1060,
+    "color": 5
+   },
+   "id": "2284f04a-82aa-59f5-9e8c-cbebd3ce2993",
+   "name": "Note: Live picture of the site 820,84",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    820,
+    84
+   ]
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/risk/ranking?limit=500",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "a6982d30-9dd5-5e69-91f1-eb8723bc5370",
+   "name": "Ranked Cases",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    176
+   ],
+   "notes": "GET /risk/ranking",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents?limit=500",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "441ab1ad-218d-5893-b8fa-9d9c31c9361e",
+   "name": "Open Cases",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    336
+   ],
+   "notes": "GET /incidents",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/changes?hours=24",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "912649cb-0cce-5f49-aa06-e5cff5bdb624",
+   "name": "What Changed",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    496
+   ],
+   "notes": "GET /changes",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/exposure/paths",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "d1d99b83-2565-53fc-9fce-ed26d04e64e4",
+   "name": "Attack Paths",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    656
+   ],
+   "notes": "GET /exposure/paths",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/intel/freshness",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "77dff970-b7bd-51fc-81fa-7e4920e96c21",
+   "name": "Intel Age",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    816
+   ],
+   "notes": "GET /intel/freshness",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/health/ready",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "23a9881c-cebd-5b5a-b49d-39be5154a5b8",
+   "name": "Site Health",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    976
+   ],
+   "notes": "GET /health/ready",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 6
+   },
+   "id": "862078d0-5bc8-5999-8b8e-55e208f66bc7",
+   "name": "Join Readings",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.1,
+   "position": [
+    1130,
+    558
+   ],
+   "notes": "six readings",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const read = n => { try { return $(n).first().json.body ?? {}; } catch { return {}; } };\nconst ranked = read('Ranked Cases'), feeds = read('Intel Age').feeds || [], cases = read('Open Cases');\n// Which findings already have an open incident of this canvas: { finding number: incident number }\nconst known = {};\nfor (const i of Array.isArray(cases) ? cases : []) {\n  const m = /\\(finding (\\d+)\\)$/.exec(i.title || '');\n  if (m && !['resolved', 'closed'].includes(i.status)) known[m[1]] = i.id;\n}\nreturn [{ json: {\n  ...$('Command Settings').first().json,\n  api_ok: Array.isArray(ranked) && Array.isArray(cases), known, ranked: Array.isArray(ranked) ? ranked : [],\n  changes: read('What Changed').counts || null,\n  attack_paths: (read('Attack Paths').paths || []).length,\n  oldest_feed_days: feeds.length ? Math.max(...feeds.map(f => f.age_days ?? 0)) : null,\n  site: read('Site Health').status || 'not known',\n} }];"
+   },
+   "id": "26398845-f209-5346-b6b4-8864e50d4194",
+   "name": "Situation Picture",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1360,
+    558
+   ],
+   "notes": "one picture",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "# Step 2️⃣ : Understand, investigate the most serious case",
+    "width": 3128,
+    "height": 1190,
+    "color": 7
+   },
+   "id": "4ea2ae2b-d6d3-52a5-8e9e-496aaf330151",
+   "name": "Note: Step 2  Understand investigate the most serious case 1632,0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1632,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const s = $input.first().json;\nif (!s.api_ok) throw new Error('The VYREX API did not answer, so no case was judged.');\nconst open = s.ranked.filter(r => (r.triage_status || 'open') === 'open'), fresh = open.filter(r => !s.known[r.id]);\nlet lead = null, why = '', repeat = false;\nif (s.finding_id != null) { lead = s.ranked.find(r => String(r.id) === String(s.finding_id)); why = 'named by the ' + s.source;\n  // The same finding raises several alerts (seen, urgent, late). One case is enough.\n  if (s.source === 'alert' && lead) {\n    if (s.known[lead.id]) { lead = null; repeat = true; }\n    else { const mem = $getWorkflowStaticData('global'); (mem.handled = mem.handled || {})[lead.id] = Date.now(); }   // the patrol leaves it alone\n  } }\nelse if (s.host) { const on = r => String(r.asset_id ?? '').toLowerCase() === s.host.toLowerCase(); lead = fresh.find(on) || open.find(on); why = 'highest risk on the reported host'; }\nelse if (s.source === 'patrol') {\n  // Remember what was handled, so the patrol works down the queue. n8n keeps this for active runs only.\n  const mem = $getWorkflowStaticData('global'); mem.handled = mem.handled || {};\n  const now = Date.now();\n  for (const k of Object.keys(mem.handled)) if (now - mem.handled[k] > 86400000) delete mem.handled[k];\n  lead = fresh.find(r => +r.risk_score >= s.patrol_min_risk && !mem.handled[r.id]); why = 'highest risk not handled today';\n  if (lead) mem.handled[lead.id] = now;\n} else { lead = fresh[0]; why = 'highest risk without an open incident'; }\n// Titles come from scanners and hosts. They are shown in emails, so they may not carry markup.\nif (lead) lead = { ...lead, title: String(lead.title).replace(/[<>]/g, ' ') };\n// A person or a tool reported something, but there is no open finding for it: a person has to look.\nconst report = !lead && !repeat && !['patrol', 'demo'].includes(s.source);\nconst { ranked, known, ...rest } = s;\nreturn [{ json: { ...rest, open_cases: open.length, found: !!lead, next: lead ? 'case' : report ? 'report' : 'quiet', chosen_because: why, open_incident: known[lead?.id] ?? null, lead: lead || null } }];"
+   },
+   "id": "67c8a812-be4d-5819-9a33-fb8ce1eb929c",
+   "name": "Choose Lead Case",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1672,
+    440
+   ],
+   "notes": "one case at a time",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "2db2fa47-a97c-5f83-aca6-2415c3b5a460",
+          "leftValue": "={{ $json.next }}",
+          "rightValue": "case",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Case"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "afcbab84-6794-5689-b8bf-e0f0b3e122f8",
+          "leftValue": "={{ $json.next }}",
+          "rightValue": "report",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Report"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "1f17d6ea-362e-5cde-abaa-49750d7da310",
+          "leftValue": "={{ $json.next }}",
+          "rightValue": "quiet",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Quiet"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "52864a0d-fea3-5aaf-b2af-b62bf8fcd3ec",
+   "name": "Case Found?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    1882,
+    440
+   ],
+   "notes": "case, report or quiet",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "fromEmail": "vyrex@soc.local",
+    "toEmail": "={{ $('Command Settings').first().json.soc_email }}",
+    "subject": "=A report needs a person: {{ $json.host || 'finding ' + $json.finding_id }}",
+    "html": "=<div style=\"font-family:system-ui;max-width:640px\"><h2>A report without a matching finding</h2><p>{{ $json.note || ('The ' + $json.source + ' named finding ' + $json.finding_id + '.') }}</p><p>{{ $json.source === 'staff' ? 'VYREX has no open finding for ' + String($json.host || 'any host').replace(/[<>]/g, ' ') + '. That is not an all-clear: the host may be unknown to VYREX. Please ask the person and look at the machine.' : 'It is not in the open list: it may be resolved already, or the number is wrong. Please check it in VYREX.' }}</p></div>",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "648dec6f-e486-5db2-958b-89b0a7dbaab1",
+   "name": "Pass On Report",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    1882,
+    710
+   ],
+   "notes": "nothing is lost",
+   "notesInFlow": true,
+   "credentials": {
+    "smtp": {
+     "id": "vyrexMailpitSmtp",
+     "name": "Mailpit SMTP"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {},
+   "id": "b408517d-6731-5607-9800-0355f71ac8d7",
+   "name": "All Quiet",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1882,
+    900
+   ],
+   "notes": "nothing to do",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 🧠 VYREX investigation engine\nFive specialists collect evidence, the local model writes a verdict, and a validator removes any claim without proof.",
+    "width": 1090,
+    "height": 470,
+    "color": 6
+   },
+   "id": "ea125a3b-6666-5112-97a6-2546485df263",
+   "name": "Note: VYREX investigation engine 2072,84",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2072,
+    84
+   ]
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/investigations?limit=200",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "6d349030-ec5c-50dd-9faa-6b1e6ee7ae81",
+   "name": "Past Verdicts",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2112,
+    172
+   ],
+   "notes": "GET /investigations",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "40cdf7ba-d7b1-5d17-b15d-0c404a2c087e",
+       "leftValue": "={{ !!(Array.isArray($('Past Verdicts').first().json.body) ? $('Past Verdicts').first().json.body : []).find(i => i.subject_type === 'finding' && i.subject_id === $('Choose Lead Case').first().json.lead.id && ['completed', 'partial'].includes(i.status) && Date.now() - new Date(i.finished_at) < $('Command Settings').first().json.verdict_hours * 3600000) }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "fbc16425-5fa6-5533-937b-daae1abc9918",
+   "name": "Fresh Verdict?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2272,
+    172
+   ],
+   "notes": "from the last day",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/investigations",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ subject_type: 'finding', subject_id: $('Choose Lead Case').first().json.lead.id }) }}"
+   },
+   "id": "28db7728-2db3-53b0-b315-e35e0216f499",
+   "name": "Start Investigation",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2457,
+    350
+   ],
+   "notes": "POST /investigations",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "amount": 15,
+    "unit": "seconds"
+   },
+   "id": "ad8cb117-9551-56fd-9f6c-eacd677fd3a0",
+   "name": "Let It Work",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    2612,
+    350
+   ],
+   "notes": "15 seconds",
+   "notesInFlow": true,
+   "webhookId": "85576fe3-3e1c-5c9b-bee1-aba1a4f628db"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/investigations/{{ $('Start Investigation').first().json.body?.investigation_id ?? 'none' }}",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "0e08fce4-c796-5b0f-967c-0fb397646341",
+   "name": "Check Progress",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2767,
+    350
+   ],
+   "notes": "GET /investigations/…",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "0c11710e-b07a-5286-a91c-8c31fa10dc1a",
+       "leftValue": "={{ !['queued', 'running'].includes($json.body?.status) || $runIndex + 1 >= $('Command Settings').first().json.ai_checks || ($json.body?.status === 'queued' && $runIndex + 1 >= $('Command Settings').first().json.ai_queue_checks) }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "172749bd-4352-54ee-ba98-79100dc0e68a",
+   "name": "Finished?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2922,
+    350
+   ],
+   "notes": "or out of time",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/investigations/{{ ($('Start Investigation').isExecuted ? $('Start Investigation').first().json.body : (Array.isArray($('Past Verdicts').first().json.body) ? $('Past Verdicts').first().json.body : []).find(i => i.subject_type === 'finding' && i.subject_id === $('Choose Lead Case').first().json.lead.id && ['completed', 'partial'].includes(i.status) && Date.now() - new Date(i.finished_at) < $('Command Settings').first().json.verdict_hours * 3600000))?.investigation_id ?? 'none' }}/report",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "a2a21a14-bca5-59da-b8b1-2a6e325520aa",
+   "name": "Collect Verdict",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3047,
+    172
+   ],
+   "notes": "with its evidence",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## 📚 Case file\nThe facts any claim must match.",
+    "width": 1090,
+    "height": 420,
+    "color": 5
+   },
+   "id": "f3e39cc9-93ff-5cdd-805c-47a22323ad0a",
+   "name": "Note: Case file 2072,594",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2072,
+    594
+   ]
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/findings/{{ $json.lead.id }}/explain",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "ee173202-f28c-5437-a2cb-e5492406aab0",
+   "name": "Why This Score",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2112,
+    770
+   ],
+   "notes": "GET /findings/…/explain",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/assets/{{ encodeURIComponent($('Choose Lead Case').first().json.lead.asset_id) }}",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "c4065d72-f0dd-5328-9806-ec5b669972a2",
+   "name": "Host Facts",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2287,
+    770
+   ],
+   "notes": "GET /assets/…",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/exposure/hosts/{{ encodeURIComponent($('Choose Lead Case').first().json.lead.asset_id) }}/paths",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "eebc5eb3-2298-53ea-a58e-7130633c1eee",
+   "name": "Paths Through Host",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2482,
+    770
+   ],
+   "notes": "GET /exposure/hosts/…/paths",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/assets/{{ encodeURIComponent($('Choose Lead Case').first().json.lead.asset_id) }}/dependents",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "9c9c1e5d-892e-5669-8209-0ccb385fe4a2",
+   "name": "Who Needs This Host",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2677,
+    770
+   ],
+   "notes": "GET /assets/…/dependents",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/findings/{{ $('Choose Lead Case').first().json.lead.id }}",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "84c64d4c-17ef-5137-b515-1027c0462203",
+   "name": "Full Finding",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2862,
+    770
+   ],
+   "notes": "GET /findings/…",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/assets/{{ encodeURIComponent($('Choose Lead Case').first().json.lead.asset_id) }}/fix-plan",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "395305b6-41e6-5c71-9793-690f591b97b5",
+   "name": "Is There A Fix?",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3037,
+    770
+   ],
+   "notes": "GET /assets/…/fix-plan",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 2
+   },
+   "id": "5570bdcb-022b-51b0-976e-f8810b2866b7",
+   "name": "Join Case File",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.1,
+   "position": [
+    3202,
+    440
+   ],
+   "notes": "verdict and facts",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "jsCode": "function releasedFix(finding, plan) {\n  const ev = finding?.evidence || {}, d = ev.distro || {};\n  const version = d.verdict === 'vulnerable' && d.fixed_version ? d.fixed_version : ev.fixed_version;\n  if (version) {\n    const job = (plan?.commands || []).find(k => finding.package_name && (k.packages || []).includes(finding.package_name));\n    return job?.command ? `${job.command} (fixed in ${version})` : `version ${version}`;\n  }\n  return d.verdict === 'no_fix_yet' ? `none: ${d.release || 'the distribution'} has not released a fix` : null;\n}\n\nconst read = n => { try { const j = $(n).first().json; return j.statusCode < 400 ? j.body : null; } catch { return null; } };\nconst c = $('Choose Lead Case').first().json, l = c.lead;\nconst host = read('Host Facts')?.asset || {}, why = read('Why This Score')?.finding?.risk_components || {};\nconst v = read('Collect Verdict'), paths = read('Paths Through Host'), need = read('Who Needs This Host'), plan = read('Is There A Fix?');\nconst facts = {\n  finding: { id: l.id, title: l.title, cve: l.cve_id, severity: l.severity, risk: +(+l.risk_score).toFixed(1),\n             known_exploited: !!l.kev, cvss: l.cvss_score == null ? null : +l.cvss_score, tools: l.consensus?.tools || [l.source_tool] },\n  host: { name: l.asset_id ?? 'an unidentified host', os: host.os ?? null, criticality: host.criticality == null ? null : +host.criticality,\n          internet_exposed: host.internet_exposed ?? null, service: host.business_service ?? null, owner: host.owner_team ?? null },\n  main_reasons: Object.entries(why).filter(([, n]) => +n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => ({ factor: k, points: +n })),\n  attack_paths_through_host: paths?.available ? (paths.paths || []).length : null,\n  hosts_that_use_it: need?.available ? (need.used_by || []).length : null,\n  released_fix: releasedFix(read('Full Finding'), plan),\n};\nconst verdict = v ? { says: v.recommended_disposition, summary: v.summary, claims: (v.rationale_claims || []).length, model: v.model_name } : null;\nreturn [{ json: { source: c.source, note: c.note, chosen_because: c.chosen_because, open_incident: c.open_incident, open_cases: c.open_cases, lead: l, facts, verdict } }];"
+   },
+   "id": "6dccfa2d-27e5-56f5-9b78-e868f4f74691",
+   "name": "Build Case File",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3402,
+    440
+   ],
+   "notes": "compact facts",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 🤖 AI case analyst\nWrites three sentences for the duty lead. It may look things up, but only in VYREX.",
+    "width": 700,
+    "height": 620,
+    "color": 6
+   },
+   "id": "5ca43164-51ca-584f-bdd6-72da103c0637",
+   "name": "Note: AI case analyst 3572,84",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    3572,
+    84
+   ]
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "=Facts (JSON):\n{{ JSON.stringify($json.facts) }}\n\nWrite exactly three short sentences for the duty lead: what is wrong, why it matters on this host, what to do first.",
+    "options": {
+     "maxIterations": 4,
+     "returnIntermediateSteps": true,
+     "systemMessage": "You are a SOC analyst. Use only the facts given and what your tools return. Never add a number, CVE, host or address that is not there. If something is null, it is not known. If released_fix starts with none, do not say update or patch: say isolate the host or use a workaround. Plain English, no lists, no headings."
+    }
+   },
+   "id": "eb9b91e2-a4ff-56bc-9920-36968f81862f",
+   "name": "Case Analyst",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 2.2,
+   "position": [
+    3632,
+    250
+   ],
+   "notes": "local model, no internet",
+   "notesInFlow": true,
+   "onError": "continueErrorOutput"
+  },
+  {
+   "parameters": {
+    "model": "={{ $env.OLLAMA_MODEL || 'llama3.2:3b' }}",
+    "options": {
+     "temperature": 0,
+     "numCtx": 4096,
+     "numPredict": 220,
+     "keepAlive": "10m",
+     "numThread": "={{ +($env.LLM_THREADS ?? 4) }}"
+    }
+   },
+   "id": "a7ceb878-b8c3-5858-be75-723ea3431fe1",
+   "name": "Ollama: Analyst",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+   "typeVersion": 1,
+   "position": [
+    3602,
+    510
+   ],
+   "credentials": {
+    "ollamaApi": {
+     "id": "vyrexOllamaApi",
+     "name": "VYREX Ollama"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "toolDescription": "Ask the VYREX database one plain question, for example: which hosts have CVE-2021-44228",
+    "url": "={{ $env.VYREX_API }}/ask",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ question: $fromAI('question', 'one short question', 'string') }) }}"
+   },
+   "id": "6c94c2ca-2b6b-5aa4-89e9-200759f69379",
+   "name": "Ask VYREX",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    3742,
+    510
+   ]
+  },
+  {
+   "parameters": {
+    "toolDescription": "Details of one host by its name",
+    "url": "={{ $env.VYREX_API }}/assets/{{ encodeURIComponent($fromAI('host', 'host name', 'string')) }}/fix-plan",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "2985ee07-ce36-5167-b8f8-4e51f143d795",
+   "name": "Look Up Host",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    3882,
+    510
+   ]
+  },
+  {
+   "parameters": {
+    "toolDescription": "Everything VYREX knows about one CVE",
+    "url": "={{ $env.VYREX_API }}/entity/cve/{{ encodeURIComponent($fromAI('cve', 'CVE id', 'string')) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "5cf2bf3a-bdcb-5c00-aa18-517edec4ee2b",
+   "name": "Look Up CVE",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    4022,
+    510
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Everything a reader could act on must be in the facts: CVEs, IP addresses, host names, numbers.\nfunction unproven(text, facts, hosts) {\n  const f = facts.toLowerCase(), bad = new Set();\n  // Whole values only: 203.0.113.4 is not proven by 203.0.113.45.\n  const has = t => new RegExp('(?<![\\\\w.-])' + t.toLowerCase().replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '(?![\\\\w-]|\\\\.\\\\d)').test(f);\n  for (const m of text.match(/CVE-\\d{4}-\\d{4,}/gi) || []) if (!has(m)) bad.add(m);\n  for (const m of text.match(/\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b/g) || []) if (!has(m)) bad.add(m);\n  for (const m of text.match(/\\b[a-z][a-z0-9]*(?:-[a-z0-9]+)*-\\d+\\b/gi) || []) if (!/^cve-/i.test(m) && !has(m)) bad.add(m);\n  const bare = text.replace(/CVE-[\\d-]+/gi, ' ').replace(/\\b[a-z][\\w.-]*-\\d+\\b/gi, ' ').replace(/\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b/g, ' ');\n  for (const m of bare.match(/\\d+(?:\\.\\d+)?/g) || []) if (!new RegExp('(^|[^\\\\d.])' + m.replace('.', '\\\\.') + '(?![\\\\d])').test(f)) bad.add(m);\n  return [...bad];\n}\n// Advice has to match the fix plan: with no released fix, \"update it\" is wrong however sure it sounds,\n// and with one released, \"there is no fix\" is just as wrong.\nfunction badAdvice(text, fix) {\n  const released = fix && !/^none/.test(fix);\n  if (released) return /\\b(?:no|not have an?|lacks an?)\\s+(?:\\w+\\s+){0,2}(?:fix|patch|update)\\b/i.test(text) ? ['says there is no fix, but one is released'] : [];\n  const m = text.match(/\\b(?:updat|upgrad|patch)(?:e|ing|es)?\\b[^.]*/i);\n  return m && !/\\b(?:no|not|without|until|when|once|cannot|unavailable)\\b/i.test(m.input.slice(Math.max(0, m.index - 60), m.index + m[0].length)) ? ['advice to update, but no released fix is known'] : [];\n}\n\nconst c = $('Build Case File').first().json, text = String($json.output || '').trim();\nconst looked = JSON.stringify(($json.intermediateSteps || []).map(s => s.observation));\nconst bad = [...unproven(text, JSON.stringify(c.facts) + looked), ...badAdvice(text, c.facts.released_fix)];\nreturn [{ json: { trusted: text.length > 40 && !bad.length, unproven: bad, text } }];"
+   },
+   "id": "4c6f92de-316e-5072-b686-6bfb7dc655d1",
+   "name": "Fact Guard",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4072,
+    190
+   ],
+   "notes": "no fact, no claim",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "86f4a195-1f7e-58a7-b591-5de069d09248",
+       "leftValue": "={{ $json.trusted }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "1790d865-d26d-57e8-be2f-88ade2659491",
+   "name": "All Proven?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    4312,
+    190
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## ✅ Safe text\nAI words if they pass the guard, plain facts if not.",
+    "width": 230,
+    "height": 620,
+    "color": 4
+   },
+   "id": "93acbd57-dfe1-5b5d-b144-8b7514ff906c",
+   "name": "Note: Safe text 4482,84",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    4482,
+    84
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { written_by: 'AI, names and numbers checked', text: $json.text, unproven: [] } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "f86e513e-a1ef-55bf-b061-11ed5ca59fca",
+   "name": "AI Summary",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    4548,
+    200
+   ],
+   "notes": "checked",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ (() => { const f = $('Build Case File').first().json.facts; return {\n  written_by: 'VYREX template', unproven: $json.unproven || [],\n  text: `${f.finding.title} on ${f.host.name} has a risk of ${f.finding.risk} out of 100.`\n    + (f.finding.known_exploited ? ' Attackers are known to use this flaw.' : '')\n    + (f.host.internet_exposed ? ' The host can be reached from the internet.' : '')\n    + (f.host.service ? ` It runs: ${f.host.service}.` : '')\n    + (/^none/.test(f.released_fix || '') ? ' No fixed version has been released, so isolate the host or use a workaround.' : f.released_fix ? ` First step: ${f.released_fix}.`\n      : f.finding.cve ? ' VYREX has no word of a released fix, so check with the vendor.' : ' This is not a missing update: open the finding in VYREX and check its evidence first.') }; })() }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "427ff0b2-e950-520c-a6c1-0376f2b604b3",
+   "name": "Plain Summary",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    4548,
+    470
+   ],
+   "notes": "from the facts",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {},
+   "id": "03ac53c0-54d0-58a4-9bc2-bace765a5874",
+   "name": "Case Ready",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    4548,
+    980
+   ],
+   "notes": "to the decision",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 💡 Why two AI steps?\nThe **engine** decides with evidence and is the one that counts. The **analyst** only writes for people, so a small model is enough.\n\nIf the model is off, busy or wrong, the canvas still finishes with the plain text.",
+    "width": 700,
+    "height": 270,
+    "color": 1
+   },
+   "id": "e8048e5e-ade4-5b10-a15d-19ab61382d91",
+   "name": "Note: Why two AI steps 3572,744",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    3572,
+    744
+   ]
+  },
+  {
+   "parameters": {
+    "content": "# &emsp;&emsp;Step 3️⃣ : Decide, rules choose and a person approves",
+    "width": 1500,
+    "height": 1400,
+    "color": 7
+   },
+   "id": "de22e0c9-1a15-55fc-980a-4414732538dd",
+   "name": "Note: emspemspStep 3  Decide rules choose and a person approves 0,1262",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    1262
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Fixed rules, so the same case always gets the same route. The AI verdict can raise a case, never lower it.\nconst c = $('Build Case File').first().json, f = c.facts, s = $('Command Settings').first().json, why = [];\nconst said = c.verdict?.says || null, exposed = f.host.internet_exposed === true, vital = (f.host.criticality ?? 0) >= 0.8;\nif (f.finding.known_exploited) why.push('attackers are known to use it');\nif (exposed) why.push('the host can be reached from the internet');\nif (vital) why.push('the host is critical');\nlet route = 'routine';\nif (f.finding.risk >= s.high_risk || f.finding.known_exploited || said === 'ESCALATE') route = 'high';\nif ((f.finding.known_exploited && (exposed || vital)) || f.finding.risk >= s.critical_risk) route = 'critical';\nif (route === 'routine' && said === 'INSUFFICIENT_EVIDENCE') route = 'unclear';\nif (route === 'unclear') why.push('the evidence is not enough for a verdict');\nif (f.finding.risk >= s.high_risk) why.push(`the risk score is ${f.finding.risk} out of 100`);\nif (said === 'ESCALATE') why.push('the investigation says escalate');\nif (c.open_incident) route = 'known';\nreturn [{ json: { ...c, summary: $input.first().json, route, reasons: why } }];"
+   },
+   "id": "ef2e220a-68a0-53b4-8ded-b1c569a82a60",
+   "name": "Score The Case",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    50,
+    1904
+   ],
+   "notes": "same case, same route",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "2d482a96-bbe1-5b00-9692-fe36f3e34549",
+          "leftValue": "={{ $json.route }}",
+          "rightValue": "critical",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Critical"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "6c4d97f9-7f84-572e-9700-7de02fd83f4a",
+          "leftValue": "={{ $json.route }}",
+          "rightValue": "known",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Known"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "021f071d-7152-579a-a08d-62490259ab6e",
+          "leftValue": "={{ $json.route }}",
+          "rightValue": "high",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "High"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "c3d9d82a-eef3-5e38-9d70-b6cc240b14d8",
+          "leftValue": "={{ $json.route }}",
+          "rightValue": "routine",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Routine"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "combinator": "and",
+        "conditions": [
+         {
+          "id": "cd33dae0-aa60-5a41-b341-3ce91ffcca4a",
+          "leftValue": "={{ $json.route }}",
+          "rightValue": "unclear",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ]
+       },
+       "renameOutput": true,
+       "outputKey": "Unclear"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "a26a080b-c08d-5bb2-9b1b-72651d3c82a3",
+   "name": "Route By Priority",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    260,
+    1904
+   ],
+   "notes": "five routes",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 👍 Duty lead approval\nThe run **stops here** until a person clicks yes or no in the email.",
+    "width": 560,
+    "height": 420,
+    "color": 4
+   },
+   "id": "d32e9155-a61f-58a7-8938-0da4ce6be6b2",
+   "name": "Note: Duty lead approval 480,1346",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    480,
+    1346
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "sendAndWait",
+    "fromEmail": "vyrex@soc.local",
+    "toEmail": "={{ $('Command Settings').first().json.duty_lead }}",
+    "subject": "=Decision needed: isolate {{ $json.facts.host.name }}?",
+    "message": "={{ $json.summary.text }}\n\n{{ $json.note ? $json.note + '\\n\\n' : '' }}Why you are asked: {{ $json.reasons.join(', ') || 'risk score' }}.\n\nYes asks VYREX to isolate the host. Two VYREX approvers must still sign it before anything happens.",
+    "responseType": "approval",
+    "approvalOptions": {
+     "values": {
+      "approvalType": "double",
+      "approveLabel": "Yes, ask for isolation",
+      "disapproveLabel": "No, fix only"
+     }
+    },
+    "options": {
+     "appendAttribution": false,
+     "limitWaitTime": {
+      "values": {
+       "limitType": "afterTimeInterval",
+       "resumeAmount": 30,
+       "resumeUnit": "minutes"
+      }
+     }
+    }
+   },
+   "id": "fa1ccc61-6b38-5074-a98a-0ae30a128524",
+   "name": "Ask Duty Lead",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    550,
+    1482
+   ],
+   "notes": "waits up to 30 minutes",
+   "notesInFlow": true,
+   "credentials": {
+    "smtp": {
+     "id": "vyrexMailpitSmtp",
+     "name": "Mailpit SMTP"
+    }
+   },
+   "webhookId": "cd4811bc-7cc6-5fe9-9855-ac4264c9ea2c"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c5480d79-7f56-54e6-8682-66f6a7d0c682",
+       "leftValue": "={{ $json.data?.approved === true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "69a9edd5-6348-5d0a-84c8-4ac43cca9268",
+   "name": "Approved?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    830,
+    1482
+   ],
+   "notes": "no answer means no",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 🗺️ Plan\nWhat the next step may do.",
+    "width": 370,
+    "height": 1270,
+    "color": 5
+   },
+   "id": "701cfbe9-2151-5609-8cf2-21e0e30da612",
+   "name": "Note: Plan 1090,1346",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1090,
+    1346
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { plan: 'contain and fix', contain: true, hunt: true } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "7ae573dd-7b35-5628-8f5e-b226582568c5",
+   "name": "Contain And Fix",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1226,
+    1482
+   ],
+   "notes": "approved",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { plan: 'fix only', contain: false, hunt: true } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "6a816d39-77b9-5d2c-a662-902e2d9340af",
+   "name": "Fix Only",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1226,
+    1708
+   ],
+   "notes": "refused",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { plan: 'fix and hunt', contain: false, hunt: true } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "4ff103ea-2c0a-512f-9d50-d6c2f56a2acb",
+   "name": "Fix And Hunt",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1226,
+    1934
+   ],
+   "notes": "high",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { plan: 'keep watching', contain: false, hunt: false } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "9e5c4043-1619-5237-9e04-64a41afd8b63",
+   "name": "Keep Watching",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1226,
+    2160
+   ],
+   "notes": "routine, no incident",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { plan: 'human review', contain: false, hunt: false } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "a8058b30-e39e-57f3-8575-a3c8db77b99c",
+   "name": "Human Review",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1226,
+    2386
+   ],
+   "notes": "not enough evidence",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 💡 The AI cannot lower a case\nIt can only raise one. A missing verdict never blocks the route.",
+    "width": 400,
+    "height": 200,
+    "color": 1
+   },
+   "id": "59f3f50e-8842-521e-8415-7fcb57dd9d9d",
+   "name": "Note: The AI cannot lower a case 40,2272",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    40,
+    2272
+   ]
+  },
+  {
+   "parameters": {
+    "content": "# Step 4️⃣ : Respond, five teams at once",
+    "width": 3188,
+    "height": 1400,
+    "color": 7
+   },
+   "id": "5bc436d4-78b1-5f83-a39e-97fadb3ca8b8",
+   "name": "Note: Step 4  Respond five teams at once 1572,1262",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1572,
+    1262
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 📁 One incident per case\nThe same case is never opened twice. It is checked again here, because the duty lead may have taken a while.",
+    "width": 880,
+    "height": 1270,
+    "color": 4
+   },
+   "id": "022e7788-bd03-5318-bfc5-2bdbb99139bb",
+   "name": "Note: One incident per case 1608,1346",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1608,
+    1346
+   ]
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents?limit=500",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "d2034541-a944-5a83-bff3-b81c372a4741",
+   "name": "Find Open Incident",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1652,
+    1904
+   ],
+   "notes": "GET /incidents",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "d666c338-873a-5260-b3d1-30c7f2f1b308",
+       "leftValue": "={{ !!(Array.isArray($json.body) ? $json.body : []).find(i => !['resolved', 'closed'].includes(i.status) && i.title.endsWith('(finding ' + $('Score The Case').first().json.lead.id + ')')) }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "a74b201b-a3b5-5efe-93ae-06868e015a8d",
+   "name": "Already Open?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1862,
+    1904
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { incident_id: $('Score The Case').first().json.open_incident ?? (Array.isArray($('Find Open Incident').first().json.body) ? $('Find Open Incident').first().json.body : []).find(i => !['resolved', 'closed'].includes(i.status) && i.title.endsWith('(finding ' + $('Score The Case').first().json.lead.id + ')'))?.id, reused: true, plan: 'already being handled' } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "4d4a650a-2014-5143-8c62-f2753bcedd3c",
+   "name": "Already Handled",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    2082,
+    1726
+   ],
+   "notes": "do not repeat the work",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: `${$('Score The Case').first().json.lead.title} on ${$('Score The Case').first().json.lead.asset_id} (finding ${$('Score The Case').first().json.lead.id})`, description: $('Score The Case').first().json.summary.text + ($('Score The Case').first().json.note ? ' ' + $('Score The Case').first().json.note : ''), severity: $('Score The Case').first().json.route === 'critical' ? 'critical' : 'high', finding_ids: [$('Score The Case').first().json.lead.id] }) }}"
+   },
+   "id": "e6791f3e-ed87-5ed3-82d0-f79816d4ce74",
+   "name": "Open Incident",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2082,
+    2130
+   ],
+   "notes": "POST /incidents",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const made = $('Open Incident').first().json;\nif (!made.body?.id) throw new Error('VYREX did not open an incident: HTTP ' + (made.statusCode ?? 'no answer'));\nlet plan = {};\nfor (const n of ['Contain And Fix', 'Fix Only', 'Fix And Hunt', 'Human Review']) if ($(n).isExecuted) plan = $(n).first().json;\nconst c = $('Score The Case').first().json;\nreturn [{ json: { incident_id: made.body.id, reused: false, ...plan, host: c.lead.asset_id, cve: c.lead.cve_id } }];"
+   },
+   "id": "e4cd7ac7-4a01-5b93-ae7e-668eefba4364",
+   "name": "Incident Ready",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2312,
+    2130
+   ],
+   "notes": "incident number",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 🛡️ Contain: ask only, two people sign",
+    "width": 800,
+    "height": 246,
+    "color": 3
+   },
+   "id": "f574f969-7660-5577-bf44-4df9e3cecdfd",
+   "name": "Note: Contain ask only two people sign 2528,1346",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2528,
+    1346
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🔧 Fix: the fewest upgrades first",
+    "width": 800,
+    "height": 246,
+    "color": 5
+   },
+   "id": "86f79a66-23fc-5b1b-a949-adcf42b2e8cd",
+   "name": "Note: Fix the fewest upgrades first 2528,1602",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2528,
+    1602
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🔎 Hunt: is it anywhere else?",
+    "width": 800,
+    "height": 246,
+    "color": 6
+   },
+   "id": "0caf836d-febd-5f8c-894e-73cae34c6c91",
+   "name": "Note: Hunt is it anywhere else 2528,1858",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2528,
+    1858
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🕳️ Detect: would we see an attack?",
+    "width": 800,
+    "height": 246,
+    "color": 5
+   },
+   "id": "0f84f58a-047a-5b32-b264-b6917f6e8227",
+   "name": "Note: Detect would we see an attack 2528,2114",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2528,
+    2114
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🧾 Evidence: indicators, links and timeline",
+    "width": 800,
+    "height": 246,
+    "color": 4
+   },
+   "id": "813edea0-ad40-5563-89f0-279b83deffb8",
+   "name": "Note: Evidence indicators links and timeline 2528,2370",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2528,
+    2370
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "99545bab-ba09-5d97-a37e-f5419e2d65cc",
+       "leftValue": "={{ $('Incident Ready').first().json.contain }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "41aea5e2-e63c-5648-92a3-8d0ceec75c49",
+   "name": "Contain?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2618,
+    1412
+   ],
+   "notes": "only if approved",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/assets/{{ encodeURIComponent($('Incident Ready').first().json.host) }}/blast-radius?action_type=network_isolate",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "e174f7c5-bc3a-565a-84ae-16cd43558888",
+   "name": "Preview Impact",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2878,
+    1412
+   ],
+   "notes": "GET /assets/…/blast-radius",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents/{{ $('Incident Ready').first().json.incident_id }}/actions",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ agent_id: $('Incident Ready').first().json.host, action_type: 'network_isolate', params: { reason: $('Score The Case').first().json.reasons.join(', ') } }) }}"
+   },
+   "id": "bbe4f06a-4ec2-57be-aff8-04ce2eabae2b",
+   "name": "Request Isolation",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3138,
+    1412
+   ],
+   "notes": "waits for two approvers",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/assets/{{ encodeURIComponent($('Incident Ready').first().json.host) }}/fix-plan",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "7dfbb47a-ad60-5fe8-a6a7-410ce5922198",
+   "name": "Host Fix Plan",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2618,
+    1668
+   ],
+   "notes": "GET /assets/…/fix-plan",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents/{{ $('Incident Ready').first().json.incident_id }}/tasks",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: ((fix, host, cve, top) => fix && !/^none/.test(fix) ? 'Patch ' + host + ': ' + fix : (/^none/.test(fix || '') ? 'No released fix for ' + cve + ' on ' + host + ': choose a workaround' : cve ? 'Ask the vendor about a fix for ' + cve + ' on ' + host : 'Check the evidence on ' + host + ' and remove or block the cause') + (top ? '. Best upgrade on this host meanwhile: ' + top : ''))($('Build Case File').first().json.facts.released_fix, $('Incident Ready').first().json.host, $('Incident Ready').first().json.cve, $json.body?.commands?.[0]?.command) }) }}"
+   },
+   "id": "2ed47e2c-2474-5e3e-8105-102f6bc06bba",
+   "name": "Write Patch Task",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2878,
+    1668
+   ],
+   "notes": "POST /incidents/…/tasks",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents/{{ $('Incident Ready').first().json.incident_id }}/tasks",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: 'Scan ' + $('Incident Ready').first().json.host + ' again after the fix and confirm the finding is gone' }) }}"
+   },
+   "id": "9a1adf65-9d46-57ac-b2d0-b924f2fb175e",
+   "name": "Write Recheck Task",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3138,
+    1668
+   ],
+   "notes": "trust, then verify",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "6e629827-36e6-51f5-bc18-ca1f38eb9837",
+       "leftValue": "={{ $('Incident Ready').first().json.hunt }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "67339ccd-2ff1-52ec-9fae-1c0acfea5ab0",
+   "name": "Hunt?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2618,
+    1924
+   ],
+   "notes": "high and critical",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/ask",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ question: $('Incident Ready').first().json.cve ? 'which hosts have ' + $('Incident Ready').first().json.cve : 'which hosts have known exploited vulnerabilities' }) }}"
+   },
+   "id": "db1aaa3c-b4a7-5608-bc4e-daf435191bc3",
+   "name": "Other Hosts Hit?",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2878,
+    1924
+   ],
+   "notes": "POST /ask",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/hunts",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ name: 'Case ' + $('Incident Ready').first().json.incident_id + ': listening ports', artifact: 'listening_ports', target: 'all' }) }}"
+   },
+   "id": "663b2e8f-6c1a-5e38-963a-994c1f2e4932",
+   "name": "Fleet Hunt",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3138,
+    1924
+   ],
+   "notes": "agents answer, read-only",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/blindspots?limit=500",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "24db85f2-4c3f-545c-8b03-dba376b35e96",
+   "name": "Rule Coverage",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2618,
+    2180
+   ],
+   "notes": "GET /blindspots",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents/{{ $('Incident Ready').first().json.incident_id }}/tasks",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: (JSON.stringify($json.body?.blindspots ?? $json.body?.cves ?? $json.body ?? '').includes($('Incident Ready').first().json.cve || '-') ? 'No deployed rule sees ' : 'Check that a rule sees ') + ($('Incident Ready').first().json.cve || 'this finding') }) }}"
+   },
+   "id": "32252ff5-dc54-50e5-945f-899d640f3afb",
+   "name": "Write Rule Task",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2878,
+    2180
+   ],
+   "notes": "POST /incidents/…/tasks",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/attack/coverage",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "3bc30fc5-eb65-53fe-a1a1-6a2882449601",
+   "name": "ATT&CK Coverage",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3138,
+    2180
+   ],
+   "notes": "GET /attack/coverage",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents/{{ $('Incident Ready').first().json.incident_id }}/observables/auto",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({}) }}"
+   },
+   "id": "b72108f1-2ce6-558d-8327-b93ef3d0349a",
+   "name": "Save Indicators",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2618,
+    2436
+   ],
+   "notes": "POST /incidents/…/observables/auto",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/findings/{{ $('Score The Case').first().json.lead.id }}/intel-graph",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "182f5fd7-b694-54e4-8cc0-68c1705269ac",
+   "name": "Link Intelligence",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2878,
+    2436
+   ],
+   "notes": "GET /findings/…/intel-graph",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents/{{ $('Incident Ready').first().json.incident_id }}/timeline",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "a66332f6-e3f6-5b72-b10f-6d55d8c56868",
+   "name": "Case Timeline",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3138,
+    2436
+   ],
+   "notes": "GET /incidents/…/timeline",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 6
+   },
+   "id": "75f69967-1ff4-5d5b-940a-fdc4edf99333",
+   "name": "Join Responses",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.1,
+   "position": [
+    3378,
+    1894
+   ],
+   "notes": "all teams back",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 📜 Laws of the canvas\n1. n8n **asks**, it never approves containment.\n2. Two people sign, then the agent acts.\n3. Every step is in a tamper-evident log.\n4. Isolation can be undone.\n5. A refusal is reported, not hidden.",
+    "width": 1186,
+    "height": 260,
+    "color": 1
+   },
+   "id": "b3778637-4224-5f4b-b649-d8a51fd09131",
+   "name": "Note: Laws of the canvas 3538,1346",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    3538,
+    1346
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🔏 Prove it\nNothing is taken on trust: the case, its actions and the log are read back from VYREX.",
+    "width": 1186,
+    "height": 420,
+    "color": 5
+   },
+   "id": "db514ba2-fe9d-50ad-af57-a3668e874a52",
+   "name": "Note: Prove it 3538,1642",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    3538,
+    1642
+   ]
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents/{{ ($('Already Handled').isExecuted ? $('Already Handled') : $('Incident Ready')).first().json.incident_id }}",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "a40e28f7-8aec-5131-9412-a6601aa68fd1",
+   "name": "Read Case Back",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3628,
+    1894
+   ],
+   "notes": "GET /incidents/…",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput",
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/actions",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "f7ceec90-31e1-505b-9d6d-94c5aaf2a9a3",
+   "name": "Read Action State",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3898,
+    1894
+   ],
+   "notes": "GET /actions",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/response/audit/verify",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "5ef398bc-e357-55b5-b7ea-a9406683f20b",
+   "name": "Check Response Log",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    4168,
+    1894
+   ],
+   "notes": "GET /response/audit/verify",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## ✅ Honest result\nOnly what VYREX confirms is listed, for example:\n- Incident opened\n- Isolation requested, waiting for two approvers\n- Fix task written\n- Read-only hunt queued for the agents\n- Response log checked and intact\n\nA refusal or a failed step is listed the same way.",
+    "width": 1186,
+    "height": 518,
+    "color": 4
+   },
+   "id": "ff071899-668b-594e-afc9-57626abfb6dc",
+   "name": "Note: Honest result 3538,2098",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    3538,
+    2098
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const ran = n => { try { return $(n).isExecuted ? $(n).first().json : null; } catch { return null; } };\nconst ok = r => !!r && r.statusCode < 400, c = $('Score The Case').first().json;\nconst inc = ran('Already Handled') || ran('Incident Ready'), back = ran('Read Case Back'), log = ran('Check Response Log');\nconst iso = ran('Request Isolation'), hosts = ran('Other Hosts Hit?');\nconst acts = ran('Read Action State')?.body, state = Array.isArray(acts) && iso?.body?.id ? acts.find(a => a.id === iso.body.id)?.status : null;\nconst done = [];\nif (inc.reused) done.push(`Incident ${inc.incident_id} is already open, so nothing was repeated`);\nelse {\n  done.push(ok(back) ? `Incident ${inc.incident_id} opened` : `Incident ${inc.incident_id} could not be read back`);\n  if (iso) done.push(ok(iso) ? `Isolation of ${inc.host} requested (action ${iso.body.id}), ${state === 'pending_approval' ? 'waiting for two approvers' : 'state: ' + (state ?? 'not known')}`\n                             : `Isolation request refused by VYREX: ${iso.body?.detail ?? 'no answer'}`);\n  const say = { 'Write Patch Task': 'Fix task written', 'Write Recheck Task': 'Recheck task written', 'Fleet Hunt': 'Read-only hunt queued for the agents',\n                'Write Rule Task': 'Detection task written', 'Save Indicators': 'Indicators saved' };\n  for (const [n, text] of Object.entries(say)) { const j = ran(n); if (j) done.push(ok(j) ? text : `${n} failed`); }\n}\ndone.push(ok(log) ? (log.body.ok ? 'Response log checked and intact' : 'Response log is damaged') : 'Response log could not be checked');\nreturn [{ json: { incident_id: inc.incident_id, plan: inc.plan, reused: inc.reused, route: c.route, reasons: c.reasons, facts: c.facts,\n  verdict: c.verdict, summary: c.summary, other_hosts: hosts?.body?.answer ?? null, done } }];"
+   },
+   "id": "73c68010-6470-5515-970a-e4d65ec3c3c0",
+   "name": "Response Result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4540,
+    2422
+   ],
+   "notes": "what was really done",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "# &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;Step 5️⃣ : Report, everyone gets the same checked facts",
+    "width": 4760,
+    "height": 1190,
+    "color": 7
+   },
+   "id": "ba7f44c5-173e-540a-8bcf-9693cf92df5e",
+   "name": "Note: emspemspemspemspemspemspStep 5  Report everyone gets the same checked facts 0,2734",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    2734
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🧾 Signed evidence\nOne HTML file with an Ed25519 signature. Any change to it can be found offline.",
+    "width": 364,
+    "height": 330,
+    "color": 5
+   },
+   "id": "8a37a83f-8346-5631-a935-05dc4ae8b6aa",
+   "name": "Note: Signed evidence 96,2818",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    96,
+    2818
+   ]
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents/{{ $json.incident_id }}/report",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "responseFormat": "file",
+       "outputPropertyName": "report"
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "b9befe9f-5cc4-5c93-8afc-000d512ad225",
+   "name": "Signed Incident Report",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    144,
+    2964
+   ],
+   "notes": "GET /incidents/…/report",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## ✍️ AI briefing writer\nWrites what happened. What was done and what comes next is taken from the record.",
+    "width": 704,
+    "height": 580,
+    "color": 6
+   },
+   "id": "362997b5-b0a9-5472-9581-dd03574372e0",
+   "name": "Note: AI briefing writer 96,3184",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    96,
+    3184
+   ]
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "hasOutputParser": true,
+    "text": "=Facts (JSON):\n{{ JSON.stringify({ incident: $json.incident_id, finding: $json.facts.finding, host: $json.facts.host, released_fix: $json.facts.released_fix, reasons: $json.reasons }) }}\n\nWrite a briefing for managers. The headline names the host. Use only these facts and add no number that is not there.",
+    "batching": {}
+   },
+   "id": "acce0fc4-71ae-5d44-9c76-cc3c44a812ef",
+   "name": "Write Briefing",
+   "type": "@n8n/n8n-nodes-langchain.chainLlm",
+   "typeVersion": 1.7,
+   "position": [
+    144,
+    3314
+   ],
+   "notes": "local model",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "model": "={{ $env.OLLAMA_MODEL || 'llama3.2:3b' }}",
+    "options": {
+     "temperature": 0,
+     "numCtx": 4096,
+     "numPredict": 300,
+     "keepAlive": "10m",
+     "numThread": "={{ +($env.LLM_THREADS ?? 4) }}"
+    }
+   },
+   "id": "67304fb3-807b-5a33-b45a-44d3baa64b2e",
+   "name": "Ollama: Writer",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+   "typeVersion": 1,
+   "position": [
+    128,
+    3554
+   ],
+   "credentials": {
+    "ollamaApi": {
+     "id": "vyrexOllamaApi",
+     "name": "VYREX Ollama"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsonSchemaExample": "{\"headline\": \"short title\", \"what_happened\": \"one sentence\", \"what_we_did\": \"one sentence\", \"next_step\": \"one sentence\"}"
+   },
+   "id": "0e46e037-767e-597d-9545-af8501f528d9",
+   "name": "Four Lines",
+   "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+   "typeVersion": 1.2,
+   "position": [
+    304,
+    3554
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Everything a reader could act on must be in the facts: CVEs, IP addresses, host names, numbers.\nfunction unproven(text, facts, hosts) {\n  const f = facts.toLowerCase(), bad = new Set();\n  // Whole values only: 203.0.113.4 is not proven by 203.0.113.45.\n  const has = t => new RegExp('(?<![\\\\w.-])' + t.toLowerCase().replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '(?![\\\\w-]|\\\\.\\\\d)').test(f);\n  for (const m of text.match(/CVE-\\d{4}-\\d{4,}/gi) || []) if (!has(m)) bad.add(m);\n  for (const m of text.match(/\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b/g) || []) if (!has(m)) bad.add(m);\n  for (const m of text.match(/\\b[a-z][a-z0-9]*(?:-[a-z0-9]+)*-\\d+\\b/gi) || []) if (!/^cve-/i.test(m) && !has(m)) bad.add(m);\n  const bare = text.replace(/CVE-[\\d-]+/gi, ' ').replace(/\\b[a-z][\\w.-]*-\\d+\\b/gi, ' ').replace(/\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b/g, ' ');\n  for (const m of bare.match(/\\d+(?:\\.\\d+)?/g) || []) if (!new RegExp('(^|[^\\\\d.])' + m.replace('.', '\\\\.') + '(?![\\\\d])').test(f)) bad.add(m);\n  return [...bad];\n}\n// Advice has to match the fix plan: with no released fix, \"update it\" is wrong however sure it sounds,\n// and with one released, \"there is no fix\" is just as wrong.\nfunction badAdvice(text, fix) {\n  const released = fix && !/^none/.test(fix);\n  if (released) return /\\b(?:no|not have an?|lacks an?)\\s+(?:\\w+\\s+){0,2}(?:fix|patch|update)\\b/i.test(text) ? ['says there is no fix, but one is released'] : [];\n  const m = text.match(/\\b(?:updat|upgrad|patch)(?:e|ing|es)?\\b[^.]*/i);\n  return m && !/\\b(?:no|not|without|until|when|once|cannot|unavailable)\\b/i.test(m.input.slice(Math.max(0, m.index - 60), m.index + m[0].length)) ? ['advice to update, but no released fix is known'] : [];\n}\n\nconst r = $('Response Result').first().json, o = $json.output || {}, keys = ['headline', 'what_happened', 'what_we_did', 'next_step'];\nconst text = keys.map(k => typeof o[k] === 'string' ? o[k].trim() : '').join('\\n');\nconst bad = [...unproven(text, JSON.stringify({ i: r.incident_id, f: r.facts, d: r.done, r: r.reasons })), ...badAdvice(text, r.facts.released_fix)];\nconst whole = keys.every(k => typeof o[k] === 'string' && o[k].trim().length > 5);\nconst f = r.facts, plain = {\n  headline: `${f.finding.title} on ${f.host.name}`, what_happened: r.summary.text, what_we_did: r.done.join('. ') + '.',\n  next_step: r.done.some(d => d.includes('waiting for two approvers')) ? 'Two approvers must decide on the isolation in VYREX.' : 'Work through the tasks of the incident in VYREX.' };\n// What was done is never the model's to tell: it always comes from the record.\n// Nor is the next step, and a headline that names neither the host nor the CVE says nothing.\nconst named = [f.host.name, f.finding.cve].some(x => x && String(o.headline).toLowerCase().includes(String(x).toLowerCase()));\nconst b = whole && !bad.length ? { ...plain, what_happened: o.what_happened, headline: named ? o.headline : plain.headline } : plain;\nreturn [{ json: { ...r, briefing: b, written_by: whole && !bad.length ? 'AI, names and numbers checked' : 'VYREX template', unproven: bad } }];"
+   },
+   "id": "79356b02-dff3-5c6f-8da5-cac284cec9e6",
+   "name": "Briefing Guard",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    570,
+    3314
+   ],
+   "notes": "no fact, no claim",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "combine",
+    "combineBy": "combineByPosition",
+    "options": {}
+   },
+   "id": "5ae4816a-572b-5cc6-b832-31d01e74c161",
+   "name": "Build Package",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.1,
+   "position": [
+    880,
+    3242
+   ],
+   "notes": "text and signed file",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 📣 Tell people\nEach reader gets what they need.",
+    "width": 600,
+    "height": 1000,
+    "color": 4
+   },
+   "id": "08e33ada-c001-5e48-932c-e98322db1d52",
+   "name": "Note: Tell people 1070,2818",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1070,
+    2818
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "vyrex@soc.local",
+    "toEmail": "={{ $('Command Settings').first().json.soc_email }}",
+    "subject": "=[{{ $json.route.toUpperCase() }}] Incident {{ $json.incident_id }}: {{ $json.facts.host.name }}",
+    "html": "=<div style=\"font-family:system-ui;max-width:640px\"><h2>{{ $json.briefing.headline }}</h2><p>{{ $json.briefing.what_happened }}</p><p><b>Done:</b> {{ $json.briefing.what_we_did }}</p><p><b>Next:</b> {{ $json.briefing.next_step }}</p>{{ $('Score The Case').first().json.note ? '<p>' + $('Score The Case').first().json.note + '</p>' : '' }}<p>Why this route: {{ $json.reasons.join(', ') || 'risk score' }}. Text by: {{ $json.written_by }}.</p><p>The signed report is attached. Check it with tools/receipts/verify_receipts.py.</p></div>",
+    "options": {
+     "appendAttribution": false,
+     "attachments": "report"
+    }
+   },
+   "id": "148f34aa-3278-526a-b9fd-efc0614551a7",
+   "name": "Email SOC Team",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    1140,
+    2924
+   ],
+   "notes": "with the signed report",
+   "notesInFlow": true,
+   "credentials": {
+    "smtp": {
+     "id": "vyrexMailpitSmtp",
+     "name": "Mailpit SMTP"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "13bc5c1c-0107-525a-a32b-5e73e0d00310",
+       "leftValue": "={{ $json.route === 'critical' && !$json.reused }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "8762d581-cd14-5b4b-beaa-d29285a36cbe",
+   "name": "For Management?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1140,
+    3146
+   ],
+   "notes": "critical and new",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "fromEmail": "vyrex@soc.local",
+    "toEmail": "={{ $('Command Settings').first().json.management }}",
+    "subject": "=Security update: {{ $json.briefing.headline }}",
+    "html": "=<div style=\"font-family:system-ui;max-width:640px\"><h2>{{ $json.briefing.headline }}</h2><p>{{ $json.briefing.what_happened }}</p><p><b>Done:</b> {{ $json.briefing.what_we_did }}</p><p><b>Next:</b> {{ $json.briefing.next_step }}</p></div>",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "7b46c457-c01c-59cd-b266-4a3f748519bc",
+   "name": "Email Management",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    1430,
+    3106
+   ],
+   "notes": "four lines only",
+   "notesInFlow": true,
+   "credentials": {
+    "smtp": {
+     "id": "vyrexMailpitSmtp",
+     "name": "Mailpit SMTP"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "9511856d-7d7c-50e5-9d4d-54eb2ccea97a",
+       "leftValue": "={{ !!$env.CHAT_WEBHOOK_URL }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "952bc5bc-cb5b-5c18-bc1d-7aa226c242e7",
+   "name": "Chat Connected?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1140,
+    3368
+   ],
+   "notes": "the site's own chat server",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.CHAT_WEBHOOK_URL }}",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ username: 'VYREX', text: `*${$json.briefing.headline}*\\n${$json.briefing.what_we_did}` }) }}",
+    "options": {
+     "timeout": 10000
+    }
+   },
+   "id": "9f46098e-d9c9-52a7-bab6-e9017a821821",
+   "name": "Team Chat",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1430,
+    3328
+   ],
+   "notes": "Mattermost or Slack format",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/notifications/refresh",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({}) }}"
+   },
+   "id": "6c445c33-2cd2-5bc3-9ede-33effbf9e2c6",
+   "name": "Console Alert",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1140,
+    3590
+   ],
+   "notes": "POST /notifications/refresh",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## 🗂️ Results\nWhat really went out.",
+    "width": 260,
+    "height": 1000,
+    "color": 5
+   },
+   "id": "49b20e6a-5160-5047-b268-6a712c2a4722",
+   "name": "Note: Results 1710,2818",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1710,
+    2818
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { channel: 'soc email', ok: !!$json.messageId, detail: $json.error?.message ?? $json.error ?? 'sent' } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "48a2b688-da8f-5ed8-9325-24d7f6797735",
+   "name": "SOC Email Result",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1790,
+    2924
+   ],
+   "notes": "sent or not",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { channel: 'management email', ok: !!$json.messageId, detail: $json.error?.message ?? $json.error ?? ($json.messageId ? 'sent' : 'not critical and new, so not sent') } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "fea9cab4-701e-5963-ad94-22a49e548f6c",
+   "name": "Management Result",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1790,
+    3146
+   ],
+   "notes": "sent or not",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { channel: 'chat', ok: !!$env.CHAT_WEBHOOK_URL && !$json.error, detail: $env.CHAT_WEBHOOK_URL ? 'posted' : 'no chat server set' } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "75ad9ff7-eaa1-50be-87a4-2c58c1014858",
+   "name": "Chat Result",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1790,
+    3368
+   ],
+   "notes": "sent or not",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { channel: 'console', ok: $json.statusCode < 400, detail: 'HTTP ' + $json.statusCode } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "7f06533e-a0aa-5611-8084-95ad7913d5e9",
+   "name": "Console Result",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1790,
+    3590
+   ],
+   "notes": "sent or not",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 4
+   },
+   "id": "277f7dca-c505-54b0-a32f-872bd2ea8a3e",
+   "name": "Merge Results",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.1,
+   "position": [
+    2060,
+    3242
+   ],
+   "notes": "four channels",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/posture/snapshot",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({}) }}"
+   },
+   "id": "bd095f50-6e95-5e67-868f-c365cfbcf04b",
+   "name": "Posture Snapshot",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2270,
+    3242
+   ],
+   "notes": "one per day",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput",
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const r = $('Briefing Guard').first().json;\nreturn [{ json: { incident: r.incident_id, route: r.route, plan: r.plan, steps: r.done, verdict: r.verdict?.says ?? 'no AI verdict',\n  summary_by: r.summary.written_by, briefing_by: r.written_by, claims_blocked: [...(r.summary.unproven || []), ...(r.unproven || [])],\n  told: $('Merge Results').all().map(i => i.json), finished_at: new Date().toISOString() } }];"
+   },
+   "id": "6f027774-b8d2-5d3e-8e0c-20e357878be1",
+   "name": "Mission Log",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2480,
+    3242
+   ],
+   "notes": "the whole run on one card",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 🏁 End of a case\nThe card in **Mission Log** says what was done, who was told and which AI claims were blocked.",
+    "width": 420,
+    "height": 300,
+    "color": 1
+   },
+   "id": "66666ca5-82a0-5805-8831-9ee1cb18038e",
+   "name": "Note: End of a case 2230,2818",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2230,
+    2818
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🌅 Morning report\nA second small line that runs once a day.",
+    "width": 2000,
+    "height": 470,
+    "color": 4
+   },
+   "id": "2a09afb3-cc04-56da-9494-873c35627d74",
+   "name": "Note: Morning report 2720,2818",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2720,
+    2818
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "days",
+       "triggerAtHour": 8
+      }
+     ]
+    }
+   },
+   "id": "852dff42-0713-584b-bd07-0fd8cbf52a0f",
+   "name": "Every Morning",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    2800,
+    3004
+   ],
+   "notes": "08:00",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/posture/snapshot",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({}) }}"
+   },
+   "id": "5d978006-b67d-5584-9c38-07080decbdc7",
+   "name": "Daily Snapshot",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3085,
+    3004
+   ],
+   "notes": "POST /posture/snapshot",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/changes?hours=24",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "23af1e57-2e4a-5310-b880-64710f48c456",
+   "name": "Last 24 Hours",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3370,
+    3004
+   ],
+   "notes": "GET /changes",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/fix-plan?limit=5",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "ad327a9d-47c4-505f-8637-829daa90a8bf",
+   "name": "Site Fix Plan",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3655,
+    3004
+   ],
+   "notes": "GET /fix-plan",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/reports",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ type: 'executive' }) }}"
+   },
+   "id": "422e34ab-1260-5fe8-8e25-049a8dacc510",
+   "name": "Executive Report",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3940,
+    3004
+   ],
+   "notes": "POST /reports",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const read = n => { const j = $(n).first().json; return j.statusCode < 400 ? j.body : null; };\nconst esc = s => String(s ?? 'not known').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));\nconst names = { finding_new: 'new findings', finding_gone: 'no longer detected', incident_opened: 'incidents opened', incident_resolved: 'incidents resolved', host_new: 'new hosts', host_silent: 'hosts gone silent', decoy: 'decoys touched' };\nconst counts = read('Last 24 Hours')?.counts, plan = read('Site Fix Plan'), rep = read('Executive Report');\nconst rows = counts ? Object.entries(names).map(([k, v]) => `<li>${esc(counts[k] ?? 0)} ${v}</li>`).join('') : '<li>not known: VYREX did not answer</li>';\nconst jobs = (plan?.jobs || []).slice(0, 5).map(j => `<li>${esc(j.source_package)} on ${j.hosts.length} host(s)</li>`).join('') || '<li>no released fix is waiting</li>';\nreturn [{ json: { report_id: rep?.id ?? null, html: `<div style=\"font-family:system-ui;max-width:640px\"><h2>Good morning, SOC</h2><h3>Last 24 hours</h3><ul>${rows}</ul><h3>Patch these first</h3><ol>${jobs}</ol><p>Full report: number ${esc(rep?.id)} in VYREX.</p></div>` } }];"
+   },
+   "id": "723f3ffd-ac32-55a2-9c9d-afd32598abbc",
+   "name": "Build Morning Page",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4225,
+    3004
+   ],
+   "notes": "one page",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "fromEmail": "vyrex@soc.local",
+    "toEmail": "soc-team@soc.local, management@soc.local",
+    "subject": "=VYREX morning report {{ $now.toFormat('yyyy-MM-dd') }}",
+    "html": "={{ $json.html }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "876e30ba-446f-5ee1-bb58-6c297c924483",
+   "name": "Send Morning Page",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    4510,
+    3004
+   ],
+   "notes": "to both teams",
+   "notesInFlow": true,
+   "credentials": {
+    "smtp": {
+     "id": "vyrexMailpitSmtp",
+     "name": "Mailpit SMTP"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## ⏰ Follow-up desk\nEvery four hours: no late incident and no waiting approval is forgotten.",
+    "width": 2000,
+    "height": 494,
+    "color": 5
+   },
+   "id": "21e58f4c-9999-5fac-8bc9-9dc22d295dd7",
+   "name": "Note: Followup desk 2720,3324",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2720,
+    3324
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 4
+      }
+     ]
+    }
+   },
+   "id": "dadddba6-5c3d-5d87-8de5-c9c7f562470b",
+   "name": "Every 4 Hours",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    2800,
+    3494
+   ],
+   "notes": "day and night",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/incidents?limit=500",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "0132361b-3491-50e8-a063-63d289c12972",
+   "name": "Open Incidents",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3085,
+    3494
+   ],
+   "notes": "GET /incidents",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/actions?status=pending_approval",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "82a3499b-a01c-55ae-a065-8340dcf38ec9",
+   "name": "Waiting Approvals",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3370,
+    3494
+   ],
+   "notes": "GET /actions",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const read = n => { const j = $(n).first().json; return j.statusCode < 400 && Array.isArray(j.body) ? j.body : null; };\nconst all = read('Open Incidents'), acts = read('Waiting Approvals');\nif (!all || !acts) throw new Error('VYREX did not answer, so late work could not be checked.');\nconst late = all.filter(i => !['resolved', 'closed'].includes(i.status) && i.sla_breached).map(i => `Incident ${i.id} (${i.severity}) is past its deadline: ${i.title}`);\nconst waiting = acts.map(a => `Action ${a.id} on ${a.agent_id} has ${(a.approvals || []).length} of 2 approvals`);\nreturn [{ json: { late: late.length, waiting: waiting.length, lines: [...late, ...waiting].slice(0, 20) } }];"
+   },
+   "id": "18e7a0bf-ba25-538d-a585-9a31469b017b",
+   "name": "Find What Is Late",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3655,
+    3494
+   ],
+   "notes": "late and waiting",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "566fe098-5a3e-542c-a8b3-57776b329648",
+       "leftValue": "={{ $json.lines.length > 0 }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "44e62aaa-0a37-552b-8962-6cc0b8ef4133",
+   "name": "Anything Late?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    3940,
+    3494
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "vyrex@soc.local",
+    "toEmail": "duty-lead@soc.local",
+    "subject": "=Reminder: {{ $json.late }} late incident(s), {{ $json.waiting }} approval(s) waiting",
+    "html": "=<div style=\"font-family:system-ui\"><h2>Work that is waiting for a person</h2><ul>{{ $json.lines.map(l => '<li>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>').join('') }}</ul></div>",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "fd4afd34-b640-5d84-8007-51ed10cf5ea7",
+   "name": "Remind Duty Lead",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    4285,
+    3434
+   ],
+   "notes": "one email, all items",
+   "notesInFlow": true,
+   "credentials": {
+    "smtp": {
+     "id": "vyrexMailpitSmtp",
+     "name": "Mailpit SMTP"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {},
+   "id": "e8e32420-ac88-5520-bf4d-8f74e2779faf",
+   "name": "Nothing Late",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    4285,
+    3644
+   ],
+   "notes": "no email",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "# Step 6️⃣ : Guard the guards",
+    "width": 1560,
+    "height": 1190,
+    "color": 7
+   },
+   "id": "2112a2dc-6f31-5c00-8e55-b63aa1877f1d",
+   "name": "Note: Step 6  Guard the guards 4832,0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    4832,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 🏯 Watchtower\nEight checks, every hour: is VYREX itself still telling the truth?",
+    "width": 800,
+    "height": 1060,
+    "color": 5
+   },
+   "id": "c91ee93c-6ab5-58c6-9f6e-03a8abbd8b4e",
+   "name": "Note: Watchtower 4868,84",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    4868,
+    84
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 1
+      }
+     ]
+    }
+   },
+   "id": "df89f714-47f0-577f-9dda-eaf2b97dbc8a",
+   "name": "Every Hour",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    4912,
+    562
+   ],
+   "notes": "on the hour",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/response/audit/verify",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "f9fd9686-a3b9-5492-a963-133afb5d666a",
+   "name": "Response Log Intact",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5172,
+    230
+   ],
+   "notes": "GET /response/audit/verify",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/compliance/evidence/verify",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "e628a09b-2ed7-5bcc-8783-ffe5087cf2f6",
+   "name": "Evidence Log Intact",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5422,
+    230
+   ],
+   "notes": "GET /compliance/evidence/verify",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/intel/freshness",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "42ab6b33-e6cf-5bd8-bfa5-23ab1f892623",
+   "name": "Intel Fresh",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5172,
+    452
+   ],
+   "notes": "GET /intel/freshness",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/risk/model/drift",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "a1870206-9f7a-5ca9-ba86-50ffd4e0ae17",
+   "name": "Forecast Drift",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5422,
+    452
+   ],
+   "notes": "GET /risk/model/drift",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/fleet/clock",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "b2748fd1-b5d4-53e4-87d4-fe7ccdf2ddcf",
+   "name": "Agent Clocks",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5172,
+    674
+   ],
+   "notes": "GET /fleet/clock",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/self-check",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "b988c152-bcb9-5f53-ae8e-4241beb223ce",
+   "name": "Silent And Stopped",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5422,
+    674
+   ],
+   "notes": "GET /self-check",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/defense/decoys",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "e5ebe27f-e9cc-5cfb-8443-caa39ed07dad",
+   "name": "Decoys Untouched",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5172,
+    896
+   ],
+   "notes": "GET /defense/decoys",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/orchestrator/status",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "8b3f96f8-2b14-5fe4-91ba-1a5ed352395b",
+   "name": "AI Pipeline",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5422,
+    896
+   ],
+   "notes": "GET /orchestrator/status",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 4
+   },
+   "id": "2087cded-e95f-5fe1-a8d0-ac52af9fd7d6",
+   "name": "Join Checks",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.1,
+   "position": [
+    5698,
+    562
+   ],
+   "notes": "eight answers",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const read = n => { const j = $(n).first().json; return j.statusCode < 400 ? j.body : null; };\nconst out = [], add = (check, bad, detail) => out.push({ check, state: bad === null ? 'not known' : bad ? 'problem' : 'ok', detail });\nconst chain = n => { const c = read(n); return [c ? !c.ok : null, c ? `${c.length} records` : 'no answer']; };\nadd('Response log', ...chain('Response Log Intact'));\nadd('Evidence log', ...chain('Evidence Log Intact'));\nconst feeds = read('Intel Fresh')?.feeds, old = (feeds || []).filter(f => f.age_days > 30).map(f => f.feed);\nadd('Intelligence', feeds ? old.length > 0 : null, old.length ? 'older than 30 days: ' + old.join(', ') : 'all feeds under 30 days');\nconst d = read('Forecast Drift');\nadd('Forecast input', d?.available ? d.status === 'alert' : null, d?.available ? d.status : d?.reason ?? 'no answer');\nconst ck = read('Agent Clocks');\nadd('Agent clocks', ck ? ck.flagged.length > 0 : null, ck ? (ck.flagged.join(', ') || 'in step') : 'no answer');\n// VYREX looks at itself every 20 seconds: agents that went silent, a detector or a store that stopped, a full\n// disk, certificates that end. One line per problem. (This once asked for 30 days of changes and said \"healthy\"\n// while the detector was off.)\nconst self = read('Silent And Stopped');\nif (!self) add('VYREX itself', null, 'no answer');\nelse if (!self.problems.length) add('VYREX itself', self.looked_at ? false : null, `${self.looked_at} parts and machines looked at`);\nelse for (const x of self.problems) add(x.title, true, x.detail);\nconst decoys = read('Decoys Untouched'), hit = (decoys || []).filter(x => x.tripped_at && x.confirmed_at).map(x => x.name);\nadd('Decoys', decoys ? hit.length > 0 : null, hit.length ? 'touched: ' + hit.join(', ') : 'none touched');\nconst o = read('AI Pipeline');\nadd('AI pipeline', o ? o.pending_outbox > 20 : null, o ? `${o.pending_outbox} waiting` : 'no answer');\n// \"Not known\" is not healthy: a check that cannot answer is reported too.\nreturn [{ json: { healthy: out.every(c => c.state === 'ok'), problems: out.filter(c => c.state !== 'ok'), checks: out } }];"
+   },
+   "id": "d939dc89-c26d-5cbe-951a-f09007614dc7",
+   "name": "Judge Health",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5872,
+    562
+   ],
+   "notes": "ok, problem, not known",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "1fc98b71-689b-512d-a37e-b75b796933ed",
+       "leftValue": "={{ $json.healthy }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "0f8cf2a6-3118-562d-8057-8462a9bdded7",
+   "name": "All Healthy?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    6032,
+    562
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "9bd21ef5-46a5-52de-a5ba-19aa0fba8bd9",
+   "name": "Walls Hold",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    6202,
+    340
+   ],
+   "notes": "nothing to report",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "fromEmail": "vyrex@soc.local",
+    "toEmail": "soc-team@soc.local",
+    "subject": "=VYREX self-check: {{ $json.problems.length }} item(s) need a look",
+    "html": "=<div style=\"font-family:system-ui\"><h2>VYREX self-check</h2><ul>{{ $json.problems.map(p => '<li><b>' + p.check + '</b>: ' + String(p.state + ', ' + p.detail).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>').join('') }}</ul></div>",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "50d036a6-f69c-501a-95fb-57e77de6d6fa",
+   "name": "Warn Operators",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    6202,
+    784
+   ],
+   "notes": "names each problem",
+   "notesInFlow": true,
+   "credentials": {
+    "smtp": {
+     "id": "vyrexMailpitSmtp",
+     "name": "Mailpit SMTP"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## 💡 Not known is not healthy\nA check that gives no answer is reported, not skipped.",
+    "width": 480,
+    "height": 220,
+    "color": 1
+   },
+   "id": "c5ed690b-6acf-5f87-9624-7879d59341da",
+   "name": "Note: Not known is not healthy 5712,84",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    5712,
+    84
+   ]
+  },
+  {
+   "parameters": {
+    "content": "# Step 7️⃣ : Ask the SOC anything",
+    "width": 1560,
+    "height": 1400,
+    "color": 7
+   },
+   "id": "bdb90894-de09-5b9b-952a-f138a998d3f9",
+   "name": "Note: Step 7  Ask the SOC anything 4832,1262",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    4832,
+    1262
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 💬 SOC assistant\nChat in plain English. VYREX answers first, straight from its database. Only what it cannot read goes to the local model, which must look things up, and the guard holds back what it cannot prove.",
+    "width": 1488,
+    "height": 800,
+    "color": 6
+   },
+   "id": "f4e7cd76-8081-53a8-9455-128351e63b56",
+   "name": "Note: SOC assistant 4868,1346",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    4868,
+    1346
+   ]
+  },
+  {
+   "parameters": {
+    "options": {
+     "responseMode": "lastNode"
+    }
+   },
+   "id": "52822c7c-1438-5479-b379-8d5c8a93496a",
+   "name": "Chat With The SOC",
+   "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    4922,
+    1562
+   ],
+   "notes": "open the chat below",
+   "notesInFlow": true,
+   "webhookId": "8a1d3d87-d7de-5997-a2f4-e56508719e0b"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/ask",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ question: String($json.chatInput ?? '').slice(0, 300) || 'what should I fix first' }) }}"
+   },
+   "id": "857fcecd-b8c3-53ee-93e1-55cbe59d404d",
+   "name": "Ask VYREX First",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5082,
+    1562
+   ],
+   "notes": "no AI, exact",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "292ff1d4-6984-54a6-9b18-bf9554385132",
+       "leftValue": "={{ $json.statusCode < 400 && $json.body?.status !== 'refused' }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   },
+   "id": "fa364666-b27b-5ce0-8d68-3e2a9b34ad15",
+   "name": "Answered?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    5242,
+    1562
+   ],
+   "notes": "from the database",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { output: [$json.body.answer, ...($json.body.lines || []).map(l => '- ' + l.text), $json.body.total > $json.body.shown ? `(${$json.body.shown} of ${$json.body.total} shown)` : ''].filter(Boolean).join('\\n'), blocked: [] } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "5ff8b127-9fb0-5ab7-9728-8001822f8fd4",
+   "name": "Straight Answer",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    6212,
+    1502
+   ],
+   "notes": "rows, not opinions",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $('Chat With The SOC').first().json.chatInput }}",
+    "options": {
+     "maxIterations": 5,
+     "returnIntermediateSteps": true,
+     "systemMessage": "You are the VYREX SOC assistant on a closed network. A question about this site (its hosts, findings, incidents): call one tool, then answer in at most four sentences, only with what the tool returned. A general question (what a term means, how an attack works): call no tool and explain it in two or three plain sentences."
+    }
+   },
+   "id": "2b9c6bbe-82da-5d59-bd38-571f7fdabba1",
+   "name": "SOC Assistant",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 2.2,
+   "position": [
+    5452,
+    1622
+   ],
+   "notes": "local model, no internet",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "model": "={{ $env.OLLAMA_MODEL || 'llama3.2:3b' }}",
+    "options": {
+     "temperature": 0,
+     "numCtx": 4096,
+     "numPredict": 300,
+     "keepAlive": "10m",
+     "numThread": "={{ +($env.LLM_THREADS ?? 4) }}"
+    }
+   },
+   "id": "f0c29830-42a3-5f3c-ad34-3f529894735a",
+   "name": "Ollama: Assistant",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+   "typeVersion": 1,
+   "position": [
+    4922,
+    1842
+   ],
+   "credentials": {
+    "ollamaApi": {
+     "id": "vyrexOllamaApi",
+     "name": "VYREX Ollama"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "contextWindowLength": 6
+   },
+   "id": "30be4827-5b6c-5221-9f95-884a61741c61",
+   "name": "Last 6 Messages",
+   "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+   "typeVersion": 1.3,
+   "position": [
+    5122,
+    1842
+   ]
+  },
+  {
+   "parameters": {
+    "toolDescription": "Answers one plain question from the VYREX database. Examples: 'what should I fix first', 'which hosts have CVE-2021-44228', 'which hosts have known exploited vulnerabilities'",
+    "url": "={{ $env.VYREX_API }}/ask",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ question: $fromAI('question', 'the question in plain English', 'string') }) }}"
+   },
+   "id": "b082d855-0e0d-5afe-b111-75540250a44d",
+   "name": "Tool: Question",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    5322,
+    1842
+   ]
+  },
+  {
+   "parameters": {
+    "toolDescription": "What changed on the site in the last hours",
+    "url": "={{ $env.VYREX_API }}/changes?hours={{ $fromAI('hours', 'how many hours back, 1 to 720', 'number') }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "46501a8d-e568-571e-9102-a30b0f3250f2",
+   "name": "Tool: News",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    5512,
+    1842
+   ]
+  },
+  {
+   "parameters": {
+    "toolDescription": "The patch jobs for the whole site, most risk removed first",
+    "url": "={{ $env.VYREX_API }}/fix-plan?limit=3",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "d5c24e1c-37ab-5f86-9b1f-3d01f887224c",
+   "name": "Tool: Fix Plan",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    5702,
+    1842
+   ]
+  },
+  {
+   "parameters": {
+    "toolDescription": "Fewest upgrades for one host",
+    "url": "={{ $env.VYREX_API }}/assets/{{ encodeURIComponent($fromAI('host', 'host name', 'string')) }}/fix-plan",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "e3d8948a-68c4-5c48-97be-d23305602fe8",
+   "name": "Tool: Host",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    5892,
+    1842
+   ]
+  },
+  {
+   "parameters": {
+    "toolDescription": "Everything VYREX knows about one CVE",
+    "url": "={{ $env.VYREX_API }}/entity/cve/{{ encodeURIComponent($fromAI('cve', 'CVE id', 'string')) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "cac78e4c-609c-5318-9478-9a04da77be63",
+   "name": "Tool: CVE",
+   "type": "n8n-nodes-base.httpRequestTool",
+   "typeVersion": 4.2,
+   "position": [
+    6082,
+    1842
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Everything a reader could act on must be in the facts: CVEs, IP addresses, host names, numbers.\nfunction unproven(text, facts, hosts) {\n  const f = facts.toLowerCase(), bad = new Set();\n  // Whole values only: 203.0.113.4 is not proven by 203.0.113.45.\n  const has = t => new RegExp('(?<![\\\\w.-])' + t.toLowerCase().replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '(?![\\\\w-]|\\\\.\\\\d)').test(f);\n  for (const m of text.match(/CVE-\\d{4}-\\d{4,}/gi) || []) if (!has(m)) bad.add(m);\n  for (const m of text.match(/\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b/g) || []) if (!has(m)) bad.add(m);\n  for (const m of text.match(/\\b[a-z][a-z0-9]*(?:-[a-z0-9]+)*-\\d+\\b/gi) || []) if (!/^cve-/i.test(m) && !has(m)) bad.add(m);\n  const bare = text.replace(/CVE-[\\d-]+/gi, ' ').replace(/\\b[a-z][\\w.-]*-\\d+\\b/gi, ' ').replace(/\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b/g, ' ');\n  for (const m of bare.match(/\\d+(?:\\.\\d+)?/g) || []) if (!new RegExp('(^|[^\\\\d.])' + m.replace('.', '\\\\.') + '(?![\\\\d])').test(f)) bad.add(m);\n  return [...bad];\n}\n// Advice has to match the fix plan: with no released fix, \"update it\" is wrong however sure it sounds,\n// and with one released, \"there is no fix\" is just as wrong.\nfunction badAdvice(text, fix) {\n  const released = fix && !/^none/.test(fix);\n  if (released) return /\\b(?:no|not have an?|lacks an?)\\s+(?:\\w+\\s+){0,2}(?:fix|patch|update)\\b/i.test(text) ? ['says there is no fix, but one is released'] : [];\n  const m = text.match(/\\b(?:updat|upgrad|patch)(?:e|ing|es)?\\b[^.]*/i);\n  return m && !/\\b(?:no|not|without|until|when|once|cannot|unavailable)\\b/i.test(m.input.slice(Math.max(0, m.index - 60), m.index + m[0].length)) ? ['advice to update, but no released fix is known'] : [];\n}\n\nconst text = String($json.output || '').trim(), asked = $('Chat With The SOC').first().json.chatInput || '';\nconst steps = $json.intermediateSteps || [], seen = JSON.stringify(steps.map(s => s.observation)) + asked;\nconst bad = unproven(text, seen);\n// A small model that picked the wrong tool once said \"no host has CVE-2021-44228\" when nine did. That nothing\n// was found is VYREX's to say, never the model's.\nif (/\\b(?:no|not|none|unable|cannot|could not|couldn't|without)\\b[^.]*\\b(?:find|found|have|has|any|hosts?|results?|affected|vulnerab\\w*)\\b/i.test(text)) bad.push('that something was not found');\nlet output = text || 'The local model did not answer. Try the Ask page in the VYREX console: it needs no AI.';\nif (text && !steps.length) output += '\\n\\n⚠️ Not looked up in VYREX: treat this as general knowledge.';\nelse if (bad.length) output = 'I could not prove this answer against VYREX data (' + bad.join(', ') + '), so I will not repeat it. Please ask again in other words.';\nreturn [{ json: { output, blocked: bad } }];"
+   },
+   "id": "49656db0-5930-5ada-9495-cafc021bbf40",
+   "name": "Answer Guard",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5912,
+    1622
+   ],
+   "notes": "no proof, no answer",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## ⚡ Instant answers without AI\nAny tool on the site can ask a question and gets the answer at once, from the database.",
+    "width": 1010,
+    "height": 434,
+    "color": 5
+   },
+   "id": "6bfa39cf-7d36-5f8b-abcc-f0bf98debdcf",
+   "name": "Note: Instant answers without AI 4868,2182",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    4868,
+    2182
+   ]
+  },
+  {
+   "parameters": {
+    "path": "vyrex-ask",
+    "httpMethod": "POST",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "a0fe200c-6026-5fc1-a6d4-99426b96731b",
+   "name": "Question From A Tool",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    4932,
+    2352
+   ],
+   "notes": "send { question }",
+   "notesInFlow": true,
+   "webhookId": "a59d3f2d-8acd-524e-8f50-1648b98cabe9"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/ask",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ question: String($json.body?.question ?? $json.body?.text ?? '').slice(0, 300) || 'what should I fix first' }) }}"
+   },
+   "id": "66397472-d23e-576e-a208-a79a5db27c35",
+   "name": "Ask The Engine",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5182,
+    2352
+   ],
+   "notes": "POST /ask",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { text: $json.statusCode < 400 ? [$json.body?.answer, ...($json.body?.lines || []).map(l => l.text)].filter(Boolean).join('\\n') : 'VYREX refused the question: HTTP ' + $json.statusCode } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "bd6bc843-1a92-5951-96fd-66340c02f2de",
+   "name": "Short Reply",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    5432,
+    2352
+   ],
+   "notes": "plain text",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ text: $json.text }) }}",
+    "options": {}
+   },
+   "id": "29ca0375-429a-541b-bd28-8ac0c16221ad",
+   "name": "Send Reply",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    5682,
+    2352
+   ],
+   "notes": "back to the tool",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "content": "## 💡 Questions to try\n- *what should I fix first*\n- *which hosts have known exploited vulnerabilities*\n- *which hosts have CVE-2021-44228*\n- *are we under attack*\n- *is vyrex ok*\n\nThe local model is only needed for questions VYREX cannot read itself.",
+    "width": 442,
+    "height": 434,
+    "color": 1
+   },
+   "id": "60f625a6-ebc8-5173-9ac2-c46fc59e99aa",
+   "name": "Note: Questions to try 5914,2182",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    5914,
+    2182
+   ]
+  },
+  {
+   "parameters": {
+    "content": "# 🧯 Safety net",
+    "width": 1560,
+    "height": 1190,
+    "color": 7
+   },
+   "id": "0fb20c88-d383-5b07-a3e4-e51e8f912cf6",
+   "name": "Note: Safety net 4832,2734",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    4832,
+    2734
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## If any step on this canvas fails\nThe run is not lost in silence: the operator learns which step stopped and why.",
+    "width": 1488,
+    "height": 480,
+    "color": 3
+   },
+   "id": "7f548439-dd56-5d53-81c1-136fdf7d138d",
+   "name": "Note: If any step on this canvas fails 4868,2818",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    4868,
+    2818
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "5b911f40-4650-54ca-8f55-6ab0a011ddee",
+   "name": "Something Failed",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    5032,
+    3004
+   ],
+   "notes": "any crash on this canvas",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { step: $json.execution?.lastNodeExecuted ?? 'before the first step', message: $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'no message', run: $json.execution?.id ?? '-' } }}",
+    "includeOtherFields": false,
+    "options": {}
+   },
+   "id": "d93e01be-d0f1-51a4-a695-dffa313c435d",
+   "name": "Describe Failure",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    5472,
+    3004
+   ],
+   "notes": "step and reason",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "fromEmail": "vyrex@soc.local",
+    "toEmail": "soc-team@soc.local",
+    "subject": "=Command Center stopped at: {{ $json.step }}",
+    "html": "=<div style=\"font-family:system-ui\"><h2>The run stopped</h2><p>Step: <b>{{ $json.step }}</b></p><p>Reason: {{ $json.message }}</p><p>Run number in n8n: {{ $json.run }}</p></div>",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "f4536ebe-89df-575b-9a45-f2849be21eb4",
+   "name": "Email Operator",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    5912,
+    3004
+   ],
+   "notes": "to the SOC team",
+   "notesInFlow": true,
+   "credentials": {
+    "smtp": {
+     "id": "vyrexMailpitSmtp",
+     "name": "Mailpit SMTP"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## 🧑‍⚖️ Auditor's pack\nEvery Monday: signed numbers and the heads of both logs, so an outsider can check VYREX without trusting it.",
+    "width": 1488,
+    "height": 484,
+    "color": 4
+   },
+   "id": "850839d0-a451-5530-949d-54de2f54ec38",
+   "name": "Note: Auditors pack 4868,3334",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    4868,
+    3334
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "weeks",
+       "triggerAtDay": [
+        1
+       ],
+       "triggerAtHour": 9
+      }
+     ]
+    }
+   },
+   "id": "fb211117-cdb9-5422-9761-bc2905368e03",
+   "name": "Every Monday",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    4922,
+    3524
+   ],
+   "notes": "09:00",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/reports",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "method": "POST",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ type: 'compliance' }) }}"
+   },
+   "id": "1773a17c-2576-59f1-96fb-b9220d21c9b9",
+   "name": "Compliance Report",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5167,
+    3524
+   ],
+   "notes": "POST /reports",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/receipts/sets/dashboard",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "d5983bad-3bed-52da-b6a7-1ba2c2d9cefd",
+   "name": "Signed Numbers",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5412,
+    3524
+   ],
+   "notes": "GET /receipts/sets/dashboard",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "url": "={{ $env.VYREX_API }}/audit/checkpoint",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "3431ef8d-840f-59c6-b2c5-de44aa0119c5",
+   "name": "Log Heads",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5657,
+    3524
+   ],
+   "notes": "GET /audit/checkpoint",
+   "notesInFlow": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const read = n => { const j = $(n).first().json; return j.statusCode < 400 ? j.body : null; };\nconst esc = s => String(s ?? 'not known').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));\nconst nums = read('Signed Numbers'), heads = read('Log Heads'), rep = read('Compliance Report');\nconst show = v => v && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k} ${typeof x === 'object' ? JSON.stringify(x) : x}`).join(', ') : v;\nconst rows = (nums?.items || []).map(i => `<li>${esc(i.label)}: <b>${i.available ? esc(show(i.value)) : 'not available'}</b></li>`).join('') || '<li>not known: VYREX did not answer</li>';\nconst logs = Object.entries(heads?.chains || {}).map(([k, v]) => `<li>${esc(k)}: record ${esc(v.seq)}, <code>${esc(v.head_hash)}</code></li>`).join('') || '<li>not known: VYREX did not answer</li>';\nreturn [{ json: {\n  html: `<div style=\"font-family:system-ui;max-width:720px\"><h2>Weekly audit pack</h2><h3>Signed numbers</h3><ul>${rows}</ul><h3>Heads of the logs</h3><ul>${logs}</ul><p>Sign the two heads with your own key. Compliance report: number ${esc(rep?.id)} in VYREX.</p></div>` },\n  binary: { receipts: await this.helpers.prepareBinaryData(Buffer.from(JSON.stringify(nums, null, 1)), 'receipts.json', 'application/json'),\n            checkpoint: await this.helpers.prepareBinaryData(Buffer.from(JSON.stringify(heads, null, 1)), 'checkpoint.json', 'application/json') } }];"
+   },
+   "id": "feaebcf2-c79c-5ac0-b720-65566997b1db",
+   "name": "Build Audit Page",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5902,
+    3524
+   ],
+   "notes": "page and two files",
+   "notesInFlow": true
+  },
+  {
+   "parameters": {
+    "fromEmail": "vyrex@soc.local",
+    "toEmail": "auditor@soc.local",
+    "subject": "=VYREX audit pack {{ $now.toFormat('yyyy-MM-dd') }}",
+    "html": "={{ $json.html }}",
+    "options": {
+     "appendAttribution": false,
+     "attachments": "receipts,checkpoint"
+    }
+   },
+   "id": "5fa5e578-cd81-555e-a490-49584e379e98",
+   "name": "Email Auditor",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    6147,
+    3524
+   ],
+   "notes": "with both files",
+   "notesInFlow": true,
+   "credentials": {
+    "smtp": {
+     "id": "vyrexMailpitSmtp",
+     "name": "Mailpit SMTP"
+    }
+   },
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Finding Hand-Off": {
+   "main": [
+    [
+     {
+      "node": "Tag Hand-Off",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tag Hand-Off": {
+   "main": [
+    [
+     {
+      "node": "Command Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Alert Channel": {
+   "main": [
+    [
+     {
+      "node": "Tag Alert",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tag Alert": {
+   "main": [
+    [
+     {
+      "node": "Command Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Patrol": {
+   "main": [
+    [
+     {
+      "node": "Tag Patrol",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tag Patrol": {
+   "main": [
+    [
+     {
+      "node": "Command Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Staff Report Form": {
+   "main": [
+    [
+     {
+      "node": "Tag Staff Report",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tag Staff Report": {
+   "main": [
+    [
+     {
+      "node": "Command Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start Demo Run": {
+   "main": [
+    [
+     {
+      "node": "Tag Demo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tag Demo": {
+   "main": [
+    [
+     {
+      "node": "Command Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Command Settings": {
+   "main": [
+    [
+     {
+      "node": "Ranked Cases",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Open Cases",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "What Changed",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Attack Paths",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Intel Age",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Site Health",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ranked Cases": {
+   "main": [
+    [
+     {
+      "node": "Join Readings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Open Cases": {
+   "main": [
+    [
+     {
+      "node": "Join Readings",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "What Changed": {
+   "main": [
+    [
+     {
+      "node": "Join Readings",
+      "type": "main",
+      "index": 2
+     }
+    ]
+   ]
+  },
+  "Attack Paths": {
+   "main": [
+    [
+     {
+      "node": "Join Readings",
+      "type": "main",
+      "index": 3
+     }
+    ]
+   ]
+  },
+  "Intel Age": {
+   "main": [
+    [
+     {
+      "node": "Join Readings",
+      "type": "main",
+      "index": 4
+     }
+    ]
+   ]
+  },
+  "Site Health": {
+   "main": [
+    [
+     {
+      "node": "Join Readings",
+      "type": "main",
+      "index": 5
+     }
+    ]
+   ]
+  },
+  "Join Readings": {
+   "main": [
+    [
+     {
+      "node": "Situation Picture",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ollama: Analyst": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Case Analyst",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ask VYREX": {
+   "ai_tool": [
+    [
+     {
+      "node": "Case Analyst",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Look Up Host": {
+   "ai_tool": [
+    [
+     {
+      "node": "Case Analyst",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Look Up CVE": {
+   "ai_tool": [
+    [
+     {
+      "node": "Case Analyst",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Situation Picture": {
+   "main": [
+    [
+     {
+      "node": "Choose Lead Case",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Choose Lead Case": {
+   "main": [
+    [
+     {
+      "node": "Case Found?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Case Found?": {
+   "main": [
+    [
+     {
+      "node": "Past Verdicts",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Why This Score",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Pass On Report",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "All Quiet",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Past Verdicts": {
+   "main": [
+    [
+     {
+      "node": "Fresh Verdict?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fresh Verdict?": {
+   "main": [
+    [
+     {
+      "node": "Collect Verdict",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Start Investigation",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start Investigation": {
+   "main": [
+    [
+     {
+      "node": "Let It Work",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Let It Work": {
+   "main": [
+    [
+     {
+      "node": "Check Progress",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check Progress": {
+   "main": [
+    [
+     {
+      "node": "Finished?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Finished?": {
+   "main": [
+    [
+     {
+      "node": "Collect Verdict",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Let It Work",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Why This Score": {
+   "main": [
+    [
+     {
+      "node": "Host Facts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Host Facts": {
+   "main": [
+    [
+     {
+      "node": "Paths Through Host",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Paths Through Host": {
+   "main": [
+    [
+     {
+      "node": "Who Needs This Host",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Who Needs This Host": {
+   "main": [
+    [
+     {
+      "node": "Full Finding",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Full Finding": {
+   "main": [
+    [
+     {
+      "node": "Is There A Fix?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Collect Verdict": {
+   "main": [
+    [
+     {
+      "node": "Join Case File",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Is There A Fix?": {
+   "main": [
+    [
+     {
+      "node": "Join Case File",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Join Case File": {
+   "main": [
+    [
+     {
+      "node": "Build Case File",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Case File": {
+   "main": [
+    [
+     {
+      "node": "Case Analyst",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Case Analyst": {
+   "main": [
+    [
+     {
+      "node": "Fact Guard",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Plain Summary",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fact Guard": {
+   "main": [
+    [
+     {
+      "node": "All Proven?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "All Proven?": {
+   "main": [
+    [
+     {
+      "node": "AI Summary",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Plain Summary",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI Summary": {
+   "main": [
+    [
+     {
+      "node": "Case Ready",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Plain Summary": {
+   "main": [
+    [
+     {
+      "node": "Case Ready",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Case Ready": {
+   "main": [
+    [
+     {
+      "node": "Score The Case",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Score The Case": {
+   "main": [
+    [
+     {
+      "node": "Route By Priority",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Route By Priority": {
+   "main": [
+    [
+     {
+      "node": "Ask Duty Lead",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Already Handled",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Fix And Hunt",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Keep Watching",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Human Review",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ask Duty Lead": {
+   "main": [
+    [
+     {
+      "node": "Approved?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Approved?": {
+   "main": [
+    [
+     {
+      "node": "Contain And Fix",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Fix Only",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contain And Fix": {
+   "main": [
+    [
+     {
+      "node": "Find Open Incident",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fix Only": {
+   "main": [
+    [
+     {
+      "node": "Find Open Incident",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fix And Hunt": {
+   "main": [
+    [
+     {
+      "node": "Find Open Incident",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Human Review": {
+   "main": [
+    [
+     {
+      "node": "Find Open Incident",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find Open Incident": {
+   "main": [
+    [
+     {
+      "node": "Already Open?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Already Open?": {
+   "main": [
+    [
+     {
+      "node": "Already Handled",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Open Incident",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Open Incident": {
+   "main": [
+    [
+     {
+      "node": "Incident Ready",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Already Handled": {
+   "main": [
+    [
+     {
+      "node": "Join Responses",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Incident Ready": {
+   "main": [
+    [
+     {
+      "node": "Contain?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Host Fix Plan",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Hunt?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Rule Coverage",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Save Indicators",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contain?": {
+   "main": [
+    [
+     {
+      "node": "Preview Impact",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preview Impact": {
+   "main": [
+    [
+     {
+      "node": "Request Isolation",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Request Isolation": {
+   "main": [
+    [
+     {
+      "node": "Join Responses",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Host Fix Plan": {
+   "main": [
+    [
+     {
+      "node": "Write Patch Task",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Write Patch Task": {
+   "main": [
+    [
+     {
+      "node": "Write Recheck Task",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Write Recheck Task": {
+   "main": [
+    [
+     {
+      "node": "Join Responses",
+      "type": "main",
+      "index": 2
+     }
+    ]
+   ]
+  },
+  "Hunt?": {
+   "main": [
+    [
+     {
+      "node": "Other Hosts Hit?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Other Hosts Hit?": {
+   "main": [
+    [
+     {
+      "node": "Fleet Hunt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fleet Hunt": {
+   "main": [
+    [
+     {
+      "node": "Join Responses",
+      "type": "main",
+      "index": 3
+     }
+    ]
+   ]
+  },
+  "Rule Coverage": {
+   "main": [
+    [
+     {
+      "node": "Write Rule Task",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Write Rule Task": {
+   "main": [
+    [
+     {
+      "node": "ATT&CK Coverage",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ATT&CK Coverage": {
+   "main": [
+    [
+     {
+      "node": "Join Responses",
+      "type": "main",
+      "index": 4
+     }
+    ]
+   ]
+  },
+  "Save Indicators": {
+   "main": [
+    [
+     {
+      "node": "Link Intelligence",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Link Intelligence": {
+   "main": [
+    [
+     {
+      "node": "Case Timeline",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Case Timeline": {
+   "main": [
+    [
+     {
+      "node": "Join Responses",
+      "type": "main",
+      "index": 5
+     }
+    ]
+   ]
+  },
+  "Join Responses": {
+   "main": [
+    [
+     {
+      "node": "Read Case Back",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Case Back": {
+   "main": [
+    [
+     {
+      "node": "Read Action State",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Action State": {
+   "main": [
+    [
+     {
+      "node": "Check Response Log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check Response Log": {
+   "main": [
+    [
+     {
+      "node": "Response Result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ollama: Writer": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Write Briefing",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Four Lines": {
+   "ai_outputParser": [
+    [
+     {
+      "node": "Write Briefing",
+      "type": "ai_outputParser",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Every 4 Hours": {
+   "main": [
+    [
+     {
+      "node": "Open Incidents",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Open Incidents": {
+   "main": [
+    [
+     {
+      "node": "Waiting Approvals",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Waiting Approvals": {
+   "main": [
+    [
+     {
+      "node": "Find What Is Late",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find What Is Late": {
+   "main": [
+    [
+     {
+      "node": "Anything Late?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Anything Late?": {
+   "main": [
+    [
+     {
+      "node": "Remind Duty Lead",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Nothing Late",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Response Result": {
+   "main": [
+    [
+     {
+      "node": "Signed Incident Report",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Write Briefing",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Signed Incident Report": {
+   "main": [
+    [
+     {
+      "node": "Build Package",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Write Briefing": {
+   "main": [
+    [
+     {
+      "node": "Briefing Guard",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Briefing Guard": {
+   "main": [
+    [
+     {
+      "node": "Build Package",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Build Package": {
+   "main": [
+    [
+     {
+      "node": "Email SOC Team",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "For Management?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Chat Connected?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Console Alert",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email SOC Team": {
+   "main": [
+    [
+     {
+      "node": "SOC Email Result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "For Management?": {
+   "main": [
+    [
+     {
+      "node": "Email Management",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Management Result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email Management": {
+   "main": [
+    [
+     {
+      "node": "Management Result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Chat Connected?": {
+   "main": [
+    [
+     {
+      "node": "Team Chat",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Chat Result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Team Chat": {
+   "main": [
+    [
+     {
+      "node": "Chat Result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Console Alert": {
+   "main": [
+    [
+     {
+      "node": "Console Result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "SOC Email Result": {
+   "main": [
+    [
+     {
+      "node": "Merge Results",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Management Result": {
+   "main": [
+    [
+     {
+      "node": "Merge Results",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Chat Result": {
+   "main": [
+    [
+     {
+      "node": "Merge Results",
+      "type": "main",
+      "index": 2
+     }
+    ]
+   ]
+  },
+  "Console Result": {
+   "main": [
+    [
+     {
+      "node": "Merge Results",
+      "type": "main",
+      "index": 3
+     }
+    ]
+   ]
+  },
+  "Merge Results": {
+   "main": [
+    [
+     {
+      "node": "Posture Snapshot",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Posture Snapshot": {
+   "main": [
+    [
+     {
+      "node": "Mission Log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Every Morning": {
+   "main": [
+    [
+     {
+      "node": "Daily Snapshot",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Daily Snapshot": {
+   "main": [
+    [
+     {
+      "node": "Last 24 Hours",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Last 24 Hours": {
+   "main": [
+    [
+     {
+      "node": "Site Fix Plan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Site Fix Plan": {
+   "main": [
+    [
+     {
+      "node": "Executive Report",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Executive Report": {
+   "main": [
+    [
+     {
+      "node": "Build Morning Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Morning Page": {
+   "main": [
+    [
+     {
+      "node": "Send Morning Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Every Hour": {
+   "main": [
+    [
+     {
+      "node": "Response Log Intact",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Intel Fresh",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Agent Clocks",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Decoys Untouched",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Response Log Intact": {
+   "main": [
+    [
+     {
+      "node": "Evidence Log Intact",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Intel Fresh": {
+   "main": [
+    [
+     {
+      "node": "Forecast Drift",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Agent Clocks": {
+   "main": [
+    [
+     {
+      "node": "Silent And Stopped",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Decoys Untouched": {
+   "main": [
+    [
+     {
+      "node": "AI Pipeline",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Evidence Log Intact": {
+   "main": [
+    [
+     {
+      "node": "Join Checks",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Forecast Drift": {
+   "main": [
+    [
+     {
+      "node": "Join Checks",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Silent And Stopped": {
+   "main": [
+    [
+     {
+      "node": "Join Checks",
+      "type": "main",
+      "index": 2
+     }
+    ]
+   ]
+  },
+  "AI Pipeline": {
+   "main": [
+    [
+     {
+      "node": "Join Checks",
+      "type": "main",
+      "index": 3
+     }
+    ]
+   ]
+  },
+  "Join Checks": {
+   "main": [
+    [
+     {
+      "node": "Judge Health",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Judge Health": {
+   "main": [
+    [
+     {
+      "node": "All Healthy?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "All Healthy?": {
+   "main": [
+    [
+     {
+      "node": "Walls Hold",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Warn Operators",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ollama: Assistant": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "SOC Assistant",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Last 6 Messages": {
+   "ai_memory": [
+    [
+     {
+      "node": "SOC Assistant",
+      "type": "ai_memory",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tool: Question": {
+   "ai_tool": [
+    [
+     {
+      "node": "SOC Assistant",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tool: News": {
+   "ai_tool": [
+    [
+     {
+      "node": "SOC Assistant",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tool: Fix Plan": {
+   "ai_tool": [
+    [
+     {
+      "node": "SOC Assistant",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tool: Host": {
+   "ai_tool": [
+    [
+     {
+      "node": "SOC Assistant",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tool: CVE": {
+   "ai_tool": [
+    [
+     {
+      "node": "SOC Assistant",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Question From A Tool": {
+   "main": [
+    [
+     {
+      "node": "Ask The Engine",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ask The Engine": {
+   "main": [
+    [
+     {
+      "node": "Short Reply",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Short Reply": {
+   "main": [
+    [
+     {
+      "node": "Send Reply",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Chat With The SOC": {
+   "main": [
+    [
+     {
+      "node": "Ask VYREX First",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ask VYREX First": {
+   "main": [
+    [
+     {
+      "node": "Answered?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Answered?": {
+   "main": [
+    [
+     {
+      "node": "Straight Answer",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "SOC Assistant",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "SOC Assistant": {
+   "main": [
+    [
+     {
+      "node": "Answer Guard",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Something Failed": {
+   "main": [
+    [
+     {
+      "node": "Describe Failure",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Describe Failure": {
+   "main": [
+    [
+     {
+      "node": "Email Operator",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Every Monday": {
+   "main": [
+    [
+     {
+      "node": "Compliance Report",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Compliance Report": {
+   "main": [
+    [
+     {
+      "node": "Signed Numbers",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Signed Numbers": {
+   "main": [
+    [
+     {
+      "node": "Log Heads",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log Heads": {
+   "main": [
+    [
+     {
+      "node": "Build Audit Page",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Audit Page": {
+   "main": [
+    [
+     {
+      "node": "Email Auditor",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1",
+  "errorWorkflow": "vyrexCommandCenter",
+  "saveManualExecutions": true
+ },
+ "meta": {
+  "description": "Built by deploy/n8n/build_command_center.py. Edit that file, not this one."
+ }
+}

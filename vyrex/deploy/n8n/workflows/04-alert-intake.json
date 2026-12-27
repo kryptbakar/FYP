@@ -13,19 +13,28 @@
       "name": "Alert webhook (/webhook/vyrex-alert)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [ -260, 300 ],
+      "position": [
+        -260,
+        300
+      ],
       "webhookId": "vyrex-alert"
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": false, "version": 2 },
+          "options": {
+            "caseSensitive": false,
+            "version": 2
+          },
           "combinator": "or",
           "conditions": [
             {
               "leftValue": "={{ $json.body.severity }}",
               "rightValue": "critical",
-              "operator": { "type": "string", "operation": "equals" }
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
             }
           ]
         },
@@ -35,7 +44,10 @@
       "name": "Critical?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [ -20, 240 ]
+      "position": [
+        -20,
+        240
+      ]
     },
     {
       "parameters": {
@@ -44,13 +56,26 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={ \"min_score\": 60, \"window_hours\": 24 }",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+            }
+          ]
+        }
       },
       "id": "d4e5f6a7-0003-4d01-8d01-000000000003",
       "name": "Escalate (correlate)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [ 220, 160 ]
+      "position": [
+        220,
+        160
+      ],
+      "executeOnce": true
     },
     {
       "parameters": {
@@ -62,7 +87,10 @@
       "name": "Ack",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [ 460, 240 ]
+      "position": [
+        460,
+        240
+      ]
     },
     {
       "parameters": {
@@ -77,8 +105,16 @@
       "name": "Email the SOC team",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [ -20, 440 ],
-      "credentials": { "smtp": { "id": "vyrexMailpitSmtp", "name": "Mailpit SMTP" } },
+      "position": [
+        -20,
+        440
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "vyrexMailpitSmtp",
+          "name": "Mailpit SMTP"
+        }
+      },
       "onError": "continueRegularOutput"
     },
     {
@@ -94,17 +130,71 @@
       "name": "Post to chat",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [ 220, 440 ],
+      "position": [
+        220,
+        440
+      ],
       "onError": "continueRegularOutput"
     }
   ],
   "connections": {
-    "Alert webhook (/webhook/vyrex-alert)": { "main": [ [ { "node": "Critical?", "type": "main", "index": 0 }, { "node": "Email the SOC team", "type": "main", "index": 0 }, { "node": "Post to chat", "type": "main", "index": 0 } ] ] },
-    "Critical?": { "main": [ [ { "node": "Escalate (correlate)", "type": "main", "index": 0 } ], [ { "node": "Ack", "type": "main", "index": 0 } ] ] },
-    "Escalate (correlate)": { "main": [ [ { "node": "Ack", "type": "main", "index": 0 } ] ] }
+    "Alert webhook (/webhook/vyrex-alert)": {
+      "main": [
+        [
+          {
+            "node": "Critical?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email the SOC team",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post to chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critical?": {
+      "main": [
+        [
+          {
+            "node": "Escalate (correlate)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate (correlate)": {
+      "main": [
+        [
+          {
+            "node": "Ack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
   "active": false,
-  "settings": { "executionOrder": "v1" },
+  "settings": {
+    "executionOrder": "v1"
+  },
   "pinData": {},
-  "meta": { "description": "Receives VYREX alert-channel deliveries at /webhook/vyrex-alert. Critical alerts trigger a correlate; every alert is emailed to the SOC team (self-hosted Mailpit, air-gap-safe) and acknowledged. The email node 'continues on error', so the loop still works before you create the one-time 'Mailpit SMTP' credential (host mailpit, port 1025, no auth/SSL)." }
+  "meta": {
+    "description": "Receives VYREX alert-channel deliveries at /webhook/vyrex-alert. Critical alerts trigger a correlate; every alert is emailed to the SOC team (self-hosted Mailpit, air-gap-safe) and acknowledged. The email node 'continues on error', so the loop still works before you create the one-time 'Mailpit SMTP' credential (host mailpit, port 1025, no auth/SSL)."
+  }
 }

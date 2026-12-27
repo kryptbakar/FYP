@@ -1,2003 +1,4293 @@
 {
-  "id": "vyrexCompleteAutomation",
-  "name": "VYREX — Complete Automation Catalog",
-  "nodes": [
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 15
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0001",
-      "name": "01 · Every 15 min",
-      "position": [
-        -280,
-        120
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/risk/ranking?limit=50",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0002",
-      "name": "01 · Pull ranked findings",
-      "position": [
-        -40,
-        120
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/incidents/correlate",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"min_score\":70,\"window_hours\":24}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0003",
-      "name": "01 · Correlate into incidents",
-      "position": [
-        200,
-        120
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/alerts/dispatch",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0004",
-      "name": "01 · Route alerts to channels",
-      "position": [
-        440,
-        120
-      ]
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "vyrex-finding",
-        "responseMode": "lastNode",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "webhookId": "vyrex-finding",
-      "id": "vx-0005",
-      "name": "02 · Finding webhook",
-      "position": [
-        -280,
-        270
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/findings/{{ $json.body.id }}/explain",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0006",
-      "name": "02 · Enrich + explain (SHAP)",
-      "position": [
-        -40,
-        270
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 30
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0007",
-      "name": "03 · Every 30 min",
-      "position": [
-        -280,
-        420
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/fusion/clusters",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0008",
-      "name": "03 · Multi-tool clusters",
-      "position": [
-        -40,
-        420
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"Consensus check — multi-tool corroborated clusters reviewed; ≥3-tool agreement escalated.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0009",
-      "name": "03 · Flag corroborated",
-      "position": [
-        200,
-        420
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 60
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0010",
-      "name": "04 · Hourly",
-      "position": [
-        -280,
-        570
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/fusion/clusters",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0011",
-      "name": "04 · Cluster by dedup_key",
-      "position": [
-        -40,
-        570
-      ]
-    },
-    {
-      "parameters": {},
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
-      "id": "vx-0012",
-      "name": "04 · Collapse duplicates (dedup_key)",
-      "position": [
-        200,
-        570
-      ]
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "vyrex-critical",
-        "responseMode": "lastNode",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "webhookId": "vyrex-critical",
-      "id": "vx-0013",
-      "name": "05 · Critical webhook",
-      "position": [
-        -280,
-        720
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": false,
-            "version": 2
-          },
-          "combinator": "and",
-          "conditions": [
-            {
-              "leftValue": "={{ $json.body.severity }}",
-              "rightValue": "critical",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "id": "vx-0014",
-      "name": "05 · Critical + KEV?",
-      "position": [
-        -40,
-        720
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/incidents/correlate",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"min_score\":80,\"window_hours\":24}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0015",
-      "name": "05 · Open incident (correlate)",
-      "position": [
-        200,
-        720
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/alerts/dispatch",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0016",
-      "name": "05 · Propose containment + notify",
-      "position": [
-        440,
-        720
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 20
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0017",
-      "name": "06 · Every 20 min",
-      "position": [
-        -280,
-        870
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/intel/sightings",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0018",
-      "name": "06 · New IOC sightings",
-      "position": [
-        -40,
-        870
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/incidents/correlate",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"min_score\":60,\"window_hours\":24}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0019",
-      "name": "06 · Correlate to assets",
-      "position": [
-        200,
-        870
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/alerts/dispatch",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0020",
-      "name": "06 · Propose block + notify",
-      "position": [
-        440,
-        870
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 30
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0021",
-      "name": "07 · Every 30 min",
-      "position": [
-        -280,
-        1020
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/incidents/correlate",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"min_score\":60,\"window_hours\":24}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0022",
-      "name": "07 · Group into incidents + kill-chain",
-      "position": [
-        -40,
-        1020
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 10
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0023",
-      "name": "08 · Every 10 min",
-      "position": [
-        -280,
-        1170
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/actions",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0024",
-      "name": "08 · Signed-action lifecycle",
-      "position": [
-        -40,
-        1170
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/alerts/dispatch",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0025",
-      "name": "08 · Notify on contained",
-      "position": [
-        200,
-        1170
-      ]
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "vyrex-alert",
-        "responseMode": "lastNode",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "webhookId": "vyrex-alert",
-      "id": "vx-0026",
-      "name": "09 · Alert webhook",
-      "position": [
-        -280,
-        1320
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": false,
-            "version": 2
-          },
-          "combinator": "and",
-          "conditions": [
-            {
-              "leftValue": "={{ $json.body.severity }}",
-              "rightValue": "critical",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "id": "vx-0027",
-      "name": "09 · Critical?",
-      "position": [
-        -40,
-        1320
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/incidents/correlate",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"min_score\":60,\"window_hours\":24}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0028",
-      "name": "09 · Escalate (correlate)",
-      "position": [
-        200,
-        1320
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 * * * *"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0029",
-      "name": "10 · Hourly",
-      "position": [
-        -280,
-        1470
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/incidents?limit=200",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0030",
-      "name": "10 · Open incidents",
-      "position": [
-        -40,
-        1470
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"SLA sweep — breached incidents escalated to on-call; re-notifying until acknowledged.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0031",
-      "name": "10 · Escalate to on-call",
-      "position": [
-        200,
-        1470
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 8 * * *"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0032",
-      "name": "11 · Daily 08:00",
-      "position": [
-        -280,
-        1620
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/risk/ranking?limit=50",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0033",
-      "name": "11 · Overnight low/med findings",
-      "position": [
-        -40,
-        1620
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"Good morning — overnight low/medium alerts batched into one digest (no 3 AM pages).\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0034",
-      "name": "11 · Morning digest",
-      "position": [
-        200,
-        1620
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 30
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0035",
-      "name": "12 · Every 30 min",
-      "position": [
-        -280,
-        1770
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/notifications",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0036",
-      "name": "12 · Unacknowledged alerts",
-      "position": [
-        -40,
-        1770
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"Ack tracker — alerts with no human acknowledgement in 30 min auto-escalated one tier.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0037",
-      "name": "12 · Auto-escalate one tier",
-      "position": [
-        200,
-        1770
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 8 * * *"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0038",
-      "name": "13 · Daily 08:00",
-      "position": [
-        -280,
-        1920
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/reports",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"type\":\"posture\"}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0039",
-      "name": "13 · Generate posture PDF",
-      "position": [
-        -40,
-        1920
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/alerts/dispatch",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0040",
-      "name": "13 · Email leadership",
-      "position": [
-        200,
-        1920
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 7 * * 1"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0041",
-      "name": "14 · Monday 07:00",
-      "position": [
-        -280,
-        2070
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/compliance/summary",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0042",
-      "name": "14 · CIS posture now",
-      "position": [
-        -40,
-        2070
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/reports",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"type\":\"compliance\"}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0043",
-      "name": "14 · Compliance drift report",
-      "position": [
-        200,
-        2070
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 6 * * *"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0044",
-      "name": "15 · Daily 06:00",
-      "position": [
-        -280,
-        2220
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/response/audit/verify",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0045",
-      "name": "15 · Verify response chain",
-      "position": [
-        -40,
-        2220
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": false,
-            "version": 2
-          },
-          "combinator": "and",
-          "conditions": [
-            {
-              "leftValue": "={{ $json.ok }}",
-              "rightValue": false,
-              "operator": {
-                "type": "boolean",
-                "operation": "equals"
-              }
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "id": "vx-0046",
-      "name": "15 · Chain broken?",
-      "position": [
-        200,
-        2220
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"⚠ AUDIT CHAIN INTEGRITY FAILURE — tamper detected. Immediate investigation required.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0047",
-      "name": "15 · Alert on tamper",
-      "position": [
-        440,
-        2220
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 7 1 * *"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0048",
-      "name": "16 · Monthly (1st 07:00)",
-      "position": [
-        -280,
-        2370
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/reports",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"type\":\"executive\"}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0049",
-      "name": "16 · Board-ready rollup",
-      "position": [
-        -40,
-        2370
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "hours",
-              "hoursInterval": 6
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0050",
-      "name": "17 · Every 6 hours",
-      "position": [
-        -280,
-        2520
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/risk/ranking?limit=150",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0051",
-      "name": "17 · Scan estate for KEV",
-      "position": [
-        -40,
-        2520
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/incidents/correlate",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"min_score\":70,\"window_hours\":168}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0052",
-      "name": "17 · Escalate KEV matches",
-      "position": [
-        200,
-        2520
-      ]
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "vyrex-ioc",
-        "responseMode": "lastNode",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "webhookId": "vyrex-ioc",
-      "id": "vx-0053",
-      "name": "18 · New indicator webhook",
-      "position": [
-        -280,
-        2670
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/logs/search?q={{ $json.body.indicator }}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0054",
-      "name": "18 · Search 90d telemetry",
-      "position": [
-        -40,
-        2670
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 2 1 * *"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0055",
-      "name": "19 · Monthly (1st 02:00)",
-      "position": [
-        -280,
-        2820
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/analysts/feedback-stats",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0056",
-      "name": "19 · Bundle analyst labels (5×)",
-      "position": [
-        -40,
-        2820
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"Monthly retrain due — analyst labels bundled (weighted 5×). Run: dev.ps1 risk-train → publish model card.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0057",
-      "name": "19 · Trigger XGBoost retrain",
-      "position": [
-        200,
-        2820
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 5 * * *"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0058",
-      "name": "20 · Daily 05:00",
-      "position": [
-        -280,
-        2970
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/risk/model/metadata",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0059",
-      "name": "20 · ML vs composite ranking",
-      "position": [
-        -40,
-        2970
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"Drift watch — ML vs composite ranking divergence checked against threshold.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0060",
-      "name": "20 · Flag drift for review",
-      "position": [
-        200,
-        2970
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 60
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0061",
-      "name": "21 · Hourly",
-      "position": [
-        -280,
-        3120
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.VYREX_API }}/agent/triage",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"limit\":8}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0062",
-      "name": "21 · LLM proposes (governed)",
-      "position": [
-        -40,
-        3120
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 5
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0063",
-      "name": "22 · Every 5 min",
-      "position": [
-        -280,
-        3270
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/health/ready",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0064",
-      "name": "22 · Probe stores",
-      "position": [
-        -40,
-        3270
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": false,
-            "version": 2
-          },
-          "combinator": "and",
-          "conditions": [
-            {
-              "leftValue": "={{ $json.status }}",
-              "rightValue": "ready",
-              "operator": {
-                "type": "string",
-                "operation": "notEquals"
-              }
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "id": "vx-0065",
-      "name": "22 · Degraded?",
-      "position": [
-        200,
-        3270
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"⚠ VYREX store health degraded (Postgres / OpenSearch / NATS). Check the stack.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0066",
-      "name": "22 · Alert degraded",
-      "position": [
-        440,
-        3270
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 5
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0067",
-      "name": "23 · Every 5 min",
-      "position": [
-        -280,
-        3420
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/stats/summary",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0068",
-      "name": "23 · Throughput + depth",
-      "position": [
-        -40,
-        3420
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"Back-pressure watch — ingestion depth sampled; scale workers if sustained.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0069",
-      "name": "23 · Notify / scale hint",
-      "position": [
-        200,
-        3420
-      ]
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "vyrex-egress",
-        "responseMode": "lastNode",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "webhookId": "vyrex-egress",
-      "id": "vx-0070",
-      "name": "24 · Egress-attempt webhook",
-      "position": [
-        -280,
-        3570
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"🚨 EGRESS ATTEMPT DETECTED — a service tried to reach the internet. Air-gap policy alert.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0071",
-      "name": "24 · Instant air-gap alert",
-      "position": [
-        -40,
-        3570
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 9 * * 1"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0072",
-      "name": "25 · Weekly (Mon 09:00)",
-      "position": [
-        -280,
-        3720
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"Cert check — review mTLS / Vault certificate expiry; rotate any nearing end-of-life.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0073",
-      "name": "25 · Rotation reminder",
-      "position": [
-        -40,
-        3720
-      ]
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 6,14,22 * * *"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "id": "vx-0074",
-      "name": "26 · Shift change (3×/day)",
-      "position": [
-        -280,
-        3870
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $env.VYREX_API }}/risk/ranking?limit=20",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "id": "vx-0075",
-      "name": "26 · Open criticals + clocks",
-      "position": [
-        -40,
-        3870
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"Shift handover — open criticals, pending two-person approvals and live SLA clocks summarised.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0076",
-      "name": "26 · Handover summary",
-      "position": [
-        200,
-        3870
-      ]
-    },
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "vyrex-onboard",
-        "responseMode": "lastNode",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "webhookId": "vyrex-onboard",
-      "id": "vx-0077",
-      "name": "27 · New analyst webhook",
-      "position": [
-        -280,
-        4020
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ $env.CHAT_WEBHOOK_URL }}",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={ \"username\": \"VYREX\", \"text\": \"Welcome to VYREX — guided demo assigned + a starter case queued. Press the “Run guided demo” button.\" }",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "onError": "continueRegularOutput",
-      "id": "vx-0078",
-      "name": "27 · Assign demo + starter case",
-      "position": [
-        -40,
-        4020
-      ]
-    }
-  ],
-  "connections": {
-    "01 · Every 15 min": {
-      "main": [
-        [
-          {
-            "node": "01 · Pull ranked findings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "01 · Pull ranked findings": {
-      "main": [
-        [
-          {
-            "node": "01 · Correlate into incidents",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "01 · Correlate into incidents": {
-      "main": [
-        [
-          {
-            "node": "01 · Route alerts to channels",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "02 · Finding webhook": {
-      "main": [
-        [
-          {
-            "node": "02 · Enrich + explain (SHAP)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "03 · Every 30 min": {
-      "main": [
-        [
-          {
-            "node": "03 · Multi-tool clusters",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "03 · Multi-tool clusters": {
-      "main": [
-        [
-          {
-            "node": "03 · Flag corroborated",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "04 · Hourly": {
-      "main": [
-        [
-          {
-            "node": "04 · Cluster by dedup_key",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "04 · Cluster by dedup_key": {
-      "main": [
-        [
-          {
-            "node": "04 · Collapse duplicates (dedup_key)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "05 · Critical webhook": {
-      "main": [
-        [
-          {
-            "node": "05 · Critical + KEV?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "05 · Critical + KEV?": {
-      "main": [
-        [
-          {
-            "node": "05 · Open incident (correlate)",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        []
-      ]
-    },
-    "05 · Open incident (correlate)": {
-      "main": [
-        [
-          {
-            "node": "05 · Propose containment + notify",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "06 · Every 20 min": {
-      "main": [
-        [
-          {
-            "node": "06 · New IOC sightings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "06 · New IOC sightings": {
-      "main": [
-        [
-          {
-            "node": "06 · Correlate to assets",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "06 · Correlate to assets": {
-      "main": [
-        [
-          {
-            "node": "06 · Propose block + notify",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "07 · Every 30 min": {
-      "main": [
-        [
-          {
-            "node": "07 · Group into incidents + kill-chain",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "08 · Every 10 min": {
-      "main": [
-        [
-          {
-            "node": "08 · Signed-action lifecycle",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "08 · Signed-action lifecycle": {
-      "main": [
-        [
-          {
-            "node": "08 · Notify on contained",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "09 · Alert webhook": {
-      "main": [
-        [
-          {
-            "node": "09 · Critical?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "09 · Critical?": {
-      "main": [
-        [
-          {
-            "node": "09 · Escalate (correlate)",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        []
-      ]
-    },
-    "10 · Hourly": {
-      "main": [
-        [
-          {
-            "node": "10 · Open incidents",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "10 · Open incidents": {
-      "main": [
-        [
-          {
-            "node": "10 · Escalate to on-call",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "11 · Daily 08:00": {
-      "main": [
-        [
-          {
-            "node": "11 · Overnight low/med findings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "11 · Overnight low/med findings": {
-      "main": [
-        [
-          {
-            "node": "11 · Morning digest",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "12 · Every 30 min": {
-      "main": [
-        [
-          {
-            "node": "12 · Unacknowledged alerts",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "12 · Unacknowledged alerts": {
-      "main": [
-        [
-          {
-            "node": "12 · Auto-escalate one tier",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "13 · Daily 08:00": {
-      "main": [
-        [
-          {
-            "node": "13 · Generate posture PDF",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "13 · Generate posture PDF": {
-      "main": [
-        [
-          {
-            "node": "13 · Email leadership",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "14 · Monday 07:00": {
-      "main": [
-        [
-          {
-            "node": "14 · CIS posture now",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "14 · CIS posture now": {
-      "main": [
-        [
-          {
-            "node": "14 · Compliance drift report",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "15 · Daily 06:00": {
-      "main": [
-        [
-          {
-            "node": "15 · Verify response chain",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "15 · Verify response chain": {
-      "main": [
-        [
-          {
-            "node": "15 · Chain broken?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "15 · Chain broken?": {
-      "main": [
-        [
-          {
-            "node": "15 · Alert on tamper",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        []
-      ]
-    },
-    "16 · Monthly (1st 07:00)": {
-      "main": [
-        [
-          {
-            "node": "16 · Board-ready rollup",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "17 · Every 6 hours": {
-      "main": [
-        [
-          {
-            "node": "17 · Scan estate for KEV",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "17 · Scan estate for KEV": {
-      "main": [
-        [
-          {
-            "node": "17 · Escalate KEV matches",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "18 · New indicator webhook": {
-      "main": [
-        [
-          {
-            "node": "18 · Search 90d telemetry",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "19 · Monthly (1st 02:00)": {
-      "main": [
-        [
-          {
-            "node": "19 · Bundle analyst labels (5×)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "19 · Bundle analyst labels (5×)": {
-      "main": [
-        [
-          {
-            "node": "19 · Trigger XGBoost retrain",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "20 · Daily 05:00": {
-      "main": [
-        [
-          {
-            "node": "20 · ML vs composite ranking",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "20 · ML vs composite ranking": {
-      "main": [
-        [
-          {
-            "node": "20 · Flag drift for review",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "21 · Hourly": {
-      "main": [
-        [
-          {
-            "node": "21 · LLM proposes (governed)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "22 · Every 5 min": {
-      "main": [
-        [
-          {
-            "node": "22 · Probe stores",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "22 · Probe stores": {
-      "main": [
-        [
-          {
-            "node": "22 · Degraded?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "22 · Degraded?": {
-      "main": [
-        [
-          {
-            "node": "22 · Alert degraded",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        []
-      ]
-    },
-    "23 · Every 5 min": {
-      "main": [
-        [
-          {
-            "node": "23 · Throughput + depth",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "23 · Throughput + depth": {
-      "main": [
-        [
-          {
-            "node": "23 · Notify / scale hint",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "24 · Egress-attempt webhook": {
-      "main": [
-        [
-          {
-            "node": "24 · Instant air-gap alert",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "25 · Weekly (Mon 09:00)": {
-      "main": [
-        [
-          {
-            "node": "25 · Rotation reminder",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "26 · Shift change (3×/day)": {
-      "main": [
-        [
-          {
-            "node": "26 · Open criticals + clocks",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "26 · Open criticals + clocks": {
-      "main": [
-        [
-          {
-            "node": "26 · Handover summary",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "27 · New analyst webhook": {
-      "main": [
-        [
-          {
-            "node": "27 · Assign demo + starter case",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    }
+ "id": "vyrexCompleteAutomation",
+ "name": "VYREX — Complete Automation Catalog",
+ "active": false,
+ "nodes": [
+  {
+   "parameters": {
+    "content": "# VYREX · 27 automations\nEach row asks VYREX something, decides, and tells the SOC only what it found. A row that has nothing to tell ends at \"Decide\".\n\nNothing here can approve an action: VYREX refuses it. Built by `deploy/n8n/build_catalog.py`.",
+    "width": 1720,
+    "height": 190,
+    "color": 7
+   },
+   "id": "16e68a26-9938-5119-bfdc-b32fe4b98814",
+   "name": "Note 0,-230",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    -230
+   ]
   },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1"
+  {
+   "parameters": {
+    "content": "## Find and group",
+    "width": 1780,
+    "height": 1490,
+    "color": 5
+   },
+   "id": "8ddf4fed-8be7-5cc2-97c0-a3e865571bee",
+   "name": "Note 0,0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ]
   },
-  "pinData": {},
-  "meta": {
-    "description": "The full VYREX SOC automation catalog as one workflow: 27 independent trigger→action flows (triage, response, alerting, reporting, compliance, threat-intel, ML-ops, platform health, analyst QoL). Every node calls only the internal VYREX API ($env.VYREX_API) or the self-hosted chat webhook ($env.CHAT_WEBHOOK_URL) — air-gap-safe. Each flow is an isolated branch; enable the workflow and the triggers fire independently. Webhook flows POST to /webhook/<path> (vyrex-finding, vyrex-critical, vyrex-alert, vyrex-ioc, vyrex-egress, vyrex-onboard)."
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 15
+      }
+     ]
+    }
+   },
+   "id": "6982984b-cda1-5358-b1f9-f46c769f66f9",
+   "name": "01 · Every 15 min",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    80,
+    90
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/incidents/correlate",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\"min_score\":70,\"window_hours\":24}"
+   },
+   "id": "f58ea31a-f676-531b-b1fe-398c867984ac",
+   "name": "01 · Group into cases",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    90
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/incidents?limit=200",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "c6ce06d3-57fc-5317-a1fa-0f1484cce955",
+   "name": "01 · Open cases",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    600,
+    90
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst made = ask('01 · Group into cases').created || [];\nif (!made.length) return [];\nconst ids = made.map(m => m.id ?? m.incident_id ?? m), cases = ask('01 · Open cases').filter(c => ids.includes(c.id));\nreturn cases.map(c => say(`New case #${c.id}: ${c.title}`, `${c.severity}, ${many(c.finding_count, 'finding')}. To be solved by ${c.sla_due.slice(0, 16)} UTC.`, 'medium', `case:${c.id}`, 'never'));"
+   },
+   "id": "950a1fa9-3d97-51a2-a0ac-920540d9c310",
+   "name": "01 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    860,
+    90
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "b66fb217-cc6d-5ccd-b64f-0047530db166",
+   "name": "01 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1120,
+    90
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "vyrex-finding",
+    "responseMode": "lastNode",
+    "options": {}
+   },
+   "id": "b6594216-0171-5d1f-a6bc-ecbed88d2e55",
+   "name": "02 · Explain a finding",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    80,
+    290
+   ],
+   "webhookId": "b6594216-0171-5d1f-a6bc-ecbed88d2e55"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/findings/{{ encodeURIComponent($json.body.id) }}",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "514723c3-ebf8-591b-b536-1d4ab91ba17b",
+   "name": "02 · Finding",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    290
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/findings/{{ encodeURIComponent($('02 · Explain a finding').first().json.body.id) }}/explain",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "ec284e3b-366b-5b91-9293-533544230d21",
+   "name": "02 · Why this score",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    600,
+    290
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst f = ask('02 · Finding'), e = ask('02 · Why this score');\nreturn [{ json: { id: f.id, title: f.title, host: f.asset_id, risk: Number(f.risk_score), reasons: Object.entries((e.finding || {}).risk_components || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k.replaceAll('_', ' ')} +${v}`) } }];"
+   },
+   "id": "26532516-fd02-5106-b2b2-4bed6ac8bf1e",
+   "name": "02 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    860,
+    290
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ $json }}",
+    "options": {}
+   },
+   "id": "3106ee33-f4d9-5afc-b022-b7edcfbe1a15",
+   "name": "02 · Answer",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1120,
+    290
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 30
+      }
+     ]
+    }
+   },
+   "id": "23fb4be5-efd5-53e8-9e1e-06c20fa2a695",
+   "name": "03 · Every 30 min",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    80,
+    490
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/fusion/clusters",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "b0a30f43-e248-568b-9c80-51a175e38e15",
+   "name": "03 · What several tools saw",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    490
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nreturn ask('03 · What several tools saw').filter(c => c.n_tools >= 3).slice(0, 10).map(c =>\n  say(`${c.n_tools} tools agree about ${c.asset_id}`, `${c.title}. Seen by ${c.tools.join(', ')}.`, 'medium', `agree:${c.dedup_key}:${c.n_tools}`, 'never'));"
+   },
+   "id": "d1816623-b736-5c25-b1c1-082300ee29e2",
+   "name": "03 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    600,
+    490
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "016957ee-d48a-5c7e-95f6-5441b52bc070",
+   "name": "03 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    860,
+    490
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 8 * * 1"
+      }
+     ]
+    }
+   },
+   "id": "e580f9d3-d466-56ec-ab9e-89aa2187a22d",
+   "name": "04 · Monday 08:00",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    80,
+    690
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/fusion/clusters",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "4115ddeb-50e3-5200-a1f3-e2e18425ece2",
+   "name": "04 · Clusters",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    690
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst c = ask('04 · Clusters'), folded = c.reduce((n, x) => n + x.n_tools - 1, 0);\nif (!folded) return [];\nreturn [say(`${many(folded, 'double report was', 'double reports were')} folded away`, `${many(c.length, 'problem')} on your machines ${c.length === 1 ? 'was' : 'were'} reported by more than one tool. Each is on the list once.`, 'info', 'folded')];"
+   },
+   "id": "ba2ac3bf-12a9-5c5f-9fa5-a395c467da8e",
+   "name": "04 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    600,
+    690
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "6ba1bb4b-8694-5f1d-a1eb-e8f03c673d4d",
+   "name": "04 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    860,
+    690
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "vyrex-critical",
+    "responseMode": "lastNode",
+    "options": {}
+   },
+   "id": "07276307-1633-53b1-8d99-d64b8c0d8b95",
+   "name": "05 · A critical finding",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    80,
+    890
+   ],
+   "webhookId": "07276307-1633-53b1-8d99-d64b8c0d8b95"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/incidents/correlate",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\"min_score\":60,\"window_hours\":24}"
+   },
+   "id": "f47f7298-d968-5787-84ad-a9041e831506",
+   "name": "05 · Group it",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    890
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/findings/{{ encodeURIComponent($('05 · A critical finding').first().json.body.id) }}",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "39ca4e01-f2e5-5269-97cb-5a1826f715da",
+   "name": "05 · The finding",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    600,
+    890
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/incidents?limit=200",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "659cad5a-8ed8-5325-b18c-8bed3b599f7d",
+   "name": "05 · Cases",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    860,
+    890
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nask('05 · Group it');\nconst f = ask('05 · The finding'), open = ask('05 · Cases').filter(c => !['resolved', 'closed'].includes(c.status) && (c.title || '').includes(f.asset_id));\nreturn [say(`${f.severity} on ${f.asset_id}: ${f.title}`, open.length ? `Open case${open.length > 1 ? 's' : ''} about this machine: ${some(open.map(c => '#' + c.id + ' ' + c.title), 3)}.` : 'No case is open about this machine. Open one if this is real.', (f.severity || 'high').toLowerCase(), `handed:${f.id}`)];"
+   },
+   "id": "29682776-22e2-577b-8960-fcdf5e63ec58",
+   "name": "05 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1120,
+    890
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "3fcc11e5-010c-5687-aa6c-ea29b02c9991",
+   "name": "05 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1380,
+    890
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { told: $json.new, title: $json.title } }}",
+    "options": {}
+   },
+   "id": "15a90bb2-b128-5434-96bf-d494df04cd06",
+   "name": "05 · Answer",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1640,
+    890
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 20
+      }
+     ]
+    }
+   },
+   "id": "9372e1eb-3bf4-5b9a-a4e3-a7326ee033c3",
+   "name": "06 · Every 20 min",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    80,
+    1090
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/intel/sightings",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "bf48a5f2-3e76-5a65-826a-7123e68f1ec0",
+   "name": "06 · Known-bad contacts",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    1090
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst by = {};\nfor (const s of ask('06 · Known-bad contacts')) if (minutes(s.seen_at) < 1440) (by[s.indicator] ??= new Set()).add(s.asset_id);\nreturn Object.entries(by).filter(([, h]) => h.size > 1).map(([i, h]) =>\n  say(`${h.size} machines contacted the same known-bad address`, `${i}: ${some([...h])}. One intruder on several machines looks like this.`, 'critical', `shared:${i}:${h.size}`, 'never'));"
+   },
+   "id": "b85bf055-413c-5523-8002-109e1d192aa8",
+   "name": "06 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    600,
+    1090
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "767558e5-2d32-56ca-af34-3f00a3fbb9e6",
+   "name": "06 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    860,
+    1090
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 10
+      }
+     ]
+    }
+   },
+   "id": "df684af0-fdc0-5fc1-8b7b-a8e0b59dd7ff",
+   "name": "07 · Every 10 min",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    80,
+    1290
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/risk/ranking?limit=500",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "1eeba9cb-94da-5887-9a6c-e3a6a211a467",
+   "name": "07 · Open findings",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    1290
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst by = {}, seen = ['sigma', 'misp', 'watchlist', 'falco', 'suricata'];      // tools that see something happen\nfor (const f of ask('07 · Open findings')) if (seen.includes(f.source_tool) && f.rule_id !== 'vyrex.drill' && f.triage_status === 'open') (by[f.rule_id || f.title] ??= { title: f.title, hosts: new Set() }).hosts.add(f.asset_id);\nreturn Object.entries(by).filter(([, g]) => g.hosts.size > 2).map(([k, g]) =>\n  say(`The same attack sign on ${g.hosts.size} machines`, `${g.title.split(' [')[0]}: ${some([...g.hosts])}. It may be spreading.`, 'high', `spread:${k}:${g.hosts.size}`, 'never'));"
+   },
+   "id": "1f0632ba-7653-562f-ad7c-323090218b99",
+   "name": "07 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    600,
+    1290
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "f858a639-6bda-5afc-b463-7016ab7171b1",
+   "name": "07 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    860,
+    1290
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Follow what was asked",
+    "width": 1780,
+    "height": 1090,
+    "color": 4
+   },
+   "id": "bab21526-3489-51e3-af21-ba041f27b771",
+   "name": "Note 1840,0",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1840,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 5
+      }
+     ]
+    }
+   },
+   "id": "8befe19a-f168-5c8e-bec7-60dfb95ec8ee",
+   "name": "08 · Every 5 min",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    90
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/actions",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "1d19d247-16f2-565e-a40e-40341671c869",
+   "name": "08 · Actions",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    90
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst out = [];\nfor (const a of ask('08 · Actions')) {\n  const what = a.action_type.replaceAll('_', ' '), on = a.agent_id;\n  if (a.status === 'failed' && minutes(a.completed_at || a.created_at) < 60) out.push(say(`\"${what}\" on ${on} did not work`, `Action ${a.id}: ${(a.result || {}).output || 'the agent gave no reason'}`, 'high', `act:${a.id}:failed`, 'never'));\n  if (a.status === 'pending_approval' && minutes(a.created_at) > 10) out.push(say(`\"${what}\" on ${on} waits for ${2 - Math.min(1, (a.approvals || []).length) === 1 ? 'a second person' : 'two people'}`, `Action ${a.id}, asked by ${a.requested_by} ${Math.round(minutes(a.created_at))} minutes ago: ${(a.params || {}).reason || 'no reason given'}. Nothing happens until two people agree.`, 'high', `act:${a.id}:waits`, 'never'));\n}\nreturn out.slice(0, 10);"
+   },
+   "id": "f6d2f6c8-a64d-502d-a7b2-963c0544db2b",
+   "name": "08 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    90
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "2d8cbfe5-03b9-51cc-ae5b-e4aa2f239458",
+   "name": "08 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2700,
+    90
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "vyrex-alert",
+    "responseMode": "lastNode",
+    "options": {}
+   },
+   "id": "dd2321bc-b9bf-554d-86d8-cf6f1f894011",
+   "name": "09 · Alert channel",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    1920,
+    290
+   ],
+   "webhookId": "dd2321bc-b9bf-554d-86d8-cf6f1f894011"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/incidents/correlate",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\"min_score\":60,\"window_hours\":24}"
+   },
+   "id": "1612fa66-f6a2-58ed-9b31-7bfd4cfcb9bc",
+   "name": "09 · Group",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    290
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst c = ask('09 · Group'), b = $('09 · Alert channel').first().json.body || {};\nreturn [{ json: { received: b.subject || null, severity: b.severity || null, new_cases: (c.created || []).length, joined_cases: (c.joined || []).length } }];"
+   },
+   "id": "797f8081-f6f4-52f7-a0aa-e53fea853a9b",
+   "name": "09 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    290
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ $json }}",
+    "options": {}
+   },
+   "id": "f12570b1-518d-5679-9b39-0b6c2b4b3795",
+   "name": "09 · Answer",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    2700,
+    290
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 1
+      }
+     ]
+    }
+   },
+   "id": "ece0b3ee-64a8-5d3c-bf3d-854adfdb43a6",
+   "name": "10 · Every hour",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    490
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/incidents?limit=200",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "334dbed4-9fdf-5d9f-af41-a10da45b7f91",
+   "name": "10 · Cases",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    490
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst soon = ask('10 · Cases').filter(c => !['resolved', 'closed'].includes(c.status) && !c.sla_breached && minutes(c.sla_due) > -120);\nreturn soon.map(c => say(`Case #${c.id} must be solved within ${Math.max(1, Math.round(-minutes(c.sla_due)))} minutes`, `${c.title}. ${c.assignee ? 'With ' + c.assignee : 'Nobody has taken it'}.`, c.assignee ? 'medium' : 'high', `due:${c.id}`, 'never'));"
+   },
+   "id": "dd7a471f-36a1-5dee-a628-39e8ea55c8b8",
+   "name": "10 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    490
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "0db14ed7-b6bc-5be2-8809-dae744067a5e",
+   "name": "10 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2700,
+    490
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 8 * * *"
+      }
+     ]
+    }
+   },
+   "id": "90ba75a7-6837-5f4c-98f5-552de0382193",
+   "name": "11 · Daily 08:00",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    690
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/changes",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "d8de4ba1-9af5-53bd-8be5-eeea80a48855",
+   "name": "11 · Last 24 hours",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    690
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/risk/ranking?limit=1",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "910f5d59-06a4-53e6-899f-f4c9696bc94d",
+   "name": "11 · Ranking",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2440,
+    690
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst c = ask('11 · Last 24 hours').counts || {}, top = ask('11 · Ranking')[0];\nreturn [say(`Last 24 hours: ${many(c.finding_new || 0, 'new finding')}, ${many(c.incident_opened || 0, 'new case')}`, `${c.finding_gone || 0} findings gone, ${c.incident_resolved || 0} cases solved, ${c.response || 0} response steps, ${c.investigation || 0} investigations.` + (top ? ` First on the list: ${top.title} on ${top.asset_id} (${Number(top.risk_score).toFixed(0)}).` : ''), 'info', 'morning')];"
+   },
+   "id": "be180359-704a-510d-9da7-757f11731102",
+   "name": "11 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2700,
+    690
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "92ebf5ea-e6b0-583a-bf6c-9b7309d8dd83",
+   "name": "11 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2960,
+    690
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 30
+      }
+     ]
+    }
+   },
+   "id": "9d80f675-dd93-5dcf-9306-2a990bd3b440",
+   "name": "12 · Every half hour",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    890
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/notifications?unacked=true&limit=200",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "30a906c9-bc60-5ead-bb59-3ee3d82389e1",
+   "name": "12 · Alerts",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    890
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst late = ask('12 · Alerts').filter(n => ['critical', 'high'].includes(n.severity) && !['automation', 'self_check'].includes(n.kind) && minutes(n.created_at) > 30 && minutes(n.created_at) < 1440);\nif (!late.length) return [];\nreturn [say(`Nobody has taken ${many(late.length, 'alert')} for half an hour or more`, some(late.map(n => n.title), 4), late.some(n => n.severity === 'critical') ? 'critical' : 'high', `untaken:${Math.floor(new Date().getUTCHours() / 4)}`)];"
+   },
+   "id": "00918798-5fa3-50d3-a2f4-ecd9248488cb",
+   "name": "12 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    890
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "02daa0b0-4d39-5e90-9404-f202da197f43",
+   "name": "12 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2700,
+    890
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Reports",
+    "width": 1780,
+    "height": 890,
+    "color": 4
+   },
+   "id": "5e6a9d2e-48df-505d-b438-0be237e3043d",
+   "name": "Note 1840,1150",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1840,
+    1150
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "30 7 * * *"
+      }
+     ]
+    }
+   },
+   "id": "9c2d8477-7b83-5c0c-a23b-f926782dbb37",
+   "name": "13 · Daily 07:30",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    1240
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/reports",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\"type\":\"posture\"}"
+   },
+   "id": "3803c756-01a6-569d-979e-81b91d75090c",
+   "name": "13 · Posture report",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    1240
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst r = ask('13 · Posture report');\nreturn [say('The daily posture report is ready', `${r.title}, report ${r.id} under Reports.`, 'info', 'posture')];"
+   },
+   "id": "2773ee96-46a0-5879-af67-cf5ab4e2e55f",
+   "name": "13 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    1240
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "a05451c5-be31-5351-b990-d81e919e9572",
+   "name": "13 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2700,
+    1240
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 7 * * 1"
+      }
+     ]
+    }
+   },
+   "id": "2f3a32a1-9921-5352-ac6a-00f826bce95a",
+   "name": "14 · Monday 07:00",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    1440
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/posture/trends",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "699eea9d-3bda-5171-bf46-c53aceef0b33",
+   "name": "14 · Trend",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    1440
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/reports",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\"type\":\"compliance\"}"
+   },
+   "id": "9611d7b9-46d4-5a2e-8387-448603cd42c0",
+   "name": "14 · Compliance report",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2440,
+    1440
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst t = ask('14 · Trend').filter(p => p.compliance_pct != null), r = ask('14 · Compliance report');\nif (!t.length) return [];\nconst now = Number(t.at(-1).compliance_pct), then = t.length > 1 ? Number(t.at(Math.max(-8, -t.length)).compliance_pct) : null, d = then === null ? 0 : now - then;\nreturn [say(`Security settings: ${now.toFixed(0)}% passed${then === null ? '' : d === 0 ? ', the same as before' : d > 0 ? `, up ${d.toFixed(1)} points` : `, down ${(-d).toFixed(1)} points`}`, `Report ${r.id} under Reports names the machines.`, d <= -5 ? 'high' : 'info', 'settings')];"
+   },
+   "id": "f0f8e224-412d-58ce-96ad-5276a5e29cf6",
+   "name": "14 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2700,
+    1440
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "7f91d248-ba45-5f25-b6b6-a36e8edf468f",
+   "name": "14 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2960,
+    1440
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 6 * * *"
+      }
+     ]
+    }
+   },
+   "id": "a3d2b1ca-9bf6-5508-abef-a30f7d8fc7b0",
+   "name": "15 · Daily 06:00",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    1640
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/response/audit/verify",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "39d788ad-3f17-5951-8a1e-0964b0f4fd37",
+   "name": "15 · Action log",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    1640
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/compliance/evidence/verify",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "b1d1dcda-00cb-5cb6-8588-e6f6a8ab7163",
+   "name": "15 · Evidence log",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2440,
+    1640
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst bad = [['action log', ask('15 · Action log')], ['evidence log', ask('15 · Evidence log')]].filter(([, r]) => r.ok !== true);\nreturn bad.map(([n, r]) => say(`The ${n} does not verify: treat it as tampering`, `${r.reason || 'The chain is broken'}. ${r.length} records.`, 'critical', `chain:${n}`));"
+   },
+   "id": "9d6ee44d-8270-590a-bff8-7d327d3822e0",
+   "name": "15 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2700,
+    1640
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "0ba31595-0cd7-5806-a463-cb21b1d98598",
+   "name": "15 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2960,
+    1640
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 7 1 * *"
+      }
+     ]
+    }
+   },
+   "id": "86a07f53-0930-5d2d-af41-ec1fc1774308",
+   "name": "16 · Monthly, 1st 07:00",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    1840
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/reports",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\"type\":\"executive\"}"
+   },
+   "id": "a949437f-0387-5294-9dc9-4c0343d495a1",
+   "name": "16 · Management summary",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    1840
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst r = ask('16 · Management summary');\nreturn [say('The monthly summary for the management is ready', `${r.title}, report ${r.id} under Reports.`, 'info', 'monthly')];"
+   },
+   "id": "33f9e579-f325-5d54-b78e-1f1a75d9ceb9",
+   "name": "16 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    1840
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "19b90d10-dc2f-506b-af8a-a0741af9f56c",
+   "name": "16 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2700,
+    1840
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## What the world knows",
+    "width": 1780,
+    "height": 490,
+    "color": 2
+   },
+   "id": "bc6e3a37-0848-5f4c-bee0-fbe74632d6cc",
+   "name": "Note 0,1550",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    1550
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 6
+      }
+     ]
+    }
+   },
+   "id": "ed75d13c-f60f-5322-9596-a747bdfa6711",
+   "name": "17 · Every 6 hours",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    80,
+    1640
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/risk/ranking?limit=500",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "941f36ad-39da-540e-b0c1-031c0c65d8fe",
+   "name": "17 · Weaknesses",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    1640
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst by = {};\nfor (const f of ask('17 · Weaknesses')) if (f.kev && f.cve_id && f.triage_status === 'open') (by[f.cve_id] ??= new Set()).add(f.asset_id);\nreturn Object.entries(by).map(([c, h]) => say(`${c} is used by attackers and open on ${many(h.size, 'machine')}`, `${some([...h])}. Fix this before anything with a higher CVSS that nobody uses.`, 'high', `kev:${c}:${h.size}`, 'never'));"
+   },
+   "id": "e15925b4-1a10-5ad8-9be5-cde736ac3e8a",
+   "name": "17 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    600,
+    1640
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "1ca5773c-91bd-5884-8f17-89005f81580b",
+   "name": "17 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    860,
+    1640
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "vyrex-ioc",
+    "responseMode": "lastNode",
+    "options": {}
+   },
+   "id": "41f15898-976c-5717-8664-bc1485a1b74d",
+   "name": "18 · Seen this before?",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    80,
+    1840
+   ],
+   "webhookId": "41f15898-976c-5717-8664-bc1485a1b74d"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/logs/search?q={{ encodeURIComponent($json.body.indicator) }}",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "e666393e-0a28-5989-824c-0aa7bba14782",
+   "name": "18 · Search the events",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    1840
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/intel/sightings",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "f7e55334-6f69-530d-8144-b45ae9bf913d",
+   "name": "18 · Known contacts",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    600,
+    1840
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst i = String($('18 · Seen this before?').first().json.body.indicator || ''), logs = ask('18 · Search the events'), seen = ask('18 · Known contacts').filter(s => s.indicator === i);\nif (!i) throw new Error('send {\"indicator\": \"...\"}');\nconst hosts = [...new Set([...seen.map(s => s.asset_id), ...(logs.hits || []).map(h => h.host_id || h.host).filter(Boolean)])];\nconst where = logs.available === false ? 'The event search is down, so only known contacts were checked.' : `${many(logs.total, 'event')} in the stored telemetry.`;\nreturn [say(hosts.length ? `${i} was contacted by ${many(hosts.length, 'machine')}` : `${i}: not seen here`, `${hosts.length ? some(hosts) + '. ' : ''}${where} Put it on the watch list to be told next time.`, hosts.length ? 'high' : 'info', `asked:${i}`)];"
+   },
+   "id": "9c921107-3432-50b6-957c-da8a7e96c891",
+   "name": "18 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    860,
+    1840
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "2fb484cb-3695-5e4d-9307-9d8e52158194",
+   "name": "18 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1120,
+    1840
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { title: $('18 · Decide').first().json.title, detail: $('18 · Decide').first().json.body } }}",
+    "options": {}
+   },
+   "id": "0e37d05d-92a4-58ae-874d-0d8e249ce78b",
+   "name": "18 · Answer",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1380,
+    1840
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "content": "## The models",
+    "width": 1780,
+    "height": 690,
+    "color": 3
+   },
+   "id": "1a3ec041-7598-5422-a24b-0b5c5e72878c",
+   "name": "Note 0,2100",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    2100
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 2 1 * *"
+      }
+     ]
+    }
+   },
+   "id": "298ead3e-f6ba-5ceb-8746-a922cc7cd53a",
+   "name": "19 · Monthly, 1st 02:00",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    80,
+    2190
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/analysts/feedback-stats",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "dcb5af52-4355-5458-ae8e-37c728d343ca",
+   "name": "19 · Verdicts",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    2190
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst v = ask('19 · Verdicts');\nreturn [say(v.total ? `The model has ${many(v.total, 'verdict')} of yours to learn from` : 'Nobody has judged a finding yet', v.total ? `${(v.by_action || []).map(a => `${a.action || a.name}: ${a.count ?? a.n}`).join(', ')}. It trains again by itself when enough are new.` : 'The ranking learns from verdicts (confirm, false positive) on the findings page. Without them it only knows the public data.', 'info', 'verdicts')];"
+   },
+   "id": "b7241283-240d-5b51-9e14-3d2c23c55abe",
+   "name": "19 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    600,
+    2190
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "b6b0d652-ff4b-542d-8ed9-9bbcf4bd048e",
+   "name": "19 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    860,
+    2190
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 5 * * *"
+      }
+     ]
+    }
+   },
+   "id": "30f397c9-9188-58b8-8c15-31619259051c",
+   "name": "20 · Daily 05:00",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    80,
+    2390
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/risk/model/drift",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "ed51eeee-acce-5026-b4d3-7e4f4945d27c",
+   "name": "20 · Drift",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    2390
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst d = ask('20 · Drift');\nif (!d.available || d.status === 'stable') return [];\nconst f = (d.features || []).filter(x => x.status !== 'stable').sort((a, b) => b.psi - a.psi);\nreturn [say('The data no longer looks like what the exploit model learned from', `${d.status}: ${some(f.map(x => `${x.feature} (PSI ${Number(x.psi).toFixed(2)})`))}. Check its forecasts before you rely on them.`, 'medium', `drift:${d.status}`)];"
+   },
+   "id": "3a9bd0cf-b1f0-5c65-b386-dd6edf735af8",
+   "name": "20 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    600,
+    2390
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "0a5f7dcc-be80-5250-afae-30b6f80b80ad",
+   "name": "20 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    860,
+    2390
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 2
+      }
+     ]
+    }
+   },
+   "id": "816a423c-438a-5ae0-bf33-afd27ee86e4f",
+   "name": "21 · Every 2 hours",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    80,
+    2590
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/orchestrator/status",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "d69db7d9-6cb4-5e44-90fa-f5f39fe3d12e",
+   "name": "21 · AI analyst",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    2590
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/investigations?limit=50",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "c7971ae0-8553-58f8-a6dd-f29ce7c052b5",
+   "name": "21 · What it found",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    600,
+    2590
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst a = ask('21 · AI analyst').analyst || {}, w = ask('21 · What it found').filter(i => (i.rules_disposition || i.recommended_disposition) === 'ESCALATE' && !i.analyst_action && minutes(i.created_at) > 60 && minutes(i.created_at) < 2880);\nif (!w.length) return [];\nreturn [say(`${many(w.length, 'investigation')} of the AI analyst wait for a person`, `${some(w.map(i => i.subject_title || i.investigation_id), 4)}. It proposes, a person decides.${a.ready ? '' : ' The analyst itself cannot work now: ' + (a.why_not || 'no reason given') + '.'}`, 'high', `review:${Math.floor(new Date().getUTCHours() / 8)}`)];"
+   },
+   "id": "0bd3bcb4-e21d-5543-891b-dfdac9d1b8dd",
+   "name": "21 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    860,
+    2590
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "80895884-fef8-5d91-bb35-c02562c4c816",
+   "name": "21 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1120,
+    2590
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## VYREX itself",
+    "width": 1780,
+    "height": 890,
+    "color": 4
+   },
+   "id": "e6837091-4f24-5818-996d-ce5d7b3f252f",
+   "name": "Note 1840,2100",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1840,
+    2100
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 5
+      }
+     ]
+    }
+   },
+   "id": "3a207194-8ec7-5183-8097-d552f09af26d",
+   "name": "22 · Every 5 minutes",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    2190
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/health",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "8dbaae40-dd60-52df-b786-9fe44c2b2b75",
+   "name": "22 · Is VYREX there",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    2190
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const r = $('22 · Is VYREX there').first().json, memory = $getWorkflowStaticData('global');\nconst up = r.statusCode === 200, was = memory.down === true;\nmemory.down = !up;\nif (up === !was) return [];          // the same as five minutes ago: said already\nreturn [{ json: { subject: up ? 'VYREX answers again' : 'VYREX DOES NOT ANSWER', text: up ? 'It is back.' : `No alert can leave VYREX while it is down. It answered: ${JSON.stringify(r.error || r.statusCode || 'nothing').slice(0, 200)}` } }];"
+   },
+   "id": "c82f6bbc-6b40-5dca-ba57-e8bf72e57508",
+   "name": "22 · No answer?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    2190
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "vyrex@soc.local",
+    "toEmail": "={{ $env.OPERATOR_MAIL || 'operator@soc.local' }}",
+    "subject": "={{ $json.subject }}",
+    "emailFormat": "text",
+    "text": "={{ $json.text }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "262e4ba9-6e85-50e0-910d-a41b9c1d1629",
+   "name": "22 · Mail the operator",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    2700,
+    2190
+   ],
+   "credentials": {
+    "smtp": {
+     "id": "vyrexMailpitSmtp",
+     "name": "Mailpit SMTP"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 1
+      }
+     ]
+    }
+   },
+   "id": "176db217-2d79-5469-825f-b337d4462c2c",
+   "name": "23 · Each hour",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    2390
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/self-check",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "dbcecd3f-3d6e-5116-ad38-73de3c4624ef",
+   "name": "23 · Self-check",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    2390
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nreturn ask('23 · Self-check').problems.filter(p => minutes(p.since) > 60).map(p =>\n  say(`Still not fixed: ${p.title}`, `Since ${p.since.slice(0, 16)} UTC. ${p.detail}`, p.severity, `still:${p.name}:${Math.floor(new Date().getUTCHours() / 6)}`));"
+   },
+   "id": "c40e4179-624c-5283-90e9-184f013d7771",
+   "name": "23 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    2390
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "298b1b2c-a8d8-593e-9c9e-bc113ebe3cc3",
+   "name": "23 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2700,
+    2390
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "vyrex-egress",
+    "responseMode": "lastNode",
+    "options": {}
+   },
+   "id": "d058a262-5f39-5a8f-97be-7b220a8dc194",
+   "name": "24 · Something called out",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    1920,
+    2590
+   ],
+   "webhookId": "d058a262-5f39-5a8f-97be-7b220a8dc194"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/self-check",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "4ecd08ef-36af-562a-97cc-fbcc9eeb8005",
+   "name": "24 · Self-check now",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    2590
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst b = $('24 · Something called out').first().json.body || {};\nreturn [say(`${b.service || b.host || 'A service'} tried to reach ${b.destination || b.address || 'the internet'}`, `This site has no way out on purpose, so nothing should try. Reported ${new Date().toISOString().slice(0, 16)} UTC by ${b.source || 'an unnamed sender'}.`, 'critical', `egress:${b.service || b.host}:${b.destination || b.address}`)];"
+   },
+   "id": "d0807102-372f-5478-aedc-9f3306764a37",
+   "name": "24 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    2590
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "ea26b3bb-d278-5a93-8386-b40ddfabc944",
+   "name": "24 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2700,
+    2590
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { told: $json.new, title: $json.title } }}",
+    "options": {}
+   },
+   "id": "2f75464d-a000-5073-883d-e2786e4124d8",
+   "name": "24 · Answer",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    2960,
+    2590
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 9 * * 1"
+      }
+     ]
+    }
+   },
+   "id": "20c3d8d3-36d2-5f20-9c2b-bef9b9554cd9",
+   "name": "25 · Monday 09:00",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    1920,
+    2790
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/self-check",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "27447be7-8da5-52ac-b94f-540c64125573",
+   "name": "25 · Dates",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2180,
+    2790
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst c = ask('25 · Dates').checks.filter(x => x.name.startsWith('cert:'));\nif (!c.length) return [say('No certificate date could be read', 'VYREX could not reach the agents\\' door (CERT_WATCH) and no agent has told its date.', 'medium', 'certs')];\nreturn [say(c.every(x => x.ok) ? `${many(c.length, 'certificate')} checked, none ends soon` : 'A certificate ends soon', some(c.map(x => `${x.what.replace('The certificate of ', '').replace(' is valid', '')} ${x.detail}`), 6), c.every(x => x.ok) ? 'info' : 'high', 'certs')];"
+   },
+   "id": "63159c04-cd04-5f58-affd-7048f3dc763b",
+   "name": "25 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2440,
+    2790
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "d90c2373-4168-5a4a-ba98-0953889b0e32",
+   "name": "25 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2700,
+    2790
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## People",
+    "width": 1780,
+    "height": 490,
+    "color": 3
+   },
+   "id": "8b57957b-ce98-5418-bf5b-b624880c3937",
+   "name": "Note 0,2850",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    0,
+    2850
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 6,14,22 * * *"
+      }
+     ]
+    }
+   },
+   "id": "e7fa1ff2-6465-5fef-a570-6c80929250d7",
+   "name": "26 · Shift change",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    80,
+    2940
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/incidents?limit=200",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "9cc153bf-ff2f-55cc-a073-c8b8cd6c4154",
+   "name": "26 · Cases now",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    2940
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/actions",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "faa87861-91ba-591e-90bd-ab03ade6e7fa",
+   "name": "26 · Actions now",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    600,
+    2940
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/notifications?unacked=true&limit=200",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "dff3d36a-ad7c-53f9-afa9-86bd7946d797",
+   "name": "26 · Alerts now",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    860,
+    2940
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst open = ask('26 · Cases now').filter(c => !['resolved', 'closed'].includes(c.status)), late = open.filter(c => c.sla_breached), wait = ask('26 · Actions now').filter(a => a.status === 'pending_approval'), al = ask('26 · Alerts now');\nconst next = open.filter(c => !c.sla_breached).sort((a, b) => a.sla_due.localeCompare(b.sla_due))[0];\nreturn [say(`Handover: ${many(open.length, 'open case')}, ${late.length} late, ${many(wait.length, 'action')} waiting for approval`, `${many(al.length, 'alert')} not taken (${al.filter(n => n.severity === 'critical').length} critical). ` + (next ? `Next to be solved: #${next.id} ${next.title}, by ${next.sla_due.slice(0, 16)} UTC${next.assignee ? ', with ' + next.assignee : ', nobody has it'}.` : 'No case has a time running.'), late.length || wait.length ? 'medium' : 'info', `shift:${new Date().getUTCHours()}`)];"
+   },
+   "id": "c62a8a28-0c43-52e0-b8dd-fec0ee3e3422",
+   "name": "26 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1120,
+    2940
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "c54dc04b-f349-5b28-83ce-391fbbfac3de",
+   "name": "26 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1380,
+    2940
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "vyrex-onboard",
+    "responseMode": "lastNode",
+    "options": {}
+   },
+   "id": "fa8feee6-ce97-5384-a426-d7fdd64ab5eb",
+   "name": "27 · A new analyst",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    80,
+    3140
+   ],
+   "webhookId": "fa8feee6-ce97-5384-a426-d7fdd64ab5eb"
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $env.VYREX_API }}/risk/ranking?limit=100",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true
+      }
+     }
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "581b8f60-6c46-51bc-b4ff-8d214e697e08",
+   "name": "27 · Findings to practise on",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    340,
+    3140
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const ask = name => {\n  const r = $(name).first().json;\n  if (!(r.statusCode >= 200 && r.statusCode < 300)) throw new Error(`VYREX answered ${r.statusCode || 'nothing'} to \"${name}\": ${JSON.stringify(r.body || r.error || '').slice(0, 160)}`);\n  return r.body;\n};\nconst say = (title, body, severity, key, repeat = 'daily') => ({ json: { title: title.slice(0, 200), body: (body || '').slice(0, 1000), severity, key: String(key).slice(0, 120), repeat } });\nconst some = (list, n = 5) => list.slice(0, n).join('; ') + (list.length > n ? `; and ${list.length - n} more` : '');\nconst many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;\nconst minutes = t => (Date.now() - new Date(t)) / 60000;\nconst who = String(($('27 · A new analyst').first().json.body || {}).name || 'New analyst').replace(/[^\\p{L}\\p{N} .'-]/gu, '').slice(0, 60);\nconst f = ask('27 · Findings to practise on').filter(x => x.severity === 'MEDIUM' && x.triage_status === 'open').slice(0, 3);\nreturn [say(`Welcome ${who}: ${many(f.length, 'finding')} to start with`, f.length ? some(f.map(x => `#${x.id} ${x.title} on ${x.asset_id}`)) + '. Read why each has its score, then say whether it is real.' : 'No medium finding is open to practise on.', 'info', `welcome:${who}`)];"
+   },
+   "id": "7a77c7d3-a194-533a-9664-5d9acca756bb",
+   "name": "27 · Decide",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    600,
+    3140
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ title: $json.title, body: $json.body, severity: $json.severity, key: $json.key, repeat: $json.repeat }) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "f1dd59dd-7c42-5a4c-aa61-c56072c1e6c0",
+   "name": "27 · Tell the SOC",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    860,
+    3140
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={{ { title: $('27 · Decide').first().json.title, start_with: $('27 · Decide').first().json.body } }}",
+    "options": {}
+   },
+   "id": "7a36c1ea-78a5-5e20-829c-087e415c7936",
+   "name": "27 · Answer",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1120,
+    3140
+   ],
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "content": "## When a row itself fails",
+    "width": 1780,
+    "height": 290,
+    "color": 3
+   },
+   "id": "dcff0860-2a0f-5570-9a06-4be86c2a165e",
+   "name": "Note 1840,3050",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1840,
+    3050
+   ]
+  },
+  {
+   "parameters": {},
+   "id": "58d60959-e976-5143-8f7d-0314f29e8581",
+   "name": "A row failed",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    1920,
+    3140
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const j = $input.first().json, e = j.execution || {}, at = e.lastNodeExecuted || 'unknown step';\nreturn [{ json: { title: `An automation failed at \"${at}\"`.slice(0, 200), body: String((e.error || {}).message || (j.trigger || {}).error?.message || 'no message').slice(0, 900), severity: 'medium', key: `failed:${at}`.slice(0, 120), repeat: 'daily' } }];"
+   },
+   "id": "4638af9f-d2e4-5091-82bc-3e3dc8cc6436",
+   "name": "Which one",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2180,
+    3140
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $env.VYREX_API }}/notifications",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json) }}",
+    "options": {
+     "timeout": 30000
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $env.VYREX_TOKEN || '' }}"
+      }
+     ]
+    }
+   },
+   "id": "4b298736-c223-5bf6-a075-b50387f2020f",
+   "name": "Tell the SOC what failed",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2440,
+    3140
+   ]
   }
+ ],
+ "connections": {
+  "01 · Every 15 min": {
+   "main": [
+    [
+     {
+      "node": "01 · Group into cases",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "01 · Group into cases": {
+   "main": [
+    [
+     {
+      "node": "01 · Open cases",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "01 · Open cases": {
+   "main": [
+    [
+     {
+      "node": "01 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "01 · Decide": {
+   "main": [
+    [
+     {
+      "node": "01 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "02 · Explain a finding": {
+   "main": [
+    [
+     {
+      "node": "02 · Finding",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "02 · Finding": {
+   "main": [
+    [
+     {
+      "node": "02 · Why this score",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "02 · Why this score": {
+   "main": [
+    [
+     {
+      "node": "02 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "02 · Decide": {
+   "main": [
+    [
+     {
+      "node": "02 · Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "03 · Every 30 min": {
+   "main": [
+    [
+     {
+      "node": "03 · What several tools saw",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "03 · What several tools saw": {
+   "main": [
+    [
+     {
+      "node": "03 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "03 · Decide": {
+   "main": [
+    [
+     {
+      "node": "03 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "04 · Monday 08:00": {
+   "main": [
+    [
+     {
+      "node": "04 · Clusters",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "04 · Clusters": {
+   "main": [
+    [
+     {
+      "node": "04 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "04 · Decide": {
+   "main": [
+    [
+     {
+      "node": "04 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "05 · A critical finding": {
+   "main": [
+    [
+     {
+      "node": "05 · Group it",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "05 · Group it": {
+   "main": [
+    [
+     {
+      "node": "05 · The finding",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "05 · The finding": {
+   "main": [
+    [
+     {
+      "node": "05 · Cases",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "05 · Cases": {
+   "main": [
+    [
+     {
+      "node": "05 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "05 · Decide": {
+   "main": [
+    [
+     {
+      "node": "05 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "05 · Tell the SOC": {
+   "main": [
+    [
+     {
+      "node": "05 · Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "06 · Every 20 min": {
+   "main": [
+    [
+     {
+      "node": "06 · Known-bad contacts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "06 · Known-bad contacts": {
+   "main": [
+    [
+     {
+      "node": "06 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "06 · Decide": {
+   "main": [
+    [
+     {
+      "node": "06 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "07 · Every 10 min": {
+   "main": [
+    [
+     {
+      "node": "07 · Open findings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "07 · Open findings": {
+   "main": [
+    [
+     {
+      "node": "07 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "07 · Decide": {
+   "main": [
+    [
+     {
+      "node": "07 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "08 · Every 5 min": {
+   "main": [
+    [
+     {
+      "node": "08 · Actions",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "08 · Actions": {
+   "main": [
+    [
+     {
+      "node": "08 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "08 · Decide": {
+   "main": [
+    [
+     {
+      "node": "08 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "09 · Alert channel": {
+   "main": [
+    [
+     {
+      "node": "09 · Group",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "09 · Group": {
+   "main": [
+    [
+     {
+      "node": "09 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "09 · Decide": {
+   "main": [
+    [
+     {
+      "node": "09 · Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "10 · Every hour": {
+   "main": [
+    [
+     {
+      "node": "10 · Cases",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "10 · Cases": {
+   "main": [
+    [
+     {
+      "node": "10 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "10 · Decide": {
+   "main": [
+    [
+     {
+      "node": "10 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "11 · Daily 08:00": {
+   "main": [
+    [
+     {
+      "node": "11 · Last 24 hours",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "11 · Last 24 hours": {
+   "main": [
+    [
+     {
+      "node": "11 · Ranking",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "11 · Ranking": {
+   "main": [
+    [
+     {
+      "node": "11 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "11 · Decide": {
+   "main": [
+    [
+     {
+      "node": "11 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "12 · Every half hour": {
+   "main": [
+    [
+     {
+      "node": "12 · Alerts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "12 · Alerts": {
+   "main": [
+    [
+     {
+      "node": "12 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "12 · Decide": {
+   "main": [
+    [
+     {
+      "node": "12 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "13 · Daily 07:30": {
+   "main": [
+    [
+     {
+      "node": "13 · Posture report",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "13 · Posture report": {
+   "main": [
+    [
+     {
+      "node": "13 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "13 · Decide": {
+   "main": [
+    [
+     {
+      "node": "13 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "14 · Monday 07:00": {
+   "main": [
+    [
+     {
+      "node": "14 · Trend",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "14 · Trend": {
+   "main": [
+    [
+     {
+      "node": "14 · Compliance report",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "14 · Compliance report": {
+   "main": [
+    [
+     {
+      "node": "14 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "14 · Decide": {
+   "main": [
+    [
+     {
+      "node": "14 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "15 · Daily 06:00": {
+   "main": [
+    [
+     {
+      "node": "15 · Action log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "15 · Action log": {
+   "main": [
+    [
+     {
+      "node": "15 · Evidence log",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "15 · Evidence log": {
+   "main": [
+    [
+     {
+      "node": "15 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "15 · Decide": {
+   "main": [
+    [
+     {
+      "node": "15 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "16 · Monthly, 1st 07:00": {
+   "main": [
+    [
+     {
+      "node": "16 · Management summary",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "16 · Management summary": {
+   "main": [
+    [
+     {
+      "node": "16 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "16 · Decide": {
+   "main": [
+    [
+     {
+      "node": "16 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "17 · Every 6 hours": {
+   "main": [
+    [
+     {
+      "node": "17 · Weaknesses",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "17 · Weaknesses": {
+   "main": [
+    [
+     {
+      "node": "17 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "17 · Decide": {
+   "main": [
+    [
+     {
+      "node": "17 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "18 · Seen this before?": {
+   "main": [
+    [
+     {
+      "node": "18 · Search the events",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "18 · Search the events": {
+   "main": [
+    [
+     {
+      "node": "18 · Known contacts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "18 · Known contacts": {
+   "main": [
+    [
+     {
+      "node": "18 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "18 · Decide": {
+   "main": [
+    [
+     {
+      "node": "18 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "18 · Tell the SOC": {
+   "main": [
+    [
+     {
+      "node": "18 · Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "19 · Monthly, 1st 02:00": {
+   "main": [
+    [
+     {
+      "node": "19 · Verdicts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "19 · Verdicts": {
+   "main": [
+    [
+     {
+      "node": "19 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "19 · Decide": {
+   "main": [
+    [
+     {
+      "node": "19 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "20 · Daily 05:00": {
+   "main": [
+    [
+     {
+      "node": "20 · Drift",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "20 · Drift": {
+   "main": [
+    [
+     {
+      "node": "20 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "20 · Decide": {
+   "main": [
+    [
+     {
+      "node": "20 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "21 · Every 2 hours": {
+   "main": [
+    [
+     {
+      "node": "21 · AI analyst",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "21 · AI analyst": {
+   "main": [
+    [
+     {
+      "node": "21 · What it found",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "21 · What it found": {
+   "main": [
+    [
+     {
+      "node": "21 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "21 · Decide": {
+   "main": [
+    [
+     {
+      "node": "21 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "22 · Every 5 minutes": {
+   "main": [
+    [
+     {
+      "node": "22 · Is VYREX there",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "22 · Is VYREX there": {
+   "main": [
+    [
+     {
+      "node": "22 · No answer?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "22 · No answer?": {
+   "main": [
+    [
+     {
+      "node": "22 · Mail the operator",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "23 · Each hour": {
+   "main": [
+    [
+     {
+      "node": "23 · Self-check",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "23 · Self-check": {
+   "main": [
+    [
+     {
+      "node": "23 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "23 · Decide": {
+   "main": [
+    [
+     {
+      "node": "23 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "24 · Something called out": {
+   "main": [
+    [
+     {
+      "node": "24 · Self-check now",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "24 · Self-check now": {
+   "main": [
+    [
+     {
+      "node": "24 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "24 · Decide": {
+   "main": [
+    [
+     {
+      "node": "24 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "24 · Tell the SOC": {
+   "main": [
+    [
+     {
+      "node": "24 · Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "25 · Monday 09:00": {
+   "main": [
+    [
+     {
+      "node": "25 · Dates",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "25 · Dates": {
+   "main": [
+    [
+     {
+      "node": "25 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "25 · Decide": {
+   "main": [
+    [
+     {
+      "node": "25 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "26 · Shift change": {
+   "main": [
+    [
+     {
+      "node": "26 · Cases now",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "26 · Cases now": {
+   "main": [
+    [
+     {
+      "node": "26 · Actions now",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "26 · Actions now": {
+   "main": [
+    [
+     {
+      "node": "26 · Alerts now",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "26 · Alerts now": {
+   "main": [
+    [
+     {
+      "node": "26 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "26 · Decide": {
+   "main": [
+    [
+     {
+      "node": "26 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "27 · A new analyst": {
+   "main": [
+    [
+     {
+      "node": "27 · Findings to practise on",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "27 · Findings to practise on": {
+   "main": [
+    [
+     {
+      "node": "27 · Decide",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "27 · Decide": {
+   "main": [
+    [
+     {
+      "node": "27 · Tell the SOC",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "27 · Tell the SOC": {
+   "main": [
+    [
+     {
+      "node": "27 · Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A row failed": {
+   "main": [
+    [
+     {
+      "node": "Which one",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Which one": {
+   "main": [
+    [
+     {
+      "node": "Tell the SOC what failed",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {},
+ "settings": {
+  "executionOrder": "v1",
+  "errorWorkflow": "vyrexCompleteAutomation"
+ },
+ "meta": {
+  "description": "Built by deploy/n8n/build_catalog.py. Edit that file, not this one."
+ }
 }
