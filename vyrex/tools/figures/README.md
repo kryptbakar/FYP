@@ -39,7 +39,7 @@ The images are ~4.7 MB and regenerate on demand, so they are not committed.
 | `06-sensors-and-fusion` | The real pipeline and the integrated-tool grid |
 | `07-compliance` | CIS posture + the hash-chained evidence badge |
 | `08-cases` | Incidents with the signed audit timeline |
-| `09-autonomous-defense` | The Sentinel/Decoy/Mend/Forge command centre |
+| `09-autonomous-defense` | Autonomous defense. The picture in `dist/` is older than D-083 and shows a scripted page: take it again from the live page |
 | `10-model-card` | The honesty screen — composite weights, `analyst labels 0`, stated limitations |
 
 ## One trade-off to be deliberate about

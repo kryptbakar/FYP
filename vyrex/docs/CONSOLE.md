@@ -82,7 +82,7 @@ cell and cycle every 9 s, so the board still shows everything without a scrollba
 | Cross-tool fusion | `GET /fusion/clusters` | Independent tools converging on one observable. |
 | Risk distribution | `GET /risk/ranking` | |
 | Composite vs ML | `GET /risk/ranking` | Scatter against the agreement diagonal — answers "does the ML model do anything, or just reproduce the formula?" |
-| Autonomous defense | `GET /defense/stats`, `/defense/decisions`, `/defense/decoys` | Verdict mix, MTTC, decoy state. |
+| Autonomous defense | `GET /defense/stats`, `/defense/policy`, `/defense/decisions`, `/defense/decoys` | Acted alone, asked people or held back; median time from the event on the host to the agent's confirmation; decoy state. The page itself also shows `/defense/health`, `/in-force`, `/drills` and `/record` (AUTONOMOUS-DEFENSE.md). |
 | Compliance posture | `GET /compliance/summary` | |
 | *rotating cell* | orchestrator · appliance vitals · attribution · top CVEs · response actions · trust & audit · risk model · estate | One at a time, 9 s each. |
 
@@ -112,6 +112,10 @@ halos pulse only on nodes that are live, and the riser into GOVERNANCE never flo
 Every figure is live. Where there is no data a panel says so rather than drawing a
 plausible zero — the first question anyone competent asks at an expo is "is that real?",
 and the answer has to survive them unplugging something.
+## Added pages
+
+Ask, What changed, Fix plan, Attack paths, Receipts and Sharing live in `assets/pages.js`. They show only what the API returned, and "not available" is worded differently from "none found". See [ANALYST-TOOLS.md](ANALYST-TOOLS.md).
+
 ## The five views
 | View | Purpose | Key `/api` contracts |
 |------|---------|----------------------|

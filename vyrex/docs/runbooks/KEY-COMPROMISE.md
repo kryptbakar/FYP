@@ -63,7 +63,7 @@ first attack on the real agent code. Only someone on the host can reset what the
 ### Step 2: stop the chain writers
 
 - Compose: `docker compose stop api enrichment`.
-- K3s: scale the API to 0 and suspend the enrichment CronJob.
+- K3s: scale the API and the enrichment Deployment to 0.
 
 No record may land under the old key after its boundary is read.
 
@@ -234,7 +234,7 @@ Results are in `eval/results/key-compromise-drill-*/`.
 
 Same steps, on the lab K3s cluster with real agents on the lab VMs:
 - [ ] Vault `soc/audit` rotated, and both ExternalSecrets synced (`kubectl get secret soc-audit -o yaml` shows three keys).
-- [ ] The API and the enrichment CronJob restarted. Both verify endpoints `ok` with `records_by_key` showing the new key.
+- [ ] The API and the enrichment Deployment restarted. Both verify endpoints `ok` with `records_by_key` showing the new key.
 - [ ] The auditor signed a checkpoint after the rotation, and `records_after_latest_anchor` is 0.
 - [ ] CRL ConfigMap updated. A revoked agent's telemetry refused on its next request.
 - [ ] Every lab agent re-enrolled with `rekey-agent.sh`, then checks in with its new credential and refuses a K1-signed command.

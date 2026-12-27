@@ -1,77 +1,113 @@
-# VYREX — Autonomous Defense
+# Autonomous defense
 
-The agentic active-defense subsystem: VYREX doesn't just *see* attacks, it **acts** on them —
-deciding, containing, deceiving, healing and hardening — at machine speed, while staying
-**governed, signed, and auditable**. This is *active defense inside your own walls*, never
-hack-back.
+VYREX can stop an attack by itself for a few minutes, and it asks two people about everything that lasts longer or cannot be undone. This page says what it does, what it refuses to do, how to switch it on, and how to prove that it works on a given day.
 
-> **Backend:** `services/api/app/routers/defense.py` (engine) + tables in `schema.py`.
-> **Console:** Automate → **Autonomous Defense** (`web/console/assets/autonomous.js`).
+Code: `services/api/app/autodefense.py` (the engine), `services/api/app/timed.py` (actions that end by themselves), `services/api/app/routers/defense.py` (endpoints), `services/intel-enricher/defense.py` (detection), `agent/block.go`, `pause.go`, `reflex.go`, `mend.go`, `timed.go`, `outbox.go` (the host). Console: Automate, Autonomous Defense. Decision: D-083.
 
----
+## The rule that never changes
 
-## The safety invariant (state this first in a viva)
+Only an action that ends by itself may start without a person. There are two: blocking an address and freezing a login session. Killing a process, cutting a host off, moving a file and locking an account always need two different people, at every level (PRDS FR-REJ-02, FR-RSP-02).
 
-**Destructive, irreversible actions are *never* auto-executed.** Autonomy only ever covers
-**reversible, low-blast** containment (IP block, token/session revoke, rate-limit, DNS
-sinkhole). Anything irreversible (process kill, host isolation, file quarantine, account
-disable) still requires **two distinct human approvers** and an Ed25519-signed command — the
-exact path in `response.py`. The autonomy dial *widens* what the machine may do reversibly; it
-never removes the human gate on destructive actions. **That gate is the product.**
+Three separate places hold this rule. The engine asks people when an action cannot undo itself, each level has a list of what it allows, and the function that signs commands refuses anything else. The agent adds its own: a standing order that names another action is refused on the host, even with a valid signature.
 
----
+## What happens, step by step
 
-## The four pillars
+1. The agent reads the kernel's audit records and sends them to the server.
+2. The detection worker looks at new records every few seconds (`INTEL_LOOP_SEC`) and writes findings.
+3. The engine looks at new findings every two seconds (`DEFENSE_INTERVAL_S`). It acts only on something exact that the host reported: an address, a login session or a file. A high risk score is no reason to act, because a score describes a weakness and names nobody.
+4. If it may act, the decision, the signed command and the audit records are stored together or not at all.
+5. The agent holds a request open at the server, so a command arrives as soon as it is signed. It checks the signature, applies its own limits, acts, and reads the result back from the kernel.
+6. Only that report makes the console say "in force". Until then it says "waiting for the agent".
+7. When the time is up the action ends on the host, with or without the server.
 
-### 1. SENTINEL — graded-autonomy response
-`POST /defense/evaluate` runs the decision engine over open findings. For each finding,
-`decide()` produces a **traceable** verdict (no black box):
+## What it reacts to
 
-| Signal | Decision |
-|---|---|
-| risk < 30 or already triaged | **DISMISS** |
-| network + live indicator, risk ≥ 88 | **CONTAIN** → `network_isolate` (destructive → two-person) |
-| network + indicator/risk ≥ 75 | **CONTAIN** → `ip_block` (reversible → autonomous) |
-| KEV+risk≥70, or risk≥85, or 2-tool consensus + risk≥78 | **CONTAIN** → `token_revoke` (reversible), escalating to `process_kill` (two-person) at risk≥92 |
-| otherwise elevated | **MONITOR** |
+| What the host saw | What the engine wants | Alone? |
+|---|---|---|
+| Someone opened a decoy file | freeze that login session, block the address it came from | yes, if the level allows |
+| Someone tried to switch off the recorder | the same | yes, if the level allows |
+| Eight or more failed logins from one address, each on its own connection, within ten minutes | block the address; if a login then worked, freeze that session too | yes, if the level allows |
+| A connection to an address on the threat list | block it for an hour; for a critical entry also ask to cut the host off | the block only |
+| A critical detection inside a login session | freeze the session | yes, if the level allows |
+| A file that matches a malware pattern | quarantine it | never, two people |
+| A protected configuration file changed | put the good copy back | never, two people |
 
-The **autonomy policy** (`GET/PUT /defense/policy`, levels `advisory | reversible | full`)
-decides what may auto-execute: `advisory` proposes only; `reversible` auto-runs low-blast
-reversible actions; `full` extends to medium-blast reversible. Auto-executed actions are
-**signed and handed to the agent through the same channel a human request uses**, and every
-decision is persisted to `defense_decisions` with its latency (the sub-second MTTC).
+One connection with many wrong passwords is not counted as guessing: the SSH server ends that by itself.
 
-### 2. DECOY — deception
-Honeytokens (`GET/POST /defense/decoys`) — fake credentials, canary files, decoy services and
-hosts — that a real user never touches. `POST /defense/decoys/{id}/trip` is the tripwire: a
-single touch is a **100 %-confidence** signal that auto-proposes isolation of the source
-(reversible `ip_block`) and captures the path. Legal "fight back": you weaponise *your own*
-environment, you don't attack theirs.
+## The levels
 
-### 3. MEND — self-healing
-`POST /defense/heal` restores tampered state to the FIM baseline, kills persistence, or rolls
-back hijacked config — logged to `remediations` and the hash-chained audit. The estate repairs
-itself.
+| Level | Alone | Everything else |
+|---|---|---|
+| Only ask (`advisory`, the default) | nothing | two people |
+| Block addresses (`reversible`) | block an address | two people |
+| Block and freeze (`full`) | block an address, freeze a login session | two people |
 
-### 4. FORGE — continuous adversary emulation
-`POST /defense/emulate` runs a breach-and-attack simulation across the kill chain against the
-estate's *own* detection coverage (`detection_rules` + observed ATT&CK), reporting which
-techniques **would succeed**. `POST /defense/harden` auto-creates the missing detection rules —
-you're patched before the real adversary arrives.
+An administrator asks for a higher level, and a second person (administrator or approver) agrees within an hour. The agreement lapses after the time they chose, 30 days at most, and then the engine only asks again. One person can lower the level or press the emergency stop.
 
----
+**Emergency stop.** From that moment nothing is done alone. Commands that no agent has fetched are withdrawn, standing orders are called back, and what the engine or a standing order has in force is ended. A block that people asked for stays. The answer names hosts that could not be reached.
 
-## How it threads through what already exists
+## When it holds back
 
-- **Signed channel** (`signing.py`) — autonomous reversible actions are signed exactly like
-  human-approved ones; the agent verifies before executing.
-- **Hash-chained audit** (`audit.py`) — every autonomous request/sign/dispatch is appended, so
-  "the machine did X at 02:14, signed, here's the chain" is provable and tamper-evident.
-- **Two-person rule** (`response.py`) — destructive escalations land in the same
-  `pending_approval` queue humans already use.
-- **Console** — the Autonomous Defense screen drives the demo and, when live, fires the real
-  endpoints (so a demo creates real signed actions visible in **Cases** and the **Trust Center**
-  audit timeline).
+The first reason that applies is written down with the decision:
+
+- The address is on the site's never-block list (`DEFENSE_NEVER_BLOCK`).
+- The host said that it cannot do this, for example because `nft` is missing.
+- A person refused or ended the same action in the last 24 hours.
+- The host is on the list where people decide (`DEFENSE_PROTECTED_HOSTS`).
+- The event is older than 15 minutes.
+- There were six automatic actions on this host, or 30 in all, within the last hour.
+- Five automatic actions failed within the last hour.
+- The address is already blocked on five hosts, so many people may share it.
+
+The agent has the last word. It refuses to block its own address, its gateway, its DNS servers, the VYREX server and its own never-block list. It refuses to freeze a session that runs a service, a session it runs in itself, and the accounts in `DEFENSE_NEVER_PAUSE`. If one process cannot be frozen, all of them are woken again. No signed command can switch these refusals off.
+
+A block lasts 15 minutes, then 30, then 60 for an address that keeps coming back, up to a day. A freeze lasts 10 minutes. The nftables entry has its own timer, so the kernel ends a block even if the agent is gone. A freeze is ended by the agent, also after a restart.
+
+## Standing orders: when the server is gone
+
+An attacker may cut a host off from the server. For that case two people can approve an order in advance: "if a decoy is opened on this host, freeze the session and block its address for ten minutes". The agent stores the order as it was signed, checks the signature every time it loads it, and acts at once when its own sensor sees the event. An order can only name the two actions that undo themselves, runs at most three times an hour and ends after 31 days at the latest. What the host did while the server was away is reported when the server is back.
+
+## File repair
+
+At its first start the agent keeps copies of the files an intruder changes to stay on a host (`MEND_PATHS`: sudo rules, cron, PAM, SSH, systemd units). When one changes, two people can approve putting the copy back. Their approval is for the version they saw, so the agent refuses if the file has changed again. The replaced version is kept as evidence, and the repair can be undone.
+
+## Is it working today?
+
+`GET /defense/health`, shown at the top of the console page, checks every link: engine, detection, signing key, hosts listening, hosts able to act, clocks. If one that is needed is missing, it says that the server would do nothing.
+
+A fire drill proves the rest. The agent reports a harmless marker that names an address belonging to nobody (192.0.2.x). Detection has to find it, the engine has to decide, and the host has to block that address for one minute, with the same code and firewall as in a real attack. The console shows the time of every stage, or the stage where it stopped. Drills are never counted in the track record.
+
+## Switching it on
+
+1. Detection runs all the time, every 5 seconds (`INTEL_LOOP_SEC` in `.env`), from the first `make up`. Put the administrators' machines, scanners and monitoring into `DEFENSE_NEVER_BLOCK`.
+2. Start the agent with its own credential: `make agent-run`. Without one it cannot fetch commands.
+3. The host needs `nftables`. The packaged agent runs as root. The demo container has the right for its own network only (`cap_add: NET_ADMIN`).
+4. Start a fire drill in the console, or three with `bash scripts/lab/defense-drill.sh <folder>`.
+5. Ask for a level, and let a second person agree.
+
+`make detection-off` stops the continuous detection, for example before a speed test.
+
+## What is proven, and what is not yet
+
+Tested on a laptop on 27 December 2026:
+
+- `services/api/tests/test_autodefense.py`: the engine's rules against a real database.
+- `services/api/tests/test_autodefense_agent.py`: the real server over HTTP and the real agent. It covers a drill, password guessing, ending a block early, a standing order with the server switched off, the emergency stop, a file repair, and with `CHAIN_FULL=1` a one-minute block that ends by itself. The firewall and `/proc` are played by stand-ins.
+- Eight deliberate faults were put into copies of the code (for example "ignore the emergency stop", "act at the lowest level", "never end a block"). The tests now catch all of them. Three were missed at first, and the tests were extended for those.
+
+Not yet done, because it needs Docker or the lab:
+
+- The block and the freeze on a real Linux kernel: `bash scripts/lab/isolate-lab.sh` (lab step `host-isolation`).
+- A fire drill through the real message broker, with real times: lab step `defense-drill`. Until then no reaction time may be quoted.
+- A real attack from another machine.
+
+Limits to say openly:
+
+- Password guessing is counted per address. An attacker who uses many addresses stays below the limit.
+- Freezing needs a login session. A program that broke in through a web server has none, so the engine cannot freeze it.
+- A frozen program is not removed. The freeze gives people time to look and decide.
+- Whoever has full control of the host can stop the agent. The try is reported if the recorder still sees it.
+- An attacker who shares an address with real users can get them blocked for a while. The never-block list, the limit of five hosts and the short times are there for this.
 
 ## Decision support before acting (FR-RSP-05)
 
@@ -100,18 +136,18 @@ the preview says the impact is **unknown** rather than showing an empty, reassur
 ## Endpoints
 
 ```
-GET  /defense/policy            PUT  /defense/policy           {level}
-POST /defense/evaluate          GET  /defense/decisions        GET /defense/stats
-GET  /defense/decoys            POST /defense/decoys           POST /defense/decoys/{id}/trip
-POST /defense/heal              GET  /defense/remediations
-POST /defense/emulate           POST /defense/harden
-GET  /assets/{host}/fix-plan    GET  /assets/{host}/blast-radius   GET /actions/{id}/blast-radius
+GET  /defense/health                      POST /defense/drill            GET /defense/drills
+GET  /defense/policy                      PUT  /defense/policy           {level, hours}
+POST /defense/policy/requests/{id}/confirm
+POST /defense/stop                        GET  /defense/in-force         POST /defense/actions/{id}/undo
+GET  /defense/decisions                   GET  /defense/record           GET /defense/stats
+POST /defense/requests                    POST /defense/evaluate         (look now instead of in a moment)
+GET  /defense/decoys                      POST /defense/decoys/{id}/rearm
+POST /defense/decoys/{id}/trip            (practice: marks the decoy, sends nothing to any host)
+POST /defense/heal                        GET  /defense/remediations
+POST /defense/emulate                     POST /defense/harden           (a look-up of rules; no attack is run)
+POST /v1/agents/{id}/ended                POST /v1/agents/{id}/reflex    (for agents)
+GET  /assets/{host}/fix-plan              GET  /assets/{host}/blast-radius   GET /actions/{id}/blast-radius
 ```
 
-## Honest scope (for the viva)
-
-The **decision engine, signed-action creation, audit integration, two-person gating, deception
-tripwire, remediation log and emulation are real and persisted.** The one thing held back is
-*live destructive execution on a production endpoint* — gated behind the autonomy dial and the
-two-person rule on purpose, because a wrong auto-isolate takes down production. That is a design
-decision, not a missing feature.
+Administrators may use all of them. An approver may read everything here, agree to a level, end an action early and press the emergency stop.

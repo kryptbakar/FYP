@@ -19,9 +19,10 @@ containers). Use **Ubuntu 22.04 LTS** or **RHEL/Rocky 9** — both are what
 government sites standardise on. macOS/Windows work only for the *demo* via Docker
 Desktop; do not run production on them.
 
-**Endpoint agents are cross-platform** — the Go agent cross-compiles to Linux,
-Windows, and macOS (`GOOS=linux|windows|darwin go build`), so you monitor a mixed
-estate even though the server is Linux.
+**Endpoint agents run on Linux.** The Go agent reads `/proc`, the kernel's audit stream and
+systemd, on x86-64 and ARM. It also builds on macOS, for development only: most collectors
+find nothing there. It does not build for Windows (checked 2026-12-27); Windows hosts are later
+work, and until then VYREX sees them only through network sensors and scanners.
 
 ### Server sizing (starting points — confirm with docs/BENCHMARKS.md on your hardware)
 
@@ -73,37 +74,32 @@ Rules:
 
 ## 3. Getting software into an air-gapped site
 
-You cannot `docker pull` inside the gap. The transfer workflow:
+You cannot `docker pull` inside the gap, so everything travels in one signed folder.
 
-1. **On a connected staging host** (same CPU arch as the target):
+1. **On a connected staging host** (same CPU type as the target):
    ```bash
-   # a) mirror the vulnerability + tool feeds into named volumes
-   bash tools/airgap/mirror-sync.sh              # NVD/EPSS/KEV handled by feed-sync
-   # b) build/pull every image and save to a tarball
-   cd vyrex && docker compose -f docker-compose.yml -f docker-compose.tools.yml build
-   docker save $(docker compose config --images) -o vyrex-images.tar
-   # c) export the feed/tool mirror volumes too (docker run --rm -v vol:/v busybox tar ...)
+   make feeds-sync FULL=1 && make mirror-sync    # vulnerability lists, scanner databases, rules
+   python services/feed-sync/cache_auth.py ...   # sign the lists once (docs/AIRGAP.md, section 3)
+   BUNDLE_SIGNING_KEY=cosign.key make bundle     # images, lists, model, run files, signatures
    ```
-2. **Carry** `vyrex-images.tar` + the mirror volume tarballs + the git checkout
-   across the gap on approved removable media (follow the site's media policy).
-3. **On the air-gapped server:**
+2. **Carry** `dist/vyrex-bundle` across the gap on approved media. The two public keys (cosign's and
+   the one for the lists) go another way, not on the same disk.
+3. **On the air-gapped server**, in the bundle's folder:
    ```bash
-   docker load -i vyrex-images.tar
-   # restore mirror volumes, then:
-   make up                      # core stack, no internet needed
-   make feeds-seed              # load the carried NVD/EPSS/KEV mirror
+   VYREX_BUNDLE_PUBKEY=/path/cosign.pub FEED_SIGNING_PUBKEY=RW... \
+   SERVER_NAMES="10.0.0.5 vyrex.lab" bash install.sh /opt/vyrex
    ```
-4. **Updates** repeat the loop: re-run `mirror-sync` on the staging host, carry the
-   delta in, `docker load`. This is your patch cadence for feeds and images.
+   It checks the signature and every file, loads the images, unpacks the lists and the model, makes
+   `.env` with new random passwords and the certificates, starts everything **cut off from the
+   internet** and ends with the check that proves it (docs/AIRGAP.md, section 4).
+   The machine needs Docker with Compose, `openssl` and `python3`.
+4. **Updates** repeat the loop. For the lists alone: `make feeds-load`.
 
-> **Shortcut — the bundler does all of the above.** On the staging host run
-> `make bundle` (`tools/airgap/bundle.sh`): it saves every image, exports the feed/
-> tool mirror volumes, copies the run config, and writes a `SHA256SUMS` manifest into
-> one directory. Carry that inside and run `make install-offline` (`install.sh`): it
-> **verifies the checksums fail-closed**, `docker load`s the images, restores the
-> volumes, and brings the stack up — no internet. The manual steps above are what the
-> bundler automates, kept here for transparency.
->
+Tried on 2026-12-27 from a small signed bundle in an empty folder, without the repository: 76 seconds
+from the first command to a sealed VYREX without the AI analyst and n8n, and 18 of 18 programs sealed
+with them. Before that day the bundle did not carry the files the programs mount, and the installer
+started them unsealed. A full bundle with all images has not been installed yet (step `cut-install`).
+
 > **Supply-chain controls (FR-AIR-02, `tools/airgap/supplychain.sh`).**
 >
 > The bundler:
@@ -137,7 +133,7 @@ You cannot `docker pull` inside the gap. The transfer workflow:
 ```bash
 # 0. Prereqs: Docker Engine + Compose plugin on Ubuntu 22.04
 # 1. Secrets & PKI — DO NOT ship the dev defaults
-cp .env.example .env            # then edit: strong DB/Grafana passwords
+make env                        # .env with new random passwords; the web ports listen on this machine only
 make certs                      # generate the mTLS PKI (per-agent certs)
 # 2. Core stack
 make up
@@ -359,13 +355,13 @@ whose key never enters the cluster, are what catch that (`services/api/app/ancho
 
 ## 6. Agent rollout across the estate
 
-1. Build per-OS agents from `agent/` (cross-compile). Sign the release —
+1. Build the Linux agents from `agent/` (x86-64, ARM). Sign the release —
    reproducible build + cosign-signed `SHA256SUMS` (D-048); endpoints verify
    fail-closed before install.
 2. Issue each endpoint a **client certificate** from the PKI (Vault PKI in K3s).
    The agent authenticates to ingest-edge with mTLS + a bearer token.
-3. Distribute via your existing management plane (GPO/Intune for Windows, Ansible/
-   config-mgmt for Linux); the systemd unit template is in `deploy/agent-release`.
+3. Distribute with your existing configuration management (Ansible or similar); the systemd
+   unit and the installer are in `agent/packaging/`.
 4. Confirm telemetry lands (console Telemetry view / `/api/telemetry/recent`)
    before declaring an endpoint onboarded.
 5. **Command and hunt channel (FR-AIR-03).** Enrol each agent

@@ -143,6 +143,8 @@ Then open the **analyst console → http://localhost:3001**.
 | Surface | URL |
 |---------|-----|
 | **Analyst console** | http://localhost:3001/ |
+| **VYREX World** (3D open house show, runs by itself, [guide](docs/OPEN-HOUSE.md)) | http://localhost:3001/city/ |
+| VYREX City, touch version with the live view | http://localhost:3001/city/play.html |
 | Grafana dashboards | http://localhost:3000/ |
 | API docs (Swagger) | http://localhost:8000/docs |
 | Health / readiness | http://localhost:8000/health · `/health/ready` |
@@ -170,8 +172,8 @@ make compose-smoke  # full-stack e2e: ingest → assess → score → assert fin
 ```
 
 Air-gapped install: `make bundle` on a connected staging host produces a checksummed
-offline bundle; carry it inside and `make install-offline` verifies and stands up the
-stack with no internet. See [docs/PRODUCTION-DEPLOYMENT.md](docs/PRODUCTION-DEPLOYMENT.md).
+offline bundle; carry it inside and `bash install.sh` verifies it and starts the
+stack cut off from the internet. See [docs/PRODUCTION-DEPLOYMENT.md](docs/PRODUCTION-DEPLOYMENT.md).
 
 | Doc | What it gives you |
 |---|---|
