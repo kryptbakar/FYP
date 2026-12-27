@@ -2,37 +2,48 @@
 
 **Built in:** Phase 1 (raw fan-out) · Phase 3 adds enrichment · **Language:** Python (asyncio)
 
-Durable JetStream consumers that take raw telemetry and fan it out to the data
-stores:
+Takes raw telemetry from JetStream and puts it in the two data stores. Each store has its own
+reader with its own place in the stream:
 
 ```
-JetStream (TELEMETRY / telemetry.v1.>)  ->  validate  ->  TimescaleDB + OpenSearch  ->  ack
+JetStream (TELEMETRY / telemetry.v1.>)  ->  validate  ->  TimescaleDB  ->  ack     (telemetry-workers)
+                                        ->  validate  ->  OpenSearch   ->  ack     (telemetry-workers-search)
 ```
 
-- **TimescaleDB** — `telemetry_raw` hypertable (queryable record for trends/dashboards).
-- **OpenSearch** — `telemetry-v1` index, `_id = event_id` (idempotent, full-text search).
+- **TimescaleDB**: the `telemetry_raw` hypertable. Detection, trends and the pages read this.
+- **OpenSearch**: the `telemetry-v1` index, `_id = event_id`, for search and hunting.
 
 ## Why it's built this way
 
-- **Durable pull consumer** (`WORKER_DURABLE`): position persists server-side, so a
-  restart **replays** from where it left off — no loss. Run N replicas with the same
-  durable name to scale out; JetStream load-balances.
-- **Back-pressure** is the broker's: `WORKER_MAX_ACK_PENDING` bounds in-flight
-  un-acked messages. If the stores slow down we stop acking, JetStream stops
-  delivering, and data safely accumulates in the stream. `WORKER_SLOW_MS` injects a
-  per-batch delay to demonstrate this.
-- **Poison messages** are `term()`-ed (logged, not redelivered forever); **storage
-  failures** `nak()` the batch for redelivery.
+- **A store that is away is waited for.** The batch in hand is held, the rest stays in the stream,
+  which keeps 7 days. Measured on 27 December 2026 with a live agent: a minute without TimescaleDB
+  and two minutes without OpenSearch, no event missing from either afterwards. Before that day one
+  reader wrote both stores and gave an event up after five tries, so an outage of half a minute lost
+  events for good.
+- **Detection does not depend on the search store.** With OpenSearch down, TimescaleDB is still filled
+  within a second, and the worker starts without it.
+- **Durable pull consumers** (`WORKER_DURABLE`, and the same name with `-search`): the position is
+  kept by the broker, so a restart goes on where it stopped. Run N replicas with the same name to
+  scale out; JetStream shares the events among them.
+- **Back-pressure** is the broker's: `WORKER_MAX_ACK_PENDING` limits what is handed out before it is
+  acknowledged. `WORKER_SLOW_MS` adds a delay per batch to show this.
+- **An event that can never be stored** (it does not fit the event format, or a store refuses it) goes
+  to the stream `TELEMETRY_DLQ` with the reason. The console says so the same day ("By itself",
+  Events were refused). `WORKER_MAX_DELIVER` (20) limits the tries for an event that fails while its
+  neighbours are stored.
 - **Broker-agnostic seam:** all NATS code is in `worker.py`; `storage.py` knows
   nothing about the broker, so Kafka could replace it.
 
+After an update from an older version the broker must be restarted once, so that it allows the second
+reader. `docker compose up -d` does that by itself (`NATS_CONF_VERSION`).
+
 ## Files
-- `worker.py` — consume loop, ack/nak/term, back-pressure, signals.
-- `storage.py` — TimescaleDB DDL + insert, OpenSearch index + `_bulk`.
+- `worker.py`: the two readers, waiting for a store, back-pressure, signals.
+- `storage.py`: TimescaleDB tables and inserts, OpenSearch index and `_bulk`.
 
 ## Config (env)
 `NATS_URL`, `INGEST_STREAM`, `INGEST_SUBJECT_PREFIX`, `WORKER_DURABLE`,
-`WORKER_BATCH`, `WORKER_ACK_WAIT`, `WORKER_MAX_ACK_PENDING`, `WORKER_SLOW_MS`,
+`WORKER_BATCH`, `WORKER_ACK_WAIT`, `WORKER_MAX_ACK_PENDING`, `WORKER_MAX_DELIVER`, `WORKER_SLOW_MS`,
 `WORKER_FETCH_WAIT` (default 2 s: how long to wait for the first message),
 `WORKER_FETCH_GATHER` (default 0.05 s: how long to collect the rest of a batch),
 `TIMESCALE_*`, `OPENSEARCH_HOST`, `OPENSEARCH_INDEX`.

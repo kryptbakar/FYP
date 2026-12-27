@@ -114,7 +114,9 @@ def scenario_envelopes(path: str, agent_id: str) -> list[dict]:
                 "payload": {"proto": f.get("proto", "tcp"), "direction": f.get("direction", "outbound"),
                             "local_port": int(f.get("local_port", 40000 + (i * 97 + n) % 20000)),
                             "remote_ip": f["remote_ip"], "remote_port": int(f["remote_port"]),
-                            "bytes": int(f.get("bytes", 4096))},
+                            "bytes": int(f.get("bytes", 4096)),
+                            # as the real agent sends it; it is how the server learns whose address this is
+                            **({"local_ip": f["local_ip"]} if f.get("local_ip") else {})},
             })
     return out
 

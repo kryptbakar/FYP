@@ -26,7 +26,7 @@ def test_production_refuses_to_start_without_broker_tls(monkeypatch):
 
 
 def test_the_tls_context_verifies_chain_and_hostname(monkeypatch):
-    monkeypatch.setenv("NATS_CA_FILE", "/etc/ssl/certs/ca-certificates.crt")
+    monkeypatch.setenv("NATS_CA_FILE", next(p for p in ("/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem") if Path(p).exists()))
     ctx = W.nats_tls()["tls"]
     assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
     assert ctx.minimum_version >= ssl.TLSVersion.TLSv1_2

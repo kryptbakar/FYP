@@ -162,3 +162,28 @@ def test_sensor_timestamps_are_parsed_from_each_tools_format():
     assert B.event_time("2026-11-30T10:11:12.123456789Z") == "2026-11-30T10:11:12.123456+00:00"
     assert B.event_time(1764497472.5).startswith("2025-")            # Zeek epoch seconds
     assert B.event_time("not a time") is None and B.event_time(None) is None
+
+
+def test_a_quiet_network_and_a_dead_sensor_are_told_apart(eve):
+    """No alert for a day: is Suricata watching a quiet network or has it died? Its log knows."""
+    assert B.feed_event() is not None and B.feed_event()["payload"]["quiet_s"]["suricata"] < 60
+    os.utime(eve, (1_800_000_000, 1_800_000_000))
+    e = B.feed_event(at=1_800_002_000)
+    assert e["payload"] == {"log": "sensor_feed", "quiet_s": {"suricata": 2000.0}} and e["kind"] == "traffic_metadata"
+    eve.unlink()
+    assert B.feed_event() is None              # no sensor here: nothing is claimed about one
+
+
+SCHEMA = Path(__file__).resolve().parents[3] / "schema/telemetry/v1/envelope.schema.json"
+
+
+@pytest.mark.skipif(not SCHEMA.exists(), reason="the event format is not beside the service here")
+def test_every_event_fits_the_format_the_worker_checks(eve):
+    """Found live on 2026-12-27: an event without a source reference carried `null` there, and the
+    worker refused it. That was every Zeek line without a uid and the sensors' own sign of life."""
+    jsonschema = pytest.importorskip("jsonschema")
+    check = jsonschema.Draft202012Validator(json.loads(SCHEMA.read_text())).validate
+    for e in (B.feed_event(),
+              B.envelope("traffic_metadata", "zeek", {"log": "capture_loss"}, raw_ref=None),
+              B.envelope("runtime_alert", "falco", {"output": "x"}, raw_ref="r" * 900)):
+        check(e)

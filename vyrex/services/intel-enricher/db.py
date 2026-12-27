@@ -9,6 +9,8 @@ from __future__ import annotations
 import hashlib
 import logging
 
+from datetime import timedelta
+
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -52,19 +54,71 @@ def observable_key(asset: str, remote_ip: str | None, remote_port: int | None) -
     return fp(asset, "flow", remote_ip, remote_port if remote_port is not None else "")
 
 
-def network_rows(ts: psycopg.Connection, window: str = "30 days", limit: int = 20000) -> list[dict]:
-    """Telemetry rows that may carry network indicators (IPs/domains)."""
+NETWORK_KINDS = ("network_flow", "ids_alert", "traffic_metadata", "runtime_alert", "scan_finding")
+
+
+def network_rows(ts: psycopg.Connection, window: str = "30 days", limit: int = 20000, hashes: bool = False) -> list[dict]:
+    """Telemetry rows that may carry indicators (addresses, domains; with `hashes` also file hashes), newest first."""
     with ts.cursor() as cur:
         cur.execute(
             """
-            SELECT host_id, kind, payload FROM telemetry_raw
-            WHERE kind IN ('network_flow','ids_alert','traffic_metadata','runtime_alert','scan_finding')
+            SELECT host_id, agent_id, kind, payload, collected_at, ingested_at FROM telemetry_raw
+            WHERE (kind = ANY(%s) OR (kind = 'audit_event' AND payload ? 'remote_ip') OR (%s AND payload ? 'sha256'))
               AND ingested_at > now() - %s::interval
-            LIMIT %s
+            ORDER BY ingested_at DESC LIMIT %s
             """,
-            (window, limit),
+            (list(NETWORK_KINDS), hashes, window, limit),
         )
         return cur.fetchall()
+
+
+def rows_naming(ts: psycopg.Connection, values: list[str], window: str = "30 days", limit: int = 5000) -> list[dict]:
+    """Events that name one of these addresses, domains (or a name under them) or hashes."""
+    under = ["%." + v.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") for v in values if not v.replace(".", "").isdigit()]
+    with ts.cursor() as cur:
+        cur.execute(
+            """
+            SELECT host_id, agent_id, kind, payload, collected_at, ingested_at FROM telemetry_raw
+            WHERE ingested_at > now() - %(w)s::interval AND (payload->>'remote_ip' = ANY(%(v)s) OR payload->>'dest_ip' = ANY(%(v)s)
+               OR payload->>'src_ip' = ANY(%(v)s) OR payload->>'id.resp_h' = ANY(%(v)s) OR payload->>'id.orig_h' = ANY(%(v)s)
+               OR payload->'fields'->>'fd.sip' = ANY(%(v)s) OR payload->>'sha256' = ANY(%(v)s)
+               OR lower(payload->>'query') = ANY(%(v)s) OR lower(payload->>'server_name') = ANY(%(v)s) OR lower(payload->>'host') = ANY(%(v)s)
+               OR lower(payload->>'query') LIKE ANY(%(u)s) OR lower(payload->>'server_name') LIKE ANY(%(u)s) OR lower(payload->>'host') LIKE ANY(%(u)s))
+            ORDER BY ingested_at DESC LIMIT %(l)s
+            """,
+            {"w": window, "v": values, "u": under, "l": limit},
+        )
+        return cur.fetchall()
+
+
+SHARED_FOR = timedelta(minutes=15)
+
+
+def hosts_by_address(ts: psycopg.Connection) -> dict[str, str]:
+    """{address: host_id} as the agents report their own side of a connection, the latest used last.
+    An address belongs to the host that used it last (a lease moves on); one that two hosts use
+    at the same time (a container bridge) names neither."""
+    with ts.cursor() as cur:
+        cur.execute("""
+            SELECT payload->>'local_ip' AS ip, host_id AS host, max(ingested_at) AS at FROM telemetry_raw
+             WHERE kind = 'network_flow' AND payload ? 'local_ip' AND ingested_at > now() - interval '1 day'
+             GROUP BY 1, 2 ORDER BY 3""")
+        return owners(cur.fetchall())
+
+
+def owners(rows: list[dict]) -> dict[str, str]:
+    """`rows`: {ip, host, at}, oldest use first."""
+    last: dict[str, dict] = {}
+    shared = set()
+    for r in rows:
+        ip = r["ip"] or ""
+        if not ip or ip.startswith("127.") or ip == "::1":
+            continue
+        was = last.pop(ip, None)
+        if was and was["host"] != r["host"]:
+            (shared.add if r["at"] - was["at"] < SHARED_FOR else shared.discard)(ip)
+        last[ip] = r
+    return {ip: r["host"] for ip, r in last.items() if ip not in shared}
 
 
 def new_events(ts: psycopg.Connection, lookback: str | None, seen: dict):
@@ -82,7 +136,7 @@ def new_events(ts: psycopg.Connection, lookback: str | None, seen: dict):
         page = fresh[at:at + 2000]
         with ts.cursor() as cur:
             # ingested_at is the hypertable's partition key: without the bounds every chunk is read.
-            cur.execute("""SELECT event_id, kind, host_id, collected_at, ingested_at, payload FROM telemetry_raw
+            cur.execute("""SELECT event_id, kind, host_id, agent_id, collected_at, ingested_at, payload FROM telemetry_raw
                            WHERE event_id = ANY(%s) AND ingested_at BETWEEN %s AND %s ORDER BY ingested_at, event_id""",
                         ([i for i, _ in page], page[0][1], page[-1][1]))
             yield from cur.fetchall()

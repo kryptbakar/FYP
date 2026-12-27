@@ -20,6 +20,7 @@ Reliability (review fix D2) — each reproduced live before the fix:
 from __future__ import annotations
 
 import json
+import re
 import logging
 from typing import Any
 
@@ -67,8 +68,44 @@ ON CONFLICT DO NOTHING
 """
 
 
+def _set_aside(doc: dict[str, Any], why: str, whole: bool = False) -> dict[str, Any] | None:
+    """The document without the field OpenSearch named, its value kept as text in `<field>_raw`.
+    With `whole`, or when no field is named, the whole payload becomes text. None when there is
+    nothing left to set aside."""
+    named = re.search(r"\[(payload|host|labels)\.([^\]]+)\]", why)
+    if named and not whole:
+        root, path = named.groups()
+        part = doc.get(root)
+        # A key may itself contain dots ("id.orig_h"), which the index reads as a path.
+        for key in sorted(part, key=len, reverse=True) if isinstance(part, dict) else ():
+            if path == key or path.startswith(key + ".") or key.startswith(path + "."):
+                rest = {k: v for k, v in part.items() if k != key}
+                rest[key.replace(".", "_") + "_raw"] = part[key] if isinstance(part[key], str) else json.dumps(part[key])
+                return {**doc, root: rest}
+    payload = doc.get("payload")
+    if not isinstance(payload, dict) or not payload or set(payload) == {"raw"}:
+        return None
+    return {**doc, "payload": {"raw": json.dumps(payload)[:30000]}}
+
+
 class TransientStorageError(RuntimeError):
-    """A store is unreachable or overloaded: retry the whole batch later, do not dead-letter."""
+    """A store is away or overloaded. That is never the event's fault: the batch is held until the
+    store is back, however long it takes (worker.py), and nothing is dead-lettered for it."""
+
+
+def _whose_fault(e: psycopg.Error) -> str:
+    """'row': Postgres refuses this row and always will. 'store': the server is away, full, restarting,
+    or has no table yet. 'unclear': neither is sure, so it is tried again a limited number of times.
+
+    The base class does not decide it: "string too long for jsonb" is an OperationalError, and held
+    as an outage one such event would have stopped every event after it."""
+    state = getattr(e, "sqlstate", None) or ""
+    if state[:2] in ("22", "23", "54") or (not state and isinstance(e, psycopg.DataError)):
+        return "row"
+    if not state and isinstance(e, (psycopg.OperationalError, psycopg.InterfaceError)):
+        return "store"                                   # no answer from the server at all
+    return "store" if state[:2] in ("08", "25", "28", "3D", "3F", "40", "42", "53", "55", "57", "58") else "unclear"
+
 
 # --- OpenSearch index mapping ----------------------------------------------
 _KEYWORD = {"type": "keyword", "ignore_above": 8191, "fields": {"text": {"type": "text"}}}
@@ -77,7 +114,10 @@ _KEYWORD_FIELDS = ("cmdline", "exe", "cwd", "name", "parent_name", "parent_exe",
                    "user", "path", "change", "mode",
                    # D-073: the kernel audit source (audit_event, and more on process_event)
                    "lineage", "argv", "login_user", "tty", "action", "type", "syscall", "account",
-                   "operation", "unit", "terminal", "device", "table")
+                   "operation", "unit", "terminal", "device", "table",
+                   # A process has a numeric uid and a Zeek connection has a text one ("CHhAvV..."),
+                   # so whichever arrived first used to decide which of the two was refused.
+                   "uid")
 _OS_INDEX_BODY = {
     "settings": {"number_of_shards": 1, "number_of_replicas": 0},
     "mappings": {
@@ -131,7 +171,8 @@ class Storage:
     async def _pg(self) -> psycopg.AsyncConnection:
         """A live connection, reconnecting if the previous one was closed or broken."""
         if self._conn is None or self._conn.closed or self._conn.broken:
-            self._conn = await psycopg.AsyncConnection.connect(self._pg_dsn, autocommit=True)
+            self._conn = await psycopg.AsyncConnection.connect(self._pg_dsn, autocommit=True, connect_timeout=5,
+                                                               keepalives_idle=20, keepalives_interval=5, keepalives_count=3)
         return self._conn
 
     async def _drop_pg(self) -> None:
@@ -142,23 +183,34 @@ class Storage:
                 pass
         self._conn = None
 
-    async def init(self) -> None:
-        # TimescaleDB: connect (autocommit) and ensure the hypertable + idempotency key.
-        conn = await self._pg()
-        async with conn.cursor() as cur:
-            await cur.execute(_DDL)
+    async def open_timescale(self) -> None:
+        """Connect and make sure the hypertable and its idempotency key are there. Run before the
+        first write and after every outage: the server may have come back empty."""
+        try:
+            conn = await self._pg()
+            async with conn.cursor() as cur:
+                await cur.execute(_DDL)
+        except psycopg.Error as e:
+            await self._drop_pg()
+            raise TransientStorageError(f"timescaledb unavailable: {e}") from e
         log.info("timescaledb ready (telemetry_raw hypertable, idempotent on event_id)")
 
-        # OpenSearch: ensure the index exists.
-        self._http = httpx.AsyncClient(timeout=10.0, verify=self._verify, auth=self._auth)
-        resp = await self._http.put(f"{self._os_url}/{self._os_index}", json=_OS_INDEX_BODY)
-        if resp.status_code in (200, 201):
-            log.info("opensearch index %s created", self._os_index)
-        elif resp.status_code == 400 and "resource_already_exists" in resp.text:
-            log.info("opensearch index %s already exists", self._os_index)
-            await self._extend_mapping()
-        else:
-            resp.raise_for_status()
+    async def open_opensearch(self) -> None:
+        """Make sure the index exists with our mapping, before the first write and after every
+        outage. Without it a server that came back empty would guess the field types."""
+        if self._http is None:
+            self._http = httpx.AsyncClient(timeout=10.0, verify=self._verify, auth=self._auth)
+        try:
+            resp = await self._http.put(f"{self._os_url}/{self._os_index}", json=_OS_INDEX_BODY)
+            if resp.status_code in (200, 201):
+                log.info("opensearch index %s created", self._os_index)
+            elif resp.status_code == 400 and "resource_already_exists" in resp.text:
+                log.info("opensearch index %s already exists", self._os_index)
+                await self._extend_mapping()
+            else:
+                resp.raise_for_status()
+        except httpx.HTTPError as e:
+            raise TransientStorageError(f"opensearch unavailable: {e}") from e
 
     async def _extend_mapping(self) -> None:
         """Add detection fields this version knows and an older index lacks. Fields that are
@@ -175,40 +227,42 @@ class Storage:
             r = await self._http.put(url, json={"properties": {"payload": {"properties": new}}})
             log.info("opensearch index %s: %d new field mappings (HTTP %s)", self._os_index, len(new), r.status_code)
 
-    async def write_timescale(self, rows: list[tuple]) -> dict[int, str]:
-        """Insert rows idempotently. Returns {row index: reason} for rows rejected as bad data.
+    async def write_timescale(self, rows: list[tuple]) -> tuple[dict[int, str], set[int]]:
+        """Insert rows idempotently. Returns ({row index: reason} rejected as bad data, {rows to retry}).
 
-        Connection-level failures raise TransientStorageError (retry everything later). A
-        data error fails the whole executemany, so the batch is then retried row by row to
-        isolate exactly which rows are bad, instead of failing the good ones with them.
+        A store that is away raises TransientStorageError (hold everything). A data error fails
+        the whole executemany, so the batch is then retried row by row to isolate exactly which
+        rows are bad, instead of failing the good ones with them.
         """
         if not rows:
-            return {}
+            return {}, set()
         try:
             conn = await self._pg()
             async with conn.cursor() as cur:
                 await cur.executemany(_INSERT, rows)
-            return {}
-        except psycopg.OperationalError as e:
-            await self._drop_pg()                       # reconnect on the next attempt
-            raise TransientStorageError(f"timescaledb unavailable: {e}") from e
-        except psycopg.Error:
-            pass                                        # some row is bad: find which
-        bad: dict[int, str] = {}
-        try:
-            conn = await self._pg()
-            for i, row in enumerate(rows):
-                try:
-                    async with conn.cursor() as cur:
-                        await cur.execute(_INSERT, row)
-                except psycopg.OperationalError:
-                    raise
-                except psycopg.Error as e:
+            return {}, set()
+        except psycopg.Error as e:
+            if _whose_fault(e) == "store":
+                await self._drop_pg()                   # reconnect on the next attempt
+                raise TransientStorageError(f"timescaledb unavailable: {e}") from e
+        bad: dict[int, str] = {}                        # some row is bad: find which
+        retry: set[int] = set()
+        for i, row in enumerate(rows):
+            try:
+                conn = await self._pg()
+                async with conn.cursor() as cur:
+                    await cur.execute(_INSERT, row)
+            except psycopg.Error as e:
+                fault = _whose_fault(e)
+                if fault == "store":
+                    await self._drop_pg()
+                    raise TransientStorageError(f"timescaledb unavailable: {e}") from e
+                if fault == "row":
                     bad[i] = f"timescaledb rejected the row: {str(e).splitlines()[0]}"
-        except psycopg.OperationalError as e:
-            await self._drop_pg()
-            raise TransientStorageError(f"timescaledb unavailable: {e}") from e
-        return bad
+                else:
+                    log.warning("timescaledb: unclear error for one row, trying it again later: %s", str(e).splitlines()[0])
+                    retry.add(i)
+        return bad, retry
 
     async def write_opensearch(self, docs: list[dict[str, Any]]) -> tuple[dict[int, str], set[int]]:
         """Bulk-index docs (_id = event_id, so re-indexing is idempotent).
@@ -219,10 +273,33 @@ class Storage:
         """
         if not docs or self._http is None:
             return {}, set()
+        bad, retry = await self._bulk(docs, range(len(docs)))
+        # A document is refused as a whole when one field has another type than the index
+        # already gave that name (a Zeek uid after a process uid, an x509 `id` after a flow's
+        # `id.orig_h`). Each such field is set aside as text and the document sent again, so
+        # one odd field cannot take the event out of log search. TimescaleDB has the original.
+        docs = list(docs)
+        for last in (False, False, False, True):
+            if not bad:
+                break
+            again = {i: _set_aside(docs[i], why, whole=last) for i, why in bad.items()}
+            again = {i: d for i, d in again.items() if d is not None}
+            if not again:
+                break
+            for i, d in again.items():
+                docs[i] = d
+                del bad[i]
+            b, r = await self._bulk(docs, again)
+            bad.update(b)
+            retry |= r
+        return bad, retry
+
+    async def _bulk(self, docs: list[dict[str, Any]], which) -> tuple[dict[int, str], set[int]]:
+        which = list(which)
         lines: list[str] = []
-        for d in docs:
-            lines.append(json.dumps({"index": {"_index": self._os_index, "_id": d.get("event_id")}}))
-            lines.append(json.dumps(d))
+        for i in which:
+            lines.append(json.dumps({"index": {"_index": self._os_index, "_id": docs[i].get("event_id")}}))
+            lines.append(json.dumps(docs[i]))
         body = "\n".join(lines) + "\n"
         try:
             resp = await self._http.post(
@@ -232,18 +309,22 @@ class Storage:
             )
         except httpx.HTTPError as e:
             raise TransientStorageError(f"opensearch unreachable: {e}") from e
-        if resp.status_code == 429 or resp.status_code >= 500:
+        # 401 and 403 are a changed password or a closed cluster: ours to repair, not the events' fault.
+        if resp.status_code in (401, 403, 429) or resp.status_code >= 500:
             raise TransientStorageError(f"opensearch returned HTTP {resp.status_code}")
         resp.raise_for_status()
         result = resp.json()
         bad: dict[int, str] = {}
         retry: set[int] = set()
         if result.get("errors"):
-            for i, item in enumerate(result.get("items", [])):
+            for i, item in zip(which, result.get("items", [])):
                 idx = item.get("index", {})
                 if not idx.get("error"):
                     continue
                 status = int(idx.get("status") or 0)
+                if idx["error"].get("type") in ("cluster_block_exception", "index_not_found_exception"):
+                    # A nearly full disk makes the index read-only: every document would be refused.
+                    raise TransientStorageError(f"opensearch takes no documents: {idx['error'].get('reason')}")
                 if status == 429 or status >= 500:
                     retry.add(i)                         # overloaded / shard trouble: transient
                 else:

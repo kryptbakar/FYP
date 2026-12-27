@@ -81,8 +81,8 @@ def test_redelivered_rows_are_stored_once():
 
     async def go():
         st = _store()
-        assert await st.write_timescale([row]) == {}
-        assert await st.write_timescale([row]) == {}      # the redelivery
+        assert await st.write_timescale([row]) == ({}, set())
+        assert await st.write_timescale([row]) == ({}, set())      # the redelivery
         await st.close()
     asyncio.run(go())
     assert _count(e["event_id"]) == 1
@@ -100,7 +100,8 @@ def test_one_bad_row_is_isolated_and_the_good_rows_are_stored():
         out = await st.write_timescale([S.Storage.to_row(good1, 1), tuple(bad_row), S.Storage.to_row(good2, 3)])
         await st.close()
         return out
-    bad_idx = asyncio.run(go())
+    bad_idx, retry = asyncio.run(go())
+    assert not retry
     assert list(bad_idx) == [1] and "timescaledb rejected" in bad_idx[1]
     assert _count(good1["event_id"]) == 1 and _count(good2["event_id"]) == 1
 
@@ -112,7 +113,7 @@ def test_a_dropped_connection_is_reopened():
         await st.write_timescale([S.Storage.to_row(_env(), 1)])
         await st._conn.close()                          # e.g. TimescaleDB restarted
         e = _env()
-        assert await st.write_timescale([S.Storage.to_row(e, 2)]) == {}
+        assert await st.write_timescale([S.Storage.to_row(e, 2)]) == ({}, set())
         await st.close()
         return e
     e = asyncio.run(go())
@@ -120,24 +121,36 @@ def test_a_dropped_connection_is_reopened():
 
 
 # ------------------------------------------------------------- OpenSearch ---
-def _bulk(items):
-    return httpx.MockTransport(lambda r: httpx.Response(200, json={"errors": True, "items": items}))
+def _batch(refuses_always: bool):
+    """Four documents: the second has an address that is none, for the fourth the index is busy."""
+    ok = {"index": {"status": 201}}
+    no = {"index": {"status": 400, "error": {"type": "mapper_parsing_exception", "reason": "failed to parse field [host.ip]"}}}
+    busy = {"index": {"status": 429, "error": {"type": "es_rejected_execution_exception", "reason": "busy"}}}
+    sent = []
 
-
-def test_opensearch_rejection_is_per_document_not_per_batch():
-    items = [{"index": {"status": 201}},
-             {"index": {"status": 400, "error": {"type": "mapper_parsing_exception",
-                                                 "reason": "failed to parse field [host.ip]"}}},
-             {"index": {"status": 201}},
-             {"index": {"status": 429, "error": {"type": "es_rejected_execution_exception", "reason": "busy"}}}]
+    def answer(req):
+        docs = [json.loads(x) for x in req.content.decode().splitlines()][1::2]
+        sent.append(docs)
+        items = [ok, no, ok, busy] if len(docs) == 4 else [no if refuses_always else ok]
+        return httpx.Response(200, json={"errors": any("error" in i["index"] for i in items), "items": items})
 
     async def go():
         st = S.Storage("", "http://os.test:9200", "x")
-        st._http = httpx.AsyncClient(transport=_bulk(items))
+        st._http = httpx.AsyncClient(transport=httpx.MockTransport(answer))
         return await st.write_opensearch([_env(), _env("not-an-ip"), _env(), _env()])
-    bad, retry = asyncio.run(go())
+    return *asyncio.run(go()), sent
+
+
+def test_opensearch_rejection_is_per_document_not_per_batch():
+    bad, retry, _ = _batch(refuses_always=True)
     assert list(bad) == [1] and "mapper_parsing_exception" in bad[1]
     assert retry == {3}
+
+
+def test_a_refused_field_is_set_aside_and_the_document_kept():
+    bad, retry, sent = _batch(refuses_always=False)
+    assert not bad and retry == {3}
+    assert len(sent) == 2 and sent[1][0]["host"]["ip_raw"] == "not-an-ip" and "ip" not in sent[1][0]["host"]
 
 
 @pytest.mark.parametrize("status", [429, 503])
@@ -145,6 +158,19 @@ def test_an_overloaded_or_down_opensearch_is_transient(status):
     async def go():
         st = S.Storage("", "http://os.test:9200", "x")
         st._http = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(status)))
+        await st.write_opensearch([_env()])
+    with pytest.raises(S.TransientStorageError):
+        asyncio.run(go())
+
+
+@pytest.mark.parametrize("kind", ["cluster_block_exception", "index_not_found_exception"])
+def test_an_index_that_takes_nothing_is_an_outage_not_bad_documents(kind):
+    """A disk that is nearly full makes the index read-only: HTTP 200, and every item refused."""
+    item = {"index": {"status": 403, "error": {"type": kind, "reason": "index is read-only"}}}
+
+    async def go():
+        st = S.Storage("", "http://os.test:9200", "x")
+        st._http = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"errors": True, "items": [item]})))
         await st.write_opensearch([_env()])
     with pytest.raises(S.TransientStorageError):
         asyncio.run(go())
@@ -160,6 +186,97 @@ def test_an_unreachable_opensearch_is_transient():
         await st.write_opensearch([_env()])
     with pytest.raises(S.TransientStorageError):
         asyncio.run(go())
+
+
+@pytest.mark.parametrize("error,fault", [
+    (psycopg.errors.ProgramLimitExceeded, "row"),            # an OperationalError, and still the row's own
+    (psycopg.errors.UntranslatableCharacter, "row"), (psycopg.errors.NotNullViolation, "row"),
+    (psycopg.errors.AdminShutdown, "store"), (psycopg.errors.DiskFull, "store"), (psycopg.errors.UndefinedTable, "store"),
+    (psycopg.errors.ReadOnlySqlTransaction, "store"), (psycopg.OperationalError, "store"), (psycopg.errors.InternalError_, "unclear"),
+])
+def test_whose_fault_a_database_error_is(error, fault):
+    assert S._whose_fault(error("x")) == fault
+
+
+# ----------------------------------------------------- an outage is waited out ---
+class _Held:
+    def __init__(self, doc=None):
+        self.data = json.dumps(doc if doc is not None else _env()).encode()
+        self.subject, self.metadata, self.calls = "telemetry.v1.system_info", _Meta(1), []
+        self.metadata.timestamp = datetime(2026, 12, 27, tzinfo=timezone.utc)
+
+    def __getattr__(self, name):
+        async def call(*a, **k):
+            self.calls.append(name)
+        return call
+
+
+def _hold(fails: int, monkeypatch, stop_after: int | None = None):
+    tries, opened, m, stop = [], [], _Held(), asyncio.Event()
+
+    async def write():
+        tries.append(1)
+        if len(tries) <= fails:
+            raise S.TransientStorageError("away")
+        return {}, set()
+
+    async def reopen():
+        opened.append(1)
+
+    async def quick(ev, seconds):
+        assert seconds <= W.ACK_WAIT / 3, "longer than the broker waits for a sign: it would hand the event out twice"
+        if stop_after and len(tries) >= stop_after:
+            ev.set()
+    monkeypatch.setattr(W, "pause", quick)
+    return asyncio.run(W.hold("event store", [m], write, reopen, stop)), m, tries, opened
+
+
+def test_an_outage_of_any_length_gives_up_no_event(monkeypatch):
+    out, m, tries, opened = _hold(500, monkeypatch)
+    assert out == ({}, set()) and len(tries) == 501
+    assert set(m.calls) == {"in_progress"}, "neither handed back nor given up while the store was away"
+    assert opened, "the store may have come back empty: its tables are looked at again"
+
+
+def test_told_to_stop_during_an_outage_it_leaves_the_events_with_the_broker(monkeypatch):
+    out, m, _, _ = _hold(500, monkeypatch, stop_after=3)
+    assert out is None and "ack" not in m.calls and "term" not in m.calls
+
+
+def test_a_malformed_event_is_parked_once_although_two_readers_see_it(monkeypatch):
+    from jsonschema import Draft202012Validator
+    schema = Path(__file__).resolve().parents[3] / "schema/telemetry/v1/envelope.schema.json"
+    if not schema.exists():
+        pytest.skip("the event format is not beside the service here")
+    monkeypatch.setattr(W, "_validator", Draft202012Validator(json.loads(schema.read_text())))
+    js, bad, good = _JS(), _Held({**_env("10.0.0.1"), "raw_ref": None}), _Held({k: v for k, v in _env().items() if k != "ingested_at"})
+    docs, kept = asyncio.run(W.parse(js, [bad, good], park=True))
+    assert kept == [good] and docs[0]["ingested_at"].startswith("2026-12-27") and len(js.published) == 1
+    asyncio.run(W.parse(js, [bad], park=False))
+    assert len(js.published) == 1 and bad.calls == ["term", "term"]
+
+
+def test_one_reader_that_fails_does_not_stop_the_other(monkeypatch):
+    stop, ran = asyncio.Event(), []
+
+    async def quick(ev, seconds):
+        await asyncio.sleep(0)
+    monkeypatch.setattr(W, "pause", quick)
+
+    async def broken():
+        ran.append("broken")
+        raise RuntimeError("no permission for this consumer")
+
+    async def fine():
+        while ran.count("broken") < 3:
+            await asyncio.sleep(0)
+        ran.append("fine")
+        stop.set()
+
+    async def go():
+        await asyncio.wait_for(asyncio.gather(W.keep_going("a", broken, stop), W.keep_going("b", fine, stop)), 5)
+    asyncio.run(go())
+    assert "fine" in ran
 
 
 # ------------------------------------------------------ retry / dead-letter ---

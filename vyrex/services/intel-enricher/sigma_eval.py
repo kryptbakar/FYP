@@ -31,6 +31,7 @@ import db
 import matcher
 import sigma_auditd
 import sigma_pipeline as sp
+import site_rules
 
 log = logging.getLogger("intel.sigma")
 RULES_DIR = Path(os.getenv("SIGMA_RULES_DIR") or Path(__file__).parent / "rules")
@@ -136,6 +137,15 @@ def load_rules(root: Path = RULES_DIR) -> tuple[tuple[dict, ...], dict]:
     return _load(str(root), stamp)
 
 
+# Who and what the latest matching event names. Containment needs exactly this, and nothing guessed:
+# which agent saw it, which login session, from which address, which process or file.
+_ACTOR = ("pid", "exe", "user", "login_user", "session", "login_ip", "path", "sha256", "change")
+
+
+def actor(payload: dict) -> dict:
+    return {k: payload[k] for k in _ACTOR if payload.get(k) not in (None, "")}
+
+
 def finding(rule: dict, host: str, subj: str, port: int | None, g: dict) -> dict:
     """The finding for one group of matches: {"n", "first", "last", "ingested", "event_id"}."""
     meta = rule["meta"]
@@ -149,6 +159,8 @@ def finding(rule: dict, host: str, subj: str, port: int | None, g: dict) -> dict
           "subject": subj[:2000], "first_event_at": g["first"].isoformat(),
           "last_event_at": g["last"].isoformat(), "first_ingested_at": g["ingested"].isoformat(),
           "event_id": g["event_id"]}
+    if g.get("agent"):
+        ev.update(agent_id=g["agent"], actor=g.get("actor") or {})
     if network:
         ev.update(remote_ip=subj, remote_port=port)
     return {
@@ -211,7 +223,8 @@ class Detector:
             self.by_kind[kind] = [r for r in self.rules if r["kinds"] is None or kind in r["kinds"]]
         return self.by_kind[kind]
 
-    def feed(self, event_id: str, kind: str, host: str, collected: datetime, ingested: datetime, payload: dict) -> list[dict]:
+    def feed(self, event_id: str, kind: str, host: str, collected: datetime, ingested: datetime, payload: dict,
+             agent: str | None = None) -> list[dict]:
         """Match one event; returns the rules that fired."""
         path = payload.get("path")
         if kind == "audit_event" and "change" in payload:
@@ -240,6 +253,8 @@ class Detector:
             g["n"] += 1
             if collected < g["first"]:
                 g.update(first=collected, event_id=str(event_id))
+            if collected >= g["last"]:
+                g["actor"], g["agent"] = actor(payload), agent
             g["last"], g["ingested"] = max(g["last"], collected), min(g["ingested"], ingested)
             self.changed.add(key)
             if TRACE:
@@ -317,15 +332,17 @@ def _trace(det: Detector, found: list[dict]) -> None:
 def run(pg, ts, lookback: str | None = None) -> int:
     """One pass over telemetry not matched yet. lookback bounds how far back it looks ("15m"):
     an event that reaches the store late, within that time, is still matched."""
-    rules, stats = load_rules()
+    base, stats = load_rules()
+    rules = site_rules.effective(pg, base, RULES_DIR)
     st = _state
     if st["rules"] is not rules or not lookback:   # changed rules, or a one-off pass: start afresh
         st.update(detector=Detector(rules), rules=rules, seen={})
-        log.info("sigma: %d rules run, %d unsupported, %d disabled", stats["ok"], stats["unsupported"], stats["disabled"])
+        log.info("sigma: %d rules run (%d shipped, %d unsupported, %d disabled)", len(rules), stats["ok"], stats["unsupported"], stats["disabled"])
     det, seen, n = st["detector"], st["seen"], 0
     try:
         for row in db.new_events(ts, lookback, seen):
-            det.feed(row["event_id"], row["kind"], row["host_id"], row["collected_at"], row["ingested_at"], row["payload"])
+            det.feed(row["event_id"], row["kind"], row["host_id"], row["collected_at"], row["ingested_at"], row["payload"],
+                     row.get("agent_id"))
             n += 1
         found = det.drain()
         for host in {f["asset_id"] for f in found}:

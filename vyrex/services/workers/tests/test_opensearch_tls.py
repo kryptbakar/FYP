@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import storage as S  # noqa: E402
 
-CA = "/etc/ssl/certs/ca-certificates.crt"
+CA = next((p for p in ("/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem") if Path(p).exists()), "")
 
 
 def test_a_ca_file_gives_a_verifying_tls_context():

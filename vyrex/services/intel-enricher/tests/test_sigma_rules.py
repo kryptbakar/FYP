@@ -293,6 +293,7 @@ def test_a_failed_store_does_not_lose_the_finding(monkeypatch):
     monkeypatch.setattr(db, "ensure_asset", lambda *_: None)
     monkeypatch.setattr(db, "upsert_finding", upsert)
     monkeypatch.setitem(se._state, "rules", None)
+    monkeypatch.setattr(se.site_rules, "effective", lambda _pg, base, _root: base)          # no rules of its own
     with pytest.raises(ConnectionError):
         se.run(None, None, "15m")
     down[0] = False
@@ -306,10 +307,10 @@ def test_each_event_is_read_once_and_a_late_one_is_not_lost():
     ts = db.connect(os.environ["TIMESCALE_TEST_DSN"])
     with ts.cursor() as cur:
         cur.execute("CREATE TEMP TABLE telemetry_raw (ingested_at timestamptz, collected_at timestamptz, event_id uuid,"
-                    " host_id text, kind text, payload jsonb)")
+                    " host_id text, agent_id text, kind text, payload jsonb)")
 
         def add(minutes):
-            cur.execute("INSERT INTO telemetry_raw VALUES (now() - %s * interval '1 minute', now(), gen_random_uuid(), 'h', 'process_event', '{}')",
+            cur.execute("INSERT INTO telemetry_raw VALUES (now() - %s * interval '1 minute', now(), gen_random_uuid(), 'h', 'a', 'process_event', '{}')",
                         (minutes,))
         seen = {}
         for m in (60, 5, 1):

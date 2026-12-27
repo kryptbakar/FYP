@@ -1,47 +1,42 @@
-"""MISP IOC matching — check telemetry indicators against the IOC store.
+"""Indicator matching: the addresses, domains and hashes in recent telemetry against the ones to
+watch for (indicators.py: MISP, this site's watch list, cases).
 
-Pulls candidate indicators (remote IPs / domains) out of recent network/IDS/runtime
-telemetry and matches them against MISP IOCs. Matches become high-confidence findings
-(source_tool=misp) and carry the MISP event context in `threat_intel`.
-
-Offline: a bundled IOC fixture (real-shaped MISP attributes). Live: PyMISP/REST against an
-internal MISP instance feeds the same matcher (D-038).
+A match becomes a finding (source_tool=misp, or watchlist for the site's own) with the context in
+`threat_intel`, and a sighting.
 """
 from __future__ import annotations
 
-import json
 import logging
-from pathlib import Path
 
 import db
+import indicators
+import sensor_alerts
 
 log = logging.getLogger("intel.ioc")
-FIX = Path(__file__).parent / "fixtures" / "ioc.json"
-_SEV = {"high": "HIGH", "medium": "MEDIUM", "low": "LOW"}
-
-
-def load_iocs() -> dict[str, dict]:
-    return {i["value"]: i for i in json.loads(FIX.read_text())}
+_SEV = {"critical": "CRITICAL", "high": "HIGH", "medium": "MEDIUM", "low": "LOW"}
+_NAMES = ("query", "server_name", "host", "hostname")      # Zeek dns, ssl, http; Suricata
 
 
 def candidates(row: dict) -> set[str]:
-    p = row.get("payload") or {}
-    k = row["kind"]
+    """Every address, domain and hash this event names. A domain also counts for its parents:
+    login.evil.example is a visit to evil.example."""
+    p, k = row.get("payload") or {}, row["kind"]
     out: set[str] = set()
-    if k == "network_flow" and p.get("remote_ip"):
-        out.add(p["remote_ip"])
+    if k == "network_flow":
+        out.add(p.get("remote_ip"))
     elif k == "ids_alert":
-        out |= {p[f] for f in ("dest_ip", "src_ip") if p.get(f)}
+        out |= {p.get("dest_ip"), p.get("src_ip")}
     elif k == "traffic_metadata":
-        if p.get("id.resp_h"):
-            out.add(p["id.resp_h"])
-        if p.get("query"):
-            out.add(p["query"])
+        out |= {p.get("id.resp_h"), p.get("id.orig_h")}
+        for f in _NAMES:
+            parts = str(p.get(f) or "").lower().rstrip(".").split(".")
+            out |= {".".join(parts[i:]) for i in range(len(parts) - 1)}
     elif k == "runtime_alert":
-        fl = p.get("fields") or {}
-        if fl.get("fd.sip"):
-            out.add(fl["fd.sip"])
-    return out
+        out.add((p.get("fields") or {}).get("fd.sip"))
+    elif k == "audit_event":
+        out.add(p.get("remote_ip"))
+    out.add(str(p.get("sha256") or "").lower())
+    return {str(c) for c in out if c}
 
 
 def _observable(row: dict, ind: str) -> tuple[str | None, int | None]:
@@ -62,44 +57,80 @@ def _observable(row: dict, ind: str) -> tuple[str | None, int | None]:
     return None, None
 
 
-def run(pg, ts) -> int:
-    iocs = load_iocs()
-    rows = db.network_rows(ts)
-    seen: set[tuple] = set()
-    created = 0
-    for row in rows:
-        asset = row["host_id"]
-        for ind in candidates(row):
-            ioc = iocs.get(ind)
-            if not ioc:
-                continue
-            obs_ip, obs_port = _observable(row, ind)
-            # Dedup at OBSERVABLE granularity, not just (asset, indicator): the same bad
-            # IP contacted on two ports is two flows, and collapsing them would leave one
-            # of them unable to cluster with the agent/Sigma findings about it.
-            key = (asset, ind, obs_port)
-            if key in seen:
-                continue
-            seen.add(key)
-            db.ensure_asset(pg, asset)
-            db.upsert_finding(pg, {
-                "asset_id": asset, "domain": "network", "rule_id": f"ioc.{ind}",
-                "title": f"IOC match: {ind} ({ioc.get('type')}) — {ioc.get('event_info')}",
-                "description": f"Indicator {ind} from MISP event '{ioc.get('event_info')}' "
-                               f"observed in {row['kind']} telemetry.",
-                "severity": _SEV.get((ioc.get("threat_level") or "high").lower(), "HIGH"),
-                "source_tool": "misp", "raw_ref": ind, "dedup_key": db.fp(asset, "ioc", ind),
-                # What was OBSERVED, so this clusters with the agent rule and the Sigma
-                # detection about the same connection instead of standing alone.
-                "observable_key": db.observable_key(asset, obs_ip, obs_port),
-                "port": obs_port,
-                "fingerprint": db.fp("misp", asset, "network", f"ioc.{ind}", obs_port),
-                "threat_intel": {"indicator": ind, "type": ioc.get("type"),
-                                 "misp_event": ioc.get("event_info"), "tags": ioc.get("tags"),
-                                 "observed_in": row["kind"]},
-                "evidence": {"indicator": ind, "observed_in": row["kind"],
-                             "remote_ip": obs_ip, "remote_port": obs_port},
-            })
-            created += 1
-    log.info("misp: %d IOC-match finding(s) from %d telemetry rows", created, len(rows))
+_known: set[str] | None = None       # what the last pass watched for
+
+
+def run(pg, ts, window: str = "30 days", hosts: dict[str, str] | None = None) -> int:
+    """Match recent events. An indicator that is new since the last pass is also looked for in the
+    last 30 days: "has anyone here ever talked to this address?" is the first thing asked about it."""
+    global _known
+    iocs = indicators.load(pg)
+    rows = db.network_rows(ts, window, hashes=any(i["type"] in ("hash", "sha256") for i in iocs.values()))
+    new = set() if _known is None or window == "30 days" else iocs.keys() - _known
+    if new:
+        have = {(r["host_id"], r["kind"], r["ingested_at"]) for r in rows}
+        rows += [r for r in db.rows_naming(ts, sorted(new)) if (r["host_id"], r["kind"], r["ingested_at"]) not in have]
+        rows.sort(key=lambda r: r["ingested_at"], reverse=True)
+    created = _store(pg, iocs, rows, hosts or {})
+    _known = set(iocs)
+    log.info("indicators: %d watched, %d match(es) in %d event(s)%s", len(iocs), created, len(rows),
+             f"; {len(new)} new one(s) looked for in the last 30 days" if new else "")
     return created
+
+
+def _asset(row: dict, ind: str, hosts: dict[str, str]) -> str:
+    """The host this is about. A network sensor reports for others, so there it is the host whose
+    address stands on the other side of the indicator."""
+    p = row.get("payload") or {}
+    if row["kind"] in ("ids_alert", "traffic_metadata"):
+        found = sensor_alerts.whose(hosts, *(a for a in (p.get("src_ip"), p.get("dest_ip"), p.get("id.orig_h"), p.get("id.resp_h")) if a != ind))
+        if found:
+            return found[0]
+    return row["host_id"]
+
+
+def _store(pg, iocs: dict[str, dict], rows: list[dict], hosts: dict[str, str]) -> int:
+    # Rows come newest first, so the last one seen for a key is the earliest sighting.
+    groups: dict[tuple, dict] = {}
+    for row in rows:
+        for ind in candidates(row) & iocs.keys():
+            obs_ip, obs_port = _observable(row, ind)
+            # One finding per host, indicator and port: the same bad address on two ports is two
+            # flows, and one row for both could not cluster with the other tools' findings.
+            g = groups.setdefault((_asset(row, ind, hosts), ind, obs_port), {"last": row, "ip": obs_ip, "n": 0})
+            g["first"], g["n"] = row, g["n"] + 1
+    for (asset, ind, port), g in groups.items():
+        ioc, last, first = iocs[ind], g["last"], g["first"]
+        ours = ioc["source"] in ("watch list", "case")
+        db.ensure_asset(pg, asset)
+        db.upsert_finding(pg, {
+            "asset_id": asset, "domain": "network" if ioc["type"] not in ("hash", "sha256") else "endpoint", "rule_id": f"ioc.{ind}",
+            "title": f"{'Watch list' if ours else 'IOC'} match: {ind} ({ioc.get('type')}) — {ioc.get('event_info')}",
+            "description": f"{ind} was seen in {last['kind']} telemetry. Source: {ioc['source']}"
+                           + (f", MISP event '{ioc.get('event_info')}'." if not ours else f", {ioc.get('event_info')}."),
+            "severity": _SEV.get((ioc.get("threat_level") or "high").lower(), "HIGH"),
+            "source_tool": "watchlist" if ours else "misp", "raw_ref": ind, "dedup_key": db.fp(asset, "ioc", ind),
+            # What was OBSERVED, so this clusters with the agent rule and the Sigma detection about
+            # the same connection instead of standing alone.
+            "observable_key": db.observable_key(asset, g["ip"], port), "port": port,
+            "fingerprint": db.fp("misp", asset, "network", f"ioc.{ind}", port),
+            "threat_intel": {"indicator": ind, "type": ioc.get("type"), "misp_event": ioc.get("event_info"), "tags": ioc.get("tags"),
+                             "list": ioc["source"], "observed_in": last["kind"]},
+            "evidence": {"indicator": ind, "observed_in": last["kind"], "remote_ip": g["ip"], "remote_port": port, "agent_id": last["agent_id"],
+                         "events": g["n"], "first_event_at": first["collected_at"].isoformat(), "last_event_at": last["collected_at"].isoformat(),
+                         "first_ingested_at": first["ingested_at"].isoformat()}})
+        _sighting(pg, ind, ioc, asset, last["collected_at"])
+    return len(groups)
+
+
+def _sighting(pg, ind: str, ioc: dict, asset: str, at) -> None:
+    """Where and when an indicator was seen: at most one entry per host and hour."""
+    with pg.cursor() as cur:
+        cur.execute("SELECT to_regclass('ioc_sightings') AS t")
+        if not cur.fetchone()["t"]:
+            return
+        cur.execute("""INSERT INTO ioc_sightings (indicator, type, finding_id, asset_id, source, seen_at)
+            SELECT %(i)s, %(t)s, (SELECT id FROM findings WHERE asset_id = %(a)s AND rule_id = 'ioc.' || %(i)s ORDER BY id DESC LIMIT 1), %(a)s, %(s)s, %(at)s
+             WHERE NOT EXISTS (SELECT 1 FROM ioc_sightings WHERE indicator = %(i)s AND asset_id = %(a)s
+                                  AND seen_at BETWEEN %(at)s - interval '1 hour' AND %(at)s + interval '1 hour')""",
+            {"i": ind, "t": ioc.get("type"), "a": asset, "s": ioc["source"], "at": at})

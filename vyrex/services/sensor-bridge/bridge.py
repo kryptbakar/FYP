@@ -24,6 +24,7 @@ import logging
 import os
 import re
 import ssl
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -47,6 +48,7 @@ EVE_PATH = Path(env("SURICATA_EVE", "/var/log/suricata/eve.json"))
 ZEEK_DIR = Path(env("ZEEK_LOG_DIR", "/zeek-logs"))
 FALCO_LOG = Path(env("FALCO_LOG", "/falco/events.json"))   # Falco file_output (JSON lines)
 POLL = float(env("BRIDGE_POLL_SEC", "2"))
+FEED_EVERY = float(env("BRIDGE_FEED_SEC", "60"))
 # Reliability (review fix D2). Offsets used to live only in memory, so every restart re-read
 # every log from byte 0 and re-published everything — and with a random event_id each time,
 # so the copies could never be de-duplicated downstream. Now offsets are persisted (with the
@@ -115,10 +117,18 @@ def envelope(kind: str, source_tool: str, payload: dict, raw_ref: str | None,
         "ingested_at": stamp,          # deterministic per line: see event_time()
         "kind": kind,
         "source_tool": source_tool,
-        "raw_ref": raw_ref,
+        # Absent, not empty: the event format wants text here, and the worker refused every
+        # event without one (a Zeek line that has no uid, a Falco alert that names no rule).
+        **({"raw_ref": str(raw_ref)[:512]} if raw_ref else {}),
         "labels": {"env": "lab", "layer": "network"},
         "payload": payload,
     }
+
+
+def techniques(found) -> str | None:
+    """ATT&CK technique ids a rule names, wherever it puts them: Suricata's metadata, Falco's tags."""
+    ids = sorted({m.upper().replace("_", ".") for m in re.findall(r"\bT\d{4}(?:[._]\d{3})?\b", json.dumps(found or ""), re.I)})
+    return ",".join(ids) or None
 
 
 def suricata_alert(ev: dict) -> dict | None:
@@ -135,6 +145,7 @@ def suricata_alert(ev: dict) -> dict | None:
         "src_ip": ev.get("src_ip"), "src_port": ev.get("src_port"),
         "dest_ip": ev.get("dest_ip"), "dest_port": ev.get("dest_port"),
         "app_proto": ev.get("app_proto"),
+        "techniques": techniques(a.get("metadata")),
     }
     return envelope("ids_alert", "suricata", payload, raw_ref=str(ev.get("flow_id")),
                     at=event_time(ev.get("timestamp")))
@@ -154,6 +165,8 @@ def falco_event(rec: dict) -> dict:
         "priority": rec.get("priority"),
         "output": rec.get("output"),
         "fields": rec.get("output_fields", {}),
+        "hostname": rec.get("hostname"),        # the host it happened on; the bridge runs somewhere else
+        "techniques": techniques(rec.get("tags")),
     }
     return envelope("runtime_alert", "falco", payload, raw_ref=rec.get("rule"), at=event_time(rec.get("time")))
 
@@ -291,6 +304,20 @@ async def tail_step(pub: Publisher, state: dict, persist: bool = True) -> int:
     return sent
 
 
+def feed_event(at: float | None = None) -> dict | None:
+    """Seconds since each sensor last wrote anything. An alert log is silent on a quiet network and
+    on a dead sensor alike; the file itself is not: Suricata writes statistics every few seconds and
+    Zeek writes every connection. Sent as traffic_metadata, which this bridge may publish anyway."""
+    at, age = at or time.time(), {}
+    for kind, path in _sources():
+        try:
+            quiet = max(0.0, at - path.stat().st_mtime)
+        except OSError:                       # rotated away between the listing and the look
+            continue
+        age[kind] = round(min(quiet, age.get(kind, quiet)), 1)
+    return envelope("traffic_metadata", "sensor-bridge", {"log": "sensor_feed", "quiet_s": age}, raw_ref=None) if age else None
+
+
 async def run_once(pub: Publisher) -> None:
     # Whole current contents, deliberately ignoring saved offsets (`make sensors-test`).
     # Deterministic ids still make an immediate re-run de-duplicable at the broker.
@@ -302,8 +329,14 @@ async def run_tail(pub: Publisher) -> None:
     state = load_offsets()
     log.info("tailing %s, %s/*.log and %s (resuming %d saved offset(s))",
              EVE_PATH, ZEEK_DIR, FALCO_LOG, len(state))
+    told = 0.0
     while True:
         await tail_step(pub, state)
+        if time.monotonic() - told >= FEED_EVERY or not told:
+            told = time.monotonic()
+            feed = feed_event()
+            if feed:
+                await pub.send(feed)
         await asyncio.sleep(POLL)
 
 
