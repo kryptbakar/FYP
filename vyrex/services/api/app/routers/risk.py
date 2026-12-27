@@ -17,7 +17,7 @@ router = APIRouter(tags=["risk"])
 
 @router.get("/risk/ranking", summary="Findings ranked by composite risk")
 async def ranking(
-    limit: Annotated[int, Query(ge=1, le=500)] = 25,
+    limit: Annotated[int, Query(ge=1, le=2000)] = 25,
     include_closed: Annotated[bool, Query(description="include triaged-away findings")] = False,
 ) -> list[dict]:
     # exploit_available: a derived 'a working exploit exists' signal (KEV = exploited in the
@@ -107,6 +107,22 @@ async def list_feedback(finding_id: int) -> list[dict]:
         "FROM analyst_feedback WHERE finding_id = %(id)s ORDER BY created_at DESC",
         {"id": finding_id},
     )
+
+
+@router.get("/risk/model/drift", summary="C9: has the data the exploitation forecast reads moved since the first run here?")
+async def model_drift(limit: int = 30) -> dict:
+    """Written by ml/drift.py after each `exploit-predict`. Drift says the input changed, not
+    that the forecast got worse."""
+    note = ("Compared with the first run of this model on this site (population stability index; 0.10 and 0.25 are the usual "
+            "rule-of-thumb limits). A changed input does not prove a worse forecast: only outcomes can show that.")
+    if not (await db.fetch_one("SELECT to_regclass('public.model_drift') IS NOT NULL AS ok"))["ok"]:
+        return {"available": False, "reason": "the forecast has not run with the drift check yet (make exploit-predict)", "note": note}
+    runs = await db.fetch("""SELECT model, run_at, data_date, n, is_reference, worst_psi, status FROM model_drift
+                             ORDER BY id DESC LIMIT %(l)s""", {"l": max(1, min(limit, 200))})
+    if not runs:
+        return {"available": False, "reason": "no run recorded yet", "note": note}
+    last = await db.fetch_one("SELECT features FROM model_drift ORDER BY id DESC LIMIT 1")
+    return {"available": True, "status": runs[0]["status"], "model": runs[0]["model"], "features": last["features"], "runs": runs, "note": note}
 
 
 # The composite weights are the *primary, defensible* signal (ml/scoring.py). They sum to 1.0.

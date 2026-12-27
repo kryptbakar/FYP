@@ -1,31 +1,26 @@
-"""Analyst Toolkit — capabilities ported from the A.R.I.S. dashboard, adapted to VYREX's
-air-gapped, dependency-light identity.
+"""The analyst's tools that need the server: machine readings, port scan, e-mail check, log check.
 
-Only two capabilities genuinely need server-side system access and live here:
-
-  * GET  /node/vitals       — appliance-node telemetry read straight from /proc (stdlib only,
-                              no psutil); container-aware. Nothing leaves the box.
-  * POST /toolkit/port-scan — a real multithreaded TCP scanner, but *hard-restricted* to
-                              loopback and RFC-1918 private ranges (same guard A.R.I.S. uses)
-                              so it can never be pointed at the public internet.
-
-The remaining A.R.I.S. tools (phishing/log/IR/CVE/assistant/news) are deterministic text
-analysis and are implemented client-side in the console (assets/toolkit.js) — instant,
-offline, and explainable, which fits the air-gap thesis better than a cloud LLM.
+The port scan goes to private addresses only. Nothing here contacts the internet.
 """
 from __future__ import annotations
 
+import asyncio
+import errno
 import ipaddress
 import os
 import platform
 import shutil
 import socket
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from .. import db, known, logcheck, mailcheck
+from ..config import settings
 
 router = APIRouter(tags=["toolkit"])
 
@@ -219,70 +214,102 @@ def _allowed(ip: str) -> bool:
 
 
 class ScanReq(BaseModel):
-    target: str = "127.0.0.1"
+    target: str = Field(max_length=253)
     mode: str = "quick"
 
 
-@router.post("/toolkit/port-scan")
-def port_scan(req: ScanReq) -> dict:
-    target = (req.target or "127.0.0.1").strip()
+async def _name(target: str) -> tuple[str, str | None]:
+    """(address, name in VYREX). A machine VYREX knows can be scanned by its name."""
+    row = await db.fetch_one("SELECT host_id, ip FROM assets WHERE host_id = %(t)s OR hostname = %(t)s OR ip = %(t)s LIMIT 1", {"t": target})
+    if row and row["ip"]:
+        return str(row["ip"]).split("/")[0], row["host_id"]
+    return target, row["host_id"] if row else None
+
+
+@router.post("/toolkit/port-scan", summary="Which doors of a machine are open, seen from this server")
+async def port_scan(req: ScanReq) -> dict:
+    target = req.target.strip()
+    address, host = await _name(target)
+    return await asyncio.to_thread(_scan, target, address, host, req.mode)
+
+
+def _scan(target: str, address: str, host: str | None, mode: str) -> dict:
     try:
-        resolved = socket.gethostbyname(target)
-    except Exception:
-        return {"error": f"Could not resolve '{target}'.", "target": target}
+        ip = socket.gethostbyname(address)
+    except OSError:
+        return {"error": f"This server does not know a machine called '{target}'. Use its address.", "target": target}
+    if not _allowed(ip):
+        return {"error": f"{ip} is not a private address. VYREX scans private ranges only, and only machines you may test.", "target": target, "resolved_ip": ip}
+    ports = {"quick": _QUICK, "attack": _ATTACK, "top100": _TOP100, "full": list(range(1, 1025))}.get(mode, _QUICK)
+    found: list[dict] = []
+    answers: Counter = Counter()
 
-    if not _allowed(resolved):
-        return {
-            "error": "Scanning is restricted to localhost and private ranges "
-                     "(10/8, 172.16/12, 192.168/16). Only scan systems you own or are "
-                     "authorised to test.",
-            "target": target, "resolved_ip": resolved,
-        }
-
-    ports = {"quick": _QUICK, "attack": _ATTACK, "top100": _TOP100,
-             "full": list(range(1, 1025))}.get(req.mode, _QUICK)
-
-    open_ports: list[dict] = []
-
-    def scan_one(p: int):
-        try:
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(0.6)
-            rc = s.connect_ex((resolved, p))
-            s.close()
-            if rc != 0:
-                return
+    def one(p: int) -> None:
+        for wait in (0.8, 2.0):                    # a slow or busy machine gets a second chance
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.settimeout(wait)
+                try:
+                    rc = s.connect_ex((ip, p))
+                except OSError as e:
+                    rc = e.errno or -1
+            if rc not in (errno.EAGAIN, errno.ETIMEDOUT, errno.EINPROGRESS) or len(ports) > 200:
+                break
+        if rc == 0:
+            answers["open"] += 1
             try:
                 svc = socket.getservbyport(p, "tcp")
             except OSError:
                 svc = _SERVICE.get(p, "unknown")
-            open_ports.append({"port": p, "service": svc, "risk": _risk(p), "banner": _banner(resolved, p)})
-        except Exception:
-            pass
+            found.append({"port": p, "service": svc, "risk": _risk(p), "banner": _banner(ip, p)})
+        else:
+            answers["closed" if rc == errno.ECONNREFUSED else "unreachable" if rc in (errno.ENETUNREACH, errno.EHOSTUNREACH) else "silent"] += 1
 
-    with ThreadPoolExecutor(max_workers=min(120, len(ports))) as ex:
-        list(ex.map(scan_one, ports))
-    open_ports.sort(key=lambda x: x["port"])
-
-    return {
-        "target": target, "resolved_ip": resolved, "mode": req.mode,
-        "scanned": len(ports), "open": open_ports,
-        "assessment": _assess(target, open_ports),
-    }
+    with ThreadPoolExecutor(max_workers=min(100, len(ports))) as ex:
+        list(ex.map(one, ports))
+    found.sort(key=lambda x: x["port"])
+    a = ipaddress.ip_address(ip)
+    return {"target": target, "host": host, "resolved_ip": ip, "mode": mode, "scanned": len(ports), "open": found, "answers": dict(answers),
+            "note": "This is the VYREX server's own container, not the computer you are sitting at." if a.is_loopback else None,
+            "assessment": _assess(target, found, answers)}
 
 
-def _assess(target: str, open_ports: list[dict]) -> dict:
-    if not open_ports:
-        return {"posture": "MINIMAL", "summary": f"No open ports found on {target} in the scanned range — minimal external attack surface.", "notes": []}
-    crit = [p for p in open_ports if p["risk"] == "CRITICAL"]
-    high = [p for p in open_ports if p["risk"] == "HIGH"]
-    notes = []
-    for p in crit:
-        notes.append(f"Port {p['port']} ({p['service']}) is CRITICAL — cleartext/remote-admin exposure; close or restrict to a management VLAN.")
-    for p in high:
-        notes.append(f"Port {p['port']} ({p['service']}) is HIGH — ensure auth, patching and firewalling; should not be internet-facing.")
-    posture = "CRITICAL" if crit else "HIGH" if high else "MODERATE" if len(open_ports) > 3 else "LOW"
-    summary = (f"{len(open_ports)} open port(s) on {target}: "
-               f"{len(crit)} critical, {len(high)} high. Posture {posture}. "
-               "Reduce surface to only required services; everything else should be filtered.")
-    return {"posture": posture, "summary": summary, "notes": notes[:8]}
+def _assess(target: str, found: list[dict], answers: Counter) -> dict:
+    if not found:
+        if not answers["closed"]:
+            why = "no way leads there from this server" if answers["unreachable"] else "nothing answered"
+            return {"posture": "UNKNOWN", "notes": [], "summary": f"Nothing can be said about {target}: {why}. The machine may be off, behind a firewall, "
+                    "or in a network this server cannot reach (with the air gap on, the server reaches its own network only)."}
+        return {"posture": "LOW", "notes": [], "summary": f"{target} answered and none of the tested ports is open."
+                + (f" {answers['silent']} ports did not answer, so a firewall drops them." if answers["silent"] else "")}
+    crit, high = ([p for p in found if p["risk"] == r] for r in ("CRITICAL", "HIGH"))
+    notes = [f"{p['port']} ({p['service']}): remote control or an unencrypted protocol. Close it, or allow it from the administration network only." for p in crit]
+    notes += [f"{p['port']} ({p['service']}): data or file service. Only the machines that need it should reach it." for p in high]
+    n = len(found)
+    return {"posture": "CRITICAL" if crit else "HIGH" if high else "MODERATE" if n > 3 else "LOW", "notes": notes[:8],
+            "summary": f"{n} open port{'s' if n > 1 else ''} on {target}" + (f", {len(crit) + len(high)} of them should not be reachable by everybody." if crit or high else ".")}
+
+
+# ───────────────────────────── e-mail and logs ───────────────────────────────
+class MailReq(BaseModel):
+    raw: str = Field(min_length=1, max_length=mailcheck.MAX)
+
+
+class LogReq(BaseModel):
+    text: str = Field(min_length=1, max_length=10_000_000)
+
+
+@router.post("/toolkit/email", summary="Signs of phishing in a raw e-mail, and whether a machine here met its addresses")
+async def check_email(req: MailReq) -> dict:
+    r = await asyncio.to_thread(mailcheck.read, req.raw, settings.own_domains)
+    k = await known.about(r["iocs"])
+    bad = [(i, x) for i in k["iocs"] for x in i["listed"]]
+    for i, x in bad:
+        r["signs"].insert(0, {"weight": "strong", "title": f"Known as bad: {i['value']}", "proof": f"{x['by']}" + (f": {x['info']}" if x["info"] else "")})
+    r.update(mailcheck.verdict(r["signs"], len(bad)))
+    return {**r, **k}
+
+
+@router.post("/toolkit/log", summary="What pasted log lines show, per source, and whether the sources are known")
+async def check_log(req: LogReq) -> dict:
+    r = await asyncio.to_thread(logcheck.read, req.text)
+    return {**r, **await known.about(r["iocs"])}

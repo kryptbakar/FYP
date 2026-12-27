@@ -99,6 +99,18 @@ async def _connection(autocommit: bool = False) -> AsyncIterator[psycopg.AsyncCo
             yield conn
 
 
+async def unavailable_middleware(request, call_next):
+    """"The database does not answer" as a sentence and a 503, instead of a bare 500 that reads like
+    a fault in VYREX. Outermost, because the sign-in check asks the database before any route does."""
+    from fastapi.responses import JSONResponse
+    try:
+        return await call_next(request)
+    except psycopg.OperationalError as e:
+        log.error("%s %s: database: %s", request.method, request.url.path, str(e).strip().splitlines()[0] if str(e).strip() else type(e).__name__)
+        why = "the database is busy, try again" if getattr(e, "sqlstate", None) else "the database does not answer"
+        return JSONResponse({"detail": why}, status_code=503, headers={"Retry-After": "5"})
+
+
 async def fetch(query: str, params: tuple | dict = ()) -> list[dict]:
     try:
         async with _connection() as conn:

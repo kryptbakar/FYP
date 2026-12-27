@@ -33,19 +33,26 @@ Expiry and re-check at signing (FR-RSP-07):
   reason goes into the audit chain, and the action stays pending until it expires or is
   rejected. The incident and credential rows are share-locked, so a revocation cannot slip
   in between the check and the signature.
+
+Commands that end by themselves (`ip_block`, `session_pause`; timed.py) use this same channel. A
+person who asks for one still needs two approvers; the engine (autodefense.py) may sign one
+itself under a policy two people set. `issue_signed` is the only way a command gets signed
+without a quorum, and it refuses every type that is not in its short list.
 """
 from __future__ import annotations
 
+import json
+import posixpath
 import re
-
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Annotated
 
-from fastapi import Depends, APIRouter, Header, HTTPException
+from fastapi import Depends, APIRouter, Header, HTTPException, Query, Request
 from pydantic import BaseModel
 
-from .. import agent_auth, anchors, audit, clock, db, roles, signing
+from .. import agent_auth, anchors, audit, clock, db, reach, roles, signing, timed
 from ..auth_guard import current_actor, current_actor_source, current_mfa, current_role
 from ..config import settings
 
@@ -64,14 +71,19 @@ OPEN_INCIDENT = {"open", "in_progress"}
 # copies the target from the original (the reversal cannot point somewhere else) and links
 # the two in the audit chain in both directions.
 REVERSALS = {"network_release": "network_isolate", "file_restore": "file_quarantine",
-             "user_enable": "user_disable"}
-REVERSAL_TARGET = {"file_restore": "path", "user_enable": "user"}   # param copied from the original
+             "user_enable": "user_disable", "rollback_undo": "file_rollback"}
+REVERSAL_TARGET = {"file_restore": "path", "user_enable": "user", "rollback_undo": "path"}   # param copied from the original
 # FR-SEC-07 (a): command-key rollover, in-band (agent/keyset.go). key_trust adds a key the
 # agent will accept; key_retire removes one permanently. Signed by a key the agent already
 # trusts and approved by two people like any action; not containment, so a site's
 # RESPONSE_ALLOWED_ACTIONS cannot accidentally block a rollover.
 KEY_LIFECYCLE = {"key_trust", "key_retire"}
-KNOWN = DESTRUCTIVE | set(REVERSALS) | KEY_LIFECYCLE
+# Containment that undoes itself, putting a file back (agent/mend.go), and standing orders
+# (agent/reflex.go). Two people, like the rest, when a person asks.
+DEFENSE = set(timed.TIMED) | {"file_rollback", "baseline_accept", "reflex_arm"}
+KNOWN = DESTRUCTIVE | set(REVERSALS) | KEY_LIFECYCLE | DEFENSE
+# What may be signed without a quorum: what ends by itself, ending it early, and a fire drill.
+WITHOUT_QUORUM = set(timed.TIMED) | set(timed.UNDO.values()) | {"drill"}
 
 
 def _ed25519_b64(v) -> bool:
@@ -87,6 +99,30 @@ def allowed_actions() -> set[str]:
     """The action types this site allows: RESPONSE_ALLOWED_ACTIONS, else every known type."""
     configured = {t.strip() for t in settings.response_allowed_actions.split(",") if t.strip()}
     return ((configured & KNOWN) | KEY_LIFECYCLE) if configured else set(KNOWN)
+
+
+USER_NAME = re.compile(r"^[a-z_][a-z0-9_.-]{0,31}$")          # the shape the agent accepts (agent/account.go)
+
+
+def _target(action_type: str, p: dict) -> dict:
+    """What a one-off containment needs, checked when it is asked for. The agent checks it too, but
+    by then two people have approved something that could never work."""
+    def need(ok, text):
+        if not ok:
+            raise HTTPException(400, f"{action_type} needs {text}")
+
+    if action_type == "service_restart":
+        need(SERVICE_NAME.match(str(p.get("service") or "")), "params.service: a unit name (letters, digits, @ . _ -)")
+    elif action_type == "process_kill":
+        pid = str(p.get("pid") if not isinstance(p.get("pid"), bool) else "")
+        need(pid.isdigit() and 1 < int(pid) <= 4194304, "params.pid: the number of one process, above 1")
+        return {**p, "pid": int(pid)}
+    elif action_type == "file_quarantine":
+        path = str(p.get("path") or "")
+        need(path.startswith("/") and posixpath.normpath(path) == path and path != "/", "params.path: the full path of one file")
+    elif action_type == "user_disable":
+        need(USER_NAME.match(str(p.get("user") or "")), "params.user: the name of one local account")
+    return p
 
 
 async def _reversal_params(conn, a) -> dict:
@@ -152,14 +188,57 @@ async def _signing_refusal(conn, action: dict) -> str | None:
             conn, "SELECT status FROM incidents WHERE id=%(i)s FOR SHARE", {"i": action["incident_id"]})
         if inc is None or inc["status"] not in OPEN_INCIDENT:
             return f"incident #{action['incident_id']} is {inc['status'] if inc else 'gone'}, not open"
+    return await credential_refusal(conn, action["agent_id"])
+
+
+async def credential_refusal(conn, agent_id: str) -> str | None:
     cred = await db.tx_execute(
-        conn, "SELECT revoked_at FROM agent_credentials WHERE agent_id=%(a)s FOR SHARE",
-        {"a": action["agent_id"]})
+        conn, "SELECT revoked_at FROM agent_credentials WHERE agent_id=%(a)s FOR SHARE", {"a": agent_id})
     if cred is not None and cred["revoked_at"] is not None:
-        return f"the credential of agent '{action['agent_id']}' was revoked"
+        return f"the credential of agent '{agent_id}' was revoked"
     if cred is None and not settings.shared_agent_token_allowed:
-        return f"agent '{action['agent_id']}' has no credential and the fleet token is not allowed"
+        return f"agent '{agent_id}' has no credential and the fleet token is not allowed"
     return None
+
+
+async def issue_signed(conn, agent_id: str, action_type: str, params: dict, by: str, *, origin: str,
+                       approval: dict, why: dict) -> int:
+    """Record and sign one command in the caller's transaction, without a quorum. After it
+    commits, call timed.wake()."""
+    if action_type not in WITHOUT_QUORUM:
+        raise ValueError(f"{action_type} always needs two people")
+    nonce = uuid.uuid4().hex
+    row = await db.tx_execute(
+        conn, """INSERT INTO response_actions (agent_id, action_type, params, requested_by, approvals, nonce, origin)
+                 VALUES (%(ag)s,%(t)s,%(p)s,%(by)s,%(ap)s,%(n)s,%(o)s) RETURNING id""",
+        {"ag": agent_id, "t": action_type, "p": json.dumps(params), "by": by, "ap": json.dumps([approval]),
+         "n": nonce, "o": origin})
+    await audit.append_tx(conn, row["id"], "requested", by,
+                          {"agent_id": agent_id, "action_type": action_type, "params": params, "origin": origin, **why})
+    signed_payload, sig, pub = signing.sign_command({
+        "action_id": row["id"], "agent_id": agent_id, "action_type": action_type, "params": params, "nonce": nonce,
+        "issued_at": datetime.now(timezone.utc).isoformat()})
+    await db.tx_execute(
+        conn, """UPDATE response_actions SET status='approved', approved_at=now(), signed_payload=%(sp)s,
+                        signature=%(sig)s, signing_pubkey=%(pub)s WHERE id=%(id)s""",
+        {"sp": signed_payload, "sig": sig, "pub": pub, "id": row["id"]})
+    await audit.append_tx(conn, row["id"], "signed", "system", {"approvals": [approval], "pubkey": pub, "quorum": False})
+    return row["id"]
+
+
+async def request_two_person(conn, agent_id: str, action_type: str, params: dict, by: str, *,
+                             incident_id: int | None = None, origin: str = "person") -> dict:
+    """A containment request that waits for two people."""
+    row = await db.tx_execute(
+        conn, """INSERT INTO response_actions (incident_id, agent_id, action_type, params, requested_by, nonce, origin)
+                 VALUES (%(i)s,%(ag)s,%(t)s,%(p)s,%(by)s,%(n)s,%(o)s)
+                 RETURNING id, agent_id, action_type, params, status, requested_by, created_at""",
+        {"i": incident_id, "ag": agent_id, "t": action_type, "p": json.dumps(params), "by": by,
+         "n": uuid.uuid4().hex, "o": origin})
+    await audit.append_tx(conn, row["id"], "requested", by,
+                          {"agent_id": agent_id, "action_type": action_type, "params": params}
+                          | ({"origin": origin} if origin != "person" else {}))
+    return row
 
 
 class ActionIn(BaseModel):
@@ -220,34 +299,30 @@ async def _approval_refusal(action_id: int, approver: str) -> None:
 @router.post("/incidents/{incident_id}/actions", summary="Request a containment action")
 async def request_action(incident_id: int, a: ActionIn,
                          who: Annotated[str, Depends(current_actor)] = "anonymous") -> dict:
+    return await create_request(incident_id, a, who)
+
+
+async def create_request(incident_id: int | None, a: ActionIn, who: str) -> dict:
     if a.action_type not in KNOWN:
         raise HTTPException(400, f"unknown action_type; allowed: {sorted(KNOWN)}")
     if a.action_type not in allowed_actions():
         raise HTTPException(403, f"action type '{a.action_type}' is not allowed on this site; "
                                  f"allowed: {sorted(allowed_actions())}")
-    if a.action_type == "service_restart" and not SERVICE_NAME.match(str(a.params.get("service") or "")):
-        raise HTTPException(400, "service_restart needs params.service: a unit name (letters, digits, @ . _ -)")
     if a.action_type in KEY_LIFECYCLE and not _ed25519_b64(a.params.get("pubkey")):
         raise HTTPException(400, f"{a.action_type} needs params.pubkey: a base64 raw Ed25519 public key")
+    given = timed.check_params(a.action_type, a.params) if a.action_type in DEFENSE else _target(a.action_type, a.params)
     requester = who or "analyst"
     # State change and its audit record commit together (review fix D1.6).
     async with db.transaction() as conn:
-        params = await _reversal_params(conn, a) if a.action_type in REVERSALS else a.params
-        row = await db.tx_execute(
-            conn,
-            """INSERT INTO response_actions (incident_id, agent_id, action_type, params, requested_by, nonce)
-               VALUES (%(i)s,%(ag)s,%(t)s,%(p)s,%(by)s,%(n)s)
-               RETURNING id, agent_id, action_type, params, status, requested_by, created_at""",
-            {"i": incident_id, "ag": a.agent_id, "t": a.action_type,
-             "p": __import__("json").dumps(params), "by": requester, "n": uuid.uuid4().hex},
-        )
-        await audit.append_tx(conn, row["id"], "requested", requester,
-                              {"agent_id": a.agent_id, "action_type": a.action_type, "params": params})
+        params = await _reversal_params(conn, a) if a.action_type in REVERSALS else given
+        row = await request_two_person(conn, a.agent_id, a.action_type, params, requester, incident_id=incident_id)
         if a.action_type in REVERSALS:
             # The link in the other direction: the ORIGINAL's history now names its reversal.
             await audit.append_tx(conn, params["reverses"], "reversal_requested", requester,
                                   {"reversal_id": row["id"], "action_type": a.action_type})
     row["note"] = f"pending_approval — needs {settings.two_person_min} distinct approvers (not the requester)"
+    # Said now, before two people spend their time on something no agent will pick up.
+    row["warning"] = reach.obstacle(a.agent_id, await reach.agents(), a.action_type)
     return row
 
 
@@ -262,7 +337,7 @@ async def approve(action_id: int, ap: Approval | None = None,
     # second factor is refused, whatever the role (a stolen password alone must not approve).
     if how.startswith("authenticated") and settings.mfa_enforced and not mfa:
         raise HTTPException(403, "approving containment needs a session signed in with a second "
-                                 "factor (enrol with POST /auth/mfa/enroll, then sign in with the code)")
+                                 "factor: set it up under Your account, then sign in with the code")
     # FR-SEC-05: only an approver may approve (never an administrator), and a newly granted
     # approver role does not count until its cooling-off period has passed. Checked again
     # here, not only in the middleware, because this is the decision that matters.
@@ -354,6 +429,7 @@ async def approve(action_id: int, ap: Approval | None = None,
                                   {"approvals": len(approvals), "pubkey": pub, "verified_identities": verified})
     if refusal is not None:
         raise HTTPException(409, f"quorum reached but not signed: {refusal}")
+    timed.wake()
     if won is None:
         return {"id": action_id, "status": "approved", "approvals": len(approvals), "signed": False,
                 "note": "a concurrent approval reached quorum first; the command was signed once, by it"}
@@ -400,36 +476,63 @@ async def list_actions(status: str | None = None, agent_id: str | None = None) -
     where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
     return await db.fetch(
         f"SELECT id, incident_id, agent_id, action_type, params, status, requested_by, approvals, "
-        f"created_at, dispatched_at, completed_at, result, closed_reason, closed_at FROM response_actions {where} ORDER BY created_at DESC",
+        f"created_at, dispatched_at, completed_at, result, closed_reason, closed_at, origin, ends_at, ended_at, ended_how "
+        f"FROM response_actions {where} ORDER BY created_at DESC",
         params,
     )
 
 
 # --------------------------------------------------- agent command channel ---
-@router.get("/v1/agents/{agent_id}/commands", summary="Agent polls for signed commands")
-async def poll_commands(agent_id: str, authorization: Annotated[str | None, Header()] = None,
-                        x_agent_time: Annotated[str | None, Header()] = None) -> list[dict]:
-    # The caller must BE this agent. With the shared fleet token, any holder could claim
-    # another agent's signed commands (the victim never got them) — agent_auth.py.
-    await agent_auth.require_agent_as(authorization, agent_id)
-    await clock.record(agent_id, x_agent_time)       # NFR-SEC-05: flag a drifting clock
-    # Claim-and-read in ONE statement: a row moves approved -> dispatched exactly once, so
-    # two overlapping polls can never both receive (and execute) the same command. Inside
-    # an explicit transaction because db.fetch() never commits — an UPDATE through it
-    # would be silently rolled back.
+# A command the agent never got: it asks again, which it only does when it is done with the last
+# batch, and no result came. Sending it again is safe, because the agent runs a nonce once; and it is
+# only worth it inside the agent's own freshness window (COMMAND_TTL_SEC, 15 minutes).
+_CLAIM = """
+UPDATE response_actions SET status='dispatched', dispatched_at=now()
+ WHERE agent_id=%(a)s AND (status='approved' OR (status='dispatched' AND completed_at IS NULL
+       AND dispatched_at < now() - interval '20 seconds' AND approved_at > now() - interval '10 minutes'))
+RETURNING id, signed_payload, signature, signing_pubkey, approved_at
+"""
+
+
+async def claim_commands(agent_id: str) -> list[dict]:
+    """Claim-and-read in ONE statement: two overlapping polls cannot both receive a command.
+    Inside an explicit transaction because db.fetch() never commits: an UPDATE through it
+    would be silently rolled back."""
     async with db.transaction() as conn:
-        cmds = await db.tx_fetch(
-            conn,
-            """UPDATE response_actions SET status='dispatched', dispatched_at=now()
-                WHERE agent_id=%(a)s AND status='approved'
-            RETURNING id, signed_payload, signature, signing_pubkey, approved_at""",
-            {"a": agent_id},
-        )
+        cmds = await db.tx_fetch(conn, _CLAIM, {"a": agent_id})
         cmds.sort(key=lambda c: c["approved_at"])      # oldest approval first, as before
         for c in cmds:
             c.pop("approved_at", None)
             await audit.append_tx(conn, c["id"], "dispatched", f"agent:{agent_id}", {})
     return cmds
+
+
+@router.get("/v1/agents/{agent_id}/commands", summary="Agent polls for signed commands")
+async def poll_commands(agent_id: str, authorization: Annotated[str | None, Header()] = None,
+                        x_agent_time: Annotated[str | None, Header()] = None,
+                        wait: Annotated[float, Query(ge=0, le=25)] = 0, request: Request = None,
+                        x_agent_cannot: Annotated[str | None, Header()] = None,
+                        x_agent_cert_ends: Annotated[str | None, Header()] = None) -> list[dict]:
+    """With `wait`, an empty answer is held back for up to that many seconds, so a command
+    reaches the host as soon as it is signed and not at the agent's next question."""
+    # The caller must BE this agent. With the shared fleet token, any holder could claim
+    # another agent's signed commands (the victim never got them) — agent_auth.py.
+    await agent_auth.require_agent_as(authorization, agent_id)
+    await clock.record(agent_id, x_agent_time)       # NFR-SEC-05: flag a drifting clock
+    if x_agent_cannot is not None:                   # what this host could not do if asked (agent/timed.go)
+        await db.execute("UPDATE agent_clock SET cannot=%(c)s WHERE agent_id=%(a)s AND cannot IS DISTINCT FROM %(c)s",
+                         {"a": agent_id, "c": "".join(ch for ch in x_agent_cannot if ch.isprintable())[:300]})
+    if ends := clock.parse_agent_time(x_agent_cert_ends):
+        await db.execute("UPDATE agent_clock SET cert_ends=%(c)s WHERE agent_id=%(a)s AND cert_ends IS DISTINCT FROM %(c)s", {"a": agent_id, "c": ends})
+    until = time.monotonic() + wait
+    while True:
+        cmds = await claim_commands(agent_id)
+        left = until - time.monotonic()
+        if cmds or left <= 0:
+            return cmds
+        await timed.wait_for_command(min(1.0, left))   # another API replica may have signed it
+        if request is not None and await request.is_disconnected():
+            return []                                  # nobody is listening: claim nothing
 
 
 @router.post("/v1/commands/{action_id}/result", summary="Agent reports command result")
@@ -449,10 +552,11 @@ async def command_result(action_id: int, r: ResultIn,
             conn,
             "UPDATE response_actions SET status=%(s)s, completed_at=now(), result=%(res)s "
             f"WHERE id=%(id)s AND status='dispatched' {owner_sql} RETURNING id, agent_id",
-            {"s": status, "res": __import__("json").dumps({"status": r.status, "output": r.output}),
+            {"s": status, "res": json.dumps({"status": r.status, "output": r.output}),
              "id": action_id, "ag": owner},
         )
         if done is not None:
+            await timed.after_result(conn, action_id, status)
             await audit.append_tx(conn, action_id, status,
                                   f"agent:{done['agent_id']}" if owner else "agent:shared-token",
                                   {"output": (r.output or "")[:500], "auth": ident.source})

@@ -28,17 +28,14 @@ router = APIRouter(tags=["agent"])
 # behind the console's own nginx, which caps a proxied response at 30s while these calls
 # run 180-240s.
 #
-# They are kept WORKING, not removed, because live consumers depend on them right now:
-# the n8n master workflow's "Run AI analyst (Ollama)" lane, and the console at
-# views.js:438/1700/2058. Breaking a working demo path to satisfy a migration would be
-# the wrong trade. `deprecated=True` marks them in /docs, and the `_deprecated` field
-# tells any programmatic caller where to go; they are removed once those two callers
-# have moved to /investigations.
+# The console and the n8n workflows use /investigations now. The two POST endpoints stay for
+# one reason: the evaluation protocol compares against them as "baseline B", the one-shot LLM
+# (docs/EVALUATION-PROTOCOL.md). Nothing in the product calls them.
 DEPRECATION = {
     "replacement": "POST /investigations",
     "why": ("returns 202 immediately (no 30s proxy ceiling), and persists a per-node "
             "trace, frozen evidence and citation-checked claims instead of one blob"),
-    "removed_after": "the console and the n8n master workflow migrate",
+    "kept_for": "the one-shot baseline in docs/EVALUATION-PROTOCOL.md",
 }
 
 SYSTEM = (
@@ -70,10 +67,14 @@ def _finding_line(f: dict) -> str:
     )
 
 
+def _options(temperature: float) -> dict:
+    return {"temperature": temperature} | ({"num_thread": settings.llm_threads} if settings.llm_threads > 0 else {})
+
+
 async def _ollama_chat(prompt: str) -> str:
     payload = {
         "model": settings.ollama_model, "stream": False, "format": "json",
-        "options": {"temperature": 0.1},
+        "options": _options(0.1),
         "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
     }
     async with httpx.AsyncClient(timeout=settings.ollama_triage_timeout_s) as c:
@@ -225,7 +226,7 @@ async def agent_investigate(req: InvestigateReq) -> dict:
 
     payload = {
         "model": settings.ollama_model, "stream": False, "format": "json",
-        "options": {"temperature": 0.2},
+        "options": _options(0.2),
         "messages": [{"role": "system", "content": SYSTEM_INVESTIGATE},
                      {"role": "user", "content": "\n".join(lines)}],
     }

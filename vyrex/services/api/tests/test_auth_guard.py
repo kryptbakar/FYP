@@ -117,3 +117,13 @@ def test_production_forces_auth_required():
     assert Settings(soc_env="production", api_auth_required=False).auth_required is True
     assert Settings(soc_env="development", api_auth_required=False).auth_required is False
     assert Settings(soc_env="development", api_auth_required=True).auth_required is True
+
+
+def test_an_analyst_sees_what_defense_did_but_cannot_change_it_or_read_where_the_decoys_are():
+    for path in ("/defense/policy", "/defense/decisions", "/defense/in-force", "/defense/health"):
+        assert authorize(ANALYST, "GET", path)[0], path
+        assert not authorize(VIEWER, "GET", path)[0], path
+    assert authorize(ANALYST, "GET", "/defense/decoys")[1] == 403
+    for method, path in [("PUT", "/defense/policy"), ("POST", "/defense/stop"), ("POST", "/defense/drill"),
+                         ("POST", "/defense/actions/4/undo"), ("POST", "/defense/policy/requests/1/confirm")]:
+        assert authorize(ANALYST, method, path)[1] == 403, path

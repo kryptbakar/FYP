@@ -1,11 +1,12 @@
 """NFR-SEC-06: the API's OpenSearch calls verify the cluster CA when one is configured, send the
 configured credentials, and never disable verification."""
 import base64
+import os
 import ssl
 
 from app.config import Settings
 
-CA = "/etc/ssl/certs/ca-certificates.crt"
+CA = next((p for p in ("/etc/ssl/certs/ca-certificates.crt", ssl.get_default_verify_paths().cafile, "/etc/ssl/cert.pem") if p and os.path.exists(p)), "")
 
 
 def test_without_a_ca_httpx_uses_the_system_store():

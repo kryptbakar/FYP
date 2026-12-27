@@ -9,13 +9,17 @@ from __future__ import annotations
 import httpx
 from fastapi import APIRouter
 
-from .. import db
+from .. import db, duty
 from ..config import settings
 
 router = APIRouter(tags=["automation"])
 
 # Static catalogue of the bundled workflows (matches deploy/n8n/workflows/).
 WORKFLOWS = [
+    {"id": "vyrexCommandCenter", "name": "VYREX Command Center", "trigger": "12 ways in: webhooks, schedules, form, chat", "kind": "webhook",
+     "does": "one case from signal to signed report, with a person's approval, plus hourly self-checks and a SOC assistant"},
+    {"id": "vyrexCompleteAutomation", "name": "27 automations", "trigger": "21 schedules, 6 webhooks", "kind": "schedule",
+     "does": "spreading attacks, actions that wait for a second person, cases about to be late, the shift handover, and a mail when VYREX itself does not answer"},
     {"id": "vyrexAutoTriage1", "name": "Auto-triage loop", "trigger": "every 15 min", "kind": "schedule",
      "does": "pull ranking → correlate → dispatch alerts"},
     {"id": "vyrexCriticalRsp", "name": "Critical finding responder", "trigger": "webhook /webhook/vyrex", "kind": "webhook",
@@ -29,6 +33,11 @@ WORKFLOWS = [
     {"id": "vyrexDailyReport", "name": "Daily posture report", "trigger": "daily 08:00", "kind": "schedule",
      "does": "generate report → notify"},
 ]
+
+
+@router.get("/automation/duty", summary="What VYREX does by itself (alerts, cases, playbooks, delivery) and whether it is working")
+async def duty_status() -> dict:
+    return await duty.status()
 
 
 @router.get("/automation/status", summary="n8n automation engine status + recent activity")

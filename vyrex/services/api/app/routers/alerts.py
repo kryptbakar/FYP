@@ -1,46 +1,64 @@
-"""Alerting — notification channels, routing rules, and delivery.
+"""Alert channels, the rules that say which alert goes where, and the delivery log.
 
-In-app notifications are not enough for a real product: alerts must be *delivered* to where
-the team watches (a webhook / ticketing intake / chat). Webhook delivery is real (an internal
-HTTP POST, which stays air-gap-friendly); email/slack are recorded as 'queued' until a
-transport is wired at the deployment site, so the workflow is honest end to end.
+The sending itself is app/delivery.py; the duty loop (app/duty.py) calls it every few seconds, so
+nobody has to press "dispatch".
 """
 from __future__ import annotations
 
-import json
 from typing import Annotated
 
-import httpx
-from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
 
-from .. import db
+from .. import db, delivery, slack
 
 router = APIRouter(tags=["alerting"])
 
-CHANNEL_TYPES = {"webhook", "email", "slack"}
+SEVERITIES = ("critical", "high", "medium", "low", "info")
 
 
 # ------------------------------------------------------------------ channels ---
 class ChannelIn(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=80)
     type: str = "webhook"
-    target: str
+    target: str = Field(min_length=1, max_length=500)
+    # A channel receives nothing until a rule points to it. One is made with it, for alerts of this
+    # severity and above; null = none, when the rules are written by hand.
+    min_severity: str | None = "high"
 
 
 @router.get("/alert-channels", summary="List alert channels")
 async def list_channels() -> list[dict]:
-    return await db.fetch("SELECT id, name, type, target, enabled, created_at FROM alert_channels ORDER BY id")
+    off = await delivery.absent()
+    rows = await db.fetch("""SELECT c.id, c.name, c.type, c.target, c.enabled, c.created_at, d.status AS last_status, d.detail AS last_detail, d.at AS last_at,
+               (SELECT count(*) FROM alert_rules r WHERE r.channel_id = c.id AND r.enabled) AS rules
+        FROM alert_channels c LEFT JOIN LATERAL (SELECT status, detail, COALESCE(delivered_at, created_at) AS at FROM alert_deliveries
+            WHERE channel_id = c.id AND attempts > 0 ORDER BY id DESC LIMIT 1) d ON true ORDER BY c.id""")
+    return [{**r, "waiting": None if r["id"] not in off else "Slack is not set up on this server" if r["type"] == slack.TYPE else
+             "n8n is not installed here; alerts start to go to it when it is"} for r in rows]
+
+
+@router.get("/alert-channels/setup", summary="Is mail set up on this server?")
+async def setup() -> dict:
+    return delivery.describe()
 
 
 @router.post("/alert-channels", summary="Add an alert channel")
 async def add_channel(c: ChannelIn) -> dict:
-    if c.type not in CHANNEL_TYPES:
-        raise HTTPException(400, f"unknown type; allowed: {sorted(CHANNEL_TYPES)}")
-    return await db.execute(
+    if c.type not in delivery.CHANNEL_TYPES:
+        raise HTTPException(400, f"unknown type; allowed: {sorted(delivery.CHANNEL_TYPES)}")
+    if why := delivery.target_problem(c.type, c.target):
+        raise HTTPException(400, why)
+    if c.min_severity is not None and c.min_severity.lower() not in SEVERITIES:
+        raise HTTPException(400, f"unknown severity; allowed: {', '.join(SEVERITIES)}")
+    row = await db.execute(
         "INSERT INTO alert_channels (name, type, target) VALUES (%(n)s,%(t)s,%(tg)s) "
         "RETURNING id, name, type, target, enabled",
-        {"n": c.name, "t": c.type, "tg": c.target}) or {}
+        {"n": c.name.strip(), "t": c.type, "tg": c.target.strip()}) or {}
+    if row and c.min_severity is not None:
+        await db.execute("INSERT INTO alert_rules (name, min_severity, channel_id) VALUES (%(n)s, %(s)s, %(c)s)",
+                         {"n": f"{c.min_severity.lower()} and above to {c.name.strip()}"[:120], "s": c.min_severity.lower(), "c": row["id"]})
+    return row
 
 
 class ChannelPatch(BaseModel):
@@ -49,29 +67,12 @@ class ChannelPatch(BaseModel):
 
 @router.patch("/alert-channels/{channel_id}", summary="Enable/disable a channel")
 async def patch_channel(channel_id: int, p: ChannelPatch) -> dict:
-    return await db.execute(
+    row = await db.execute(
         "UPDATE alert_channels SET enabled=%(e)s WHERE id=%(id)s RETURNING id, name, enabled",
-        {"e": p.enabled, "id": channel_id}) or {}
-
-
-async def _deliver(channel: dict, subject: str, payload: dict) -> dict:
-    """Deliver to one channel and record the outcome."""
-    status, detail = "queued", ""
-    if channel["type"] == "webhook":
-        try:
-            async with httpx.AsyncClient(timeout=4) as client:
-                resp = await client.post(channel["target"], json={"subject": subject, **payload})
-            status = "delivered" if resp.status_code < 400 else "failed"
-            detail = f"HTTP {resp.status_code}"
-        except Exception as e:  # unreachable webhook -> failed, not fatal
-            status, detail = "failed", str(e)[:140]
-    else:
-        detail = f"{channel['type']} transport not configured at this site (air-gapped); recorded as queued"
-    await db.execute(
-        "INSERT INTO alert_deliveries (channel_id, channel_name, subject, status, detail) "
-        "VALUES (%(c)s,%(cn)s,%(s)s,%(st)s,%(d)s)",
-        {"c": channel["id"], "cn": channel["name"], "s": subject, "st": status, "d": detail})
-    return {"channel": channel["name"], "status": status, "detail": detail}
+        {"e": p.enabled, "id": channel_id})
+    if not row:
+        raise HTTPException(404, "channel not found")
+    return row
 
 
 @router.post("/alert-channels/{channel_id}/test", summary="Send a test alert to a channel")
@@ -79,7 +80,7 @@ async def test_channel(channel_id: int) -> dict:
     ch = await db.fetch_one("SELECT id, name, type, target FROM alert_channels WHERE id=%(id)s", {"id": channel_id})
     if not ch:
         raise HTTPException(404, "channel not found")
-    return await _deliver(ch, "VYREX test alert", {"severity": "info", "body": "This is a test from VYREX alerting."})
+    return await delivery.test(ch)
 
 
 # --------------------------------------------------------------------- rules ---
@@ -99,39 +100,36 @@ async def list_rules() -> list[dict]:
 
 @router.post("/alert-rules", summary="Add a routing rule")
 async def add_rule(r: RuleIn) -> dict:
+    if r.min_severity.lower() not in SEVERITIES:
+        raise HTTPException(400, f"unknown severity; allowed: {', '.join(SEVERITIES)}")
+    if not await db.fetch_one("SELECT 1 AS x FROM alert_channels WHERE id=%(i)s", {"i": r.channel_id}):
+        raise HTTPException(404, "channel not found")
     return await db.execute(
         "INSERT INTO alert_rules (name, min_severity, kind, channel_id) VALUES (%(n)s,%(s)s,%(k)s,%(c)s) "
         "RETURNING id, name, min_severity, kind, channel_id, enabled",
-        {"n": r.name, "s": r.min_severity, "k": r.kind, "c": r.channel_id}) or {}
+        {"n": r.name, "s": r.min_severity.lower(), "k": r.kind, "c": r.channel_id}) or {}
+
+
+class RulePatch(BaseModel):
+    enabled: bool
+
+
+@router.patch("/alert-rules/{rule_id}", summary="Enable/disable a routing rule")
+async def patch_rule(rule_id: int, p: RulePatch) -> dict:
+    row = await db.execute("UPDATE alert_rules SET enabled=%(e)s WHERE id=%(i)s RETURNING id, name, enabled", {"e": p.enabled, "i": rule_id})
+    if not row:
+        raise HTTPException(404, "rule not found")
+    return row
 
 
 # ----------------------------------------------------------------- dispatch ---
-_SEV = {"critical": 3, "high": 2, "medium": 1, "info": 0}
-
-
-@router.post("/alerts/dispatch", summary="Route unacknowledged notifications to channels per rules")
+@router.post("/alerts/dispatch", summary="Send what is waiting now (this also happens by itself every few seconds)")
 async def dispatch() -> dict:
-    notifs = await db.fetch(
-        "SELECT id, kind, severity, title, body FROM notifications WHERE NOT acknowledged ORDER BY created_at DESC LIMIT 50")
-    rules = await db.fetch(
-        """SELECT r.min_severity, r.kind, c.id, c.name, c.type, c.target
-           FROM alert_rules r JOIN alert_channels c ON c.id=r.channel_id
-           WHERE r.enabled AND c.enabled""")
-    results = []
-    for n in notifs:
-        nsev = _SEV.get((n["severity"] or "").lower(), 0)
-        for r in rules:
-            if nsev < _SEV.get(r["min_severity"], 2):
-                continue
-            if r["kind"] and r["kind"] != "any" and r["kind"] != n["kind"]:
-                continue
-            ch = {"id": r["id"], "name": r["name"], "type": r["type"], "target": r["target"]}
-            results.append(await _deliver(ch, n["title"], {"severity": n["severity"], "body": n["body"]}))
-    return {"notifications": len(notifs), "deliveries": len(results), "results": results[:20]}
+    return await delivery.run()
 
 
 @router.get("/alert-deliveries", summary="Delivery log")
-async def deliveries(limit: int = 50) -> list[dict]:
+async def deliveries(limit: Annotated[int, Query(ge=1, le=500)] = 50) -> list[dict]:
     return await db.fetch(
-        "SELECT id, channel_name, subject, status, detail, created_at FROM alert_deliveries "
-        "ORDER BY id DESC LIMIT %(l)s", {"l": limit})
+        "SELECT id, channel_name, subject, status, detail, attempts, next_try_at, delivered_at, notification_id, created_at "
+        "FROM alert_deliveries ORDER BY id DESC LIMIT %(l)s", {"l": limit})

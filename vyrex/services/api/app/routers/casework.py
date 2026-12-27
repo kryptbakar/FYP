@@ -7,13 +7,13 @@ starts with context instead of a blank page.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Annotated
+import re
 
-from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 
-from .. import db
+from .. import cases, db
+from .intel import FILES, _kind
 
 router = APIRouter(tags=["casework"])
 
@@ -22,7 +22,7 @@ TASK_STATES = {"todo", "in_progress", "done"}
 
 # ------------------------------------------------------------------- tasks ----
 class TaskIn(BaseModel):
-    title: str
+    title: str = Field(min_length=1, max_length=300, pattern=r"\S")
     assignee: str | None = None
 
 
@@ -42,18 +42,21 @@ async def list_tasks(incident_id: int) -> list[dict]:
 
 @router.post("/incidents/{incident_id}/tasks", summary="Add a case task")
 async def add_task(incident_id: int, t: TaskIn) -> dict:
-    return await db.execute(
-        "INSERT INTO case_tasks (incident_id, title, assignee) VALUES (%(i)s,%(t)s,%(a)s) "
+    row = await db.execute(
+        "INSERT INTO case_tasks (incident_id, title, assignee) SELECT id, %(t)s, %(a)s FROM incidents WHERE id = %(i)s "
         "RETURNING id, title, status, assignee, created_at",
-        {"i": incident_id, "t": t.title, "a": t.assignee},
-    ) or {}
+        {"i": incident_id, "t": t.title.strip(), "a": t.assignee},
+    )
+    if not row:
+        raise HTTPException(404, "case not found")
+    return row
 
 
 @router.patch("/tasks/{task_id}", summary="Update a case task (status/assignee)")
 async def patch_task(task_id: int, p: TaskPatch) -> dict:
     if p.status and p.status not in TASK_STATES:
         raise HTTPException(400, f"invalid status; allowed: {sorted(TASK_STATES)}")
-    done = ", completed_at = now()" if p.status == "done" else ""
+    done = "" if not p.status else ", completed_at = " + ("now()" if p.status == "done" else "NULL")
     sets, params = [], {"id": task_id}
     if p.status:
         sets.append("status=%(s)s"); params["s"] = p.status
@@ -73,11 +76,40 @@ async def patch_task(task_id: int, p: TaskPatch) -> dict:
 
 # -------------------------------------------------------------- observables ----
 class ObservableIn(BaseModel):
-    type: str
-    value: str
+    """`type` only helps for a value VYREX does not recognise by itself, such as a person's name."""
+    type: str | None = Field(None, max_length=40)
+    value: str = Field(min_length=1, max_length=2000, pattern=r"\S")
     is_ioc: bool = False
     tlp: str = "amber"
-    note: str | None = None
+    note: str | None = Field(None, max_length=300)
+
+
+WATCHED = ("ip", "domain", "hash")      # what the detector compares with everything the machines report
+
+
+async def what_is(value: str, hint: str | None, ioc: bool) -> tuple[str, str]:
+    """(type, spelling telemetry uses). People paste `evil[.]example` and `hxxp://`; kept like that, it would never match."""
+    v = value.strip()
+    if ioc:
+        try:
+            return _kind(v)
+        except HTTPException as e:
+            raise HTTPException(400, f"VYREX can only watch for an address, a domain or a SHA-256 hash: {e.detail}") from None
+    if hint in ("user", "file", "process", "other"):
+        return hint, v
+    if re.fullmatch(r"cve-\d{4}-\d{4,}", v, re.I):
+        return "cve", v.upper()
+    plain = re.sub(r"^hxxp", "http", v.replace("[.]", ".").replace("[:]", ":"), flags=re.I)
+    if re.match(r"https?://[^/]+/.", plain, re.I):
+        return "url", plain
+    if host := await db.fetch_one("SELECT host_id FROM assets WHERE lower(host_id) = lower(%(v)s) OR lower(hostname) = lower(%(v)s) LIMIT 1", {"v": v}):
+        return "host", host["host_id"]
+    if re.fullmatch(r"[^/\s]+", v) and v.rsplit(".", 1)[-1].lower() in FILES:
+        return "file", v
+    try:
+        return _kind(v)
+    except HTTPException:
+        return (hint if hint and hint not in (*WATCHED, "cve", "url", "host") else "other"), v
 
 
 @router.get("/incidents/{incident_id}/observables", summary="List case observables")
@@ -89,43 +121,39 @@ async def list_observables(incident_id: int) -> list[dict]:
     )
 
 
-@router.post("/incidents/{incident_id}/observables", summary="Add a case observable")
+@router.post("/incidents/{incident_id}/observables", summary="Add a case observable; with is_ioc the detector watches for it on every machine")
 async def add_observable(incident_id: int, o: ObservableIn) -> dict:
-    return await db.execute(
-        "INSERT INTO case_observables (incident_id, type, value, is_ioc, tlp, note) "
-        "VALUES (%(i)s,%(t)s,%(v)s,%(ioc)s,%(tlp)s,%(n)s) "
-        "ON CONFLICT (incident_id, type, value) DO UPDATE SET is_ioc=EXCLUDED.is_ioc "
-        "RETURNING id, type, value, is_ioc, tlp",
-        {"i": incident_id, "t": o.type, "v": o.value, "ioc": o.is_ioc, "tlp": o.tlp, "n": o.note},
-    ) or {}
+    if o.tlp not in ("clear", "green", "amber", "amber+strict", "red"):
+        raise HTTPException(400, "tlp is clear, green, amber, amber+strict or red")
+    kind, value = await what_is(o.value, o.type, o.is_ioc)
+    row = await db.execute(
+        """INSERT INTO case_observables (incident_id, type, value, is_ioc, tlp, note)
+           SELECT id, %(t)s, %(v)s, %(ioc)s, %(tlp)s, %(n)s FROM incidents WHERE id = %(i)s
+           ON CONFLICT (incident_id, type, value) DO UPDATE SET is_ioc = EXCLUDED.is_ioc, tlp = EXCLUDED.tlp, note = COALESCE(EXCLUDED.note, case_observables.note)
+           RETURNING id, type, value, is_ioc, tlp, note""",
+        {"i": incident_id, "t": kind, "v": value, "ioc": o.is_ioc, "tlp": o.tlp, "n": o.note},
+    )
+    if not row:
+        raise HTTPException(404, "case not found")
+    return row
+
+
+@router.delete("/incidents/{incident_id}/observables/{observable_id}", summary="Take an observable off the case (what was found stays)")
+async def remove_observable(incident_id: int, observable_id: int) -> dict:
+    row = await db.execute("DELETE FROM case_observables WHERE id = %(o)s AND incident_id = %(i)s RETURNING id, type, value",
+                           {"o": observable_id, "i": incident_id})
+    if not row:
+        raise HTTPException(404, "not on this case")
+    return {**row, "removed": True}
 
 
 @router.post("/incidents/{incident_id}/observables/auto", summary="Auto-seed observables from linked findings")
 async def auto_observables(incident_id: int) -> dict:
-    """Pull entities out of the incident's linked findings: CVE, affected host, and any live
-    MISP indicator — so the case starts pre-populated with what to investigate."""
-    findings = await db.fetch(
-        """SELECT fd.cve_id, fd.asset_id, fd.threat_intel
-           FROM incident_findings link JOIN findings fd ON fd.id = link.finding_id
-           WHERE link.incident_id = %(i)s""",
-        {"i": incident_id},
-    )
-    seeded = 0
-    for f in findings:
-        obs: list[tuple[str, str, bool]] = []
-        if f.get("asset_id"):
-            obs.append(("host", f["asset_id"], False))
-        if f.get("cve_id"):
-            obs.append(("cve", f["cve_id"], False))
-        ti = f.get("threat_intel") or {}
-        if isinstance(ti, dict) and ti.get("indicator"):
-            obs.append((ti.get("type", "ip") or "ip", ti["indicator"], True))
-        for typ, val, ioc in obs:
-            row = await db.execute(
-                "INSERT INTO case_observables (incident_id, type, value, is_ioc) "
-                "VALUES (%(i)s,%(t)s,%(v)s,%(ioc)s) ON CONFLICT (incident_id, type, value) DO NOTHING "
-                "RETURNING id",
-                {"i": incident_id, "t": typ, "v": val, "ioc": ioc},
-            )
-            seeded += 1 if row else 0
-    return {"seeded": seeded}
+    """What the case's findings name: hosts, CVEs, accounts, addresses and threat-feed indicators."""
+    if not await db.fetch_one("SELECT 1 AS x FROM incidents WHERE id = %(i)s", {"i": incident_id}):
+        raise HTTPException(404, "case not found")
+    count = "SELECT count(*) AS n FROM case_observables WHERE incident_id = %(i)s"
+    before = (await db.fetch_one(count, {"i": incident_id}))["n"]
+    ids = await db.fetch("SELECT finding_id FROM incident_findings WHERE incident_id = %(i)s", {"i": incident_id})
+    await db.execute(cases.OBSERVE, {"i": incident_id, "f": [r["finding_id"] for r in ids]})
+    return {"seeded": (await db.fetch_one(count, {"i": incident_id}))["n"] - before}

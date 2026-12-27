@@ -57,7 +57,7 @@ async def approver_standing(user: str, role: str | None, source: str) -> str | N
                RETURNING first_seen AS since""", {"u": user})
     else:
         row = await db.fetch_one(
-            "SELECT role_granted_at AS since FROM users WHERE username=%(u)s AND role='approver'", {"u": user})
+            "SELECT role_granted_at AS since FROM users WHERE username=%(u)s AND role='approver' AND disabled_at IS NULL", {"u": user})
         if row is None:
             return "no approver role is recorded for this user"
     since = row["since"] if row else None
@@ -71,8 +71,14 @@ async def approver_standing(user: str, role: str | None, source: str) -> str | N
     return None
 
 
+def counts_from(since: datetime | None) -> datetime | None:
+    """When a granted approver role starts to count, or None when it does already."""
+    ready = since + cooling_off() if since else None
+    return ready if ready and datetime.now(timezone.utc) < ready else None
+
+
 async def admin_count() -> int:
-    row = await db.fetch_one("SELECT count(*) AS n FROM users WHERE role='admin'")
+    row = await db.fetch_one("SELECT count(*) AS n FROM users WHERE role='admin' AND disabled_at IS NULL")
     return int(row["n"]) if row else 0
 
 
@@ -82,7 +88,7 @@ async def bootstrap_set(username: str, role: str, operator: str = "bootstrap-cli
     have = await admin_count()
     if have >= settings.two_person_min + 1:
         raise PermissionError(f"the site has {have} administrators: use a role request "
-                              "(POST /users/{username}/role-requests), not the bootstrap command")
+                              "(People, in the console), not the bootstrap command")
     async with db.transaction() as conn:
         row = await db.tx_execute(
             conn, "UPDATE users SET role=%(r)s, role_granted_at=now() WHERE username=%(u)s RETURNING username",

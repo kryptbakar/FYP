@@ -1,51 +1,38 @@
-"""Autonomous Defense engine — the agentic active-defense subsystem.
+"""Autonomous defense: what the console and the agents ask of it. The engine itself is autodefense.py.
 
-This is the real decision-and-response brain behind the console's "Autonomous Defense"
-screen. It builds **on** the existing governed channel (Ed25519-signed commands +
-hash-chained audit + the two-person rule) rather than around it:
+* The level (`/defense/policy`) says what the engine may do without asking. Lowering it, and the
+  emergency stop, take one person and work at once. Raising it takes two, and lapses.
+* What is in force now, why it was done and how long it took, with one button to end it early.
+* A fire drill: a harmless marker goes through the whole chain on a real host, and every stage is timed.
+* Standing orders and file repairs are ordinary two-person requests on the signed channel.
+* Two agent routes: an action has ended, and a standing order was carried out.
 
-  * SENTINEL — evaluates open findings, decides CONTAIN / MONITOR / DISMISS, classifies
-    blast radius, and — gated by an autonomy policy — either **auto-executes** a
-    reversible/low-blast containment (signs it and hands it to the agent) or **queues**
-    a destructive action for two-person approval. Every decision is recorded; every
-    executed command flows through the same signed + audited path as a human request.
-  * DECOY — honeytoken deception. A real user never touches these; an attacker who does
-    fires a 100 %-confidence tripwire that auto-proposes isolation of the source.
-  * MEND — self-healing remediation (restore tampered state to the FIM baseline, kill
-    persistence), logged for audit.
-  * FORGE — continuous breach-and-attack emulation against the estate's own coverage,
-    surfacing the ATT&CK gaps to auto-harden.
-
-Safety invariant: **destructive actions are never auto-executed.** Autonomy only ever
-covers reversible, low-blast containment; anything irreversible still requires two
-distinct human approvers. That gate is the product, not a limitation.
+Safety invariant: nothing that cannot undo itself is ever done without two people (PRDS FR-REJ-02).
 """
 from __future__ import annotations
 
 import json
-import time
-import uuid
-from datetime import datetime, timezone
-from typing import Annotated
+import random
+from datetime import datetime, timedelta, timezone
+from typing import Annotated, Any, Literal
 
-from fastapi import Depends, APIRouter, Header, HTTPException
-from pydantic import BaseModel
+from fastapi import Depends, APIRouter, Header, HTTPException, Query
+from pydantic import BaseModel, Field
 
-from .. import audit, db, signing
-from ..auth_guard import current_actor
+from .. import agent_auth, audit, autodefense, db, roles, signing, timed
+from ..auth_guard import current_actor, current_actor_source, current_mfa, current_role
+from ..config import settings
+from . import response
 
 router = APIRouter(tags=["defense"])
 
-# Reversible, low-blast containment — eligible for autonomous execution (no two-person).
-REVERSIBLE_ACTIONS = {"ip_block", "token_revoke", "session_terminate", "rate_limit", "dns_sinkhole"}
-# Irreversible / high-impact — ALWAYS two-person, never autonomous (mirrors response.py).
-DESTRUCTIVE_ACTIONS = {"process_kill", "network_isolate", "file_quarantine", "user_disable"}
+RANK = {"advisory": 0, "reversible": 1, "full": 2}
+Who = Annotated[str, Depends(current_actor)]
+Source = Annotated[str, Depends(current_actor_source)]
+Role = Annotated[str | None, Depends(current_role)]
+Mfa = Annotated[bool | None, Depends(current_mfa)]
 
-# Which blast classes each autonomy level may auto-execute (reversible actions only).
-AUTO_BLAST = {"advisory": set(), "reversible": {"low"}, "full": {"low", "med"}}
-CLOSED = {"false_positive", "risk_accepted", "mitigated", "resolved"}
-
-# Kill-chain techniques Forge emulates against the estate's detection coverage.
+# Kill-chain techniques the coverage view looks up.
 KILLCHAIN = [
     ("Initial Access", "T1190"), ("Execution", "T1059"), ("Privilege Escalation", "T1068"),
     ("Defense Evasion", "T1562"), ("Credential Access", "T1003"), ("Lateral Movement", "T1021"),
@@ -53,188 +40,361 @@ KILLCHAIN = [
 ]
 
 
-# --------------------------------------------------------------- the brain ----
-def decide(f: dict) -> dict:
-    """Deterministic, defensible decision for one finding → verdict + action + blast.
-
-    The thresholds are explicit so an examiner can trace 'why did it act': KEV +
-    exploitability, multi-tool consensus, live intel, exposure. No black box.
-    """
-    risk = float(f.get("risk_score") or 0)
-    kev = bool(f.get("kev"))
-    domain = (f.get("domain") or "").lower()
-    con = f.get("consensus") or {}
-    # Independent sources (ml/reliability.py): two parsers of one log are one witness.
-    # n_tools is the fallback for findings scored before 2026-12-18.
-    n_tools = (con.get("n_sources") or con.get("n_tools", 1)) if isinstance(con, dict) else 1
-    intel = f.get("threat_intel")
-    status = f.get("triage_status") or "open"
-
-    if status in CLOSED or risk < 30:
-        return {"verdict": "DISMISS", "action": "none", "blast": "none",
-                "reason": "below action threshold or already triaged away"}
-
-    # active network threat → reversible block, escalating to isolation when critical
-    if domain == "network" and (intel or risk >= 75):
-        if risk >= 88:
-            return {"verdict": "CONTAIN", "action": "network_isolate", "blast": "high",
-                    "reason": "critical network compromise with live indicator — host isolation (two-person)"}
-        return {"verdict": "CONTAIN", "action": "ip_block", "blast": "low",
-                "reason": "active network indicator — reversible IP block / sinkhole"}
-
-    # exploitable host/app finding
-    if (kev and risk >= 70) or risk >= 85 or (n_tools >= 2 and risk >= 78):
-        if risk >= 92 or (kev and domain == "system"):
-            return {"verdict": "CONTAIN", "action": "process_kill", "blast": "med",
-                    "reason": "active exploitation — process termination (two-person)"}
-        return {"verdict": "CONTAIN", "action": "token_revoke", "blast": "low",
-                "reason": "high-confidence exploitable finding — reversible credential/session revoke"}
-
-    return {"verdict": "MONITOR", "action": "watch", "blast": "none",
-            "reason": "elevated but not auto-actionable — under watch"}
+async def _person(who: str, src: str, role: str | None, mfa: bool | None) -> tuple[str, str]:
+    """Who decides, proven as well as this deployment can prove it (same rules as an approval)."""
+    name, how = response._decider(who, src, None)
+    if how.startswith("authenticated"):
+        if settings.mfa_enforced and not mfa:
+            raise HTTPException(403, "this needs a session signed in with a second factor")
+        if role == "approver" and (why := await roles.approver_standing(name, role, how)):
+            raise HTTPException(403, why)
+    return name, how
 
 
-async def _get_policy() -> dict:
-    row = await db.fetch_one("SELECT level, updated_by, updated_at FROM defense_policy WHERE id=1")
-    # No row (table not created yet) must mean the SAFEST level, never an executing one.
-    return row or {"level": "advisory", "updated_by": None, "updated_at": None}
+def _need_key() -> None:
+    if not signing.signing_available():
+        raise HTTPException(503, "command signing key unavailable: nothing can be sent to an agent")
 
 
-async def _auto_execute(f: dict, d: dict) -> int:
-    """Create, sign and approve a reversible containment so the agent picks it up — the
-    autonomous path. Reversible actions are exempt from the two-person rule by policy."""
-    agent_id = f.get("asset_id") or "agent"
-    nonce = uuid.uuid4().hex
-    params = {"finding_id": f.get("id"), "reason": d["reason"], "reversible": True}
-    row = await db.execute(
-        """INSERT INTO response_actions (agent_id, action_type, params, status, requested_by, approvals, nonce)
-           VALUES (%(ag)s,%(t)s,%(p)s,'pending_approval','vyrex-sentinel',%(ap)s,%(n)s)
-           RETURNING id""",
-        {"ag": agent_id, "t": d["action"], "p": json.dumps(params),
-         "ap": json.dumps([{"approver": "autonomous-policy", "at": datetime.now(timezone.utc).isoformat()}]),
-         "n": nonce},
-    )
-    action_id = row["id"]
-    audit.append(action_id, "requested", "vyrex-sentinel",
-                 {"autonomous": True, "action_type": d["action"], "finding_id": f.get("id"), "blast": d["blast"]})
-    if signing.signing_available():
-        payload = {"action_id": action_id, "agent_id": agent_id, "action_type": d["action"],
-                   "params": params, "nonce": nonce, "issued_at": datetime.now(timezone.utc).isoformat()}
-        sp, sig, pub = signing.sign_command(payload)
-        await db.execute(
-            """UPDATE response_actions SET status='approved', approved_at=now(),
-                   signed_payload=%(sp)s, signature=%(sig)s, signing_pubkey=%(pub)s WHERE id=%(id)s""",
-            {"sp": sp, "sig": sig, "pub": pub, "id": action_id})
-        audit.append(action_id, "signed", "vyrex-sentinel", {"autonomous": True, "pubkey": pub})
-    return action_id
-
-
-async def _queue_two_person(f: dict, d: dict) -> int:
-    """Destructive action: create a pending_approval request for human two-person sign-off."""
-    agent_id = f.get("asset_id") or "agent"
-    row = await db.execute(
-        """INSERT INTO response_actions (agent_id, action_type, params, status, requested_by, nonce)
-           VALUES (%(ag)s,%(t)s,%(p)s,'pending_approval','vyrex-sentinel',%(n)s) RETURNING id""",
-        {"ag": agent_id, "t": d["action"],
-         "p": json.dumps({"finding_id": f.get("id"), "reason": d["reason"]}), "n": uuid.uuid4().hex},
-    )
-    audit.append(row["id"], "requested", "vyrex-sentinel",
-                 {"autonomous": False, "escalated": "two_person", "action_type": d["action"], "blast": d["blast"]})
-    return row["id"]
-
-
-async def _record(f: dict, d: dict, executed: bool, action_id: int | None, mode: str, latency_ms: int) -> None:
-    await db.execute(
-        """INSERT INTO defense_decisions
-             (finding_id, asset_id, title, verdict, action_type, blast, mode, executed, action_id, reason, latency_ms)
-           VALUES (%(fid)s,%(a)s,%(t)s,%(v)s,%(act)s,%(b)s,%(m)s,%(e)s,%(aid)s,%(r)s,%(l)s)""",
-        {"fid": f.get("id"), "a": f.get("asset_id"), "t": f.get("title"), "v": d["verdict"],
-         "act": d["action"], "b": d["blast"], "m": mode, "e": executed, "aid": action_id,
-         "r": d["reason"], "l": latency_ms},
-    )
-
-
-# --------------------------------------------------------------- policy --------
+# --------------------------------------------------------------- the level ------
 class PolicyIn(BaseModel):
     level: str  # advisory | reversible | full
+    hours: int = Field(168, ge=1, le=8760)
 
 
-@router.get("/defense/policy", summary="Current autonomy policy")
+class StopIn(BaseModel):
+    reason: str = Field("", max_length=300)
+    lift: bool = True       # also end what is in force
+
+
+@router.get("/defense/policy", summary="What the engine may do without asking, and until when")
 async def get_policy() -> dict:
-    return await _get_policy()
+    return await autodefense.policy()
 
 
-@router.put("/defense/policy", summary="Set the autonomy level")
-async def set_policy(p: PolicyIn, who: Annotated[str, Depends(current_actor)] = "anonymous") -> dict:
-    if p.level not in AUTO_BLAST:
-        raise HTTPException(400, f"level must be one of {sorted(AUTO_BLAST)}")
-    await db.execute(
-        """INSERT INTO defense_policy (id, level, updated_by, updated_at) VALUES (1,%(l)s,%(by)s,now())
-           ON CONFLICT (id) DO UPDATE SET level=%(l)s, updated_by=%(by)s, updated_at=now()""",
-        {"l": p.level, "by": who or "analyst"})
-    return await _get_policy()
-
-
-# --------------------------------------------------------------- SENTINEL ------
-@router.post("/defense/evaluate", summary="Run the autonomous engine over open findings")
-async def evaluate(limit: int = 50) -> dict:
-    policy = await _get_policy()
-    level = policy["level"]
-    auto_blast = AUTO_BLAST.get(level, set())
-    findings = await db.fetch(
-        """SELECT id, asset_id, domain, title, severity, risk_score, kev, attack, threat_intel,
-                  consensus, COALESCE(triage_status,'open') AS triage_status
-           FROM findings WHERE risk_score IS NOT NULL
-           ORDER BY risk_score DESC LIMIT %(n)s""", {"n": limit})
-
-    out = {"evaluated": 0, "contained": 0, "autonomous": 0, "queued_two_person": 0,
-           "advisory": 0, "monitor": 0, "dismiss": 0, "decisions": []}
-    for f in findings:
-        t0 = time.perf_counter()
-        d = decide(f)
-        executed, action_id, mode = False, None, "advisory"
-        if d["verdict"] == "CONTAIN":
-            if d["action"] in REVERSIBLE_ACTIONS and d["blast"] in auto_blast:
-                action_id = await _auto_execute(f, d); executed = True; mode = "autonomous"
-                out["autonomous"] += 1
-            elif d["action"] in DESTRUCTIVE_ACTIONS:
-                action_id = await _queue_two_person(f, d); mode = "two_person_queued"
-                out["queued_two_person"] += 1
-            else:
-                mode = "advisory"; out["advisory"] += 1
-            out["contained"] += 1
-        elif d["verdict"] == "MONITOR":
-            out["monitor"] += 1
+@router.put("/defense/policy", summary="Lower the level at once, or ask for a higher one")
+async def set_policy(p: PolicyIn, who: Who = "anonymous", src: Source = "none", role: Role = None, mfa: Mfa = None) -> dict:
+    if p.level not in RANK:
+        raise HTTPException(400, f"level must be one of {sorted(RANK)}")
+    if p.hours > settings.defense_level_max_hours:
+        raise HTTPException(400, f"a level lasts at most {settings.defense_level_max_hours} hours, then two people renew it")
+    name, how = await _person(who, src, role, mfa)
+    now = await autodefense.policy()
+    async with db.transaction() as conn:
+        await db.tx_execute(conn, "UPDATE defense_level_requests SET status='cancelled', decided_by=%(w)s, decided_at=now() WHERE status='pending'", {"w": name})
+        if p.level == "advisory" or (RANK[p.level] < RANK[now["level"]] and not now["stopped"]):
+            await db.tx_execute(conn, """INSERT INTO defense_policy (id, level, updated_by) VALUES (1, %(l)s, %(w)s)
+                    ON CONFLICT (id) DO UPDATE SET level = %(l)s, updated_by = %(w)s, updated_at = now(), stopped_at = NULL, stopped_by = NULL,
+                        stop_reason = NULL, lapses_at = CASE WHEN %(l)s = 'advisory' THEN NULL ELSE defense_policy.lapses_at END""",
+                                {"l": p.level, "w": name})
+            await audit.append_tx(conn, None, "defense_level", name, {"from": now["level"], "to": p.level, "source": how})
         else:
-            out["dismiss"] += 1
-        latency = int((time.perf_counter() - t0) * 1000)
-        await _record(f, d, executed, action_id, mode, latency)
-        out["evaluated"] += 1
-        out["decisions"].append({**d, "finding_id": f.get("id"), "asset_id": f.get("asset_id"),
-                                 "title": f.get("title"), "mode": mode, "executed": executed,
-                                 "action_id": action_id, "latency_ms": latency})
+            row = await db.tx_execute(conn, "INSERT INTO defense_level_requests (level, hours, requested_by) VALUES (%(l)s,%(h)s,%(w)s) RETURNING id",
+                                      {"l": p.level, "h": p.hours, "w": name})
+            await audit.append_tx(conn, None, "defense_level_requested", name, {"request": row["id"], "to": p.level, "hours": p.hours, "source": how})
+    out = await autodefense.policy()
+    if out["pending"]:
+        out["note"] = "nothing has changed yet: a second person has to confirm this within an hour"
     return out
 
 
-@router.get("/defense/decisions", summary="Recent autonomous decisions")
-async def decisions(limit: int = 40) -> list[dict]:
-    return await db.fetch(
-        """SELECT id, finding_id, asset_id, title, verdict, action_type, blast, mode, executed,
-                  action_id, reason, latency_ms, created_at
-           FROM defense_decisions ORDER BY created_at DESC LIMIT %(n)s""", {"n": limit})
+@router.post("/defense/policy/requests/{request_id}/confirm", summary="The second person agrees to a higher level")
+async def confirm_level(request_id: int, who: Who = "anonymous", src: Source = "none", role: Role = None, mfa: Mfa = None) -> dict:
+    name, how = await _person(who, src, role, mfa)
+    async with db.transaction() as conn:
+        r = await db.tx_execute(conn, """SELECT *, created_at > now() - interval '1 hour' AS fresh FROM defense_level_requests
+                                          WHERE id=%(i)s FOR UPDATE""", {"i": request_id})
+        if r is None:
+            raise HTTPException(404, "no such request")
+        if r["status"] != "pending" or not r["fresh"]:
+            raise HTTPException(409, "this request is no longer open: ask again")
+        if r["requested_by"] == name:
+            raise HTTPException(403, "a second person has to confirm, not the one who asked")
+        await db.tx_execute(conn, "UPDATE defense_level_requests SET status='confirmed', decided_by=%(w)s, decided_at=now() WHERE id=%(i)s", {"w": name, "i": request_id})
+        await db.tx_execute(conn, """INSERT INTO defense_policy (id, level, updated_by, confirmed_by, lapses_at)
+                VALUES (1, %(l)s, %(r)s, %(w)s, now() + make_interval(hours => %(h)s)) ON CONFLICT (id) DO UPDATE SET level = %(l)s, updated_by = %(r)s,
+                    confirmed_by = %(w)s, updated_at = now(), lapses_at = now() + make_interval(hours => %(h)s),
+                    stopped_at = NULL, stopped_by = NULL, stop_reason = NULL""",
+                            {"l": r["level"], "r": r["requested_by"], "w": name, "h": r["hours"]})
+        await audit.append_tx(conn, None, "defense_level", name, {"to": r["level"], "hours": r["hours"], "requested_by": r["requested_by"],
+                                                                  "request": request_id, "source": how})
+    return await autodefense.policy()
+
+
+@router.post("/defense/stop", summary="Emergency stop: nothing automatic from now on, and end what is in force")
+async def stop(s: StopIn, who: Who = "anonymous", src: Source = "none") -> dict:
+    # No second factor and no waiting period here: stopping has to work for whoever notices first.
+    name, how = response._decider(who, src, None)
+    return await autodefense.emergency_stop(name, how, s.reason, s.lift)
+
+
+# ------------------------------------------------------------- what it did, and is doing ----
+@router.post("/defense/evaluate", summary="Look at the new findings now instead of in a moment")
+async def evaluate() -> dict:
+    return await autodefense.run_pass()
+
+
+@router.get("/defense/in-force", summary="Everything in force on the hosts now, and when it ends")
+async def in_force() -> list[dict]:
+    rows = await db.fetch("""
+        SELECT a.id, a.agent_id, a.action_type, a.params, a.status, a.origin, a.requested_by, a.approvals, a.completed_at, a.ends_at, a.ended_at, a.ended_how,
+               d.asset_id, d.reason, d.trigger, EXISTS (SELECT 1 FROM response_actions u WHERE (u.params->>'reverses')::bigint = a.id
+                                                          AND u.status IN ('pending_approval', 'approved', 'dispatched')) AS ending
+          FROM response_actions a LEFT JOIN defense_decisions d ON d.action_id = a.id
+         WHERE a.status = 'completed' AND a.ended_at IS NULL AND (
+               a.action_type = ANY(%(t)s) AND a.ends_at > now() - interval '1 day' OR a.action_type = 'reflex_arm' AND a.ends_at > now()
+            OR a.action_type = ANY(%(r)s) AND NOT EXISTS (SELECT 1 FROM response_actions u WHERE (u.params->>'reverses')::bigint = a.id
+                                                            AND u.status = 'completed'))
+         ORDER BY a.ends_at NULLS LAST, a.id""", {"t": list(timed.TIMED), "r": ["network_isolate", "user_disable"]})
+    return [r | {"target": timed.target_of(r["action_type"], r["params"] or {}), "state": timed.state_of(r),
+                 "ends_early_with": "one person" if r["action_type"] in timed.UNDO else "two people"} for r in rows]
+
+
+@router.post("/defense/actions/{action_id}/undo", summary="End a block, a freeze or a standing order early (one person)")
+async def undo(action_id: int, who: Who = "anonymous", src: Source = "none", role: Role = None, mfa: Mfa = None) -> dict:
+    name, how = await _person(who, src, role, mfa)
+    _need_key()
+    try:
+        return await autodefense.undo(action_id, name, how)
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from None
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from None
+
+
+@router.get("/defense/decisions", summary="What the engine decided, why, and what became of it")
+async def decisions(limit: Annotated[int, Query(ge=1, le=500)] = 40) -> list[dict]:
+    rows = await db.fetch("""
+        SELECT d.id, d.finding_id, d.asset_id, d.agent_id, d.title, d.verdict, d.trigger, d.action_type, d.target, d.blast, d.mode, d.executed, d.action_id,
+               d.reason, d.latency_ms, d.event_at, d.created_at, a.status, a.result->>'output' AS output, a.completed_at, a.ends_at, a.ended_at, a.ended_how
+          FROM defense_decisions d LEFT JOIN response_actions a ON a.id = d.action_id ORDER BY d.created_at DESC, d.id DESC LIMIT %(n)s""", {"n": limit})
+    for r in rows:
+        r["state"] = timed.state_of(r) if r["action_id"] else "nothing was done"
+    return rows
+
+
+# Only decisions about real events whose result the agent confirmed count towards a time or a total.
+_REAL = "event_at IS NOT NULL AND trigger IS DISTINCT FROM 'drill'"
 
 
 @router.get("/defense/stats", summary="Autonomous-defense KPIs")
 async def stats() -> dict:
-    agg = await db.fetch_one(
-        """SELECT count(*) AS decisions,
-                  count(*) FILTER (WHERE executed) AS auto_executed,
-                  count(*) FILTER (WHERE mode='two_person_queued') AS queued,
-                  round(avg(latency_ms) FILTER (WHERE executed))::int AS mttc_ms
-           FROM defense_decisions""")
-    decoys = await db.fetch_one(
-        "SELECT count(*) AS total, count(*) FILTER (WHERE state='tripped') AS tripped FROM honeytokens")
+    agg = await db.fetch_one(f"""
+        SELECT count(*) AS decisions, count(*) FILTER (WHERE executed AND mode IN ('autonomous', 'reflex')) AS auto_executed,
+               count(*) FILTER (WHERE mode = 'reflex' AND executed) AS by_standing_order, count(*) FILTER (WHERE mode = 'two_person_queued') AS queued,
+               count(*) FILTER (WHERE mode = 'held') AS held,
+               (percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms) FILTER (WHERE executed AND mode IN ('autonomous', 'reflex')))::int AS median_ms
+          FROM defense_decisions WHERE {_REAL}""")
+    decoys = await db.fetch_one("SELECT count(*) AS total, count(*) FILTER (WHERE state='tripped') AS tripped FROM honeytokens")
     return {"sentinel": agg or {}, "decoys": decoys or {}}
+
+
+@router.get("/defense/record", summary="How well it has done: times, failures, and how often people disagreed")
+async def record(days: Annotated[int, Query(ge=1, le=365)] = 30) -> dict:
+    p = {"d": days}
+    by = await db.fetch(f"""
+        SELECT d.trigger, d.mode, d.action_type, count(*) AS n, count(*) FILTER (WHERE d.executed) AS confirmed,
+               count(*) FILTER (WHERE a.status IN ('failed', 'verify_failed')) AS failed, count(*) FILTER (WHERE a.ended_how = 'lifted') AS ended_by_people,
+               count(*) FILTER (WHERE a.status = 'rejected') AS refused_by_people,
+               (percentile_cont(0.5) WITHIN GROUP (ORDER BY d.latency_ms) FILTER (WHERE d.executed))::int AS median_ms,
+               (percentile_cont(0.95) WITHIN GROUP (ORDER BY d.latency_ms) FILTER (WHERE d.executed))::int AS p95_ms, max(d.latency_ms) FILTER (WHERE d.executed) AS max_ms
+          FROM defense_decisions d LEFT JOIN response_actions a ON a.id = d.action_id
+         WHERE d.{_REAL.replace("trigger", "d.trigger")} AND d.created_at > now() - make_interval(days => %(d)s)
+         GROUP BY 1, 2, 3 ORDER BY 1, 2, 3""", p)
+    auto = [r for r in by if r["mode"] in ("autonomous", "reflex")]
+    return {"days": days, "rows": by, "automatic": sum(r["confirmed"] for r in auto), "failed": sum(r["failed"] for r in auto),
+            "ended_by_people": sum(r["ended_by_people"] for r in auto),
+            "note": "Times run from the event on the host to the agent's confirmation, corrected for the host's measured clock error. "
+                    "Drills are not counted. An action a person ended early is the nearest thing to a wrong one."}
+
+
+# ----------------------------------------------------------------- is it really on? ---------
+def _ago(t: datetime | None) -> float | None:
+    return None if t is None else (datetime.now(timezone.utc) - t).total_seconds()
+
+
+def _span(s: float) -> str:
+    return f"{s:.0f} s" if s < 120 else f"{s / 60:.0f} min" if s < 7200 else f"{s / 3600:.0f} h" if s < 172800 else f"{s / 86400:.0f} days"
+
+
+@router.get("/defense/health", summary="Every link of the chain, checked: would it act right now?")
+async def health() -> dict:
+    beats = {r["name"]: r for r in await db.fetch("SELECT name, at, detail FROM heartbeats")}
+    pol = await autodefense.policy()
+    checks: list[dict] = []
+
+    def add(name: str, ok: bool | None, text: str, needed: bool = True) -> None:
+        checks.append({"name": name, "ok": ok, "text": text, "needed": needed})
+
+    e = beats.get("engine")
+    late = _ago(e["at"]) if e else None
+    add("The engine is running", late is not None and late < max(30, settings.defense_interval_s * 5),
+        "it is switched off (DEFENSE_INTERVAL_S=0)" if settings.defense_interval_s <= 0 else "it has never run" if late is None
+        else f"last looked {_span(late)} ago, looks every {settings.defense_interval_s:g} s")
+    d = beats.get("detection")
+    late, every = (_ago(d["at"]), int((d["detail"] or {}).get("every_s") or 0)) if d else (None, 0)
+    add("Detection is running", every > 0 and late is not None and late < max(60, every * 4),
+        "it has never run" if late is None else f"last pass {_span(late)} ago" + (f", every {every} s" if every else ", and it only runs when someone starts it (INTEL_LOOP_SEC)"))
+    add("Commands can be signed", signing.signing_available(), "the signing key is readable" if signing.signing_available() else "the signing key is missing")
+    agents = await db.fetch("""SELECT c.agent_id, c.seen_at, c.skew_s, c.flagged, c.cannot, c.seen_at > now() - interval '1 minute' AS here,
+                (SELECT count(*) FROM response_actions a WHERE a.agent_id = c.agent_id AND a.action_type = 'reflex_arm' AND a.status = 'completed'
+                    AND a.ended_at IS NULL AND a.ends_at > now()) AS orders
+           FROM agent_clock c LEFT JOIN agent_credentials k USING (agent_id) WHERE k.revoked_at IS NULL ORDER BY c.agent_id""")
+    here = [a for a in agents if a["here"]]
+    add("Hosts are listening", bool(here), f"{len(here)} of {len(agents)} agent(s) asked for commands in the last minute")
+    unable = {a["agent_id"]: no for a in here if (no := timed.cannot(a["cannot"]))}
+    if here:
+        add("Hosts can carry it out", not unable, "every host can block an address and freeze a session" if not unable else
+            "; ".join(f"{a} cannot {' or '.join({'ip_block': 'block', 'session_pause': 'freeze'}.get(k, k) for k in no)}: {', '.join(no.values())}" for a, no in unable.items()),
+            needed=all("ip_block" in unable.get(a["agent_id"], {}) for a in here))
+    wrong = [a["agent_id"] for a in here if a["flagged"]]
+    add("Clocks agree", not wrong, "all within a minute of the server" if not wrong else f"wrong clock on {', '.join(wrong)}: their agents may refuse commands", needed=bool(wrong))
+    decoys = await db.fetch_one("SELECT count(*) AS n FROM honeytokens WHERE confirmed_at > now() - interval '1 hour' AND state = 'armed'") or {"n": 0}
+    add("Decoys are in place", decoys["n"] > 0, f"{decoys['n']} watched by an agent", needed=False)
+    orders = sum(a["orders"] for a in here)
+    add("Standing orders", orders > 0, f"{orders} in force: these work even when a host is cut off from this server" if orders else "none: a host cut off from this server can do nothing by itself", needed=False)
+    last = next((x for x in await drills(limit=20) if x["passed"] is not None), None)
+    add("Last fire drill", None if last is None else last["passed"], "never done" if last is None else
+        (f"passed on {last['agent_id']} {_span(_ago(last['started_at']))} ago: {last['event_to_action_s']:.1f} s from event to action" if last["passed"]
+         else f"failed on {last['agent_id']}: {last['problem']}"), needed=False)
+    works = all(c["ok"] for c in checks if c["needed"])
+    return {"works": works, "acts_alone": pol["acts_alone"] if works else [], "level": pol["level"], "why_advisory": pol["why_advisory"],
+            "summary": ("Autonomous defense is stopped." if pol["stopped"] else "The chain is broken: this server would do nothing." + (" Standing orders on the hosts still work." if orders else "") if not works
+                        else "Working, and it only asks: every action waits for two people." if not pol["acts_alone"]
+                        else "Working, and it acts alone on: " + " and ".join({"ip_block": "blocking an address", "session_pause": "freezing a login session"}[a] for a in pol["acts_alone"]) + "."),
+            "checks": checks, "agents": agents}
+
+
+# ------------------------------------------------------------------------- fire drill --------
+class DrillIn(BaseModel):
+    agent_id: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/defense/drill", summary="Fire drill: send a harmless marker through the whole chain on a real host")
+async def drill(d: DrillIn, who: Who = "anonymous", src: Source = "none", role: Role = None, mfa: Mfa = None) -> dict:
+    """The agent reports a marker event naming an address from the documentation network (192.0.2.0/24, which
+    belongs to nobody). Detection has to find it, the engine has to decide, and the agent has to block that
+    address for a minute: the same code, the same signature and the same firewall as a real attack."""
+    name, how = await _person(who, src, role, mfa)
+    _need_key()
+    if (await autodefense.policy())["stopped"]:
+        raise HTTPException(409, "autonomous defense is stopped: a drill would not get through")
+    if not await db.fetch_one("SELECT 1 AS x FROM agent_clock WHERE agent_id=%(a)s AND seen_at > now() - interval '2 minutes'", {"a": d.agent_id}):
+        raise HTTPException(409, f"{d.agent_id} has not asked for commands in the last two minutes")
+    async with db.transaction() as conn:
+        await db.tx_execute(conn, "SELECT pg_advisory_xact_lock(hashtext(%(a)s)) AS x", {"a": "drill:" + d.agent_id})
+        used = {r["address"] for r in await db.tx_fetch(conn, "SELECT address, started_at > now() - interval '2 minutes' AS running FROM defense_drills "
+                                                              "WHERE agent_id=%(a)s AND started_at > now() - interval '1 day'", {"a": d.agent_id})}
+        if await db.tx_execute(conn, "SELECT 1 AS x FROM defense_drills WHERE agent_id=%(a)s AND started_at > now() - interval '90 seconds'", {"a": d.agent_id}):
+            raise HTTPException(409, "a drill is already running on this host")
+        address = random.choice([a for i in range(1, 255) if (a := f"192.0.2.{i}") not in used] or ["192.0.2.1"])  # noqa: S311 - not a secret
+        row = await db.tx_execute(conn, "INSERT INTO defense_drills (agent_id, address, started_by) VALUES (%(a)s,%(ip)s,%(w)s) RETURNING id",
+                                  {"a": d.agent_id, "ip": address, "w": name})
+        aid = await response.issue_signed(conn, d.agent_id, "drill", {"drill_id": row["id"], "address": address}, name, origin="person",
+                                          approval={"approver": name, "source": how, "at": datetime.now(timezone.utc).isoformat()}, why={"drill": row["id"]})
+        await db.tx_execute(conn, "UPDATE defense_drills SET action_id=%(x)s WHERE id=%(i)s", {"x": aid, "i": row["id"]})
+    timed.wake()
+    return {"id": row["id"], "agent_id": d.agent_id, "address": address, "action_id": aid}
+
+
+_STAGES = [("sent", "The agent took the command", "the agent is not asking for commands"),
+           ("marked", "The host reported the marker event", "the agent did not confirm the marker"),
+           ("detected", "Detection found it", "detection did not find it: is it running all the time (INTEL_LOOP_SEC), and does this agent's telemetry arrive?"),
+           ("decided", "The engine decided", "the engine did not act on it"),
+           ("delivered", "The agent took the order to block", "the agent did not fetch the order"),
+           ("contained", "The firewall blocks the address", "the agent could not block"),
+           ("ended", "The block ended by itself", "no word yet that the block has ended")]
+
+
+@router.get("/defense/drills", summary="Fire drills, with the time every stage took")
+async def drills(limit: Annotated[int, Query(ge=1, le=100)] = 10) -> list[dict]:
+    rows = await db.fetch("""
+        SELECT r.id, r.agent_id, r.address, r.started_by, r.started_at, m.status AS marker_status, m.dispatched_at AS sent, m.completed_at AS marked,
+               m.result->>'output' AS marker_output, f.first_seen AS detected, d.created_at AS decided, d.mode, d.reason, d.latency_ms,
+               b.status AS block_status, b.dispatched_at AS delivered, b.completed_at AS contained, b.result->>'output' AS block_output, b.ended_at AS ended
+          FROM defense_drills r LEFT JOIN response_actions m ON m.id = r.action_id
+          LEFT JOIN LATERAL (SELECT id, first_seen FROM findings WHERE rule_id = 'vyrex.drill' AND raw_ref = r.id::text AND evidence->>'agent_id' = r.agent_id LIMIT 1) f ON true
+          LEFT JOIN LATERAL (SELECT * FROM defense_decisions WHERE finding_id = f.id AND trigger = 'drill' ORDER BY (mode = 'autonomous') DESC, id LIMIT 1) d ON true
+          LEFT JOIN response_actions b ON b.id = d.action_id
+         ORDER BY r.id DESC LIMIT %(n)s""", {"n": limit})
+    out = []
+    for r in rows:
+        why = (r["marker_output"] if r["marker_status"] in ("failed", "verify_failed") else r["reason"] if r["mode"] == "held"
+               else r["block_output"] if r["block_status"] in ("failed", "verify_failed") else None)
+        at = {k: r[k] for k, *_ in _STAGES}
+        if why:
+            at["marked" if r["marker_status"] != "completed" else "contained"] = None
+        stages = [{"stage": k, "text": text, "at": at[k], "after_s": (at[k] - r["started_at"]).total_seconds() if at[k] else None} for k, text, _ in _STAGES]
+        missing = next((hint for k, _, hint in _STAGES[:-1] if at[k] is None), None)
+        over = why is not None or _ago(r["started_at"]) > 180
+        passed = True if missing is None else False if over else None
+        out.append({"id": r["id"], "agent_id": r["agent_id"], "address": r["address"], "started_by": r["started_by"], "started_at": r["started_at"],
+                    "stages": stages, "passed": passed, "problem": (why or missing) if passed is False else None,
+                    "event_to_action_s": r["latency_ms"] / 1000 if r["latency_ms"] is not None else
+                    ((at["contained"] - at["marked"]).total_seconds() if at["contained"] and at["marked"] else None)})
+    return out
+
+
+# ---------------------------------------------------- requests that wait for two people --------
+class RequestIn(BaseModel):
+    agent_id: str = Field(min_length=1, max_length=128)
+    action_type: Literal["ip_block", "session_pause", "file_rollback", "rollback_undo", "baseline_accept", "reflex_arm"]
+    params: dict = {}
+
+
+@router.post("/defense/requests", summary="Ask for a block, a freeze, a file repair or a standing order (two people approve)")
+async def ask(r: RequestIn, who: Who = "anonymous") -> dict:
+    return await response.create_request(None, response.ActionIn(agent_id=r.agent_id, action_type=r.action_type, params=r.params), who)
+
+
+# ------------------------------------------------------------------------ the agents' side ----
+class EndedIn(BaseModel):
+    ref: str = Field(max_length=200)
+    how: Literal["expired", "lifted"]
+    output: str = Field("", max_length=4000)
+    at: datetime
+
+
+class DoneIn(BaseModel):
+    ref: str = Field(min_length=1, max_length=200)
+    type: Literal["session_pause", "ip_block", "none"]
+    params: dict[str, Any] | None = None
+    ok: bool
+    output: str = Field("", max_length=4000)
+    at: datetime
+
+
+class ReflexIn(BaseModel):
+    order: int
+    trigger: Literal["decoy_touched", "sensor_tamper"]
+    event: dict[str, Any]
+    done: list[DoneIn] = Field(min_length=1, max_length=4)
+    event_at: datetime
+    took_ms: int = Field(ge=0)
+
+
+@router.post("/v1/agents/{agent_id}/ended", summary="Agent reports that a timed action has ended")
+async def ended(agent_id: str, e: EndedIn, authorization: Annotated[str | None, Header()] = None) -> dict:
+    await agent_auth.require_agent_as(authorization, agent_id)
+    async with db.transaction() as conn:
+        a = await db.tx_execute(conn, "SELECT id FROM response_actions WHERE agent_id=%(a)s AND (agent_ref=%(r)s OR id::text=%(r)s) AND action_type = ANY(%(t)s)",
+                                {"a": agent_id, "r": e.ref, "t": list(timed.TIMED)})
+        if a is None:
+            raise HTTPException(404, "no such timed action on this agent")
+        skew = await db.tx_execute(conn, "SELECT skew_s FROM agent_clock WHERE agent_id=%(a)s", {"a": agent_id})
+        at = min(e.at.replace(tzinfo=e.at.tzinfo or timezone.utc) - timedelta(seconds=skew["skew_s"] if skew else 0), datetime.now(timezone.utc))
+        new = await timed.mark_ended(conn, a["id"], e.how, e.output, at)
+    return {"id": a["id"], "recorded": new}
+
+
+@router.post("/v1/agents/{agent_id}/reflex", summary="Agent reports that it carried out a standing order")
+async def reflex(agent_id: str, r: ReflexIn, authorization: Annotated[str | None, Header()] = None) -> dict:
+    await agent_auth.require_agent_as(authorization, agent_id)
+    note = r.model_dump()
+    note["event_at"] = r.event_at.replace(tzinfo=r.event_at.tzinfo or timezone.utc)
+    for d in note["done"]:
+        d["at"], d["params"] = d["at"].replace(tzinfo=d["at"].tzinfo or timezone.utc), d["params"] or {}
+    return {"recorded": await autodefense.record_reflex(agent_id, note)}
 
 
 # --------------------------------------------------------------- DECOY ---------
@@ -250,8 +410,22 @@ class TripIn(BaseModel):
 
 @router.get("/defense/decoys", summary="List honeytokens")
 async def list_decoys() -> list[dict]:
+    """`state` says what is known: 'not confirmed' means no agent has reported the decoy in place,
+    so nothing would notice it being touched."""
     return await db.fetch(
-        "SELECT id, name, kind, location, state, tripped_at, tripped_by FROM honeytokens ORDER BY id")
+        """SELECT id, name, kind, location, host_id, path, confirmed_at, reads_watched, tripped_at, tripped_by,
+                  CASE WHEN state = 'tripped' THEN 'tripped' WHEN confirmed_at IS NULL THEN 'not confirmed'
+                       WHEN confirmed_at < now() - interval '1 hour' THEN 'lost' ELSE 'armed' END AS state
+           FROM honeytokens ORDER BY id""")
+
+
+@router.post("/defense/decoys/{decoy_id}/rearm", summary="After looking into it, watch a tripped decoy again")
+async def rearm_decoy(decoy_id: int, who: Who = "anonymous") -> dict:
+    row = await db.execute("UPDATE honeytokens SET state='armed', tripped_at=NULL, tripped_by=NULL, rearmed_at=now() "
+                           "WHERE id=%(id)s AND state='tripped' RETURNING id, name", {"id": decoy_id})
+    if not row:
+        raise HTTPException(409, "this decoy is not tripped")
+    return row | {"state": "armed", "by": who}
 
 
 @router.post("/defense/decoys", summary="Plant a honeytoken")
@@ -262,58 +436,58 @@ async def add_decoy(d: DecoyIn) -> dict:
         {"n": d.name, "k": d.kind, "l": d.location})
 
 
-@router.post("/defense/decoys/{decoy_id}/trip", summary="Tripwire — an attacker touched a decoy")
-async def trip_decoy(decoy_id: int, t: TripIn) -> dict:
-    dec = await db.fetch_one("SELECT * FROM honeytokens WHERE id=%(id)s", {"id": decoy_id})
-    if not dec:
+@router.post("/defense/decoys/{decoy_id}/trip", summary="Mark a decoy as touched by hand, for practice (nothing is sent to any host)")
+async def trip_decoy(decoy_id: int, t: TripIn, who: Who = "anonymous") -> dict:
+    """The real path is the kernel reporting the touch (services/intel-enricher). This only changes the
+    record, so it says so. For practice on a real host, use the fire drill."""
+    row = await db.execute("UPDATE honeytokens SET state='tripped', tripped_at=now(), tripped_by=%(s)s WHERE id=%(i)s RETURNING id",
+                           {"s": f"{t.source or 'practice'} (marked by {who})"[:200], "i": decoy_id})
+    if not row:
         raise HTTPException(404, "honeytoken not found")
-    src = t.source or "unknown"
-    await db.execute(
-        "UPDATE honeytokens SET state='tripped', tripped_at=now(), tripped_by=%(s)s WHERE id=%(id)s",
-        {"s": src, "id": decoy_id})
-    # 100%-confidence signal → propose isolation of the source (reversible IP block).
-    action_id = await _auto_execute(
-        {"id": None, "asset_id": src},
-        {"action": "ip_block", "blast": "low", "reason": f"honeytoken '{dec['name']}' tripped by {src}"})
-    return {"id": decoy_id, "state": "tripped", "tripped_by": src, "confidence": 1.0,
-            "response_action_id": action_id, "note": "source auto-isolated; full attack path captured"}
+    return {"id": decoy_id, "state": "tripped", "practice": True, "note": "marked in the record only: no host was touched and nothing was blocked"}
 
 
 # --------------------------------------------------------------- MEND ----------
 class HealIn(BaseModel):
     target: str
     asset_id: str | None = None
-    action: str = "restore_baseline"   # restore_baseline | kill_persistence | rollback_config
+    action: str = "restore_baseline"
 
 
-@router.post("/defense/heal", summary="Self-healing remediation (NOT IMPLEMENTED: records intent only)")
-async def heal(h: HealIn) -> dict:
-    """Records a remediation REQUEST. No executor exists: nothing on any host changes.
-
-    Review fix D1.7: this used to insert the row as 'completed' with the detail
-    "<action> applied to <target>", i.e. it reported a remediation that never happened.
-    A security product must not claim an action it did not take, so the row is now
-    'not_executed' and the response says so explicitly.
-    """
+@router.post("/defense/heal", summary="Put back the known-good copy of a changed file (two people approve)")
+async def heal(h: HealIn, who: Who = "anonymous") -> dict:
+    """Finds the change on record, and asks for exactly that version to be replaced by the copy the agent
+    kept (agent/mend.go). Nothing changes on the host until two people agree and the agent confirms."""
+    f = await db.fetch_one("""SELECT id, evidence FROM findings WHERE asset_id=%(a)s AND evidence->'actor'->>'path' = %(p)s AND evidence ? 'agent_id'
+                                 AND evidence->>'rule_file' LIKE 'vyrex/fim_%%' ORDER BY last_seen DESC LIMIT 1""", {"a": h.asset_id, "p": h.target})
+    j = autodefense.judge({"rule_id": "", "severity": "HIGH", "evidence": f["evidence"]}) if f else None
+    act, why = None, "no recorded change of this file by an agent that keeps a good copy of it (MEND_PATHS)"
+    if j:
+        step = j.steps[0]
+        act = await response.create_request(None, response.ActionIn(agent_id=f["evidence"]["agent_id"], action_type=step.action,
+                                                                    params=step.params | {"finding_id": f["id"], "reason": j.reason}), who)
     row = await db.execute(
-        """INSERT INTO remediations (target, asset_id, action, detail, status)
-           VALUES (%(t)s,%(a)s,%(act)s,%(d)s,'not_executed')
-           RETURNING id, target, asset_id, action, status, created_at""",
-        {"t": h.target, "a": h.asset_id, "act": h.action,
-         "d": f"{h.action} requested for {h.target} on {h.asset_id or 'host'} - "
-              "NOT executed: no remediation executor is implemented"})
-    audit.append(row["id"], "remediation_requested", "vyrex-mend",
-                 {"target": h.target, "asset_id": h.asset_id, "action": h.action, "executed": False})
-    row["executed"] = False
-    row["note"] = "recorded only: VYREX has no remediation executor yet, so nothing was changed on the host"
-    return row
+        """INSERT INTO remediations (target, asset_id, action, detail, status, action_id) VALUES (%(t)s,%(a)s,%(act)s,%(d)s,%(s)s,%(i)s)
+           RETURNING id, target, asset_id, action, status, action_id, created_at""",
+        {"t": h.target, "a": h.asset_id, "act": h.action, "s": "requested" if act else "not_executed", "i": act["id"] if act else None,
+         "d": f"waits for two people (action #{act['id']})" if act else f"NOT executed: {why}"})
+    return row | {"executed": False, "note": f"nothing has changed yet: action #{act['id']} waits for two people" if act else f"nothing was changed: {why}"}
 
 
-@router.get("/defense/remediations", summary="Self-healing history")
-async def remediations(limit: int = 40) -> list[dict]:
-    return await db.fetch(
-        "SELECT id, target, asset_id, action, status, created_at FROM remediations ORDER BY created_at DESC LIMIT %(n)s",
-        {"n": limit})
+@router.get("/defense/remediations", summary="File repairs: asked for, and what became of them")
+async def remediations(limit: Annotated[int, Query(ge=1, le=500)] = 40) -> list[dict]:
+    rows = await db.fetch("""
+        SELECT r.id, r.target, r.asset_id, r.action, r.status AS recorded, r.created_at, r.action_id, a.status, a.action_type, a.result->>'output' AS output
+          FROM remediations r LEFT JOIN response_actions a ON a.id = r.action_id
+        UNION ALL
+        SELECT NULL, a.params->>'path', a.agent_id, a.action_type, 'requested', a.created_at, a.id, a.status, a.action_type, a.result->>'output'
+          FROM response_actions a WHERE a.action_type IN ('file_rollback', 'rollback_undo', 'baseline_accept')
+           AND NOT EXISTS (SELECT 1 FROM remediations r WHERE r.action_id = a.id)
+         ORDER BY created_at DESC LIMIT %(n)s""", {"n": limit})
+    for r in rows:
+        r["state"] = timed.state_of(r) if r["action_id"] else "nothing was changed"
+        r["status"] = r["status"] or r["recorded"]
+    return rows
 
 
 # --------------------------------------------------------------- FORGE ---------
@@ -334,8 +508,11 @@ async def emulate() -> dict:
     `blocked` counts only `covered`; `succeeded` counts the rest, so existing readers of
     those two fields now get the honest numbers.
     """
-    covered, observed = set(), set()
-    for r in await db.fetch(
+    observed: set[str] = set()
+    # What the detection worker says it really runs. Until it has run once, only the typed list is known.
+    running = await db.fetch("SELECT DISTINCT technique FROM sensor_rules WHERE technique IS NOT NULL AND running")
+    covered = {str(r["technique"]).split(".")[0] for r in running}
+    for r in () if running else await db.fetch(
             "SELECT DISTINCT technique FROM detection_rules WHERE technique IS NOT NULL AND enabled "
             "AND name NOT LIKE %(ph)s AND name NOT LIKE 'Auto-hardening:%%'",
             {"ph": PLACEHOLDER_PREFIX + "%"}):
@@ -357,7 +534,7 @@ async def emulate() -> dict:
         "INSERT INTO emulations (techniques, blocked, succeeded) VALUES (%(t)s,%(b)s,%(s)s) RETURNING id",
         {"t": json.dumps(results), "b": blocked, "s": succeeded})
     return {"id": row["id"] if row else None, "blocked": blocked, "succeeded": succeeded,
-            "results": results, "simulated": True,
+            "results": results, "simulated": True, "counted_from": "rules the detection worker runs" if running else "the rule list; the detection worker has not reported",
             "method": "detection-rule coverage lookup; no technique is actually executed"}
 
 

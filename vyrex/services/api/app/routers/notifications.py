@@ -1,56 +1,19 @@
-"""Alerting / notifications — the analyst's alert inbox.
-
-Rules turn live state into alerts an analyst must see: a *critical* finding, or an incident
-that has *breached SLA*. Generation is idempotent (deduped), so /refresh can be called on
-every console load without piling up duplicates. No extra worker — it derives from the
-findings/incidents already in the DB.
-"""
+"""The alert inbox. What becomes an alert is decided in app/attention.py and raised, each once, by
+the duty loop (app/duty.py)."""
 from __future__ import annotations
 
-import json
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 
-from .. import db
+from .. import auth_guard, db, duty, selfcheck
 
 router = APIRouter(tags=["notifications"])
 
-CRITICAL_THRESHOLD = 80.0
-
-
-@router.post("/notifications/refresh", summary="(Re)generate alerts from current findings & incidents")
+@router.post("/notifications/refresh", summary="Raise new alerts now (this also happens by itself every few seconds)")
 async def refresh() -> dict:
-    created = 0
-    # Rule 1: critical-risk findings.
-    crits = await db.fetch(
-        "SELECT id, title, asset_id, risk_score FROM findings "
-        "WHERE risk_score >= %(t)s ORDER BY risk_score DESC LIMIT 100",
-        {"t": CRITICAL_THRESHOLD},
-    )
-    for f in crits:
-        row = await db.execute(
-            """INSERT INTO notifications (dedup_key, kind, severity, title, body, ref_type, ref_id)
-               VALUES (%(k)s,'critical_finding','critical',%(title)s,%(body)s,'finding',%(rid)s)
-               ON CONFLICT (dedup_key) DO NOTHING RETURNING id""",
-            {"k": f"crit:{f['id']}", "title": f"Critical risk on {f['asset_id']}",
-             "body": f["title"], "rid": str(f["id"])},
-        )
-        created += 1 if row else 0
-    # Rule 2: SLA-breached incidents.
-    breaches = await db.fetch(
-        "SELECT id, title FROM incidents WHERE sla_due < now() "
-        "AND status NOT IN ('resolved','closed') LIMIT 100"
-    )
-    for i in breaches:
-        row = await db.execute(
-            """INSERT INTO notifications (dedup_key, kind, severity, title, body, ref_type, ref_id)
-               VALUES (%(k)s,'sla_breach','high',%(title)s,%(body)s,'incident',%(rid)s)
-               ON CONFLICT (dedup_key) DO NOTHING RETURNING id""",
-            {"k": f"sla:{i['id']}", "title": "SLA breached", "body": i["title"], "rid": str(i["id"])},
-        )
-        created += 1 if row else 0
-    return {"created": created}
+    return {"created": await duty.alerts()}
 
 
 @router.get("/notifications", summary="List alerts (unacknowledged first)")
@@ -66,10 +29,34 @@ async def list_notifications(
     )
 
 
+class Message(BaseModel):
+    title: str = Field(min_length=3, max_length=200)
+    body: str = Field(default="", max_length=1000)
+    severity: str = Field(default="info", pattern="^(info|low|medium|high|critical)$")
+    key: str = Field(default="", max_length=120, description="the same key says it once a day")
+    repeat: str = Field(default="daily", pattern="^(daily|never)$", description="never: the same key says it once, ever")
+
+
+@router.post("/notifications", summary="Leave a message for the SOC (used by the automation engine)")
+async def leave_message(m: Message, who: Annotated[str, Depends(auth_guard.current_actor)]) -> dict:
+    """It appears with the alerts and leaves through the same channels by the same rules. The same
+    key is said once a day, so a workflow that runs every five minutes does not repeat itself."""
+    key = f"msg:{m.key or m.title}:{duty._today() if m.repeat == 'daily' else 'once'}"
+    new = await duty._note(key, "automation" if who == "n8n" else "message", m.severity, m.title, m.body, "message", who)
+    return {"new": new, "title": m.title, "severity": m.severity}
+
+
+@router.get("/self-check", summary="Is VYREX itself all right: agents, detector, stores, logs, certificates, disk")
+async def self_check() -> dict:
+    return await selfcheck.status()
+
+
 @router.post("/notifications/{notification_id}/ack", summary="Acknowledge an alert")
 async def ack(notification_id: int) -> dict:
     row = await db.execute(
         "UPDATE notifications SET acknowledged = true WHERE id = %(id)s RETURNING id, acknowledged",
         {"id": notification_id},
     )
-    return row or {}
+    if not row:
+        raise HTTPException(404, "alert not found")
+    return row

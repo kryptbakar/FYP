@@ -5,12 +5,14 @@ Read-only; mutations (triage, status changes) arrive with incident management.
 """
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from .. import db
+from .. import audit, db
+from ..auth_guard import current_actor
+from ..receipts import _BAND
 
 router = APIRouter(tags=["assessment"])
 
@@ -61,20 +63,42 @@ async def get_asset(host_id: str) -> dict:
     return {"asset": asset, "findings": findings, "compliance": compliance}
 
 
+Short = Annotated[str | None, Field(max_length=200)]
+
+
 class AssetPatch(BaseModel):
-    criticality: float = Field(ge=0.0, le=1.0)
+    """Only what is sent changes. null takes a value back to "nobody has said"."""
+    criticality: float | None = Field(default=None, ge=0.0, le=1.0)
+    internet_exposed: bool | None = None
+    owner_team: Short = None
+    environment: Literal["prod", "staging", "dev", "lab"] | None = None
+    business_service: Short = None
+    data_sensitivity: Literal["public", "internal", "confidential", "restricted"] | None = None
+    criticality_rationale: Annotated[str | None, Field(max_length=1000)] = None
 
 
-@router.patch("/assets/{host_id}", summary="Update asset business criticality (drives risk scoring)")
-async def patch_asset(host_id: str, body: AssetPatch) -> dict:
-    """Lets the customer tune the platform to their business: criticality feeds the
-    composite risk score (the next scoring run picks it up)."""
-    row = await db.execute(
-        "UPDATE assets SET criticality = %(c)s WHERE host_id = %(id)s "
-        "RETURNING host_id, hostname, criticality",
-        {"c": body.criticality, "id": host_id},
-    )
-    return row or {}
+@router.patch("/assets/{host_id}", summary="Say what a machine is worth and whether the internet reaches it")
+async def patch_asset(host_id: str, body: AssetPatch, who: Annotated[str, Depends(current_actor)] = "anonymous") -> dict:
+    """Criticality feeds the risk score (within seconds: the scoring service watches
+    context_changed_at); internet_exposed is an entry point for the exposure paths and a
+    reason in the fix plan. Until 2026-12-27 only criticality could be set, so on a site
+    where no agent saw a public address the exposure paths had no entry point at all."""
+    new = body.model_dump(exclude_unset=True)
+    if not new or ("criticality" in new and new["criticality"] is None):
+        raise HTTPException(422, "say what to change" if not new else "criticality is a number from 0 to 1")
+    async with db.transaction() as conn:
+        cur = await conn.execute(f"SELECT {', '.join(new)} FROM assets WHERE host_id = %(id)s FOR UPDATE", {"id": host_id})
+        old = await cur.fetchone()
+        if not old:
+            raise HTTPException(404, "no such machine")
+        cur = await conn.execute(
+            f"UPDATE assets SET {', '.join(f'{k} = %({k})s' for k in new)}, context_changed_at = now() WHERE host_id = %(id)s "
+            "RETURNING host_id, hostname, criticality, criticality_rationale, owner_team, environment, business_service, "
+            "data_sensitivity, internet_exposed", new | {"id": host_id})
+        row = await cur.fetchone()
+        await audit.append_tx(conn, None, "asset_context", who, {
+            "host": host_id, "changed": {k: [None if old[k] is None else str(old[k]), None if v is None else str(v)] for k, v in new.items()}})
+    return row
 
 
 @router.get("/findings", summary="List findings (filterable)")
@@ -102,7 +126,7 @@ async def list_findings(
     params["limit"], params["offset"] = limit, offset
     return await db.fetch(
         f"""
-        SELECT id, asset_id, domain, rule_id, title, severity, cve_id, source_tool, package_name,
+        SELECT id, asset_id, domain, rule_id, title, severity, cve_id, source_tool, attack, package_name,
                package_version, port, proto, cvss_score, cvss_severity, epss, epss_percentile,
                kev, kev_due_date, risk_score, ml_risk_score, risk_rank, status, first_seen, last_seen,
                COALESCE(triage_status,'open') AS triage_status,
@@ -124,6 +148,30 @@ async def get_finding(finding_id: int) -> dict:
     return row or {}
 
 
+async def open_totals() -> dict:
+    """The analyst's queue, counted in the database. The console used to count the list it had
+    loaded, which stops at 150 rows: a site with 600 open findings read "150 ranked"."""
+    rows = await db.fetch(f"""
+        SELECT asset_id, COALESCE(source_tool, 'agent') AS tool, kev, COALESCE((consensus->>'n_sources')::int, (consensus->>'n_tools')::int, 1) > 1 AS agreed,
+               CASE {' '.join(f"WHEN {c} THEN '{b}'" for b, c in _BAND.items())} END AS band, count(*) AS n, max(risk_score)::float AS top
+          FROM findings WHERE risk_score IS NOT NULL
+           AND COALESCE(triage_status, 'open') NOT IN ('false_positive', 'risk_accepted', 'mitigated', 'resolved')
+         GROUP BY 1, 2, 3, 4, 5""")
+    groups = await db.fetch_one("""SELECT count(DISTINCT COALESCE(consensus->>'primary', id::text)) FILTER (WHERE risk_score IS NOT NULL) AS n,
+           count(*) FILTER (WHERE risk_score IS NULL) AS unscored FROM findings WHERE COALESCE(triage_status, 'open') NOT IN ('false_positive', 'risk_accepted', 'mitigated', 'resolved')""")
+    out: dict = {"clusters": (groups or {}).get("n", 0), "unscored": (groups or {}).get("unscored", 0), "n": 0, "kev": 0, "agreed": 0, "bands": dict.fromkeys(_BAND, 0), "by_tool": {}, "by_asset": {}}
+    for r in rows:
+        n = r["n"]
+        out["n"] += n
+        out["kev"] += n if r["kev"] else 0
+        out["agreed"] += n if r["agreed"] else 0
+        out["bands"][r["band"]] = out["bands"].get(r["band"], 0) + n
+        out["by_tool"][r["tool"]] = out["by_tool"].get(r["tool"], 0) + n
+        a = out["by_asset"].setdefault(r["asset_id"], {"n": 0, "top": 0.0})
+        a["n"], a["top"] = a["n"] + n, max(a["top"], r["top"])
+    return out
+
+
 @router.get("/stats/summary", summary="Findings rollup for dashboards")
 async def stats_summary() -> dict:
     by_domain = await db.fetch(
@@ -142,6 +190,7 @@ async def stats_summary() -> dict:
     return {
         "assets": (assets[0]["count"] if assets else 0),
         "kev_findings": (kev[0]["count"] if kev else 0),
+        "open": await open_totals(),
         "by_domain_severity": by_domain,
         "top_cves": top_cves,
     }

@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from .. import db
 from ..config import settings
@@ -45,41 +45,64 @@ async def recent_detections(limit: Annotated[int, Query(ge=1, le=200)] = 30) -> 
 
 
 # ----------------------------------------------------------------- log search ---
-def _os_search(query: str, kind: str | None, minutes: int, size: int) -> dict:
+def _os_search(query: str, kind: str | None, minutes: int, size: int, *, host: str | None = None, offset: int = 0, facets: bool = False) -> dict:
     must: list[dict] = []
     if query:
-        must.append({"query_string": {"query": query, "default_field": "*"}})
-    if kind:
-        must.append({"term": {"kind": kind}})
-    body = {
-        "size": size,
+        must.append({"query_string": {"query": query, "default_field": "*", "lenient": True}})
+    only: dict = {"term": {"kind": kind}} if kind else {"match_all": {}}
+    narrow = [only] if kind and not facets else []
+    if host:
+        narrow.append({"bool": {"should": [{"term": {"host.host_id": host}}, {"term": {"host.hostname": host}}]}})
+    body: dict = {
+        "size": size, "from": offset, "track_total_hits": True,        # without it OpenSearch stops counting at 10,000
         "sort": [{"ingested_at": {"order": "desc"}}],
         "query": {"bool": {
             "must": must or [{"match_all": {}}],
-            "filter": [{"range": {"ingested_at": {"gte": f"now-{minutes}m"}}}],
+            "filter": [{"range": {"ingested_at": {"gte": f"now-{minutes}m"}}}, *narrow],
         }},
     }
+    if facets:
+        # The kinds are counted without the chosen kind, so that a person can go from one to the next.
+        body["post_filter"] = only
+        body["aggs"] = {"kinds": {"terms": {"field": "kind", "size": 40}},
+                        "chosen": {"filter": only, "aggs": {"hosts": {"terms": {"field": "host.host_id", "size": 40}},
+                                                            "time": {"auto_date_histogram": {"field": "ingested_at", "buckets": 48}}}}}
     url = f"{settings.opensearch_url}/telemetry-v1/_search"
     req = urllib.request.Request(
         url, data=json.dumps(body).encode(), method="POST",
         headers={"Content-Type": "application/json", **settings.opensearch_headers()},
     )
     ctx = settings.opensearch_ssl_context() if url.startswith("https") else None
-    with urllib.request.urlopen(req, timeout=5, context=ctx) as resp:  # noqa: S310 (internal, air-gapped)
+    with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:  # noqa: S310 (internal, air-gapped)
         return json.loads(resp.read().decode())
+
+
+def _why(e: urllib.error.HTTPError) -> str:
+    try:
+        cause = json.loads(e.read())["error"]["root_cause"][0]["reason"]
+    except (ValueError, KeyError, IndexError, TypeError, OSError):
+        cause = ""
+    return "This search could not be read. Put words with special characters in quotes, and close every bracket." + (f" ({cause[:160]})" if cause else "")
 
 
 @router.get("/logs/search", summary="Full-text search over raw telemetry (OpenSearch)")
 async def logs_search(
-    q: Annotated[str, Query(description="Lucene query string; blank = match all")] = "",
+    q: Annotated[str, Query(description="Lucene query string; blank = match all", max_length=2000)] = "",
     kind: Annotated[str | None, Query(description="telemetry kind, e.g. ids_alert")] = None,
     minutes: Annotated[int, Query(ge=1, le=43200)] = 1440,
     size: Annotated[int, Query(ge=1, le=200)] = 50,
+    host: Annotated[str | None, Query(description="host id or host name", max_length=253)] = None,
+    offset: Annotated[int, Query(ge=0, le=9800)] = 0,
 ) -> dict:
-    """Search the unified telemetry index. Returns normalised hits (host, kind, time,
-    payload). Unreachable / missing index degrades to an empty result set."""
+    """Search the unified telemetry index. Returns normalised hits (host, kind, time, payload), the true
+    total, and how the matches spread over kinds, hosts and time. A store that does not answer is
+    `available: false`; a query it cannot read is a 400 with the reason."""
     try:
-        raw = await asyncio.to_thread(_os_search, q, kind, minutes, size)
+        raw = await asyncio.to_thread(lambda: _os_search(q, kind, minutes, size, host=host, offset=offset, facets=True))
+    except urllib.error.HTTPError as e:
+        if e.code == 400:
+            raise HTTPException(400, _why(e)) from e
+        return {"total": 0, "hits": [], "available": e.code == 404}      # 404: no event has ever been stored
     except (urllib.error.URLError, OSError, ValueError, TimeoutError):
         return {"total": 0, "hits": [], "available": False}
     hits_raw = (raw.get("hits") or {}).get("hits") or []
@@ -87,20 +110,23 @@ async def logs_search(
     hits = []
     for h in hits_raw:
         src = h.get("_source") or {}
-        host = src.get("host") or {}
+        host_ = src.get("host") or {}
         hits.append({
             "id": h.get("_id"),
             "kind": src.get("kind"),
             "agent_id": src.get("agent_id"),
-            "hostname": host.get("hostname") or host.get("host_id"),
+            "hostname": host_.get("hostname") or host_.get("host_id"),
             "ingested_at": src.get("ingested_at"),
             "collected_at": src.get("collected_at"),
             "payload": src.get("payload") or {},
         })
-    return {"total": total, "hits": hits, "available": True}
+    ag = raw.get("aggregations") or {}
+    ag = {**ag, **(ag.get("chosen") or {})}
+    count = lambda n: [{"name": b["key"], "n": b["doc_count"]} for b in (ag.get(n) or {}).get("buckets", [])]          # noqa: E731
+    return {"total": total, "hits": hits, "available": True, "offset": offset, "kinds": count("kinds"), "hosts": count("hosts"),
+            "time": [{"at": b.get("key_as_string"), "n": b["doc_count"]} for b in (ag.get("time") or {}).get("buckets", [])]}
 
 
-# -------------------------------------------------------- response-action audit ---
 @router.get("/response/actions/{action_id}/audit", summary="Hash-chained lifecycle for one action")
 async def action_audit(action_id: int) -> list[dict]:
     """The full, human-readable signed lifecycle of a containment action

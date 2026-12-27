@@ -3,16 +3,23 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from .. import db
 from ..auth_guard import current_actor
+from ..cases import SLA_HOURS          # hours to resolve, by severity
 
 router = APIRouter(prefix="/incidents", tags=["incidents"])
 
-# SLA target (hours to resolve) by severity.
-SLA_HOURS = {"critical": 4, "high": 24, "medium": 72, "low": 168, "info": 336}
+STATES = ("open", "in_progress", "resolved", "closed")
+
+
+def _severity(value: str) -> str:
+    s = value.strip().lower()
+    if s not in SLA_HOURS:
+        raise HTTPException(400, f"unknown severity; allowed: {', '.join(SLA_HOURS)}")
+    return s
 
 
 class IncidentIn(BaseModel):
@@ -33,9 +40,20 @@ class LinkIn(BaseModel):
     finding_ids: list[int]
 
 
+async def _known_findings(ids: list[int]) -> None:
+    if ids:
+        have = {r["id"] for r in await db.fetch("SELECT id FROM findings WHERE id = ANY(%(i)s)", {"i": ids})}
+        if missing := [i for i in ids if i not in have]:
+            raise HTTPException(404, f"no such finding: {', '.join(map(str, missing[:5]))}")
+
+
 @router.post("", summary="Open an incident (optionally from findings)")
 async def create(inc: IncidentIn, who: Annotated[str, Depends(current_actor)] = "anonymous") -> dict:
-    hours = SLA_HOURS.get(inc.severity.lower(), 72)
+    inc.severity = _severity(inc.severity)
+    if not inc.title.strip():
+        raise HTTPException(400, "a case needs a title")
+    await _known_findings(inc.finding_ids)
+    hours = SLA_HOURS[inc.severity]
     row = await db.execute(
         """
         INSERT INTO incidents (title, description, severity, assignee, created_by, sla_due)
@@ -102,21 +120,31 @@ async def get_incident(incident_id: int) -> dict:
 async def patch_incident(incident_id: int, p: IncidentPatch) -> dict:
     sets, params = ["updated_at = now()"], {"id": incident_id}
     if p.status:
+        if p.status not in STATES:
+            raise HTTPException(400, f"unknown status; allowed: {', '.join(STATES)}")
         sets.append("status = %(status)s"); params["status"] = p.status
-        if p.status == "resolved":
-            sets.append("resolved_at = now()")
+        # Closing without resolving first also ends the clock; opening again starts it again.
+        sets.append("resolved_at = COALESCE(resolved_at, now())" if p.status in ("resolved", "closed") else "resolved_at = NULL")
     if p.assignee is not None:
         sets.append("assignee = %(assignee)s"); params["assignee"] = p.assignee
     if p.severity:
-        sets.append("severity = %(severity)s"); params["severity"] = p.severity
-    return await db.execute(
-        f"UPDATE incidents SET {', '.join(sets)} WHERE id = %(id)s RETURNING id, status, assignee, severity, updated_at",
+        sets.append("severity = %(severity)s"); params["severity"] = _severity(p.severity)
+        # The time to resolve follows the severity, counted from when the case was opened.
+        sets.append("sla_due = created_at + make_interval(hours => %(sla)s)"); params["sla"] = SLA_HOURS[params["severity"]]
+    row = await db.execute(
+        f"UPDATE incidents SET {', '.join(sets)} WHERE id = %(id)s RETURNING id, status, assignee, severity, sla_due, updated_at",
         params,
-    ) or {}
+    )
+    if not row:
+        raise HTTPException(404, "case not found")
+    return row
 
 
 @router.post("/{incident_id}/findings", summary="Link findings (evidence) to an incident")
 async def link_findings(incident_id: int, body: LinkIn) -> dict:
+    if not await db.fetch_one("SELECT 1 AS x FROM incidents WHERE id=%(i)s", {"i": incident_id}):
+        raise HTTPException(404, "case not found")
+    await _known_findings(body.finding_ids)
     for fid in body.finding_ids:
         await db.execute(
             "INSERT INTO incident_findings (incident_id, finding_id) VALUES (%(i)s,%(f)s) ON CONFLICT DO NOTHING",

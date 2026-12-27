@@ -13,7 +13,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 
 from .. import db
-from ..auth_guard import proxy_trusted, role_from_groups
+from ..auth_guard import proxy_trusted, resolve_principal, role_from_groups
 
 router = APIRouter(tags=["identity"])
 
@@ -24,8 +24,11 @@ async def whoami(request: Request) -> dict:
     # roles come from EXACT group names. This used to believe the headers from any caller
     # and match groups by substring ("not-an-admin" displayed as admin).
     if not proxy_trusted(request.headers):
-        return {"authenticated": False, "user": None, "email": None, "roles": [], "role": None,
-                "sso": "none (forward-auth not in front of API)"}
+        # Signed in on VYREX's own page. This used to answer "not authenticated" to every such person.
+        p = getattr(getattr(request, "state", None), "principal", None) or await resolve_principal(request)
+        return {"authenticated": p is not None, "user": p.user if p else None, "email": None, "roles": [p.role] if p else [],
+                "role": p.role if p else None, "mfa": p.mfa if p else None,
+                "sso": "VYREX's own sign-in" if p else "none: nobody is signed in"}
     hdr = request.headers
     user = hdr.get("x-auth-request-user") or hdr.get("x-forwarded-user")
     raw = hdr.get("x-auth-request-groups") or ""

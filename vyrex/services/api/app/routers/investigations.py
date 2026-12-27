@@ -29,7 +29,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from .. import db, ratelimit
+from .. import analyst, db, ratelimit
 from ..auth_guard import current_actor, current_actor_source
 from ..config import settings
 
@@ -45,6 +45,12 @@ class InvestigationIn(BaseModel):
     # Lets a caller retry safely: the same key returns the same investigation instead of
     # starting a second one. Automatic triggers reuse the outbox event_key here.
     idempotency_key: str | None = None
+
+
+class TriageIn(BaseModel):
+    limit: int = Field(default=8, ge=1, le=20)
+    # A finding with a report younger than this is not investigated again.
+    fresh_hours: int = Field(default=24, ge=0, le=720)
 
 
 class ReviewIn(BaseModel):
@@ -125,10 +131,19 @@ async def create_investigation(
         return {"investigation_id": existing["investigation_id"], "status": existing["status"],
                 "existing": True, "detail": "an investigation for this subject is already in flight"}
 
+    out = await open_investigation(body.subject_type, body.subject_id, who, who_src, key=body.idempotency_key)
+    if out.get("existing"):
+        response.status_code = 200
+    return out
+
+
+async def open_investigation(subject_type: str, subject_id: int, who: str, who_src: str = "none",
+                             trigger: str = "manual", key: str | None = None) -> dict:
+    """The row and its outbox entry, in one transaction."""
     inv_id = str(uuid.uuid4())
-    key = body.idempotency_key or f"manual:{body.subject_type}:{body.subject_id}:{inv_id}"
-    payload = {"subject_type": body.subject_type, "subject_id": body.subject_id,
-               "trigger_type": "manual", "requested_by": who, "identity_source": who_src}
+    key = key or f"{trigger}:{subject_type}:{subject_id}:{inv_id}"
+    payload = {"subject_type": subject_type, "subject_id": subject_id,
+               "trigger_type": trigger, "requested_by": who, "identity_source": who_src}
     try:
         async with db.transaction() as conn:
             await db.tx_execute(
@@ -136,8 +151,8 @@ async def create_investigation(
                 """INSERT INTO investigations
                      (investigation_id, subject_type, subject_id, trigger_type,
                       status, idempotency_key, requested_by)
-                   VALUES (%s,%s,%s,'manual','queued',%s,%s)""",
-                (inv_id, body.subject_type, body.subject_id, key, who),
+                   VALUES (%s,%s,%s,%s,'queued',%s,%s)""",
+                (inv_id, subject_type, subject_id, trigger, key, who),
             )
             # Same transaction: the orchestrator can never see a request whose
             # investigation row did not commit.
@@ -145,19 +160,85 @@ async def create_investigation(
                 conn,
                 """INSERT INTO investigation_outbox
                      (event_key, subject_type, subject_id, trigger_type, payload)
-                   VALUES (%s,%s,%s,'manual',%s)
+                   VALUES (%s,%s,%s,%s,%s)
                    ON CONFLICT (event_key) DO NOTHING""",
-                (key, body.subject_type, body.subject_id, json.dumps(payload)),
+                (key, subject_type, subject_id, trigger, json.dumps(payload)),
             )
     except psycopg.errors.UniqueViolation:
         # Lost a race against a concurrent request; hand back the winner.
-        existing = await _active_for(body.subject_type, body.subject_id)
+        existing = await _active_for(subject_type, subject_id)
         if existing:
-            response.status_code = 200
             return {"investigation_id": existing["investigation_id"], "status": existing["status"],
                     "existing": True, "detail": "raced with a concurrent request"}
         raise
     return {"investigation_id": inv_id, "status": "queued"}
+
+
+async def notify_escalations() -> int:
+    """One notification per finding or incident a finished investigation says to escalate.
+
+    Written here and not by the orchestrator, whose database role may not write
+    notifications. The dedup key makes it safe to call as often as anyone likes.
+    """
+    rows = await db.fetch(
+        """INSERT INTO notifications (dedup_key, kind, severity, title, body, ref_type, ref_id)
+           SELECT DISTINCT ON (i.subject_type, i.subject_id)
+                  'agent:escalate:' || CASE i.subject_type WHEN 'finding' THEN '' ELSE i.subject_type || ':' END
+                    || i.subject_id,
+                  -- Escalate means "somebody must act now", so it is never less than high: a small
+                  -- model that wrote ESCALATE and LOW made an alert that no channel sent on.
+                  'agent', CASE lower(r.recommended_severity) WHEN 'critical' THEN 'critical' ELSE 'high' END,
+                  'Investigation says escalate: ' || left(COALESCE(f.title, n.title, i.subject_type || ' ' || i.subject_id), 80),
+                  -- the facts and the first step, not the model's paragraph
+                  COALESCE(NULLIF(r.brief->>'in_one_line', '') || E'\nNext: ' || COALESCE(r.brief->'next_steps'->>0, 'read the report'), r.summary),
+                  i.subject_type, i.subject_id::text
+           FROM investigations i
+           JOIN triage_reports r USING (investigation_id)
+           LEFT JOIN findings f ON i.subject_type = 'finding' AND f.id = i.subject_id
+           LEFT JOIN incidents n ON i.subject_type = 'incident' AND n.id = i.subject_id
+           WHERE COALESCE(r.analyst_disposition, r.recommended_disposition) = 'ESCALATE'
+             AND COALESCE(r.analyst_action, '') <> 'reject'
+             AND i.finished_at > now() - interval '7 days'
+           ORDER BY i.subject_type, i.subject_id, i.finished_at DESC
+           ON CONFLICT (dedup_key) DO NOTHING RETURNING id""")
+    return len(rows)
+
+
+@router.post("/investigations/triage", status_code=202,
+             summary="Investigate the highest-risk open findings that have no recent report")
+async def triage(
+    body: TriageIn,
+    who: Annotated[str, Depends(current_actor)] = "anonymous",
+    who_src: Annotated[str, Depends(current_actor_source)] = "none",
+) -> dict:
+    """The queue version of the old one-shot AI triage: every verdict now comes from a full
+    investigation, with frozen evidence, checked citations and the rule check. Stops at the
+    queue limits and says what it left, so a schedule can call it and pick up the rest later."""
+    notified = await notify_escalations()
+    rows = await db.fetch(
+        """SELECT f.id, f.title, f.asset_id, f.severity, f.risk_score FROM findings f
+           WHERE f.risk_score IS NOT NULL AND COALESCE(f.triage_status, 'open') = 'open'
+             AND NOT EXISTS (SELECT 1 FROM investigations i
+                             WHERE i.subject_type = 'finding' AND i.subject_id = f.id
+                               AND (i.status = ANY(%s) OR (i.status IN ('completed', 'partial')
+                                    AND i.finished_at > now() - make_interval(hours => %s))))
+           ORDER BY f.risk_score DESC, f.id LIMIT %s""",
+        (list(ACTIVE), body.fresh_hours, body.limit))
+    queued, stopped = [], None
+    for f in rows:
+        try:
+            out = await create_investigation(
+                InvestigationIn(subject_type="finding", subject_id=f["id"]), Response(), who, who_src)
+        except HTTPException as e:
+            if e.status_code == 429:
+                stopped = str(e.detail)
+                break
+            if e.status_code == 404:        # deleted since the query
+                continue
+            raise
+        queued.append(dict(f) | {"investigation_id": out["investigation_id"], "status": out["status"]})
+    return {"queued": queued, "considered": len(rows), "left_for_later": len(rows) - len(queued),
+            "stopped_by": stopped, "escalations_notified": notified}
 
 
 # The disagreement queue (survey: validation as a system property). Each condition reads the
@@ -178,22 +259,25 @@ async def list_investigations(status: str | None = None, limit: int = 50,
     """`review` lists only reports an analyst should look at: the model and the rubric rules
     disagree, the rules' floor raised the verdict, a model DISMISS was withheld, or the rules'
     verdict rests on a single evidence item. `pending` (default) hides ones already reviewed."""
+    where, args = [], []
     if review:
-        return await db.fetch(
-            f"""SELECT i.*, r.recommended_disposition, r.analyst_action,
-                       r.rubric_check->>'disposition' AS rules_disposition,
-                       r.rubric_check->>'model_disposition' AS model_disposition,
-                       r.rubric_check->>'rule' AS rules_rule
-                  FROM investigations i JOIN triage_reports r USING (investigation_id)
-                 WHERE {REVIEW[review]} {"AND r.analyst_action IS NULL" if pending else ""}
-                 ORDER BY i.created_at DESC LIMIT %s""",
-            (limit,))
+        where.append(REVIEW[review])
+        if pending:
+            where.append("r.analyst_action IS NULL")
     if status:
-        return await db.fetch(
-            "SELECT * FROM investigations WHERE status=%s ORDER BY created_at DESC LIMIT %s",
-            (status, limit))
+        where.append("i.status = %s")
+        args.append(status)
     return await db.fetch(
-        "SELECT * FROM investigations ORDER BY created_at DESC LIMIT %s", (limit,))
+        f"""SELECT i.*, r.recommended_disposition, r.analyst_action,
+                   r.rubric_check->>'disposition' AS rules_disposition,
+                   r.rubric_check->>'model_disposition' AS model_disposition,
+                   r.rubric_check->>'rule' AS rules_rule,
+                   COALESCE(f.title, n.title) AS subject_title, COALESCE(f.asset_id, n.host) AS subject_host
+              FROM investigations i {"" if review else "LEFT "}JOIN triage_reports r USING (investigation_id)
+              LEFT JOIN findings f ON i.subject_type = 'finding' AND f.id = i.subject_id
+              LEFT JOIN incidents n ON i.subject_type = 'incident' AND n.id = i.subject_id
+             {"WHERE " + " AND ".join(where) if where else ""} ORDER BY i.created_at DESC LIMIT %s""",
+        (*args, limit))
 
 
 @router.get("/investigations/review-counts", summary="Size of the disagreement queue")
@@ -330,4 +414,5 @@ async def orchestrator_status() -> dict:
         "outbox": {r["status"]: r["n"] for r in outbox},
         "pending_outbox": next((r["n"] for r in outbox if r["status"] == "pending"), 0),
         "oldest_pending": (oldest or {}).get("oldest"),
+        "analyst": await analyst.state(),
     }

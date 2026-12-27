@@ -48,6 +48,9 @@ def _one_audit_key(monkeypatch):
     # code default (development: allowed for unenrolled agents). Tests of the production
     # behaviour set it explicitly.
     monkeypatch.setattr(settings, "agent_shared_token_allowed", None)
+    # The autonomous-defense loop starts with the app; tests that want the engine call it.
+    monkeypatch.setattr(settings, "defense_interval_s", 0)
+    monkeypatch.setattr(settings, "duty_interval_s", 0)          # the same for app/duty.py
 
 
 # The people the containment tests use as approvers. Approving now needs the approver

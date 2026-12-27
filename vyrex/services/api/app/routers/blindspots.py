@@ -23,6 +23,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from .. import db
+from .freshness import AS_OF
 
 router = APIRouter(tags=["blindspots"])
 
@@ -112,7 +113,7 @@ async def blindspots(
                 "reason": "detection content not synced yet: run feed-sync --feeds detections"}
     sql, params = _query(top_pct, None)
     rows = await db.fetch(sql, params)
-    sync = (await db.fetch_one("SELECT rows, mode, synced_at FROM feed_sync_log WHERE feed = 'detections'")
+    sync = (await db.fetch_one(f"SELECT rows, mode, {AS_OF} AS synced_at FROM feed_sync_log l WHERE feed = 'detections'")
             if await _have_table("feed_sync_log") else None)
     return {"available": True, "summary": summarise(rows, top_pct), "synced": sync, "cves": rows[:limit]}
 

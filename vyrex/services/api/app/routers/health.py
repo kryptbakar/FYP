@@ -76,13 +76,16 @@ async def _check_nats() -> tuple[bool, str]:
                 pass
 
         await asyncio.to_thread(_connect)
-        return True, "tcp open"
+        return True, "accepts connections"
     except Exception as exc:  # noqa: BLE001
         return False, str(exc).splitlines()[0] if str(exc) else "unreachable"
 
 
 @router.get("/health/ready", summary="Readiness probe (checks backing stores)")
-async def ready(response: Response) -> dict:
+async def ready(response: Response, need: str = "") -> dict:
+    """`need=postgres` answers 503 only when one of the named stores is down; the answer lists all.
+    The chart asks for the database alone: with all three, a search store that was down took every
+    API pod out of service, and with it the console."""
     pg, os_, nats = await asyncio.gather(
         _check_postgres(), _check_opensearch(), _check_nats()
     )
@@ -92,6 +95,7 @@ async def ready(response: Response) -> dict:
         "nats": {"ok": nats[0], "detail": nats[1]},
     }
     all_ok = all(c["ok"] for c in checks.values())
-    if not all_ok:
+    named = [checks[n]["ok"] for n in need.split(",") if n in checks]
+    if not (all(named) if named else all_ok):
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return {"status": "ready" if all_ok else "not_ready", "checks": checks}

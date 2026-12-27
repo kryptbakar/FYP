@@ -15,9 +15,9 @@ import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from .. import agent_auth, clock, db, osquery_policy
+from .. import agent_auth, clock, db, osquery_policy, reach
 from ..auth_guard import current_actor
 
 router = APIRouter(tags=["hunt"])
@@ -26,7 +26,7 @@ ARTIFACTS = {"processes", "listening_ports", "file_search", "osquery"}
 
 
 class HuntIn(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=120)
     artifact: str
     query: str | None = None
     target: str = "all"
@@ -41,33 +41,57 @@ async def create_hunt(h: HuntIn, who: Annotated[str, Depends(current_actor)] = "
             osquery_policy.check(h.query or "")
         except osquery_policy.Refused as e:
             raise HTTPException(400, f"osquery hunt refused: {e}") from e
-    return await db.execute(
+    if h.artifact == "file_search" and not (h.query or "").startswith("/"):
+        raise HTTPException(400, "a file search needs a full path or pattern, for example /tmp/*")
+    known = await reach.agents()
+    if h.target != "all" and h.target not in known:
+        raise HTTPException(404, reach.obstacle(h.target, known))
+    row = await db.execute(
         "INSERT INTO hunts (name, artifact, query, target, created_by) "
         "VALUES (%(n)s,%(a)s,%(q)s,%(t)s,%(by)s) "
         "RETURNING id, name, artifact, query, target, status, created_at",
         {"n": h.name, "a": h.artifact, "q": h.query, "t": h.target, "by": who or "analyst"},
     ) or {}
+    return {**row, "waiting_for": _waiting({**row, "answered": []}, known)}
+
+
+def _waiting(h: dict, known: dict[str, dict]) -> list[dict]:
+    """Who has not answered an open hunt, and why not where that is known. "queued" alone does not
+    tell an analyst that nobody will ever answer."""
+    if h["status"] not in ("queued", "collecting"):
+        return []
+    needs = "hunt_osquery" if h["artifact"] == "osquery" else "hunt"
+    out = []
+    for a in (known if h["target"] == "all" else [h["target"]]):
+        if a in (h["answered"] or []) or (h["target"] == "all" and known[a]["revoked"]):
+            continue
+        out.append({"agent_id": a, "why_not": reach.obstacle(a, known, "hunt") or reach.obstacle(a, known, needs)})
+    return out
 
 
 @router.get("/hunts", summary="List hunts")
 async def list_hunts() -> list[dict]:
-    return await db.fetch(
-        """SELECT h.id, h.name, h.artifact, h.query, h.target, h.status, h.created_by, h.created_at,
-                  (SELECT count(*) FROM hunt_results r WHERE r.hunt_id = h.id) AS result_count
-           FROM hunts h ORDER BY h.id DESC"""
+    rows = await db.fetch(
+        """SELECT h.id, h.name, h.artifact, h.query, h.target, h.status, h.closed_reason, h.created_by, h.created_at,
+                  count(r.id) AS result_count, COALESCE(sum(r.row_count), 0) AS row_total, count(r.error) AS problems,
+                  array_agg(r.agent_id) FILTER (WHERE r.id IS NOT NULL) AS answered
+           FROM hunts h LEFT JOIN hunt_results r ON r.hunt_id = h.id GROUP BY h.id ORDER BY h.id DESC LIMIT 200"""
     )
+    known = await reach.agents()
+    return [{**h, "waiting_for": _waiting(h, known)} for h in rows]
 
 
 @router.get("/hunts/{hunt_id}", summary="Hunt detail + collected results")
 async def get_hunt(hunt_id: int) -> dict:
     hunt = await db.fetch_one("SELECT * FROM hunts WHERE id=%(id)s", {"id": hunt_id})
     if not hunt:
-        return {}
+        raise HTTPException(404, "hunt not found")
     hunt["results"] = await db.fetch(
-        "SELECT id, agent_id, asset_id, rows, row_count, collected_at FROM hunt_results "
+        "SELECT id, agent_id, asset_id, rows, row_count, error, collected_at FROM hunt_results "
         "WHERE hunt_id=%(id)s ORDER BY collected_at DESC",
         {"id": hunt_id},
     )
+    hunt["waiting_for"] = _waiting({**hunt, "answered": [r["agent_id"] for r in hunt["results"]]}, await reach.agents())
     return hunt
 
 
@@ -94,7 +118,8 @@ async def poll_hunts(agent_id: str, authorization: Annotated[str | None, Header(
 
 class ResultIn(BaseModel):
     asset_id: str | None = None
-    rows: list[dict] = []
+    rows: list[dict] | None = None      # an older agent sends null when it found nothing
+    error: str | None = Field(None, max_length=500)   # why this host could not look
 
 
 @router.post("/v1/hunts/{hunt_id}/results", summary="Agent submits collected hunt rows")
@@ -127,9 +152,9 @@ async def submit_results(hunt_id: int, r: ResultIn, agent_id: Annotated[str | No
             raise HTTPException(status_code=409, detail="this agent already submitted results for that hunt")
         row = await db.tx_execute(
             conn,
-            "INSERT INTO hunt_results (hunt_id, agent_id, asset_id, rows, row_count) "
-            "VALUES (%(h)s,%(ag)s,%(as)s,%(rows)s,%(n)s) RETURNING id",
-            {"h": hunt_id, "ag": agent_id, "as": asset_id, "rows": json.dumps(r.rows), "n": len(r.rows)},
+            "INSERT INTO hunt_results (hunt_id, agent_id, asset_id, rows, row_count, error) "
+            "VALUES (%(h)s,%(ag)s,%(as)s,%(rows)s,%(n)s,%(e)s) RETURNING id",
+            {"h": hunt_id, "ag": agent_id, "as": asset_id, "rows": json.dumps(r.rows or []), "n": len(r.rows or []), "e": r.error or None},
         )
         # A hunt for ONE agent is done when that agent answers. A fleet hunt ('all') stays
         # open while agents check in: completing it on the first answer (as before) turned
@@ -139,4 +164,4 @@ async def submit_results(hunt_id: int, r: ResultIn, agent_id: Annotated[str | No
         else:
             await db.tx_execute(conn, "UPDATE hunts SET status='collecting' WHERE id=%(id)s AND status='queued'",
                                 {"id": hunt_id})
-    return {"result_id": (row or {}).get("id"), "hunt_id": hunt_id, "rows": len(r.rows), "asset_id": asset_id}
+    return {"result_id": (row or {}).get("id"), "hunt_id": hunt_id, "rows": len(r.rows or []), "asset_id": asset_id}

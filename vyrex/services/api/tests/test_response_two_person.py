@@ -241,6 +241,7 @@ def test_agent_token_accepts_only_the_exact_bearer(monkeypatch):
 
 
 # ------------------------------- signing failure at quorum (review finding) ----
+@needs_db
 def test_the_quorum_approval_is_not_recorded_while_signing_is_unavailable(monkeypatch):
     from app import signing
     real = signing.signing_available
@@ -256,6 +257,7 @@ def test_the_quorum_approval_is_not_recorded_while_signing_is_unavailable(monkey
     assert out["signed"] is True and _row(aid)["status"] == "approved"
 
 
+@needs_db
 def test_an_action_stuck_with_a_full_quorum_is_signed_when_an_approver_retries():
     """Actions left pending with a full quorum by the old ordering must not need a third admin."""
     aid = _new_action()

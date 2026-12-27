@@ -10,7 +10,9 @@ Design goals:
   - **Two identity sources, one principal.** Accept either the oauth2-proxy headers
     (x-auth-request-user / -groups) used in K3s, or a local session bearer token
     (sessions table). Whichever is present wins.
-  - **Least privilege by role.** viewer = read-only; analyst = read + write;
+  - **Least privilege by role.** viewer = read-only; analyst = read + write, and sees what
+    autonomous defense did without being able to change it;
+    automation = n8n: reads, and the few writes in AUTOMATION_WRITES, never an approval;
     approver = analyst + approving/rejecting containment; admin = users and roles,
     defense, agents and the AI-analyst trigger, but NOT approving containment
     (separation of duties, FR-SEC-05; see roles.py).
@@ -45,13 +47,13 @@ WRITE_METHODS = {"POST", "PATCH", "PUT", "DELETE"}
 # Always reachable without a principal: probes, service banner, metrics, the API docs,
 # and the login/logout/me endpoints themselves (you must be able to log in).
 PUBLIC_EXACT = {"/", "/health", "/health/ready", "/version", "/metrics",
-                "/openapi.json", "/auth/login", "/auth/me", "/auth/logout",
+                "/openapi.json", "/auth/login", "/auth/me", "/auth/hint", "/auth/logout",
                 # Authenticated by the OLD password in the body (and throttled), so that a
                 # production admin on a first-boot or demo password can rotate it.
                 "/auth/password",
                 # FR-SEC-04: enrolment is authenticated by the password in the body (and
                 # throttled), because a privileged user cannot sign in until they have enrolled.
-                "/auth/mfa/enroll", "/auth/mfa/confirm"}
+                "/auth/mfa/enroll", "/auth/mfa/confirm", "/auth/mfa/off"}
 
 # Header the trusted proxy injects; identity headers are ignored without it (D1.4).
 PROXY_SECRET_HEADER = "x-vyrex-proxy-auth"
@@ -68,7 +70,18 @@ AGENT_PREFIXES = ("/v1/",)
 ADMIN_PREFIXES = ("/defense", "/agent/triage", "/agents", "/users", "/role-requests")
 APPROVE_PATH = re.compile(r"^/actions/\d+/approve/?$")
 REJECT_PATH = re.compile(r"^/actions/\d+/reject/?$")
+# Autonomous defense is managed by administrators, but an approver must be able to see it, be the
+# second person for a higher level, end one action early, and pull the emergency stop.
+DEFENSE_APPROVER = re.compile(r"^/defense/(policy/requests/\d+/confirm|actions/\d+/undo|stop)/?$")
 WRITER_ROLES = ("admin", "approver", "analyst")
+# What the automation engine (n8n) may write, and nothing else. It may ASK two people to contain a
+# host (/incidents/N/actions). Approving, rejecting, the defense level, users and agents are not here,
+# so a changed or stolen workflow cannot do them: the server refuses, not the workflow.
+AUTOMATION_WRITES = re.compile(r"^/(incidents(/correlate|/\d+/(tasks|actions|observables/auto))?|alerts/dispatch|hunts|investigations(/triage)?"
+                               r"|notifications(/refresh)?|posture/snapshot|reports|playbooks/[\w-]+/run|ask|receipts/verify)/?$")
+# POST only because the input does not belong in a URL (too large, or logged by proxies).
+# Nothing is written, so a viewer may call them.
+READING_POSTS = {"/receipts/verify", "/ask", "/toolkit/email", "/toolkit/log"}
 
 
 @dataclass
@@ -137,6 +150,14 @@ def authorize(principal: Principal | None, method: str, path: str) -> tuple[bool
     Assumes public and agent paths are handled by the caller (they never reach here)."""
     if principal is None:
         return False, 401, "authentication required"
+    if principal.role == "automation":
+        if method == "POST" and AUTOMATION_WRITES.match(path):
+            return True, 200, "ok"
+        if method in WRITE_METHODS:
+            return False, 403, "the automation engine may not do this; a person has to"
+        if requires_admin(path) and not path.startswith("/defense/"):
+            return False, 403, "admin role required for user, role, agent and defense management"
+        return True, 200, "ok"
     if method in WRITE_METHODS and APPROVE_PATH.match(path):
         if principal.role != "approver":
             return False, 403, ("approver role required to approve containment"
@@ -148,9 +169,17 @@ def authorize(principal: Principal | None, method: str, path: str) -> tuple[bool
         return True, 200, "ok"
     if method in WRITE_METHODS and path.startswith("/actions"):
         return False, 403, "containment is requested on an incident and decided by approvers"
+    if (principal.role == "approver" and (path == "/defense" or path.startswith("/defense/"))
+            and (method not in WRITE_METHODS or DEFENSE_APPROVER.match(path))):
+        return True, 200, "ok"
+    # An analyst on shift has to know what VYREX blocked and why. Not where the decoys are: the fewer
+    # people know, the more a touched one means.
+    if (principal.role == "analyst" and method not in WRITE_METHODS and path.startswith("/defense/")
+            and not path.startswith("/defense/decoys")):
+        return True, 200, "ok"
     if requires_admin(path) and principal.role != "admin":
         return False, 403, "admin role required for user, role, agent and defense management"
-    if method in WRITE_METHODS and principal.role not in WRITER_ROLES:
+    if method in WRITE_METHODS and path not in READING_POSTS and principal.role not in WRITER_ROLES:
         return False, 403, "viewer role is read-only"
     return True, 200, "ok"
 
@@ -194,12 +223,14 @@ async def resolve_principal(request) -> Principal | None:
             # The identity provider performs the second factor for header identities.
             return Principal(user=user, role=role, source="header", mfa=settings.idp_enforces_mfa)
     token = _bearer(request)
+    if token and settings.automation_token and hmac.compare_digest(token.encode(), settings.automation_token.encode()):
+        return Principal(user="n8n", role="automation", source="service")
     if token:
         # The user's CURRENT role, not the one copied into the session at login.
         s = await db.fetch_one(
             "SELECT s.username, u.role, coalesce(s.mfa, false) AS mfa FROM sessions s "
             "JOIN users u ON u.username = s.username "
-            "WHERE s.token=%(t)s AND s.expires_at > now()",
+            "WHERE s.token=%(t)s AND s.expires_at > now() AND u.disabled_at IS NULL",
             {"t": session_key(token)})
         if s:
             return Principal(user=s["username"], role=s["role"], source="session", mfa=bool(s["mfa"]))
@@ -212,7 +243,15 @@ def _deny(status: int, reason: str) -> JSONResponse:
 
 async def auth_guard_middleware(request, call_next):
     if not settings.auth_required:
-        return await call_next(request)  # dev/demo: unchanged behaviour
+        # Nobody is refused, but a person who did sign in is recorded by name. Everything used to be
+        # written down as "anonymous", so one signed-in person could also never approve another's request.
+        if request.method in WRITE_METHODS and _bearer(request):
+            try:
+                p = await resolve_principal(request)
+            except Exception:  # noqa: BLE001  (the write itself will report a database that is down)
+                p = None
+            request.state.signed_in = p.user if p else None
+        return await call_next(request)
 
     path = request.url.path
     if is_public(path):
@@ -290,6 +329,8 @@ def actor(request, x_analyst: str | None = None) -> tuple[str, str]:
     principal = getattr(getattr(request, "state", None), "principal", None)
     if principal is not None:
         return principal.user, f"authenticated:{principal.source}"
+    if name := getattr(getattr(request, "state", None), "signed_in", None):
+        return name, "session-not-enforced"
     if x_analyst:
         return x_analyst, "unauthenticated-header"
     return "anonymous", "none"

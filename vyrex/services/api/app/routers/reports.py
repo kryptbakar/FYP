@@ -14,7 +14,7 @@ from typing import Annotated
 from fastapi import Depends, APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
-from .. import db
+from .. import db, receipts
 from ..auth_guard import current_actor
 
 router = APIRouter(tags=["reports"])
@@ -31,28 +31,32 @@ def _jsonable(o):
     return str(o)
 
 
+# Open and scored: a finding somebody closed is not a risk any more, and used to be counted as one.
+_OPEN = "risk_score IS NOT NULL AND COALESCE(triage_status, 'open') NOT IN ('false_positive', 'risk_accepted', 'mitigated', 'resolved')"
+
+
 async def _band_counts() -> dict:
     rows = await db.fetch(
-        """SELECT CASE WHEN risk_score>=80 THEN 'critical' WHEN risk_score>=60 THEN 'high'
+        f"""SELECT CASE WHEN risk_score>=80 THEN 'critical' WHEN risk_score>=60 THEN 'high'
                        WHEN risk_score>=40 THEN 'medium' WHEN risk_score>=20 THEN 'low' ELSE 'info' END AS band,
                   count(*) AS n
-           FROM findings WHERE risk_score IS NOT NULL GROUP BY 1"""
+           FROM findings WHERE {_OPEN} GROUP BY 1"""
     )
     return {r["band"]: r["n"] for r in rows}
 
 
 async def _posture_content() -> dict:
     assets = await db.fetch_one("SELECT count(*) AS n FROM assets")
-    fcount = await db.fetch_one("SELECT count(*) AS n FROM findings WHERE risk_score IS NOT NULL")
-    kev = await db.fetch_one("SELECT count(*) AS n FROM findings WHERE kev")
-    expl = await db.fetch_one("SELECT count(*) AS n FROM findings WHERE COALESCE(exploit_available,false)")
-    avg = await db.fetch_one("SELECT round(avg(risk_score),1) AS v FROM findings WHERE risk_score IS NOT NULL")
+    fcount = await db.fetch_one(f"SELECT count(*) AS n FROM findings WHERE {_OPEN}")
+    kev = await db.fetch_one(f"SELECT count(*) AS n FROM findings WHERE kev AND {_OPEN}")
+    expl = await db.fetch_one(f"SELECT count(*) AS n FROM findings WHERE COALESCE(exploit_available,false) AND {_OPEN}")
+    avg = await db.fetch_one(f"SELECT round(avg(risk_score),1) AS v FROM findings WHERE {_OPEN}")
     bands = await _band_counts()
     top = await db.fetch(
         "SELECT risk_rank, title, asset_id, cve_id, severity, round(risk_score,1) AS risk, kev "
-        "FROM findings WHERE risk_score IS NOT NULL ORDER BY risk_score DESC LIMIT 15")
+        f"FROM findings WHERE {_OPEN} ORDER BY risk_score DESC, id LIMIT 15")
     by_tool = await db.fetch(
-        "SELECT COALESCE(source_tool,'agent') AS tool, count(*) AS n FROM findings GROUP BY 1 ORDER BY 2 DESC")
+        f"SELECT COALESCE(source_tool,'agent') AS tool, count(*) AS n FROM findings WHERE {_OPEN} GROUP BY 1 ORDER BY 2 DESC")
     return {
         "kpis": {"assets": (assets or {}).get("n", 0), "open_findings": (fcount or {}).get("n", 0),
                  "kev": (kev or {}).get("n", 0), "exploit_available": (expl or {}).get("n", 0),
@@ -87,7 +91,9 @@ async def _executive_content() -> dict:
                    and i.get("sla_due") and i["sla_due"] < datetime.now(timezone.utc))
     comp = await _compliance_content()
     k = posture["kpis"]
-    posture_score = max(0, 100 - k["critical"] * 8 - k["high"] * 2)
+    serious = await db.fetch_one(f"SELECT count(*) FILTER (WHERE kev OR risk_score >= 80) AS c, "
+                                 f"count(*) FILTER (WHERE NOT COALESCE(kev, false) AND risk_score >= 60 AND risk_score < 80) AS h FROM findings WHERE {_OPEN}") or {}
+    posture_score = max(0, 100 - (serious.get("c") or 0) * 8 - (serious.get("h") or 0) * 2)      # as receipts posture.score
     return {"posture_score": posture_score, "open_incidents": open_inc, "sla_breaches": breaches,
             "kpis": k, "top_risks": posture["top_risks"][:5],
             "compliance_score": comp["summary"]["score_pct"]}
@@ -104,6 +110,14 @@ async def generate(r: ReportIn, who: Annotated[str, Depends(current_actor)] = "a
     content = (await _posture_content() if r.type == "posture"
                else await _compliance_content() if r.type == "compliance"
                else await _executive_content())
+    # D5: every number is taken from a signed receipt, so a printed report can be checked later.
+    # Without a receipt key the report is still issued, and says that it cannot be checked.
+    content = json.loads(json.dumps(content, default=_jsonable))
+    try:
+        content = await receipts.attach(content, r.type)
+    except receipts.KeyUnavailable as e:
+        content["provenance"] = None
+        content["provenance_missing"] = str(e)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     title = {"posture": "Security Posture Report", "compliance": "Compliance Report",
              "executive": "Executive Summary"}[r.type] + f" — {stamp}"

@@ -9,7 +9,7 @@ from __future__ import annotations
 import time
 
 from fastapi import Request, Response
-from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, Counter, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, Counter, Gauge, Histogram, generate_latest
 from prometheus_client.core import GaugeMetricFamily
 
 REQUESTS = Counter(
@@ -31,11 +31,42 @@ async def metrics_middleware(request: Request, call_next):
         return response  # don't measure the scrape itself
     elapsed = time.perf_counter() - start
     REQUESTS.labels(request.method, path, str(response.status_code)).inc()
-    LATENCY.labels(request.method, path).observe(elapsed)
+    if not request.query_params.get("wait"):     # a poll the server holds open on purpose is not slow
+        LATENCY.labels(request.method, path).observe(elapsed)
     return response
 
 
-def metrics_endpoint() -> Response:
+FAILING = Gauge("vyrex_check_failing", "Self-checks of this kind that fail now (0 = fine)", ["check"])
+FINDINGS = Gauge("vyrex_open_findings", "Open findings", ["severity"])
+CASES = Gauge("vyrex_open_incidents", "Cases that are not resolved or closed")
+
+
+async def _site() -> None:
+    """What the site looks like now, so that Prometheus can keep its history. Only the kind of a check is
+    given (agent, not agent:<host>): this page needs no sign-in."""
+    from . import db
+    from .attention import CLOSED
+    rows = await db.fetch("SELECT split_part(name, ':', 1) AS kind, count(*) FILTER (WHERE NOT ok) AS n FROM self_checks GROUP BY 1")
+    found = await db.fetch("""SELECT lower(COALESCE(severity, 'unknown')) AS severity, count(*) AS n FROM findings
+        WHERE COALESCE(triage_status, 'open') <> ALL(%(c)s) GROUP BY 1""", {"c": list(CLOSED)})
+    cases = await db.fetch_one("SELECT count(*) AS n FROM incidents WHERE status NOT IN ('resolved', 'closed')")
+    FAILING.clear()
+    FINDINGS.clear()
+    for r in rows:
+        FAILING.labels(r["kind"]).set(int(r["n"]))
+    for sev in ("critical", "high", "medium", "low"):
+        FINDINGS.labels(sev).set(0)
+    for r in found:
+        FINDINGS.labels(r["severity"]).set(int(r["n"]))
+    CASES.set(int(cases["n"]) if cases else 0)
+
+
+async def metrics_endpoint() -> Response:
+    try:
+        await _site()
+    except Exception:  # noqa: BLE001  (a scrape must never fail because the database does)
+        FAILING.clear()
+        FINDINGS.clear()
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 

@@ -59,6 +59,9 @@ def world():
         (cve["probe"], 0.992, False, None), (cve["blind"], 0.991, False, None),
         (cve["disabled"], 0.998, False, None), (cve["unlikely"], 0.40, False, None),
         (cve["kev"], None, True, None), (cve["closed"], 0.999, False, "resolved")]
+    # Where the enrichment service made the tables, a finding needs its asset.
+    _x("DO $$ BEGIN IF to_regclass('public.assets') IS NOT NULL THEN "
+       f"INSERT INTO assets (host_id) VALUES ('{host}'); END IF; END $$", {})
     for c, pct, kev, tri in findings:
         _x("INSERT INTO findings (asset_id, domain, cve_id, title, severity, exploit_pred_pct, kev, triage_status) "
            "VALUES (%(h)s, 'system', %(c)s, 'test', 'high', %(p)s, %(k)s, %(t)s)", {"h": host, "c": c, "p": pct, "k": kev, "t": tri})
@@ -75,6 +78,8 @@ def world():
     yield cve
     _x("DELETE FROM detection_content WHERE cve_id LIKE %(p)s", {"p": f"CVE-2099-{tag}%"})
     _x("DELETE FROM findings WHERE asset_id = %(h)s", {"h": host})
+    _x("DO $$ BEGIN IF to_regclass('public.assets') IS NOT NULL THEN "
+       f"DELETE FROM assets WHERE host_id = '{host}'; END IF; END $$", {})
 
 
 def _ours(out, cve):

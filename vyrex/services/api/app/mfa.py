@@ -125,7 +125,7 @@ def _cli(argv: list[str]) -> int:
         async def go():
             async with db.transaction() as conn:
                 row = await db.tx_execute(
-                    conn, "UPDATE users SET totp_secret=NULL, totp_enabled=false, totp_last_step=NULL "
+                    conn, "UPDATE users SET totp_secret=NULL, totp_pending=NULL, totp_enabled=false, totp_last_step=NULL "
                           "WHERE username=%(u)s RETURNING username", {"u": argv[1]})
                 if row is not None:
                     await audit.append_tx(conn, None, "mfa_reset", "operator-cli", {"username": argv[1]})

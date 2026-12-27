@@ -19,7 +19,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from .. import audit, db, roles
+from .. import audit, db, mfa, roles
 from ..auth_guard import current_actor, current_actor_source, current_role
 from ..config import settings
 from .auth import DEMO_PASSWORDS, MIN_PASSWORD_LEN, _hash, hash_params
@@ -50,13 +50,58 @@ def _require_admin(how: str, role: str | None) -> None:
 @router.get("/users", summary="List users, their current role and when it was granted")
 async def list_users() -> list[dict]:
     rows = await db.fetch(
-        "SELECT username, role, role_granted_at, created_at, password_hash FROM users ORDER BY username")
+        """SELECT username, role, role_granted_at, created_at, password_hash, coalesce(totp_enabled, false) AS mfa, disabled_at, last_login_at,
+                  (SELECT count(*) FROM sessions s WHERE s.username = u.username AND s.expires_at > now()) AS sessions
+             FROM users u ORDER BY (disabled_at IS NOT NULL), username""")
     for r in rows:
         # The hash's settings, never the hash: shows who still has a legacy, weaker one
         # (upgraded automatically at their next sign-in, FR-SEC-06 c).
         alg, iters = hash_params(r.pop("password_hash") or "")
         r["password_hash_alg"], r["password_hash_iterations"] = alg, iters
+        r["counts_from"] = roles.counts_from(r["role_granted_at"]) if r["role"] == "approver" else None
+        r["mfa_missing"] = mfa.required_for(r["role"]) and not r["mfa"]
     return rows
+
+
+@router.post("/users/{username}/disable", summary="Switch an account off: no sign-in, and its sessions end now")
+async def disable(username: str, d: Decision | None = None,
+                  who: Annotated[str, Depends(current_actor)] = "anonymous",
+                  src: Annotated[str, Depends(current_actor_source)] = "none",
+                  role: Annotated[str | None, Depends(current_role)] = None) -> dict:
+    """One administrator is enough: it only takes power away. Nobody is deleted, because the audit log names them."""
+    by, how = _decider(who, src, None)
+    _require_admin(how, role)
+    if by == username:
+        raise HTTPException(403, "you cannot switch off your own account")
+    async with db.transaction() as conn:
+        admins = await db.tx_fetch(conn, "SELECT username FROM users WHERE role='admin' AND disabled_at IS NULL FOR UPDATE")
+        if [a["username"] for a in admins] == [username]:
+            raise HTTPException(409, "this is the last administrator")
+        row = await db.tx_execute(conn, "UPDATE users SET disabled_at = coalesce(disabled_at, now()) WHERE username=%(u)s RETURNING username, disabled_at",
+                                  {"u": username})
+        if row is None:
+            raise HTTPException(404, f"no user {username!r}")
+        await db.tx_execute(conn, "DELETE FROM sessions WHERE username=%(u)s", {"u": username})
+        await db.tx_execute(conn, "UPDATE role_grants SET status='rejected', rejected_by=%(by)s WHERE username=%(u)s AND status='pending'", {"u": username, "by": by})
+        await audit.append_tx(conn, None, "user_disabled", by, {"username": username, "reason": d.reason if d else None, "source": how})
+    return row
+
+
+@router.post("/users/{username}/enable", summary="Switch an account on again, as a viewer (a role needs two administrators)")
+async def enable(username: str,
+                 who: Annotated[str, Depends(current_actor)] = "anonymous",
+                 src: Annotated[str, Depends(current_actor_source)] = "none",
+                 role: Annotated[str | None, Depends(current_role)] = None) -> dict:
+    by, how = _decider(who, src, None)
+    _require_admin(how, role)
+    async with db.transaction() as conn:
+        # Giving the old role back is giving a role, and that takes two administrators.
+        row = await db.tx_execute(conn, """UPDATE users SET disabled_at = NULL, role = 'viewer', role_granted_at = now()
+            WHERE username=%(u)s AND disabled_at IS NOT NULL RETURNING username, role""", {"u": username})
+        if row is None:
+            raise HTTPException(409, f"{username!r} is not switched off")
+        await audit.append_tx(conn, None, "user_enabled", by, {"username": username, "role": "viewer", "source": how})
+    return row
 
 
 @router.post("/users", summary="Create a user (always a viewer; roles need a two-person grant)")
@@ -98,9 +143,11 @@ async def request_role(username: str, r: RoleRequestIn,
     if by == username:
         raise HTTPException(403, "separation of duties: nobody may request a role for themselves")
     async with db.transaction() as conn:
-        target = await db.tx_execute(conn, "SELECT role FROM users WHERE username=%(u)s FOR UPDATE", {"u": username})
+        target = await db.tx_execute(conn, "SELECT role, disabled_at FROM users WHERE username=%(u)s FOR UPDATE", {"u": username})
         if target is None:
             raise HTTPException(404, f"no user {username!r}")
+        if target["disabled_at"]:
+            raise HTTPException(409, f"{username}'s account is switched off")
         if target["role"] == r.role:
             raise HTTPException(409, f"{username} already has the {r.role} role")
         busy = await db.tx_execute(
@@ -119,6 +166,14 @@ async def request_role(username: str, r: RoleRequestIn,
     row["note"] = (f"pending — needs {settings.two_person_min} administrators other than "
                    f"{by} and {username}")
     return row
+
+
+@router.get("/roles", summary="How roles are given on this site")
+async def role_rules() -> dict:
+    admins = await roles.admin_count()
+    need = settings.two_person_min
+    return {"roles": list(roles.ROLES), "admins": admins, "needed": need, "enough_admins": admins >= need + 1,
+            "cooling_off_h": settings.approver_cooling_off_h, "password_min": MIN_PASSWORD_LEN, "mfa_required": sorted(settings.mfa_roles) if settings.mfa_enforced else []}
 
 
 @router.get("/role-requests", summary="List role requests")
