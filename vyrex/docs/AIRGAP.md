@@ -24,6 +24,9 @@ the gap holds.
 | Sigma (intel-enricher) | no | Rules compiled from the mirrored SigmaHQ copy. |
 | MISP / OpenCTI | no | Internal instances; external community feeds arrive via the controlled sync job, not the tools. |
 | postgres, timescaledb, opensearch, nats, grafana | no | Internal data plane. |
+| door | no | The way in. Its firewall refuses every connection it would start outwards (§4.4). |
+| mailgate | no, only to your own mail server | Not started unless `make mail` was used. Refuses an address on the internet (§4.7). |
+| slackgate | only to slack.com, only if you set it up | Not started unless somebody put a Slack token in `.env` (§4.6). |
 
 ---
 
@@ -52,12 +55,13 @@ In Postgres (`feed-sync`): `nvd_cve`, `epss`, `kev`, `pkg_product_alias`, with a
 
 Air-gapped sites cannot pull live, so the mirror is refreshed out-of-band:
 
-1. **Staging host (connected):** run `make feeds-sync` and `make mirror-sync` against
-   the internet. `feed-sync` also writes a normalized on-disk cache (`/feeds-cache`).
+1. **Staging host (connected):** run `make feeds-sync FULL=1` the first time (every known CVE,
+   about 700 MB), `make feeds-sync` every week after that, and `make mirror-sync`. `feed-sync` also writes a normalized on-disk cache (`/feeds-cache`).
 2. **Transfer (sneakernet / one-way data diode):** carry the Postgres feed cache and the
    four named volumes to the air-gapped site on approved media.
-3. **Air-gapped site (sealed):** load them — `make feeds-sync` uses `--from-cache`
-   (replay the cache, no internet) and the tool volumes are imported
+3. **Air-gapped site (sealed):** `make feeds-load` loads what the cache holds: the full NVD
+   catalogue when it travelled, then the week's changes when they are newer. A list that is
+   missing from the cache is named and its old rows stay. The tool volumes are imported
    (`docker volume`/`docker run … tar`). For dev/CI determinism there is also
    `make feeds-seed` (bundled NVD/EPSS/KEV fixtures) and `make mirror-sync SEED=1`
    (a minimal deterministic tool mirror from the repo's bundled rules).
@@ -106,18 +110,8 @@ Docker networks:
 Sealing is split across three paired overlays, because a compose overlay cannot name a
 service that no included file defines (see §4.1):
 
-```bash
-# core only
-docker compose -f docker-compose.yml -f docker-compose.airgap.yml up -d
-
-# core + LLM/automation (this is the one to demo)
-docker compose -f docker-compose.yml -f docker-compose.n8n.yml \
-               -f docker-compose.airgap.yml -f docker-compose.airgap.n8n.yml \
-               --profile agentic up -d
-
-# ...and add -f docker-compose.tools.yml -f docker-compose.airgap.tools.yml for the tools
-make airgap-verify
-```
+`make airgap-up` puts them together (§4.5). For the tools add
+`-f docker-compose.tools.yml -f docker-compose.airgap.tools.yml`.
 
 `tools/airgap/verify-egress.sh` runs a probe on the sealed network and on a normal
 bridge (a positive control), and asserts:
@@ -188,7 +182,7 @@ ordinary bridge and the check re-run:
 ```
     LEAK  ollama — attached to egress-capable network(s): airgap-leak-test
   FAIL: 1 of 14 running services can reach off-host networks.
-== verdict: LEAK DETECTED ==            (exit 1)
+== verdict: NOT SEALED ==               (exit 1)
 ```
 
 It names the service, names the network, and exits non-zero. A passing check is only
@@ -246,16 +240,62 @@ template to the buggy form produces `workers.yaml:12 uses soc.selector for pod l
 > nothing failed. The lesson is not "be careful" — it is that a security property nobody
 > has *watched fail* is not yet known to hold.
 
-> **Lab limitation (honest note).** `internal: true` blocks traffic in *both*
-> directions, so a service attached only to `socnet` also loses host **port
-> publishing** — the API/Grafana UI isn't reachable from the host while in sealed mode.
-> So the overlay is a **verification harness** (it proves the egress-deny property); the
-> day-to-day stack and the Phase-G console run on `make up`. In production the right
-> primitive is a **Kubernetes NetworkPolicy** (Phase 8): `egress: deny` to everything
-> except the sync job's destinations, while `ingress: allow` keeps the console reachable
-> on the trusted LAN. Compose can only approximate that with the blunt `internal` flag.
+### 4.4 The door: how people and agents get in
+
+`internal: true` blocks traffic in both directions, so a sealed service also loses its published
+ports. Until 2026-12-27 that made a sealed VYREX unusable: the console did not open in a browser and
+no agent on another machine could reach it. This document called the sealed mode a "verification
+harness" for that reason.
+
+The service `door` (`deploy/door/`) fixes it. It has one leg on `socnet` and one on a network named
+`front`, and it does one thing: it passes incoming connections on to the console, the API, the
+agents' port, Grafana and n8n. Its own firewall (nftables, set before the proxy starts) lets answers
+leave and refuses every connection the door would start outwards. It knows no outside name server.
+Agents still prove themselves with their certificate at `ingest-edge`; the door only carries the bytes.
+
+`verify-egress.sh` tests the door from inside its own network: it asks for a web page, opens a
+connection to an outside address and asks an outside name server. All three must fail.
+
+Tried on 2026-12-27 on a separate copy. With the door in place all 15 programs were sealed, and the
+console, the API and an agent with a certificate worked from outside. Then two leaks were made on
+purpose: `workers` was put on an ordinary network, and the door's firewall was removed. Both times
+the check named the program and ended with `NOT SEALED` and exit code 1.
+
+In Kubernetes the same job is done by the NetworkPolicy: outgoing traffic is denied, incoming traffic
+to the console is allowed.
+
+### 4.5 Starting sealed, and staying sealed
+
+```bash
+make airgap-up                 # everything, with the AI analyst and n8n
+PARTS=core make airgap-up      # without them
+make airgap-verify             # check again at any time
+VYREX_OPEN=1 make airgap-up    # undo the seal
+```
+
+`tools/airgap/start-sealed.sh` makes the settings and certificates when they are missing, starts the
+programs, waits until the API answers, loads the vulnerability lists and runs the check. It also
+writes `COMPOSE_FILE` into `.env`. Without that line the next plain `docker compose up -d` would put
+the programs back on the open network, and nobody would notice.
 
 ---
+
+### 4.6 The one way out you can choose: Slack
+
+A sealed site can still have VYREX in its Slack channel (`make slack`, [SLACK.md](SLACK.md)). That adds
+`docker-compose.airgap.slack.yml`: one program, `slackgate`, with a leg outside. It passes connections to
+`slack.com` on port 443 and refuses everything else, and it holds no token and no data. `make airgap-verify`
+asks it for four other ways out and fails if one opens. The console then says "sealed, but for Slack"
+instead of "air gap checked". Without a Slack token the file is not used and nothing changes.
+
+### 4.7 The way to your own mail server
+
+The closed network has no way to any other computer, so also not to a mail server in the same building.
+Until 31 December 2026 a sealed Docker installation could therefore send no e-mail at all. `make mail` adds
+`docker-compose.airgap.mail.yml`: one program, `mailgate`, which passes connections to the fixed address of
+your mail server. The other side cannot ask for another one, and an address on the internet stops it from
+starting. It answers to the mail server's own name, so the certificate is still checked by VYREX and
+`mailgate` cannot read anything. `make airgap-verify` asks it where it leads.
 
 ## 5. Secrets (Vault plan for the K3s phase)
 

@@ -23,8 +23,15 @@ const ROUTES = {
   triage:     { title: 'Triage', crumb: 'Ranked decisions', icon: 'triage', key: '2', sec: 'Monitor', view: viewTriage },
   hunt:       { title: 'Hunt', crumb: 'Search raw telemetry', icon: 'hunt', key: '3', sec: 'Monitor', view: viewHunt },
   coverage:   { title: 'Coverage', crumb: 'ATT&CK coverage & posture trend', icon: 'matrix', key: '', sec: 'Monitor', view: viewCoverage },
+  ask:        { title: 'Ask', crumb: 'Plain questions, answers that cite their rows', icon: 'hunt', key: '', sec: 'Monitor', view: viewAsk },
+  fixplan:    { title: 'Fix plan', crumb: 'Patch jobs for the whole site, most risk removed first', icon: 'rules', key: '', sec: 'Monitor', view: viewFixPlan },
+  exposure:   { title: 'Attack paths', crumb: 'Likely ways to critical hosts, and the fewest fixes that cut them', icon: 'target', key: '', sec: 'Investigate', view: viewExposure },
+  changes:    { title: 'What changed', crumb: 'Everything new since you last looked', icon: 'report', key: '', sec: 'Monitor', view: viewChanges },
+  receipts:   { title: 'Receipts', crumb: 'Where every number comes from, signed', icon: 'shieldcheck', key: '', sec: 'Assure', view: viewReceipts },
+  sharing:    { title: 'Sharing', crumb: 'Indicators also seen at another organisation', icon: 'intel', key: '', sec: 'Investigate', view: viewSharing },
   blindspots: { title: 'Blind spots', crumb: 'Likely-to-be-exploited CVEs no deployed rule would detect', icon: 'target', key: '', sec: 'Monitor', view: viewBlindspots },
   cases:      { title: 'Cases', crumb: 'Incidents, correlation & signed audit', icon: 'cases', key: '4', sec: 'Investigate', view: viewIncidents },
+  reported:   { title: 'Reported e-mails', crumb: 'What people here forwarded, what VYREX told them, and your decision', icon: 'alert', key: '', sec: 'Investigate', view: viewReported },
   assets:     { title: 'Assets', crumb: 'Inventory & host detail', icon: 'assets', key: '5', sec: 'Investigate', view: viewAssets },
   livehunt:   { title: 'Live Hunt', crumb: 'Fleet artifact collection', icon: 'target', key: '', sec: 'Investigate', view: viewLiveHunt },
   intel:      { title: 'Threat Intel', crumb: 'Attribution, IOCs & fusion clusters', icon: 'intel', key: '', sec: 'Investigate', view: viewIntel },
@@ -32,25 +39,30 @@ const ROUTES = {
   trust:      { title: 'Trust Center', crumb: 'Audit integrity & air-gap assurance', icon: 'shieldcheck', key: '7', sec: 'Assure', view: viewTrust },
   fusion:     { title: 'Sensors & Fusion', crumb: 'Pipeline health & integrated tools', icon: 'fusion', key: '8', sec: 'Operate', view: viewFusion },
   manager:    { title: 'Operations', crumb: 'Queue health, SLA & analyst workload', icon: 'manager', key: '9', sec: 'Operate', view: viewManager },
-  detections: { title: 'Detections', crumb: 'Detection-rule management', icon: 'rules', key: '', sec: 'Operate', view: viewDetections },
+  watch:      { title: 'Watch list', crumb: 'Addresses, domains and files this site looks out for', icon: 'target', key: '', sec: 'Investigate', view: viewWatch },
+  duty:       { title: 'By itself', crumb: 'What VYREX does without being asked, and whether it works', icon: 'activity', key: '', sec: 'Operate', view: viewDuty },
+  detections: { title: 'Detections', crumb: 'The rules that run, and writing your own', icon: 'rules', key: '', sec: 'Operate', view: viewDetections },
   alerting:   { title: 'Alerting', crumb: 'Channels, routing & delivery', icon: 'alert', key: '', sec: 'Operate', view: viewAlerting },
+  slack:      { title: 'VYREX in Slack', crumb: 'What the SOC\u2019s channel is told', icon: 'alert', key: '', sec: 'Operate', view: viewSlack },
   playbooks:  { title: 'Playbooks', crumb: 'SOAR automation', icon: 'fusion', key: '', sec: 'Operate', view: viewPlaybooks },
   investigations: { title: 'Investigations', crumb: 'Evidence-grounded LangGraph investigations', icon: 'model', key: '', sec: 'Operate', view: viewInvestigations },
-  agent:      { title: 'AI Analyst', crumb: 'Agentic triage — self-hosted LLM (deprecated: see Investigations)', icon: 'model', key: '', sec: 'Operate', view: viewAgent },
+  agent:      { title: 'AI Analyst', crumb: 'Queue investigations for the riskiest findings', icon: 'model', key: '', sec: 'Operate', view: viewAgent },
   automation: { title: 'Automation', crumb: 'n8n engine — status & workflows', icon: 'activity', key: '', sec: 'Operate', view: viewAutomation },
-  defense:    { title: 'Active Defence (advisory)', crumb: 'Sentinel · Decoy · Mend · Forge — proposals by default; destructive actions always need two approvers', icon: 'shieldcheck', key: '', sec: 'Operate', view: viewAutonomous },
+  defense:    { title: 'Autonomous Defense', crumb: 'Would it act now, what is in force, and why; what cannot undo itself always needs two people', icon: 'shieldcheck', key: '', sec: 'Operate', view: viewAutonomous },
   reports:    { title: 'Reports', crumb: 'Posture, compliance & executive reports', icon: 'report', key: '', sec: 'Operate', view: viewReports },
   dashboards: { title: 'Dashboards', crumb: 'Grafana metrics & trends', icon: 'dash', key: '', sec: 'Operate', view: viewDashboards },
   model:      { title: 'Model', crumb: 'Risk model card & transparency', icon: 'model', key: '', sec: 'Operate', view: viewModel },
+  account:    { title: 'Your account', crumb: 'Password, second factor and signing out', icon: 'shieldcheck', key: '', sec: 'Operate', view: viewAccount },
+  people:     { title: 'People', crumb: 'Who may sign in, and what each may do', icon: 'manager', key: '', sec: 'Operate', view: viewPeople },
   settings:   { title: 'Settings', crumb: 'Identity, integrations & retention', icon: 'gear', key: '', sec: 'Operate', view: viewSettings },
   vitals:     { title: 'Node Vitals', crumb: 'Appliance node telemetry (live /proc)', icon: 'activity', key: '', sec: 'Toolkit', view: viewVitals },
-  news:       { title: 'Threat News', crumb: 'Bundled offline intel feed', icon: 'globe', key: '', sec: 'Toolkit', view: viewNews },
-  loganalyzer:{ title: 'Log Analyzer', crumb: 'Heuristic log triage', icon: 'rules', key: '', sec: 'Toolkit', view: viewLogScan },
-  phishing:   { title: 'Phishing Analyzer', crumb: 'Email IOC extraction + threat score', icon: 'alert', key: '', sec: 'Toolkit', view: viewPhishing },
-  cvelookup:  { title: 'CVE Lookup', crumb: 'Resolve & explain a CVE (offline)', icon: 'score', key: '', sec: 'Toolkit', view: viewCveLookup },
-  irplaybook: { title: 'IR Playbook', crumb: 'NIST SP 800-61 generator', icon: 'report', key: '', sec: 'Toolkit', view: viewIrPlaybook },
-  portscan:   { title: 'Port Scanner', crumb: 'Internal TCP scan (range-guarded)', icon: 'target', key: '', sec: 'Toolkit', view: viewPortScan },
-  assistant:  { title: 'Assistant', crumb: 'Offline security knowledge Q&A', icon: 'fusion', key: '', sec: 'Toolkit', view: viewAssistant },
+  news:       { title: 'Threat News', crumb: 'New in the feeds of this site, and whom it concerns', icon: 'globe', key: '', sec: 'Toolkit', view: viewNews },
+  loganalyzer:{ title: 'Log check', crumb: 'What pasted log lines show, source by source', icon: 'rules', key: '', sec: 'Toolkit', view: viewLogScan },
+  phishing:   { title: 'E-mail check', crumb: 'Signs of phishing, with the evidence', icon: 'alert', key: '', sec: 'Toolkit', view: viewPhishing },
+  cvelookup:  { title: 'CVE Lookup', crumb: 'What the stored lists say about a vulnerability', icon: 'score', key: '', sec: 'Toolkit', view: viewCveLookup },
+  irplaybook: { title: 'Response plan', crumb: 'Steps for an incident, NIST SP 800-61', icon: 'report', key: '', sec: 'Toolkit', view: viewIrPlaybook },
+  portscan:   { title: 'Port Scanner', crumb: 'Open doors of a machine on this site', icon: 'target', key: '', sec: 'Toolkit', view: viewPortScan },
+  assistant:  { title: 'Assistant', crumb: 'Terms, first steps and questions about this site', icon: 'fusion', key: '', sec: 'Toolkit', view: viewAssistant },
   search:     { title: 'Search', crumb: 'Global results', icon: 'hunt', key: '', sec: '_hidden', view: viewSearch },
 };
 /* ---- hub-based information architecture ---------------------------------
@@ -58,17 +70,17 @@ const ROUTES = {
    routes surfaced as a sub-nav tab strip; tools are launched from a grid, not
    the rail. Route keys are unchanged, so deep-links + ⌘K still resolve. */
 const HUBS = {
-  home:        { title: 'Home',        icon: 'overview', key: '1', children: ['overview'] },
+  home:        { title: 'Home',        icon: 'overview', key: '1', children: ['overview', 'changes', 'ask'] },
   // Its own destination rather than a child of Home: Home answers "what needs my
   // attention now", the deck answers "what IS this system, and is all of it working".
   // Different questions deserve different doors.
   deck:        { title: 'Dashboard',   icon: 'dash',     key: '2', children: ['command'] },
-  triage:      { title: 'Triage',      icon: 'triage',   key: '3', children: ['triage'] },
-  investigate: { title: 'Investigate', icon: 'hunt',     key: '4', children: ['cases', 'assets', 'hunt', 'intel', 'livehunt', 'coverage', 'blindspots'] },
-  automate:    { title: 'Automate',    icon: 'model',    key: '5', children: ['investigations', 'defense', 'automation', 'playbooks', 'alerting'] },
-  assurance:   { title: 'Assurance',   icon: 'shield',   key: '6', children: ['compliance', 'trust', 'reports', 'model'] },
+  triage:      { title: 'Triage',      icon: 'triage',   key: '3', children: ['triage', 'fixplan'] },
+  investigate: { title: 'Investigate', icon: 'hunt',     key: '4', children: ['cases', 'reported', 'assets', 'hunt', 'intel', 'watch', 'livehunt', 'coverage', 'blindspots', 'exposure', 'sharing'] },
+  automate:    { title: 'Automate',    icon: 'model',    key: '5', children: ['duty', 'investigations', 'agent', 'defense', 'automation', 'playbooks', 'alerting', 'slack'] },
+  assurance:   { title: 'Assurance',   icon: 'shield',   key: '6', children: ['compliance', 'trust', 'receipts', 'reports', 'model'] },
   operations:  { title: 'Operations',  icon: 'manager',  key: '7', children: ['fusion', 'manager', 'detections', 'dashboards'] },
-  settings:    { title: 'Settings',    icon: 'gear',     key: '',  children: ['settings'] },
+  settings:    { title: 'Settings',    icon: 'gear',     key: '',  children: ['settings', 'account', 'people'] },
 };
 const PRIMARY = ['home', 'deck', 'triage', 'investigate', 'automate', 'assurance', 'operations'];
 const TOOLSET = ['vitals', 'news', 'loganalyzer', 'phishing', 'cvelookup', 'irplaybook', 'portscan', 'assistant'];
@@ -162,7 +174,10 @@ function go(route) {
     root.append(e && e.unavailable
       ? h('div', { class: 'empty unavailable', 'data-state': 'unavailable' }, h('strong', {}, 'Unavailable'),
           h('div', { class: 'faint', style: 'margin-top:6px' }, 'The VYREX API did not answer, so nothing is shown rather than numbers that could be wrong. Retry once the API is back.'))
-      : h('div', { class: 'empty' }, 'Error: ' + e.message));
+      : e && e.status === 403
+        ? h('div', { class: 'empty' }, h('strong', {}, 'Not part of your role'),
+            h('div', { class: 'faint', style: 'margin-top:6px' }, `You are signed in as ${API.user || 'somebody'} (${API.role || 'no role'}). ${e.message}.`))
+        : h('div', { class: 'empty' }, 'Error: ' + e.message));
   });
 }
 
@@ -260,9 +275,9 @@ async function boot() {
   // footer / status
   let ver, ready, chain;
   try {
-    [ver, ready, chain] = await Promise.all([API.version(), API.ready(), API.chain()]);
+    [ver, ready, chain] = await Promise.all([API.version(), API.ready().catch(() => ({ status: 'not_ready' })), API.chain()]);  // 503 = a store is down, not the API
   } catch (e) {
-    $('#store-dot').className = 'statdot optional'; $('#store-stat').textContent = 'API unavailable';
+    $('#store-dot').className = 'statdot warn'; $('#store-stat').textContent = 'API unavailable';
     $('#chain-stat').textContent = 'unavailable'; $('#api-ver').textContent = '—';
     if (window._vaultReady) window._vaultReady();
     return;
@@ -270,7 +285,7 @@ async function boot() {
   $('#api-ver').textContent = (ver.version || '—');
   $('#chain-stat').innerHTML = chain.ok ? 'intact ✓' : 'check';
   const ok = ready.status === 'ready' || ready.status === 'ok';
-  $('#store-dot').className = 'statdot ' + (ok ? 'active' : 'optional');
+  $('#store-dot').className = 'statdot ' + (ok ? 'active' : 'warn');
   $('#store-stat').textContent = ok ? 'stores healthy' : 'stores degraded';
   // agent clocks (NFR-SEC-05): a skewed agent refuses signed commands, so say so here
   try {
@@ -278,6 +293,11 @@ async function boot() {
     const el = $('#clock-stat'), bad = (ck.flagged || []).length;
     el.textContent = !(ck.agents || []).length ? 'no agents' : bad ? `${bad} skewed` : 'in sync ✓';
     if (bad) { el.style.color = 'var(--bad, #b42318)'; el.parentNode.title = `Clock more than ${ck.limit_s}s off: ${ck.flagged.join(', ')}. Point these hosts at the site NTP server.`; }
+  } catch {}
+  // what is known about the air gap, not what we would like it to be
+  try {
+    const g = (await API.platform()).air_gap || {}, el = $('#gap-stat');
+    el.textContent = { sealed: g.way_to_slack ? 'sealed, but for Slack' : 'air gap checked ✓', open: 'not sealed' }[g.state] || 'air gap not checked'; el.parentNode.title = g.why || '';
   } catch {}
   // model version (best-effort from a finding explanation)
   try { const rk = await API.ranking(); if (rk[0]) { const ex = await API.explain(rk[0].id); $('#model-ver').textContent = ((ex.ml_explanation || {}).model_version || '—').replace('xgb-', ''); } } catch {}
@@ -291,9 +311,9 @@ async function boot() {
     uc.innerHTML = '';
     uc.append(h('span', { class: 'av' }, (API.user[0] || '?').toUpperCase()),
       h('div', { class: 'ui' }, h('div', { class: 'un' }, API.user), h('div', { class: 'rl' }, API.role || 'viewer')));
-    uc.title = 'click to sign out';
-    uc.style.cursor = 'pointer';
-    uc.onclick = async () => { await API.logout(); location.reload(); };
+    uc.title = 'Your account: password, second factor, sign out';
+    uc.style.cursor = 'pointer'; uc.tabIndex = 0; uc.setAttribute('role', 'button');
+    uc.onclick = () => go('account'); uc.onkeydown = e => { if (e.key === 'Enter') go('account'); };
   }
 
   // organization chip (multi-tenancy foundation)
@@ -312,10 +332,11 @@ async function boot() {
 
   routeFromHash(true);
 }
-// Hash routing, incl. deep-link to a finding: #f/<id> opens its detail drawer.
+// Hash routing, incl. deep links: #f/<id> opens a finding, #case/<id> a case.
 function routeFromHash(initial) {
   const hash = location.hash.slice(1);
   if (hash.startsWith('f/')) { if (current !== 'triage' || initial) go('triage'); openFinding(hash.slice(2)); return; }
+  if (/^case\/\d+$/.test(hash)) { go('incidents'); location.hash = hash; openCase({ id: Number(hash.slice(5)) }); return; }   // the links in Slack messages
   if (ROUTES[hash]) { if (hash !== current || initial) go(hash); return; }
   if (hash) { showNotFound(hash); return; }   // unknown, non-empty hash → designed 404
   if (initial) go('overview');
@@ -405,6 +426,9 @@ const CMDK_ACTIONS = [
       if (!requireAct()) return; toast('Generating compliance report…'); await API.generateReport('compliance'); toast('Compliance report generated', true); go('reports'); } },
   { title: 'Dispatch pending alerts', sec: 'Action', icon: 'alert', run: async () => {
       if (!requireAct()) return; toast('Dispatching…'); const r = await API.dispatchAlerts(); toast(`Dispatched ${r.deliveries || 0} alert(s)`, true); } },
+  { title: 'VYREX City: the open house show, runs by itself', sec: 'Action', icon: 'globe', run: () => window.open('/city/', 'vyrex-city') },
+  { title: 'VYREX City: touch version with stories and game', sec: 'Action', icon: 'globe', run: () => window.open('/city/play.html', 'vyrex-city') },
+  { title: 'VYREX City: live 3D view of the hosts', sec: 'Action', icon: 'globe', run: () => window.open('/city/play.html?live', 'vyrex-city') },
   { title: 'Toggle table density', sec: 'Action', icon: 'gear', run: () => toggleDensity() },
   { title: 'Sign out', sec: 'Action', icon: 'gear', run: async () => { await API.logout(); location.reload(); } },
 ];
@@ -505,6 +529,7 @@ function showLogin() {
       const otpIn = $('#login-otp');
       const r = await API.login($('#login-user').value.trim(), $('#login-pass').value, otpIn ? otpIn.value.trim() : '');
       if (r && r.needOtp) { const row = $('#login-otp-row'); if (row) { row.hidden = false; otpIn.focus(); } }
+      if (r && (r.setup || r.newPassword)) { btn.disabled = false; btn.textContent = 'Sign in'; signInStep(r, form, err); return; }
       if (r && r.token) {
         API._setSession(r); document.body.classList.add('role-' + (r.role || 'viewer'));
         login.hidden = true; runVault(); boot(); return;   // cinematic vault-unlock cover while the app boots behind it
@@ -527,6 +552,37 @@ function showLogin() {
     const check = e => { caps.hidden = !(e.getModifierState && e.getModifierState('CapsLock')); };
     pass.addEventListener('keydown', check); pass.addEventListener('keyup', check);
   }
+  let said = ''; try { said = sessionStorage.getItem('vyrex_said') || ''; sessionStorage.removeItem('vyrex_said'); } catch {}
+  if (said) loginSay(said);
+  // The demo accounts are named only while their well-known password still opens them.
+  API.signInHint().then(x => { const el = $('#login-hint'); if (el) el.hidden = !x.demo; }).catch(() => {});
   $('#login-user').focus();
+}
+function loginSay(text) {
+  const err = $('#login-err'); let el = $('#login-said');
+  if (!el) { el = h('div', { id: 'login-said', role: 'status', class: 'login-said' }); err.before(el); }
+  el.textContent = text; el.hidden = !text;
+}
+/* The right password, and still something missing: a second factor to set up, or a password that has to go. */
+async function signInStep(r, form, err) {
+  const user = $('#login-user').value.trim(), pass = $('#login-pass').value;
+  const step = h('div', { class: 'login-step' }), back = (text) => { step.remove(); form.classList.remove('stepping'); err.textContent = ''; loginSay(text); };
+  if ($('.login-step')) $('.login-step').remove();
+  err.textContent = '';
+  try {
+    if (r.setup) {
+      const got = await API.mfaEnroll({ username: user, password: pass });
+      step.append(h('b', {}, 'Your role needs a second factor'), mfaSetup(got, { username: user, password: pass }, () => {
+        back('The second factor is on. Now sign in with the next code your app shows; the one you just used works only once.');
+        $('#login-otp-row').hidden = false; $('#login-otp').value = ''; $('#login-otp').focus(); }));
+    } else {
+      const n1 = acPass('New password', { autocomplete: 'new-password' }), n2 = acPass('New password again', { autocomplete: 'new-password' }), say = acSay();
+      step.append(h('b', {}, 'This password is known to everybody. Choose your own.'), n1, n2, acButton('Change it', 'primary', say, async () => {
+        if (n1.value !== n2.value) throw new Error('The two new passwords are not the same.');
+        await API.changePassword({ username: user, old_password: pass, new_password: n1.value });
+        $('#login-pass').value = ''; back('Your password is changed. Sign in with the new one.'); $('#login-pass').focus(); }), say);
+    }
+    form.classList.add('stepping'); form.append(step);
+  } catch (e) { err.textContent = acWhy(e); }
 }
 gate();

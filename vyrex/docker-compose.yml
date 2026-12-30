@@ -98,6 +98,7 @@ services:
     # NATS_USER/NATS_PASSWORD is now the operator login only; no service uses it.
     command: ["-c", "/etc/nats/nats.conf"]
     environment:
+      NATS_CONF_VERSION: "2"      # raised with deploy/nats/nats.conf: `up -d` then restarts the broker with it
       NATS_USER: ${NATS_USER:-vyrex}
       # Quoted for the broker: it parses a bare value as config, and refused to start on a
       # password that begins with a digit (found on k3d, 20 December 2026).
@@ -124,6 +125,10 @@ services:
     restart: unless-stopped
     environment:
       SOC_ENV: ${SOC_ENV:-development}
+      # true = nobody gets in without signing in. Always on with SOC_ENV=production. Until 2026-12-27
+      # this line was missing, so setting it in .env changed nothing.
+      API_AUTH_REQUIRED: ${API_AUTH_REQUIRED:-false}
+      AUTOMATION_TOKEN: ${AUTOMATION_TOKEN:-}     # n8n's own identity (make n8n-up creates it)
       SOC_VERSION: ${SOC_VERSION:-0.0.0-phase0}
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
@@ -146,6 +151,76 @@ services:
       # types this site allows (blank = all), re-checked when the quorum is reached.
       ACTION_EXPIRY_HOURS: ${ACTION_EXPIRY_HOURS:-4}
       RESPONSE_ALLOWED_ACTIONS: ${RESPONSE_ALLOWED_ACTIONS:-}
+      # Autonomous defense (docs/AUTONOMOUS-DEFENSE.md)
+      DEFENSE_INTERVAL_S: ${DEFENSE_INTERVAL_S:-2}
+      DEFENSE_NEVER_BLOCK: ${DEFENSE_NEVER_BLOCK:-}
+      DEFENSE_PROTECTED_HOSTS: ${DEFENSE_PROTECTED_HOSTS:-}
+      DEFENSE_BLOCK_MINUTES: ${DEFENSE_BLOCK_MINUTES:-15}
+      DEFENSE_PAUSE_MINUTES: ${DEFENSE_PAUSE_MINUTES:-10}
+      # What VYREX does by itself (app/duty.py): alerts, cases, playbooks, messages, expiries.
+      DUTY_INTERVAL_S: ${DUTY_INTERVAL_S:-5}
+      INVESTIGATE_PER_HOUR: ${INVESTIGATE_PER_HOUR:-12}   # what the AI analyst may look into by itself; 0 = only when asked
+      INVESTIGATION_RATE_LIMIT: ${INVESTIGATION_RATE_LIMIT:-10}
+      INVESTIGATION_RATE_WINDOW_S: ${INVESTIGATION_RATE_WINDOW_S:-60}
+      INVESTIGATION_MAX_QUEUE: ${INVESTIGATION_MAX_QUEUE:-25}
+      # true = raw telemetry older than TELEMETRY_RETENTION_DAYS (90) is deleted once a day (NFR-SEC-04).
+      TELEMETRY_PURGE: ${TELEMETRY_PURGE:-false}
+      # Written without a value on purpose: passed on when .env sets them, otherwise the defaults
+      # in services/api/app/config.py hold.
+      TELEMETRY_RETENTION_DAYS:
+      AGENT_SILENT_MIN:
+      CERT_WATCH:
+      FEEDS_OLD_DAYS:
+      API_LOG_LEVEL:
+      SITE_NAME:
+      SESSION_TTL_S:
+      LOGIN_MAX_FAILURES:
+      LOGIN_FAILURE_WINDOW_S:
+      OWN_DOMAINS_RAW: ${OWN_DOMAINS:-}      # mail domains of this site, for the phishing check
+      MFA_ROLES_RAW:
+      IDP_ENFORCES_MFA:
+      TRUSTED_PROXIES:
+      CORS_ALLOW_ORIGINS_RAW:
+      CLOCK_SKEW_FLAG_S:
+      AUDIT_ANCHOR_MAX_AGE_H:
+      DEFENSE_FRESH_S:
+      DEFENSE_MAX_PER_HOST_HOUR:
+      DEFENSE_MAX_PER_HOUR:
+      DEFENSE_MAX_HOSTS_PER_ADDRESS:
+      DEFENSE_LEVEL_MAX_HOURS:
+      MEND_PATHS:
+      SMTP_CA:
+      SMTP_HOST: ${SMTP_HOST:-}                  # blank = no e-mail, and the console says so
+      SMTP_PORT: ${SMTP_PORT:-25}
+      SMTP_FROM: ${SMTP_FROM:-vyrex@site.local}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_TLS: ${SMTP_TLS:-none}              # none | starttls | tls
+      ALERT_ALLOW_PUBLIC: ${ALERT_ALLOW_PUBLIC:-false}      # true = messages may go to addresses outside this site
+      # The mailbox people forward suspicious e-mails to (docs/REPORTED-MAIL.md). Blank host = off.
+      REPORT_IMAP_HOST: ${REPORT_IMAP_HOST:-}
+      REPORT_IMAP_PORT: ${REPORT_IMAP_PORT:-993}
+      REPORT_IMAP_TLS: ${REPORT_IMAP_TLS:-tls}
+      REPORT_IMAP_CA:
+      REPORT_IMAP_USER: ${REPORT_IMAP_USER:-}
+      REPORT_IMAP_PASSWORD: ${REPORT_IMAP_PASSWORD:-}
+      REPORT_IMAP_FOLDER: ${REPORT_IMAP_FOLDER:-INBOX}
+      REPORT_ADDRESS: ${REPORT_ADDRESS:-}
+      REPORT_ANSWER: ${REPORT_ANSWER:-true}
+      REPORT_CONTACT: ${REPORT_CONTACT:-}
+      REPORT_KEEP_DAYS: ${REPORT_KEEP_DAYS:-365}
+      MAIL_AUTH_SERVER: ${MAIL_AUTH_SERVER:-}
+      # VYREX in the SOC's Slack channel (docs/SLACK.md, `make slack`). Blank token = off.
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      SLACK_APP_TOKEN: ${SLACK_APP_TOKEN:-}
+      SLACK_CHANNEL: ${SLACK_CHANNEL:-}
+      SLACK_DETAILS: ${SLACK_DETAILS:-full}
+      SLACK_MENTION: ${SLACK_MENTION:-channel}
+      SLACK_DAILY_AT: ${SLACK_DAILY_AT-08:00}
+      SLACK_API: ${SLACK_API:-https://slack.com/api}
+      SLACK_PROXY: ${SLACK_PROXY:-}
+      SITE_TIMEZONE: ${SITE_TIMEZONE:-Asia/Karachi}
+      CONSOLE_URL: ${CONSOLE_URL:-}
       APPROVER_COOLING_OFF_H: ${APPROVER_COOLING_OFF_H:-24}   # FR-SEC-05 (c)
       # FR-SEC-04: TOTP second factor for admins/approvers. Blank = enforced in production only.
       MFA_REQUIRED: ${MFA_REQUIRED:-}
@@ -154,6 +229,9 @@ services:
       AUDIT_ANCHOR_PUBKEY: ${AUDIT_ANCHOR_PUBKEY:-}
       AUDIT_ANCHOR_DIR: /anchors
       COMMAND_SIGNING_KEY: /keys/command_signing.key
+      RECEIPT_SIGNING_KEY: /keys/receipt_signing.key        # D5: numbers in reports; never the command key
+      SHARING_SITE_PUBKEY: ${SHARING_SITE_PUBKEY:-}          # C4: this site's own exchange key (tools/psi keygen)
+      RECEIPT_RETIRED_PUBKEYS: ${RECEIPT_RETIRED_PUBKEYS:-}  # after `python -m app.receipts rotate`
       AUDIT_HMAC_KEY: ${AUDIT_HMAC_KEY:-}   # keys the action-audit chain (D1.6); required in production
       AUDIT_HMAC_KEY_ID: ${AUDIT_HMAC_KEY_ID:-}             # FR-SEC-07 rotation (app/audit_keys.py)
       AUDIT_HMAC_RETIRED_KEYS: ${AUDIT_HMAC_RETIRED_KEYS:-}
@@ -169,19 +247,21 @@ services:
       # changed the orchestrator but silently not /agent/*.
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      LLM_THREADS: ${LLM_THREADS:-4}
       OLLAMA_TRIAGE_TIMEOUT_S: ${OLLAMA_TRIAGE_TIMEOUT_S:-180}
       OLLAMA_INVESTIGATE_TIMEOUT_S: ${OLLAMA_INVESTIGATE_TIMEOUT_S:-240}
       # The API creates the orchestrator's least-privilege DB role at startup (only a
       # superuser can), so it needs the password the orchestrator will authenticate with.
       ORCH_DB_PASSWORD: ${ORCH_DB_POSTGRES_PASSWORD:-}
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "${BIND_ADDR:-0.0.0.0}:${API_PORT:-8000}:8000"
     volumes:
       # Least privilege (review fix D1.2): mount ONLY the key material this service uses.
       # The whole certs/ folder used to be mounted everywhere, so any one compromised
       # container yielded ca.key (mint fake agents) and command_signing.key (forge commands).
       # ca.key is mounted NOWHERE: it is only needed to issue certs, by gen-certs.sh on the host.
       - ./certs/command_signing.key:/keys/command_signing.key:ro   # the API is the ONLY signer
+      - ./certs/receipt_signing.key:/keys/receipt_signing.key:ro   # re-run gen-certs.sh once to create it
       # FR-SEC-08: auditor-signed checkpoints of both audit chains, on write-once media,
       # READ-ONLY here. Point AUDIT_ANCHOR_HOST_DIR at that media in production.
       - ${AUDIT_ANCHOR_HOST_DIR:-./anchors}:/anchors:ro
@@ -211,6 +291,8 @@ services:
       INGEST_CLIENT_CA: /certs/ca.crt
       INGEST_CRL_FILE: ${INGEST_CRL_FILE:-}   # FR-SEC-07 (b), e.g. /certs/agents.crl; blank = off
       INGEST_AGENT_TOKEN: ${INGEST_AGENT_TOKEN:-change_me_agent_token}
+      INGEST_RATE_PER_SEC: ${INGEST_RATE_PER_SEC:-200}   # per agent; 0 = no limit
+      INGEST_RATE_BURST: ${INGEST_RATE_BURST:-400}
       SOC_ENV: ${SOC_ENV:-development}   # production refuses placeholder secrets (D1.5)
     ports:
       - "${INGEST_PORT:-8443}:8443"
@@ -245,13 +327,13 @@ services:
       WORKER_SLOW_MS: ${WORKER_SLOW_MS:-0}
     volumes:
       - ./certs/ca.crt:/certs/ca.crt:ro   # the CA certificate only
-    depends_on:
+    depends_on:                    # they wait for a store that is away, so none has to be up first
       nats:
         condition: service_started
       timescaledb:
-        condition: service_healthy
+        condition: service_started
       opensearch:
-        condition: service_healthy
+        condition: service_started
 
   # ---- fake-producer: agent stand-in (Phase 2 replaces it with the Go agent) ----
   # Not started by `up`; run on demand:  docker compose run --rm fake-producer --count 500
@@ -294,6 +376,9 @@ services:
     # container id: every recreate of this container became a NEW asset in inventory
     # (with its own findings and compliance evidence).
     hostname: vyrex-agent-01
+    # For ip_block and network_isolate. It covers this container's own network only, never the
+    # host's. Without it the agent says so and the console shows it.
+    cap_add: [NET_ADMIN]
     environment:
       AGENT_ID: agent-001
       INGEST_URL: https://ingest-edge:8443/v1/telemetry
@@ -304,7 +389,11 @@ services:
       CA_CERT: /certs/ca.crt
       CLIENT_CERT: /certs/agent-001.crt
       CLIENT_KEY: /certs/agent-001.key
-      FIM_PATHS: "/etc,/usr/bin,/watch"
+      # The agent's own list (keys, start-up files, cron, programs) plus /watch.
+      FIM_PATHS: ${FIM_PATHS:-/etc,/root/.ssh,/root/.bashrc,/root/.profile,/home/*/.ssh,/home/*/.bashrc,/home/*/.profile,/var/spool/cron,/usr/local/bin,/usr/bin,/usr/sbin,/watch}
+      # Files that look worth stealing and that nothing uses; any touch is an alert. none = no decoys.
+      DECOY_FILES: ${DECOY_FILES:-/opt/billing/.env=env,/opt/backup/.pgpass=pgpass}
+      HUNT_ENABLED: ${HUNT_ENABLED:-}            # blank = on when AGENT_API_TOKEN is set
       SYSINFO_INTERVAL_SEC: "10"
       NETWORK_INTERVAL_SEC: "15"
       OSQUERY_INTERVAL_SEC: "30"
@@ -316,7 +405,11 @@ services:
       RESPONSE_ENABLED: "true"
       API_URL: http://api:8000
       SERVER_PUBKEY: /certs/command_signing.pub.b64
-      RESPONSE_POLL_SEC: "10"
+      RESPONSE_POLL_SEC: "10"        # only when the server does not hold the poll open
+      RESPONSE_WAIT_SEC: "10"        # a signed command then arrives within about a second
+      # This host's own limits on automatic defense; no signed command can override them.
+      DEFENSE_NEVER_BLOCK: ${DEFENSE_NEVER_BLOCK:-}
+      DEFENSE_NEVER_PAUSE: ${DEFENSE_NEVER_PAUSE:-}
       QUARANTINE_DIR: /quarantine
     volumes:
       # Least privilege (review fix D1.2): mount ONLY the key material this service uses.
@@ -399,20 +492,55 @@ services:
       timescaledb:
         condition: service_healthy
 
+  # ---- detector: Sigma rules, indicators, sensor alerts, devices, decoys, password guessing ----
+  # Runs all the time. One pass by hand: make intel-enrich. Stop it for a speed test: make detection-off.
+  intel-enricher:
+    build:
+      context: .
+      dockerfile: services/intel-enricher/Dockerfile
+    restart: unless-stopped
+    environment:
+      INTEL_LOOP_SEC: ${INTEL_LOOP_SEC:-5}        # seconds between passes
+      SIGMA_LOOKBACK: ${SIGMA_LOOKBACK:-}
+      GUESSING_MIN_CONNECTIONS: ${GUESSING_MIN_CONNECTIONS:-8}
+      # A MISP server of this site. Blank: the small list bundled for demonstrations.
+      MISP_URL: ${MISP_URL:-}
+      MISP_API_KEY: ${MISP_API_KEY:-}
+      MISP_CA: ${MISP_CA:-}
+      MISP_LAST: ${MISP_LAST:-180d}
+      MISP_REFRESH_SEC: ${MISP_REFRESH_SEC:-600}
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-soc_central}
+      POSTGRES_USER: ${POSTGRES_USER:-soc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soc}
+      TIMESCALE_HOST: timescaledb
+      TIMESCALE_DB: ${TIMESCALE_DB:-soc_telemetry}
+      TIMESCALE_USER: ${TIMESCALE_USER:-soc}
+      TIMESCALE_PASSWORD: ${TIMESCALE_PASSWORD:-soc}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+
   # ---- risk-engine: composite risk score + XGBoost/SHAP (the intelligence layer) ----
-  # Profiled out of `up` (heavier image). Use: make risk-train  then  make risk-score
+  # Runs all the time (ml/serve.py): trains when there is no model, scores a new finding within
+  # seconds and everything every RISK_INTERVAL. By hand: make risk-train, make risk-score.
   risk-engine:
     build:
       context: ./ml
       dockerfile: Dockerfile
-    profiles: ["ml"]
+    restart: unless-stopped
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_DB: ${POSTGRES_DB:-soc_central}
       POSTGRES_USER: ${POSTGRES_USER:-soc}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soc}
       MODEL_DIR: /models
+      RISK_LOOK_SEC: ${RISK_LOOK_SEC:-5}
       RISK_INTERVAL: ${RISK_INTERVAL:-180}
+      RISK_RETRAIN_LABELS: ${RISK_RETRAIN_LABELS:-10}
+      RISK_PREDICT_HOURS: ${RISK_PREDICT_HOURS:-24}      # exploitation ranking; 0 = only make exploit-predict
     volumes:
       - models:/models
     depends_on:
@@ -449,6 +577,7 @@ services:
       ORCH_LLM_SCHEMA_FORMAT: ${ORCH_LLM_SCHEMA_FORMAT:-json_schema}
       # evidence-first (default) | evidence-first+rubric | verdict-first; see AGENT-ORCHESTRATION.md
       ORCH_SYNTH_SCHEMA: ${ORCH_SYNTH_SCHEMA:-evidence-first}
+      LLM_THREADS: ${LLM_THREADS:-4}
       ORCH_POLL_INTERVAL_S: ${ORCH_POLL_INTERVAL_S:-5}
       ORCH_LLM_TIMEOUT_S: ${ORCH_LLM_TIMEOUT_S:-240}
       # Serial by default: two concurrent 3B generations is where this host swaps.
@@ -492,7 +621,7 @@ services:
       TIMESCALE_USER: ${TIMESCALE_USER:-soc}
       TIMESCALE_PASSWORD: ${TIMESCALE_PASSWORD:-soc}
     ports:
-      - "${GRAFANA_PORT:-3000}:3000"
+      - "${BIND_ADDR:-0.0.0.0}:${GRAFANA_PORT:-3000}:3000"
     volumes:
       - grafanadata:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
@@ -510,7 +639,7 @@ services:
       dockerfile: web/console/Dockerfile
     restart: unless-stopped
     ports:
-      - "${CONSOLE_PORT:-3001}:8080"
+      - "${BIND_ADDR:-0.0.0.0}:${CONSOLE_PORT:-3001}:8080"
     environment:
       API_UPSTREAM: api:8000
       # Leave EMPTY in compose: there is no authenticating proxy in front of this console,

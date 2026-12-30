@@ -4,13 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>VYREX — Analyst Console</title>
-  <meta name="description" content="VYREX — explainable, air-gapped security intelligence workspace." />
+  <meta name="description" content="VYREX — explainable security intelligence workspace that works offline." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23A82A47' d='M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5z'/></svg>" />
   <!-- Type is resolved entirely on-device: @font-face in app.css tries local() then
        assets/fonts/*.woff2, and --sans/--mono/--display each end in a full system stack.
        No font CDN is contacted — an air-gapped install must not depend on one, and the
        previous Google Fonts <link> made the first paint reach the public internet. -->
-  <link rel="stylesheet" href="assets/app.css?v=55" />
+  <link rel="stylesheet" href="assets/app.css?v=93" />
 </head>
 <body>
   <div class="app">
@@ -26,7 +26,7 @@
         <div>model <span class="mono" id="model-ver">—</span></div>
         <div>evidence <span class="mono" id="chain-stat">—</span></div>
         <div title="Agent clocks against the server (NFR-SEC-05): flagged beyond the limit">clocks <span class="mono" id="clock-stat">—</span></div>
-        <div class="faint" style="margin-top:4px">v<span id="api-ver">—</span> · air-gapped</div>
+        <div class="faint" style="margin-top:4px">v<span id="api-ver">—</span> · <span id="gap-stat">works offline</span></div>
       </div>
     </aside>
 
@@ -88,9 +88,9 @@
         <span class="lb-w" style="--x:87%;--y:37%;--d:1.7s">Nuclei<i></i></span>
         <span class="lb-w" style="--x:71%;--y:81%;--d:2.6s">Zeek<i></i></span>
         <span class="lb-w" style="--x:19%;--y:85%;--d:.3s">Sigma<i></i></span>
-        <span class="lb-w" style="--x:30%;--y:10%;--d:1.4s">EPSS 0.94<i></i></span>
-        <span class="lb-w" style="--x:64%;--y:88%;--d:2.0s">CIS 64%<i></i></span>
-        <span class="lb-w" style="--x:3%;--y:60%;--d:3.4s">1.2k IOCs<i></i></span>
+        <span class="lb-w" style="--x:30%;--y:10%;--d:1.4s">EPSS<i></i></span>
+        <span class="lb-w" style="--x:64%;--y:88%;--d:2.0s">CIS<i></i></span>
+        <span class="lb-w" style="--x:3%;--y:60%;--d:3.4s">IOCs<i></i></span>
         <span class="lb-w" style="--x:93%;--y:50%;--d:1.0s">KEV ✓<i></i></span>
       </div>
     </div>
@@ -98,10 +98,10 @@
     <div class="login-hero">
       <div class="login-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5l-8-3Z"/><path d="m9 11.5 2 2 4-4.5" stroke-linecap="round"/></svg></div>
       <h1 class="login-display">VYREX</h1>
-      <div class="login-kicker">Security Operations · Air-Gapped</div>
+      <div class="login-kicker">Security Operations · Works Offline</div>
       <div class="login-stats">
         <div><b>10</b><span>tools fused</span></div>
-        <div><b>0</b><span>bytes egress</span></div>
+        <div><b>Offline</b><span>no internet needed</span></div>
         <div><b>SHAP</b><span>explainable</span></div>
         <div><b>Ed25519</b><span>signed actions</span></div>
       </div>
@@ -111,26 +111,26 @@
         <label id="login-otp-row" hidden>Authenticator code<input id="login-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 digits" /></label>
         <div class="login-err" id="login-err"></div>
         <button class="btn primary" type="submit" id="login-go">Sign in</button>
-        <div class="login-hint">Demo: <b>admin</b> / <b>analyst</b> / <b>viewer</b> · password <b>vyrex</b></div>
+        <div class="login-hint" id="login-hint" hidden>Demo: <b>admin</b> / <b>analyst</b> / <b>viewer</b> · password <b>vyrex</b></div>
       </form>
     </div>
 
     <div class="login-ticker" aria-hidden="true">
       <div class="lt-track">
-        <span>● <b>CVE-2023-4911</b> contained on web-prod-03</span>
-        <span>● <b>3 tools</b> corroborated · consensus 1.0</span>
-        <span>● <b>0 bytes</b> egressed · air-gap verified ✓</span>
-        <span>● Ed25519 command <b>signed</b> + 2-person approved</span>
-        <span>● audit chain <b>intact</b> · tamper-evident</span>
-        <span>● Log4Shell blocked on app-gw-02</span>
-        <span>● Cobalt Strike C2 <b>severed</b> · tcp/4444</span>
-        <span>● <b>CVE-2023-4911</b> contained on web-prod-03</span>
-        <span>● <b>3 tools</b> corroborated · consensus 1.0</span>
-        <span>● <b>0 bytes</b> egressed · air-gap verified ✓</span>
-        <span>● Ed25519 command <b>signed</b> + 2-person approved</span>
-        <span>● audit chain <b>intact</b> · tamper-evident</span>
-        <span>● Log4Shell blocked on app-gw-02</span>
-        <span>● Cobalt Strike C2 <b>severed</b> · tcp/4444</span>
+        <span>● every answer links to its <b>evidence</b></span>
+        <span>● findings confirmed by <b>several tools</b> rank higher</span>
+        <span>● runs with <b>no internet</b> connection</span>
+        <span>● commands are <b>signed</b> with Ed25519</span>
+        <span>● the audit log shows any <b>tampering</b></span>
+        <span>● every containment step needs <b>two people</b></span>
+        <span>● every score can be <b>explained</b></span>
+        <span>● every answer links to its <b>evidence</b></span>
+        <span>● findings confirmed by <b>several tools</b> rank higher</span>
+        <span>● runs with <b>no internet</b> connection</span>
+        <span>● commands are <b>signed</b> with Ed25519</span>
+        <span>● the audit log shows any <b>tampering</b></span>
+        <span>● every containment step needs <b>two people</b></span>
+        <span>● every score can be <b>explained</b></span>
       </div>
     </div>
   </div>
@@ -154,7 +154,7 @@
         <div class="vs-step s1"><i></i><span>Authenticating analyst</span></div>
         <div class="vs-step s2"><i></i><span>Verifying Ed25519 signature</span></div>
         <div class="vs-step s3"><i></i><span>Decrypting evidence chain</span></div>
-        <div class="vs-step s4"><i></i><span>Air-gap sealed</span></div>
+        <div class="vs-step s4"><i></i><span>No outside service needed</span></div>
       </div>
       <div class="vs-granted">Access granted</div>
     </div>
@@ -164,22 +164,28 @@
   <aside class="drawer" id="drawer"><div id="drawer-inner" style="display:flex;flex-direction:column;height:100%"></div></aside>
   <div class="toast" id="toast"></div>
 
-  <script src="assets/fixtures.js?v=56"></script>
-  <script src="assets/api.js?v=63"></script>
-  <script src="assets/ui.js?v=59"></script>
-  <script src="assets/toolkit.js?v=54"></script>
-  <script src="assets/views.js?v=73"></script>
+  <script src="assets/fixtures.js?v=93"></script>
+  <script src="assets/api.js?v=93"></script>
+  <script src="assets/ui.js?v=93"></script>
+  <script src="assets/toolkit.js?v=93"></script>
+  <script src="assets/views.js?v=93"></script>
+  <script src="assets/pages.js?v=93"></script>
+  <!-- Where people set what VYREX does by itself. After pages.js, whose helpers it uses. -->
+  <script src="assets/manage.js?v=93"></script>
+  <script src="assets/slack.js?v=93"></script>
+  <script src="assets/reported.js?v=93"></script>
+  <script src="assets/account.js?v=93"></script>
   <!-- Chart primitives (hand-built inline SVG - D-044 forbids a charting CDN).
        After ui.js because it uses h()/sv(); before dashboard.js, which draws with it. -->
-  <script src="assets/charts.js?v=54"></script>
+  <script src="assets/charts.js?v=93"></script>
   <!-- Fusion field: raw-WebGL particle field + 2D data layer for the deck's hero panel.
        No library (D-044). Uses ui.js's h(); before dashboard.js, which mounts it. -->
-  <script src="assets/fusionfield.js?v=54"></script>
+  <script src="assets/fusionfield.js?v=93"></script>
   <!-- Command deck. Loaded after views.js because it reuses its helpers (skPanel, band,
        chip) and ui.js's sv(); before app.js, which registers the route. -->
-  <script src="assets/dashboard.js?v=56"></script>
-  <script src="assets/autonomous.js?v=54"></script>
-  <script src="assets/app.js?v=60"></script>
-  <script src="assets/story.js?v=56"></script>
+  <script src="assets/dashboard.js?v=93"></script>
+  <script src="assets/autonomous.js?v=93"></script>
+  <script src="assets/app.js?v=93"></script>
+  <script src="assets/story.js?v=93"></script>
 </body>
 </html>

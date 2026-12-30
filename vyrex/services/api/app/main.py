@@ -12,13 +12,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import access_audit, auth_guard, db, metrics, passwords, schema
+from . import access_audit, auth_guard, autodefense, db, duty, mailbox, metrics, passwords, schema, slack
 from .config import settings
 from .routers import (
     agent,
     agent_credentials,
     alerts,
     analytics,
+    ask,
     auth,
     automation,
     blindspots,
@@ -27,6 +28,7 @@ from .routers import (
     decision,
     defense,
     detrules,
+    exposure,
     findings,
     freshness,
     generated_rules,
@@ -37,16 +39,24 @@ from .routers import (
     insights,
     intel,
     investigations,
+    mail_reports,
+    news,
     notifications,
+    platform,
     playbooks,
+    receipts,
     reports,
     response,
     risk,
+    scans,
     search,
+    sharing,
+    slack as slack_page,
+    timeline,
     toolkit,
     triage,
-    vex,
     users,
+    vex,
 )
 
 
@@ -65,9 +75,14 @@ async def lifespan(_app: FastAPI):
     await db.open_pool()    # shared connections for every request (benchmark B3)
     # FR-SEC-06 (c): how many accounts still hold a hash below policy (count only, no names).
     await passwords.warn_weak_hashes()
+    engine, chores, ears, post = autodefense.start(), duty.start(), slack.start(), mailbox.start()
     try:
         yield
     finally:
+        await mailbox.stop(post)
+        await slack.stop(ears)
+        await duty.stop(chores)
+        await autodefense.stop(engine)
         await db.close_pool()
 
 
@@ -98,6 +113,7 @@ app.add_middleware(
 app.middleware("http")(auth_guard.auth_guard_middleware)
 app.middleware("http")(access_audit.access_audit_middleware)
 app.middleware("http")(metrics.metrics_middleware)
+app.middleware("http")(db.unavailable_middleware)
 
 app.include_router(health.router)
 app.include_router(findings.router)
@@ -120,9 +136,12 @@ app.include_router(analytics.router)
 app.include_router(detrules.router)
 app.include_router(blindspots.router)
 app.include_router(freshness.router)
+app.include_router(news.router)
 app.include_router(vex.router)
 app.include_router(generated_rules.router)
 app.include_router(alerts.router)
+app.include_router(slack_page.router)
+app.include_router(mail_reports.router)
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(toolkit.router)
@@ -131,11 +150,18 @@ app.include_router(agent.router)
 app.include_router(defense.router)
 app.include_router(investigations.router)
 app.include_router(decision.router)
+app.include_router(exposure.router)
+app.include_router(receipts.router)
+app.include_router(sharing.router)
+app.include_router(ask.router)
+app.include_router(timeline.router)
+app.include_router(scans.router)
+app.include_router(platform.router)
 
 
 @app.get("/metrics", tags=["system"], summary="Prometheus metrics")
 async def prometheus_metrics():
-    return metrics.metrics_endpoint()
+    return await metrics.metrics_endpoint()
 
 
 @app.get("/", tags=["system"], summary="Service banner")

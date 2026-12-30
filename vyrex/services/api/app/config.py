@@ -48,21 +48,76 @@ class Settings(BaseSettings):
     # NFR-SEC-04 (app/retention.py): raw telemetry older than this is purged; the telemetry
     # store's DSN and the workers' index name. Findings and audit chains are kept.
     telemetry_retention_days: int = 90
+    telemetry_purge: bool = False      # the duty loop runs it once a day; the chart has a CronJob instead
     timescale_dsn: str = ""
     telemetry_index: str = "telemetry-v1"
+
+    # The self-check (app/selfcheck.py): after how many silent minutes an agent is reported, whose
+    # certificates are watched, and from which age the vulnerability data counts as old.
+    agent_silent_min: int = 10
+    cert_watch: str = "ingest-edge:8443"
+    feeds_old_days: int = 30
 
     # NATS JetStream (broker). Readiness probe does a TCP connect in Phase 0.
     nats_host: str = "nats"
     nats_port: int = 4222
+    nats_monitor_port: int = 8222      # the broker's own figures; without them the queue is not judged
 
     # Automation: default n8n webhook a playbook "webhook" step POSTs to (self-hosted, internal).
     n8n_webhook_url: str = "http://n8n:5678/webhook/vyrex"
     n8n_base_url: str = "http://n8n:5678"
     n8n_api_key: str = ""   # optional: enables live execution status in the Automation view
 
+    # Alert delivery (app/delivery.py). E-mail goes to the site's own mail server; without
+    # SMTP_HOST an e-mail alert is reported as failed, never as sent.
+    smtp_host: str = ""
+    smtp_port: int = 25
+    smtp_from: str = "vyrex@site.local"
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_tls: str = "none"             # none | starttls | tls
+    smtp_ca: str = ""                  # CA file, when the mail server uses the site's own CA
+    alert_allow_public: bool = False   # may a webhook or chat channel point outside this site?
+
+    # The mailbox people forward suspicious e-mails to (app/mailbox.py, docs/REPORTED-MAIL.md). Off without a
+    # host, a user, a password and OWN_DOMAINS. Answers go out through SMTP_HOST above.
+    report_imap_host: str = ""
+    report_imap_port: int = 993
+    report_imap_tls: str = "tls"       # tls | starttls | none
+    report_imap_ca: str = ""           # CA file, when the mail server uses the site's own CA
+    report_imap_user: str = ""
+    report_imap_password: str = ""
+    report_imap_folder: str = "INBOX"
+    report_address: str = ""           # the address people send to, when it is not the user name; answers come from it
+    report_answer: bool = True         # answer the person who reported?
+    report_contact: str = ""           # how to reach the security team, written into every answer
+    report_every_s: int = 20
+    report_keep_days: int = 365        # what was reported and by whom; 0 = keep
+    mail_auth_server: str = ""         # the name(s) this site's mail server writes in Authentication-Results
+
+    # VYREX as a member of the SOC's Slack channel (app/slack.py, docs/SLACK.md). Slack is a service on
+    # the internet: whoever puts these tokens on the server decides that alerts may go there.
+    slack_bot_token: str = ""          # xoxb-...: may write
+    slack_app_token: str = ""          # xapp-...: may listen (buttons, questions); empty = VYREX only talks
+    slack_channel: str = ""            # the channel's ID (C...) or #name
+    slack_details: str = "full"        # full | short (no machine, person, address or hole is named)
+    slack_mention: str = "channel"     # who is notified by a critical alert: channel | here | none | S0123 (a group)
+    slack_daily_at: str = "08:00"      # the morning message, on the site's clock; empty = none
+    slack_api: str = "https://slack.com/api"
+    slack_proxy: str = ""              # http://host:port, the one way out of a sealed site
+    site_timezone: str = "Asia/Karachi"
+    console_url: str = ""              # http://vyrex.site.local:3001: links in messages lead there
+
+    # Work that must happen without anybody pressing a button (app/duty.py): alerts, cases,
+    # playbooks, delivery, expiry, snapshots. Seconds between rounds; 0 = off.
+    duty_interval_s: float = 5.0
+
     # Self-hosted LLM (air-gapped) for the agentic AI-analyst loop.
     ollama_url: str = "http://ollama:11434"
     ollama_model: str = "llama3.2:3b"
+    # CPU threads of the model, 0 = the model server decides. The same number as for the orchestrator
+    # and n8n, or Ollama loads the model again for each of them (docs/AGENT-ORCHESTRATION.md).
+    llm_threads: int = 4
     # Generation timeouts, in seconds. These were hardcoded literals in agent.py, which
     # made them undiscoverable and impossible to tune per deployment - and they are the
     # numbers most likely to need tuning, because CPU-only inference varies by an order of
@@ -79,7 +134,14 @@ class Settings(BaseSettings):
     # at the edge and one loop over the finding list buys hours of queue.
     investigation_rate_limit: int = 10        # accepted new requests per requester...
     investigation_rate_window_s: int = 60     # ...per this window; 0 disables
+    # Investigations the AI analyst may start by itself per hour (app/analyst.py). 0: only when asked.
+    investigate_per_hour: int = 12
     investigation_max_queue: int = 25         # refuse when the outbox is this deep; 0 disables
+
+    # The automation engine's (n8n) own identity: role "automation", which can read, correlate, open
+    # cases, ask for investigations and reports, and ASK for containment. It can never approve one
+    # (auth_guard.AUTOMATION_WRITES). Blank: it has no identity, and with sign-in on it is refused.
+    automation_token: str = ""
 
     # Password for the least-privilege `vyrex_orchestrator` DB role (schema.py). Blank
     # keeps the orchestrator on the shared `soc` superuser, which is how it shipped before
@@ -176,6 +238,24 @@ class Settings(BaseSettings):
     # API knows. Re-checked when the quorum is reached, so narrowing it stops pending ones.
     response_allowed_actions: str = ""
 
+    # Autonomous defense (app/autodefense.py). Seconds between looks at new findings; 0 = off.
+    defense_interval_s: float = 2.0
+    defense_fresh_s: float = 900.0            # an older event is no longer a reason to act alone
+    defense_block_minutes: int = 15           # first block of an address; doubles each time it returns
+    defense_pause_minutes: int = 10
+    defense_max_per_host_hour: int = 6        # past any of these limits, people are asked instead
+    defense_max_per_hour: int = 30
+    defense_max_hosts_per_address: int = 5    # blocked on this many hosts: perhaps a shared address
+    defense_max_failures_hour: int = 5
+    defense_max_open_proposals: int = 20
+    defense_protected_hosts: str = ""         # agent or host ids where the engine only ever asks
+    defense_never_block: str = ""             # addresses and networks it never blocks, nor asks to
+    own_domains_raw: str = ""                 # OWN_DOMAINS: this site's mail domains, for the phishing check
+    defense_level_max_hours: int = 720        # a level above advisory lapses; two people renew it
+    mend_paths: str = ("/etc/sudoers,/etc/sudoers.d,/etc/crontab,/etc/cron.d,/etc/cron.hourly,/etc/cron.daily,/etc/pam.d,"
+                       "/etc/ssh/sshd_config,/etc/ssh/sshd_config.d,/etc/ld.so.preload,/etc/systemd/system,/etc/profile.d,"
+                       "/root/.ssh/authorized_keys")      # what agents keep good copies of (agent/config.go)
+
     def insecure_secrets(self) -> list[str]:
         """Names of secrets still on a placeholder, a known default, or too short (D1.5).
 
@@ -191,6 +271,7 @@ class Settings(BaseSettings):
             checks["MFA_KEY"] = self.mfa_key          # TOTP secrets must not sit in the DB in clear
         for name, val in (("INGEST_AGENT_TOKEN", self.ingest_agent_token),
                           ("ORCH_DB_PASSWORD", self.orch_db_password),
+                          ("AUTOMATION_TOKEN", self.automation_token),
                           ("PROXY_SHARED_SECRET", self.proxy_shared_secret)):
             if val:
                 checks[name] = val
@@ -212,6 +293,10 @@ class Settings(BaseSettings):
         """Enforced whenever explicitly enabled OR the deployment is production.
         Production must never run unauthenticated, regardless of the flag."""
         return self.api_auth_required or self.soc_env.lower() == "production"
+
+    @property
+    def own_domains(self) -> list[str]:
+        return [d.strip().lower().lstrip("@") for d in self.own_domains_raw.split(",") if d.strip()]
 
     @property
     def cors_allow_origins(self) -> list[str]:

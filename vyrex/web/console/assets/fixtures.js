@@ -6,6 +6,7 @@
 'use strict';
 
 const FIX = (() => {
+  const hoursAgo = (n) => new Date(Date.now() - n * 36e5).toISOString();
   const ranking = [
     { risk_rank: 1, id: 10, asset_id: 'web-prod-03', domain: 'application', title: 'CVE-2023-4911 (Looney Tunables) — local privilege escalation in glibc',
       severity: 'HIGH', cve_id: 'CVE-2023-4911', source_tool: 'agent', risk_score: '94.3', ml_risk_score: '94.3', kev: true, cvss_score: '7.8', epss: '0.71',
@@ -282,31 +283,68 @@ const FIX = (() => {
       content: { kpis: { assets: 7, open_findings: 40, kev: 8, exploit_available: 3, critical: 2, high: 14, avg_risk: 30.2 }, risk_bands: { critical: 2, high: 14, medium: 18, low: 6 }, top_risks: [], by_tool: [] } }),
 
     // ATT&CK coverage matrix.
-    attackCoverage: { tactics: ['initial-access', 'execution', 'privilege-escalation', 'defense-evasion', 'command-and-control'],
+    attackCoverage: { tactics: ['initial-access', 'execution', 'privilege-escalation', 'defense-impairment', 'command-and-control'],
+      tactic_names: { 'initial-access': 'Initial Access', execution: 'Execution', 'privilege-escalation': 'Privilege Escalation', 'defense-impairment': 'Defense Impairment', 'command-and-control': 'Command and Control' },
       techniques: [
-        { technique: 'T1190', tactic: 'initial-access', name: 'Exploit Public-Facing Application', findings: 6, tools: ['agent', 'nuclei', 'trivy'], tool_count: 3, top_risk: 94.3 },
-        { technique: 'T1059', tactic: 'execution', name: 'Command & Scripting Interpreter', findings: 1, tools: ['falco'], tool_count: 1, top_risk: 60 },
-        { technique: 'T1068', tactic: 'privilege-escalation', name: 'Exploitation for Privilege Escalation', findings: 2, tools: ['agent', 'trivy'], tool_count: 2, top_risk: 72 },
-        { technique: 'T1562', tactic: 'defense-evasion', name: 'Impair Defenses', findings: 2, tools: ['wazuh', 'agent'], tool_count: 2, top_risk: 46 },
-        { technique: 'T1071.001', tactic: 'command-and-control', name: 'Web Protocols (C2)', findings: 2, tools: ['suricata', 'misp'], tool_count: 2, top_risk: 88 },
-      ], covered: 5, total_known: 20 },
+        { technique: 'T1190', tactic: 'initial-access', name: 'Exploit Public-Facing Application', state: 'possible', rules: 12, rule_names: ['Web Shell Request'], seen: 0, possible: 6, findings: 6, hosts: 3, tools: ['nuclei', 'trivy'], tool_count: 2, top_risk: 94.3 },
+        { technique: 'T1059', tactic: 'execution', name: 'Command and Scripting Interpreter', state: 'seen', rules: 47, rule_names: ['Shell Opened By A Web Server'], seen: 1, possible: 0, findings: 1, hosts: 1, tools: ['falco'], tool_count: 1, top_risk: 60 },
+        { technique: 'T1068', tactic: 'privilege-escalation', name: 'Exploitation for Privilege Escalation', state: 'blind', rules: 0, rule_names: [], seen: 0, possible: 2, findings: 2, hosts: 2, tools: ['agent', 'trivy'], tool_count: 2, top_risk: 72 },
+        { technique: 'T1685', tactic: 'defense-impairment', name: 'Disable or Modify Tools', state: 'possible', rules: 8, rule_names: ['Audit Daemon Stopped'], filed_as: ['T1562'], seen: 0, possible: 2, findings: 2, hosts: 2, tools: ['wazuh', 'agent'], tool_count: 2, top_risk: 46 },
+        { technique: 'T1071', tactic: 'command-and-control', name: 'Application Layer Protocol', state: 'seen', rules: 3, rule_names: [], filed_as: ['T1071.001'], seen: 2, possible: 0, findings: 2, hosts: 1, tools: ['suricata', 'misp'], tool_count: 2, top_risk: 88 },
+      ], watched: 4, rules: 70, seen: 2, possible: 3, blind: 1, of: 227, detector_running: true, why_not: null, attack_version: '20.2', method: 'Example data.', notice: '' },
     postureTrends: (() => { const out = []; for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 86400000);
       out.push({ snap_date: d.toISOString().slice(0, 10), open_findings: 38 + (6 - i), kev: 7 + (i % 2), critical: 2, high: 12 + (6 - i), exploit_available: 3, avg_risk: 28 + (6 - i) * 0.6, compliance_pct: 33 + (6 - i) }); } return out; })(),
 
     // Detection rules (management).
     detectionRules: [
-      { id: 1, name: 'C2 beacon to non-standard port (tcp/4444)', source: 'suricata', technique: 'T1071.001', severity: 'critical', logic: 'alert tcp any any -> any 4444 (msg:"C2 beacon"; sid:9000001;)', enabled: true, hits: 14, created_by: 'system' },
-      { id: 2, name: 'Looney Tunables local privilege escalation', source: 'sigma', technique: 'T1068', severity: 'high', logic: 'process.args contains "GLIBC_TUNABLES" and exit_code = 0', enabled: true, hits: 6, created_by: 'system' },
-      { id: 4, name: 'auditd not running (tamper-evident logging off)', source: 'domain', technique: 'T1562', severity: 'medium', logic: 'service.auditd.active = false', enabled: true, hits: 8, created_by: 'system' },
-      { id: 5, name: 'Apache Log4Shell JNDI exploit attempt', source: 'suricata', technique: 'T1190', severity: 'critical', logic: 'content:"jndi:ldap"; http.uri;', enabled: true, hits: 2, created_by: 'system' },
-      { id: 3, name: 'Reverse shell spawned (bash -i /dev/tcp)', source: 'yara', technique: 'T1059', severity: 'high', logic: '$a = "bash -i >& /dev/tcp/"', enabled: false, hits: 3, created_by: 'system' },
+      { id: 1, file: null, name: 'Connection to a non-standard port (tcp/4444)', source: 'sigma', technique: 'T1571', severity: 'critical', logic: 'DestinationPort is 4444', enabled: true, state: 'running', hits: 14, hosts: 2, last_hit: new Date(Date.now() - 9 * 60000).toISOString(), created_by: 'hamza' },
+      { id: null, file: 'vyrex/linux/reverse_shell.yml', name: 'Reverse Shell Started', source: 'sigma', technique: 'T1059.004', severity: 'critical', enabled: true, state: 'running', hits: 6, hosts: 1, last_hit: new Date(Date.now() - 41 * 60000).toISOString() },
+      { id: null, file: 'vyrex/fim/fim_ssh_authorized_keys.yml', name: 'SSH Key Added', source: 'sigma', technique: 'T1098.004', severity: 'high', enabled: true, state: 'running', hits: 2, hosts: 1, last_hit: new Date(Date.now() - 80 * 60000).toISOString() },
+      { id: null, file: 'sigmahq/linux/process_creation/proc_creation_lnx_curl_usage.yml', name: 'Curl Usage on Linux', source: 'sigma', technique: 'T1105', severity: 'low', enabled: false, state: 'running', hits: 0, hosts: 0 },
     ],
-    ruleStats: { n: 5, enabled: 4, hits: 33, by_source: [{ source: 'suricata', n: 2 }, { source: 'sigma', n: 1 }, { source: 'yara', n: 1 }, { source: 'domain', n: 1 }] },
+    ruleStats: { n: 4, enabled: 3, running: 3, cannot_run: 0, hits: 22, by_source: [{ source: 'vyrex', n: 2 }, { source: 'sigmahq', n: 1 }], worker: { alive: true } },
+    platform: {
+      stages: [
+        { key: 'feeds', name: 'Vulnerability data', state: 'on', now: '2 days old', role: 'KEV, EPSS, NVD and exploit lists' },
+        { key: 'door', name: "Agents' door", state: 'on', now: 'answers', role: 'certificates on both sides' },
+        { key: 'queue', name: 'Message queue', state: 'on', now: 'accepts connections', role: 'keeps events for 7 days if the rest is down' },
+        { key: 'store', name: 'Event store', state: 'on', now: 'the newest is 3 seconds old', role: 'writes every event, once' },
+        { key: 'detector', name: 'Detector', state: 'on', now: 'last sign 2 seconds ago', role: 'rules, indicators, decoys' },
+        { key: 'scoring', name: 'Scoring', state: 'on', now: '17 of 17 findings scored', role: 'ten factors, 0 to 100' },
+        { key: 'fusion', name: 'Fusion', state: 'on', now: '9 seen by two tools or more', role: 'the same hole found twice is one line' }],
+      tools: [
+        { key: 'agent', name: 'Endpoint agent', role: 'processes, files, connections, packages', state: 'part', now: '6 of 7 answering', findings: 3 },
+        { key: 'suricata', name: 'Suricata', role: 'network attack signatures', state: 'on', now: 'last event 4 minutes ago, 31 today', findings: 2 },
+        { key: 'zeek', name: 'Zeek', role: 'what the network talks about', state: 'on', now: 'last event 9 seconds ago, 8112 today', findings: 1 },
+        { key: 'trivy', name: 'Trivy', role: 'known holes in packages and images', state: 'on', now: 'last report 6 hours ago', findings: 4 },
+        { key: 'wazuh', name: 'Wazuh', role: 'file changes and CIS checks of a Wazuh manager', state: 'none', now: 'not connected here (wazuh-bridge)', findings: 0 },
+        { key: 'attack', name: 'ATT&CK mapping', role: 'names the technique of a finding', state: 'on', now: 'a table that ships with VYREX; no OpenCTI server is asked', findings: 0 }],
+      air_gap: { state: 'sealed', why: 'Checked 2 days ago: a test connection from inside failed, and all 11 running programs were on the closed network.', route_out: false, checked_at: new Date(Date.now() - 2 * 864e5).toISOString(),
+        sealed: ['api', 'console', 'enrichment', 'ingest-edge', 'intel-enricher', 'nats', 'opensearch', 'postgres', 'risk-engine', 'timescaledb', 'workers'], open: [], allowed: ['feed-sync', 'mirror-sync'] },
+      keeping: [{ what: 'Raw events', how: '90 days, then deleted' }, { what: 'Events waiting in the queue', how: '7 days' }, { what: 'Findings, cases, decisions, both logs', how: 'kept' }, { what: 'Last backup', how: '14 hours ago' }] },
+    selfCheck: { ok: false, looked_at: 4,
+      problems: [{ name: 'agent:web-prod-03', what: 'The agent of web-prod-03 reports', ok: false, severity: 'high', title: 'web-prod-03 has gone silent', detail: 'Nothing for 14 minutes. If nobody switched this machine off, treat it as an attack: stopping the agent is what an intruder does first.', since: new Date(Date.now() - 4 * 60000).toISOString(), checked_at: new Date().toISOString() }],
+      checks: [{ name: 'agent:web-prod-03', what: 'The agent of web-prod-03 reports', ok: false, severity: 'high', title: 'web-prod-03 has gone silent', detail: 'Nothing for 14 minutes.', since: new Date(Date.now() - 4 * 60000).toISOString(), checked_at: new Date().toISOString() },
+        { name: 'detection', what: 'The detector looks for attacks', ok: true, severity: '', title: '', detail: 'last sign 3 seconds ago', since: new Date(Date.now() - 9e6).toISOString(), checked_at: new Date().toISOString() },
+        { name: 'chain:actions', what: 'The action log is unchanged', ok: true, severity: '', title: '', detail: '66 records verified', since: new Date(Date.now() - 9e6).toISOString(), checked_at: new Date().toISOString() },
+        { name: 'disk', what: 'The disk has room', ok: true, severity: '', title: '', detail: '288 GB free (59%)', since: new Date(Date.now() - 9e6).toISOString(), checked_at: new Date().toISOString() }] },
+    duty: { on: true, alive: true, at: new Date().toISOString(), every_s: 5, jobs: [
+      { name: 'alerts', does: 'Raise alerts', every_s: 5, at: new Date().toISOString(), total: 12, last_did_at: new Date(Date.now() - 9 * 60000).toISOString() },
+      { name: 'cases', does: 'Open cases and add new signs to them', every_s: 5, at: new Date().toISOString(), total: 4, last_did_at: new Date(Date.now() - 9 * 60000).toISOString() } ] },
 
     // Alerting (channels / rules / deliveries).
+    mailReports: { ready: true, missing: [], address: 'report@example.edu.pk', answers: true, why_no_answers: null, error: null, read_at: hoursAgo(0.005), own_domains: ['example.edu.pk'], keep_days: 365, waiting: 1,
+      last_30_days: { reports: 7, people: 6, answer_s: 34, unanswered: 0, aside: { empty: 1 } }, mails: [
+        { id: 2, subject: 'Your mailbox is almost full', sender: 'IT Helpdesk <support@examp1e-mail.top>', found: 'dangerous', decision: null, decided_by: null, decided_at: null, complete: true, met: ['lab-pc-2'], incident_id: 31, first_at: hoursAgo(1.2), last_at: hoursAgo(0.3), people: 5 },
+        { id: 1, subject: 'Conference invitation', sender: 'Organisers <info@conference.example>', found: 'unsure', decision: 'harmless', decided_by: 'analyst', decided_at: hoursAgo(20), complete: false, met: [], incident_id: 29, first_at: hoursAgo(22), last_at: hoursAgo(22), people: 1 }] },
+    mailReport: { id: 2, subject: 'Your mailbox is almost full', sender: 'IT Helpdesk <support@examp1e-mail.top>', found: 'dangerous', decision: null, decided_by: null, decided_at: null, note: null, complete: true, met: ['lab-pc-2'], incident_id: 31, first_at: hoursAgo(1.2), last_at: hoursAgo(0.3),
+      signs: [{ weight: 'strong', title: 'The sender\'s domain imitates another one', proof: 'examp1e-mail.top looks like example.edu.pk' }, { weight: 'strong', title: 'A link shows one address and opens another', proof: 'shown: mail.example.edu.pk / opens: examp1e-mail.top' }],
+      links: [{ url: 'http://examp1e-mail.top/login', host: 'examp1e-mail.top', shown: 'https://mail.example.edu.pk' }], files: [], iocs: [], watchable: ['examp1e-mail.top'], watching: [],
+      reports: [{ reporter: 'sara@example.edu.pk', arrived_at: hoursAgo(1.2), told: 'dangerous', told_at: hoursAgo(1.19), why_not: null }, { reporter: 'ali@example.edu.pk', arrived_at: hoursAgo(0.3), told: 'dangerous', told_at: hoursAgo(0.29), why_not: null }] },
+    slack: {"ready": false, "two_way": false, "channel": null, "details": "full", "morning_at": "08:00", "timezone": "Asia/Karachi", "links": false, "through": null, "missing": ["SLACK_BOT_TOKEN", "SLACK_CHANNEL"], "ok": null, "error": null, "at": null, "listening": false, "team": null, "people": 0, "linked": null, "levels": [{"level": "critical", "means": "Somebody has to act now: a detector saw a critical attack, a critical hole that criminals use today is open, or the risk score is 80 or more.", "told": "At once, in its own message, and everybody in the channel is notified. If nobody takes it, VYREX asks again after 15 and 60 minutes."}, {"level": "high", "means": "It has to be looked at today: a detector saw a serious sign of an attack, the AI analyst says escalate, a case is past its time, or a part of VYREX has failed.", "told": "At once, in its own message, without notifying everybody."}, {"level": "medium", "means": "Worth a look, no hurry: a weaker sign that is not part of a case, or a weakness with a risk score from 40 to 79.", "told": "Collected: one message an hour at most, with a line for each."}, {"level": "low", "means": "Good to know: a faint sign, or a weakness with a risk score from 20 to 39.", "told": "Only counted, once a day, in the morning message."}], "manifest": {"_metadata": {"major_version": 2, "minor_version": 1}, "display_information": {"name": "VYREX", "description": "The SOC's own analyst: tells the channel what happens and answers questions", "background_color": "#0b1220", "long_description": "VYREX watches the machines of this site. It writes in the SOC channel when something needs a person: critical and high alerts at once, medium ones collected once an hour, low ones as a number every morning. Each case is one message with a thread. It answers questions from its own data and never contains a machine because of a message in Slack."}, "features": {"bot_user": {"display_name": "VYREX", "always_online": true}, "app_home": {"home_tab_enabled": false, "messages_tab_enabled": true, "messages_tab_read_only_enabled": false}}, "oauth_config": {"scopes": {"bot": ["chat:write", "app_mentions:read", "im:history"]}}, "settings": {"event_subscriptions": {"bot_events": ["app_mention", "message.im"]}, "interactivity": {"is_enabled": true}, "org_deploy_enabled": false, "socket_mode_enabled": true, "token_rotation_enabled": false}}, "examples": [{"level": "critical", "message": {"text": ":red_circle: *CRITICAL*  Suspected attack on lab-pc-2: Reverse Shell Started and 2 other signs  <!channel>", "attachments": [{"color": "#c8102e", "blocks": [{"type": "section", "fields": [{"type": "mrkdwn", "text": "*Machine*\nlab-pc-2 (Computer lab)", "verbatim": true}, {"type": "mrkdwn", "text": "*Case*\n<http://vyrex.example/#case/12|#12>", "verbatim": true}, {"type": "mrkdwn", "text": "*Since*\n<!date^1799031420^{date_short_pretty} {time}|04 Jan 02:57 UTC>", "verbatim": true}, {"type": "mrkdwn", "text": "*Resolve by*\n<!date^1799046000^{date_short_pretty} {time}|04 Jan 07:00 UTC>", "verbatim": true}]}, {"type": "section", "text": {"type": "mrkdwn", "text": "*What I saw*\n•  Reverse Shell Started  (<!date^1799031420^{date_short_pretty} {time}|04 Jan 02:57 UTC>)\n•  New Cron File Created  ×2  (<!date^1799031480^{date_short_pretty} {time}|04 Jan 02:58 UTC>)\n•  System Users Were Listed  (<!date^1799031540^{date_short_pretty} {time}|04 Jan 02:59 UTC>)", "verbatim": true}}, {"type": "section", "text": {"type": "mrkdwn", "text": "*Do first*\nDecide whether this was a real attack", "verbatim": true}}, {"type": "actions", "elements": [{"type": "button", "style": "primary", "action_id": "take", "value": "case:12", "text": {"type": "plain_text", "text": "I'm on it"}}, {"type": "button", "action_id": "open", "url": "http://vyrex.example/#case/12", "text": {"type": "plain_text", "text": "Open in VYREX"}}]}, {"type": "context", "elements": [{"type": "mrkdwn", "text": ":question: Nobody has taken this yet", "verbatim": true}]}], "fallback": ":red_circle: *CRITICAL*  Suspected attack on lab-pc-2: Reverse Shell Started and 2 other signs  <!channel>"}], "unfurl_links": false, "unfurl_media": false}, "thread": [":bust_in_silhouette: ayesha is on it, 1 min after the case was opened.", "*The AI analyst says:* this needs a person now. A shell on lab-pc-2 connected to an outside address and then installed a scheduled job.\n*Next:* Cut lab-pc-2 off from the network\n_A model wrote this from the evidence. Check it before you act._", ":raised_hand: Asked for: cut lab-pc-2 off from the network. Two people have to say yes, in VYREX. Nothing has happened to the machine yet."]}, {"level": "high", "message": {"text": ":large_orange_circle: *HIGH*  lab-pc-3 has stopped sending", "attachments": [{"color": "#e8710a", "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": "Its last event came 14 minutes ago. Until it is back, VYREX does not see what happens on it.", "verbatim": true}}, {"type": "actions", "elements": [{"type": "button", "style": "primary", "action_id": "take", "value": "alert:40", "text": {"type": "plain_text", "text": "I'm on it"}}, {"type": "button", "action_id": "open", "url": "http://vyrex.example/#overview", "text": {"type": "plain_text", "text": "Open in VYREX"}}]}, {"type": "context", "elements": [{"type": "mrkdwn", "text": "<!date^1799031600^{date_short_pretty} {time}|04 Jan 03:00 UTC>  ·  VYREX alert 40", "verbatim": true}]}], "fallback": ":large_orange_circle: *HIGH*  lab-pc-3 has stopped sending"}], "unfurl_links": false, "unfurl_media": false}}, {"level": "medium", "message": {"text": ":large_yellow_circle: *3 medium alerts* in the last hour. Worth a look, no hurry.", "attachments": [{"color": "#d9a300", "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": "•  *lab-pc-1*: Outdated OpenSSL\n•  *lab-pc-2*: Outdated OpenSSL\n•  *lab-pc-4*: Someone looked for passwords in files", "verbatim": true}}, {"type": "context", "elements": [{"type": "mrkdwn", "text": "No reaction is needed right now.  <http://vyrex.example/#triage|See them in VYREX>", "verbatim": true}]}], "fallback": ":large_yellow_circle: *3 medium alerts* in the last hour. Worth a look, no hurry."}], "unfurl_links": false, "unfurl_media": false}}, {"level": "low", "message": {"text": ":sunny: *Good morning.* A critical case is still open.", "attachments": [{"color": "#c8102e", "blocks": [{"type": "section", "text": {"type": "mrkdwn", "text": "*Last 24 hours*\n:red_circle: *1* critical   :large_orange_circle: *1* high   :large_yellow_circle: *3* medium   :white_circle: *10* low", "verbatim": true}}, {"type": "section", "text": {"type": "mrkdwn", "text": "*10 low alerts*: 8 on lab-pc-2, 2 on lab-pc-1. Good to know, nothing to do.", "verbatim": true}}, {"type": "section", "text": {"type": "mrkdwn", "text": "*1 open case*\n:red_circle:  <http://vyrex.example/#case/12|#12> Suspected attack on lab-pc-2: Reverse Shell Started and 2 other signs  (ayesha)", "verbatim": true}}, {"type": "section", "text": {"type": "mrkdwn", "text": ":raised_hand: 1 action waits for a yes or no from two people in VYREX.", "verbatim": true}}, {"type": "section", "text": {"type": "mrkdwn", "text": ":satellite_antenna: 3 machines are sending. *1 silent*: lab-pc-3.", "verbatim": true}}, {"type": "context", "elements": [{"type": "mrkdwn", "text": "<http://vyrex.example/#overview|Open VYREX>", "verbatim": true}]}], "fallback": ":sunny: *Good morning.* A critical case is still open."}], "unfurl_links": false, "unfurl_media": false}}]},
     alertChannels: [
-      { id: 1, name: 'SOC webhook (SIRP intake)', type: 'webhook', target: 'http://sirp.soc.local/hooks/vyrex', enabled: true },
-      { id: 2, name: 'On-call email', type: 'email', target: 'soc-oncall@org.local', enabled: true },
+      { id: 1, name: 'SOC webhook (SIRP intake)', type: 'webhook', target: 'http://sirp.soc.local/hooks/vyrex', enabled: true, rules: 1, last_status: 'delivered', last_detail: 'HTTP 200', last_at: new Date(Date.now() - 9 * 60000).toISOString() },
+      { id: 2, name: 'On-call email', type: 'email', target: 'soc-oncall@org.local', enabled: true, rules: 1 },
     ],
     alertRules: [
       { id: 1, name: 'Critical findings → SIRP', min_severity: 'critical', kind: 'critical_finding', channel_id: 1, channel_name: 'SOC webhook (SIRP intake)', enabled: true },
@@ -318,6 +356,16 @@ const FIX = (() => {
     ],
 
     // Demo-mode login (offline): the 3 seed users, password "vyrex".
+    users: [
+      { username: 'hamza', role: 'admin', mfa: true, mfa_missing: false, last_login_at: new Date(Date.now() - 3600e3).toISOString(), sessions: 1 },
+      { username: 'ayesha', role: 'admin', mfa: true, mfa_missing: false, last_login_at: new Date(Date.now() - 9e6).toISOString(), sessions: 0 },
+      { username: 'bilal', role: 'admin', mfa: false, mfa_missing: true, last_login_at: null, sessions: 0 },
+      { username: 'sana', role: 'approver', mfa: true, mfa_missing: false, last_login_at: new Date(Date.now() - 5e6).toISOString(), sessions: 1 },
+      { username: 'usman', role: 'approver', mfa: true, mfa_missing: false, last_login_at: new Date(Date.now() - 8e6).toISOString(), sessions: 0, counts_from: new Date(Date.now() + 6e7).toISOString() },
+      { username: 'zara', role: 'analyst', mfa: false, mfa_missing: false, last_login_at: new Date(Date.now() - 2e6).toISOString(), sessions: 1 },
+      { username: 'omar', role: 'viewer', mfa: false, mfa_missing: false, last_login_at: null, sessions: 0, disabled_at: new Date(Date.now() - 4e8).toISOString() }],
+    roleRules: { roles: ['viewer', 'analyst', 'approver', 'admin'], admins: 3, needed: 2, enough_admins: true, cooling_off_h: 24, password_min: 12, mfa_required: ['admin', 'approver'] },
+    roleRequests: [{ id: 4, username: 'zara', role: 'approver', requested_by: 'ayesha', reason: 'night shift', status: 'pending', approvals: [{ approver: 'bilal' }], created_at: new Date(Date.now() - 7e6).toISOString() }],
     login: (u, p) => { const roles = { admin: 'admin', analyst: 'analyst', viewer: 'viewer' };
       if (p === 'vyrex' && roles[u]) return { token: 'demo-' + u, user: u, role: roles[u] };
       return { error: 'invalid username or password' }; },
@@ -356,7 +404,7 @@ const FIX = (() => {
       { id: 'pb-critical-triage', name: 'Critical finding fast-triage', trigger: 'critical_finding', enabled: true,
         description: 'On a critical finding: raise an alert, open a case, and propose host containment for approval.',
         actions: [{ type: 'notify' }, { type: 'open_incident' }, { type: 'propose_containment', params: { action: 'network_isolate' } }] },
-      { id: 'pb-c2-contain', name: 'Suspected C2 beacon containment', trigger: 'manual', enabled: true,
+      { id: 'pb-c2-contain', name: 'Suspected C2 beacon containment', trigger: 'attack_seen', enabled: true, runs: 1,
         description: 'On a C2/egress detection: alert, open a case, and propose isolating the source host.',
         actions: [{ type: 'notify' }, { type: 'open_incident' }, { type: 'propose_containment', params: { action: 'network_isolate' } }] },
       { id: 'pb-sla-escalate', name: 'SLA-breach escalation', trigger: 'sla_breach', enabled: true,
@@ -372,26 +420,22 @@ const FIX = (() => {
 
     // Threat intel (OpenCTI knowledge graph + MISP sightings).
     intelGraph: (fid) => ({
-      attribution: { indicator: '203.0.113.45', malware: 'Cobalt Strike', actor: 'TA-Phoenix', campaign: 'Operation Duskfall', technique: 'T1071.001', confidence: 90 },
+      attribution: { indicator: '203.0.113.45', malware: 'Cobalt Strike', actor: null, campaign: null, basis: 'tags of the indicator (demonstration list)', technique: 'T1071.001', confidence: null },
       nodes: [
         { id: 'asset:web-prod-03', label: 'web-prod-03', type: 'asset' },
         { id: 'finding:' + fid, label: 'finding #' + fid, type: 'finding' },
         { id: 'ioc:203.0.113.45', label: '203.0.113.45', type: 'indicator' },
         { id: 'ttp:T1071.001', label: 'T1071.001', type: 'technique' },
         { id: 'mal:Cobalt Strike', label: 'Cobalt Strike', type: 'malware' },
-        { id: 'actor:TA-Phoenix', label: 'TA-Phoenix', type: 'actor' },
-        { id: 'camp:Operation Duskfall', label: 'Operation Duskfall', type: 'campaign' },
       ],
       edges: [
         { from: 'finding:' + fid, to: 'asset:web-prod-03', label: 'affects' },
         { from: 'finding:' + fid, to: 'ioc:203.0.113.45', label: 'observed' },
         { from: 'finding:' + fid, to: 'ttp:T1071.001', label: 'maps to' },
         { from: 'ioc:203.0.113.45', to: 'mal:Cobalt Strike', label: 'indicates' },
-        { from: 'mal:Cobalt Strike', to: 'actor:TA-Phoenix', label: 'used by' },
-        { from: 'actor:TA-Phoenix', to: 'camp:Operation Duskfall', label: 'part of' },
       ],
     }),
-    attribution: { actors: [{ name: 'TA-Phoenix', findings: 2 }], malware: [{ name: 'Cobalt Strike', findings: 2 }, { name: 'Log4Shell', findings: 1 }] },
+    attribution: { actors: [], malware: [{ name: 'Cobalt Strike', findings: 2 }, { name: 'Log4Shell', findings: 1 }] },
     sightings: [
       { id: 1, indicator: '203.0.113.45', type: 'ip-dst', finding_id: 21, asset_id: 'web-prod-03', source: 'misp', seen_at: new Date(Date.now() - 12 * 60000).toISOString() },
     ],
@@ -412,41 +456,16 @@ const FIX = (() => {
   investigation: null,
   investigationSteps: [],
   investigationEvidence: [],
-  orchestratorStatus: { investigations: {}, outbox: {}, pending_outbox: 0, oldest_pending: null },
+  orchestratorStatus: { investigations: {}, outbox: {}, pending_outbox: 0, oldest_pending: null, analyst: { up: false, ready: false, model: null, why_not: 'the investigation service is not running', by_itself_per_hour: 12, by_itself_last_hour: 0 } },
     agentStatus: { engine: 'ollama', reachable: false, url: 'http://ollama:11434', model: 'llama3.2:3b', models_available: [], model_ready: false },
     agentRuns: [
       { id: 2, model: 'llama3.2:3b', considered: 8, escalated: 3, summary: 'Three known-exploited findings on internet-facing hosts dominate the queue; the rest are low-EPSS noise.', decisions: [], created_at: new Date(Date.now() - 9 * 60000).toISOString() },
     ],
-    agentTriage: {
-      model: 'llama3.2:3b', considered: 6, escalated: 2,
-      summary: 'CVE-2023-4911 (KEV, 3-tool consensus) on web-prod-03 is the clear top priority; Log4Shell on an internet-facing service is second. The bash overflow is low EPSS — monitor.',
-      decisions: [
-        { id: 10, title: 'CVE-2023-4911 (Looney Tunables) — local privilege escalation in glibc', asset_id: 'web-prod-03', severity: 'HIGH', decision: 'ESCALATE', reason: 'KEV + 3 independent tools agree + internet-exposed asset — open an incident now.' },
-        { id: 33, title: 'Apache Log4Shell (CVE-2021-44228) RCE', asset_id: 'scan-target-01', severity: 'CRITICAL', decision: 'ESCALATE', reason: 'KEV, CVSS 10, EPSS 0.94 on an internet-facing service — emergency patch.' },
-        { id: 55, title: 'CVE-2022-3715 — bash heap buffer overflow', asset_id: 'db-core-01', severity: 'HIGH', decision: 'MONITOR', reason: 'EPSS 0.001, single tool, not exposed — patch in the normal cycle.' },
-      ],
-    },
-    agentInvestigate: {
-      model: 'llama3.2:3b', considered: 2, run_id: 3,
-      incident: { id: 2, title: 'Correlated activity on scan-target-01', severity: 'CRITICAL' },
-      result: {
-        narrative: 'Initial access via an unpatched glibc privilege-escalation flaw on scan-target-01, followed by Log4Shell remote code execution on the same internet-facing host — a single attack chain across two corroborated findings.',
-        timeline: [
-          { step: 'Initial Access', detail: 'CVE-2023-4911 (Looney Tunables) in libc6 on scan-target-01 (#5072)' },
-          { step: 'Execution', detail: 'Apache Log4Shell RCE detected by nuclei on scan-target-01 (#5075)' },
-        ],
-        killchain: [
-          { tactic: 'Initial Access', technique: 'T1190', evidence: '#5072 glibc' },
-          { tactic: 'Execution', technique: 'T1190', evidence: '#5075 Log4Shell' },
-        ],
-        recommendations: ['Isolate scan-target-01 (propose containment — two-person approval).', 'Pull web/proxy logs around the Log4Shell hit to confirm exploitation.', 'Patch glibc + the Log4j component on the host.'],
-        entities: { assets: ['scan-target-01'], techniques: ['T1190'], tools: ['trivy', 'nuclei'], iocs: [], findings: 2 },
-      },
-    },
     automationStatus: {
       engine: 'n8n', reachable: false, base_url: 'http://n8n:5678', webhook_url: 'http://n8n:5678/webhook/vyrex',
       api_key_configured: false, channel: { id: 4, name: 'n8n automation', target: 'http://n8n:5678/webhook/vyrex-alert', enabled: true },
       workflows: [
+        { id: 'vyrexCommandCenter', name: 'VYREX Command Center', trigger: '12 ways in: webhooks, schedules, form, chat', kind: 'webhook', does: "one case from signal to signed report, with a person's approval, plus hourly self-checks and a SOC assistant" },
         { id: 'vyrexAutoTriage1', name: 'Auto-triage loop', trigger: 'every 15 min', kind: 'schedule', does: 'pull ranking → correlate → dispatch alerts' },
         { id: 'vyrexCriticalRsp', name: 'Critical finding responder', trigger: 'webhook /webhook/vyrex', kind: 'webhook', does: 'branch on severity → correlate → dispatch → respond' },
         { id: 'vyrexAlertIntake', name: 'Alert intake', trigger: 'webhook /webhook/vyrex-alert', kind: 'webhook', does: 'receive dispatched alerts; escalate criticals; fan out' },
@@ -463,6 +482,10 @@ const FIX = (() => {
         { id: 8, playbook_id: 'pb-n8n-automation', trigger_ref: 'finding:11', status: 'completed', created_at: new Date(Date.now() - 8 * 60000).toISOString() },
       ],
     },
+    checkEmail: () => ({ verdict: 'phishing', level: 'HIGH', text: 'Treat this as phishing. (Example answer, this is a demonstration without a server.)', headers: true, from: 'PayPal Security <no-reply@paypa1-secure.com>', reply_to: 'collect@mail.ru', to: 'finance@example.edu.pk',
+      subject: 'Your account will be suspended within 24 hours', signs: [{ weight: 'strong', title: "The sender's domain imitates another one", proof: 'paypa1-secure.com looks like paypal.com' }], links: [], attachments: [], iocs: [], searched: true, listed_total: 0 }),
+    checkLog: () => ({ lines: 41, read: 41, unread: 0, unread_examples: [], severity: 'critical', text: 'Password guessing that worked: root. (Example answer, this is a demonstration without a server.)', iocs: [], searched: true, listed_total: 0,
+      findings: [{ severity: 'critical', title: 'Password guessing that worked: root', why: '40 refused sign-ins from 203.0.113.9, then root was let in.', do: 'Take the machine off the network and change the password.', attack: 'T1110', count: 40, first: 'Dec 27 10:00:00', last: 'Dec 27 10:01:00', lines: [] }] }),
     portScan: (target, mode) => ({
       target: target || '127.0.0.1', resolved_ip: target || '127.0.0.1', mode: mode || 'quick', scanned: 22,
       open: [
@@ -471,8 +494,8 @@ const FIX = (() => {
         { port: 443, service: 'https', risk: 'LOW', banner: '' },
         { port: 5432, service: 'postgresql', risk: 'HIGH', banner: '' },
       ],
-      assessment: { posture: 'HIGH', summary: '4 open port(s) (demo): 0 critical, 1 high. Posture HIGH. Reduce surface to required services.',
-        notes: ['Port 5432 (postgresql) is HIGH — ensure auth, patching and firewalling; should not be internet-facing.'] },
+      assessment: { posture: 'HIGH', summary: '4 open ports (demonstration), 1 of them should not be reachable by everybody.',
+        notes: ['5432 (postgresql): data or file service. Only the machines that need it should reach it.'] },
     }),
   };
 })();

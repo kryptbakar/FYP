@@ -35,6 +35,9 @@ ingress:
 # FR-SEC-09: who may open a connection to the API pods. Everything else in the cluster is
 # refused. k3s runs Traefik in kube-system; adjust for another ingress controller.
 networkPolicy:
+  # Servers of this site outside the cluster that the API (mail, webhooks) and the detector (MISP) may
+  # reach, for example: [{ cidr: 10.0.5.25/32, port: 25 }]. Empty: none. Never a public address.
+  localServers: []
   ingressController:
     namespace: kube-system
     podLabels: { app.kubernetes.io/name: traefik }
@@ -92,6 +95,17 @@ api:
   image: vyrex-api
   port: 8000
   trustedProxies: "10.42.0.0/16"     # K3s default pod CIDR: whose X-Real-IP the login throttle believes
+  # Any other setting of services/api/app/config.py, by its name in .env.example. Secrets (SMTP_PASSWORD,
+  # AUTOMATION_TOKEN, N8N_API_KEY) go in a secret called soc-api-extra instead.
+  settings:
+    DUTY_INTERVAL_S: "5"             # alerts, cases, playbooks, messages
+    DEFENSE_INTERVAL_S: "2"
+    INVESTIGATE_PER_HOUR: "12"       # what the AI analyst may look into by itself; 0 = only when asked
+    AGENT_SILENT_MIN: "10"           # an agent that is silent this long is reported
+    SMTP_HOST: ""                    # the site's mail server; also open it in networkPolicy.localServers
+    # REPORT_IMAP_HOST, REPORT_IMAP_USER, REPORT_ADDRESS, OWN_DOMAINS_RAW ...: docs/REPORTED-MAIL.md. REPORT_IMAP_PASSWORD goes in soc-api-extra.
+    # SLACK_CHANNEL, SLACK_DETAILS, CONSOLE_URL ...: docs/SLACK.md. The tokens go in soc-api-extra. The chart has
+    # no slackgate: the network policy would have to open port 443 to the internet for the API.
   resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { cpu: "1", memory: 512Mi } }
 
 console:
@@ -129,7 +143,10 @@ orchestrator:
   model: "llama3.2:3b"
   # Generous, because CPU-only synthesis is slow: 3B models measured at 45-110 s, and a 4B
   # model never finished inside 900 s on the dev host (docs/AGENT-ORCHESTRATION.md §7).
+  # Seconds of silence from the model before a case is given up; a whole answer may take three times that.
   llmTimeoutSeconds: 240
+  # CPU threads of the model: the number of real cores the Ollama pod may use (ollama.resources).
+  llmThreads: 4
   pollIntervalSeconds: 5
   # Least-privilege DB login in its OWN secret (POSTGRES_USER=vyrex_orchestrator and
   # POSTGRES_PASSWORD), so this service cannot read the superuser password. The API creates
@@ -152,7 +169,29 @@ ollama:
   # A 3B model at 4 bits needs about 3 GB with its context; give it more cores for speed.
   resources: { requests: { cpu: "2", memory: 4Gi }, limits: { cpu: "8", memory: 6Gi } }
 
+# ---- what works all the time (templates/detection.yaml) -------------------
+detector:                            # finds attacks: Sigma rules, indicators, sensor alerts, decoys
+  enabled: true
+  image: vyrex-intel-enricher
+  everySeconds: 5
+  mispUrl: ""                        # https address of the site's MISP; its key in secret soc-misp (MISP_API_KEY)
+  mispLast: 180d
+  resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { cpu: "1", memory: 768Mi } }
+assessment:                          # packages, settings and scanner reports of every machine
+  enabled: true
+  image: vyrex-enrichment
+  everySeconds: 120                  # a new machine or an uploaded report is taken within seconds
+  resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { cpu: "1", memory: 768Mi } }
+scoring:                             # trains when there is no model, scores a new finding within seconds
+  enabled: true
+  image: vyrex-risk-engine
+  everySeconds: 180
+  retrainAfterVerdicts: 10
+  resources: { requests: { cpu: 200m, memory: 384Mi }, limits: { cpu: "2", memory: 1536Mi } }
+
 # ---- scheduled jobs -------------------------------------------------------
+# enrichment, risk-train and risk-score are kept as suspended jobs: the services above do the work,
+# and one can still be run by hand: kubectl create job --from=cronjob/<release>-vyrex-risk-train retrain
 jobs:
   # feed-sync is the AIR-GAPPED UPDATE CHANNEL: the only workload allowed egress,
   # and only to the mirror sources. Runs weekly; --from-cache at a true air-gap site.

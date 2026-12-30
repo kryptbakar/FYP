@@ -12,6 +12,7 @@ and [REPRODUCE.md](REPRODUCE.md).
 | [VYREX-PROJECT-REPORT.md](VYREX-PROJECT-REPORT.md) | What VYREX does end to end, with an honest "real vs demo" account (read its accuracy notes at the top) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The layers, the data flow, every component |
 | [DEMO-SCRIPT.md](DEMO-SCRIPT.md) | The demo walk-through and viva playbook |
+| [OPEN-HOUSE.md](OPEN-HOUSE.md) | VYREX City, the 3D show for visitors: how to run the stall and what to say |
 | [REPRODUCE.md](REPRODUCE.md) | Every number in the project, mapped to the command that regenerates it |
 
 ## Evidence: what is measured, and how
@@ -38,7 +39,9 @@ and [REPRODUCE.md](REPRODUCE.md).
 |---|---|
 | [THREAT-MODEL.md](THREAT-MODEL.md) | STRIDE on VYREX itself, with controls mapped to decisions; §6: the 1 December code review and security scans (before/after, accepted risks) |
 | [AIRGAP.md](AIRGAP.md) | Air-gap enforcement, the egress matrix, offline feed refresh, and how it is verified |
-| [AUTONOMOUS-DEFENSE.md](AUTONOMOUS-DEFENSE.md) | The optional rule engine for reversible actions (advisory by default; outside the headline scope) |
+| [AUTONOMOUS-DEFENSE.md](AUTONOMOUS-DEFENSE.md) | What VYREX may do alone, what always needs two people, and how to prove it works today (only asks by default) |
+| [REPORTED-MAIL.md](REPORTED-MAIL.md) | The address people forward suspicious e-mails to: the answers, the cases, how to connect a mailbox |
+| [SLACK.md](SLACK.md) | VYREX in the SOC's Slack channel: which alert is said how loudly, how to connect it, what leaves the building |
 
 ## Components
 
@@ -46,6 +49,11 @@ and [REPRODUCE.md](REPRODUCE.md).
 |---|---|
 | [AGENT-ORCHESTRATION.md](AGENT-ORCHESTRATION.md) | The investigation engine: five SQL specialists, one local LLM, a citation validator, and its benchmark |
 | [AI-ANALYST.md](AI-ANALYST.md) | The governed AI analyst: triage, investigation, and the n8n AI agent |
+| [ANALYST-TOOLS.md](ANALYST-TOOLS.md) | Ask VYREX, what changed, the fix plan, the signed incident report and the rule backtest |
+| [EXPOSURE-PATHS.md](EXPOSURE-PATHS.md) | A5: likely attack paths to critical hosts and the fewest fixes that cut them |
+| [PROVENANCE-RECEIPTS.md](PROVENANCE-RECEIPTS.md) | D5: signed receipts for the numbers in reports, and the offline check |
+| [SNEAKERNET-SHARING.md](SNEAKERNET-SHARING.md) | C4: two sites compare indicators over a USB stick without showing the rest |
+| [OPTICAL-UPDATES.md](OPTICAL-UPDATES.md) | C2: feed updates carried by a screen and a camera (simulated so far) |
 | [CONSOLE.md](CONSOLE.md) | The dependency-free analyst console: design system and views |
 | [CONNECTORS.md](CONNECTORS.md) | The connector contract: running VYREX over the tools a site already has |
 | [N8N-AUTOMATION.md](N8N-AUTOMATION.md) | The n8n automation engine: closed loop, workflows, alert fan-out |
@@ -57,6 +65,8 @@ and [REPRODUCE.md](REPRODUCE.md).
 | Document | What it gives you |
 |---|---|
 | [PRODUCTION-DEPLOYMENT.md](PRODUCTION-DEPLOYMENT.md) | Deploying in a real organisation: hardware, network, air-gap transfer, agent rollout, day-2 operations |
+| [PLAN-AFTER-LAB-RESOURCES.md](PLAN-AFTER-LAB-RESOURCES.md) | What to get for the lab, what each thing lets us measure, and the order of work |
+| [LAB-DAY-CHECKLIST.md](LAB-DAY-CHECKLIST.md) | One command that runs every lab measurement, resumes after a stop and writes the results table |
 | [LAB-DEPLOYMENT.md](LAB-DEPLOYMENT.md) | Running VYREX against a real endpoint in a lab |
 | [../deploy/README.md](../deploy/README.md) | K3s: Helm chart, Vault, Keycloak, Velero, ArgoCD |
 | [../deploy/n8n/workflows/README.md](../deploy/n8n/workflows/README.md) | The importable n8n workflows |

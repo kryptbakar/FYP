@@ -11,7 +11,13 @@ from contextlib import contextmanager
 
 import psycopg
 
+from . import sharing, timed
 from .config import settings
+from .analyst import DDL as ANALYST_DDL
+from .selfcheck import DDL as SELF_CHECK_DDL
+from .duty import DDL as DUTY_DDL
+from .slack import DDL as SLACK_DDL
+from .mailbox import DDL as MAILBOX_DDL
 
 log = logging.getLogger("api.schema")
 
@@ -247,6 +253,11 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS role_granted_at timestamptz;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled boolean DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last_step bigint;
+-- A second factor being set up. The one in use stays in force until the new one has proved itself.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_pending text;
+-- Somebody who left: no sign-in, no session. The name stays, because the audit log refers to it.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS disabled_at timestamptz;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at timestamptz;
 -- Whether the session was opened with a second factor; approvals need it when enforced.
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS mfa boolean DEFAULT false;
 -- Every role change goes through a request that two administrators other than the
@@ -441,6 +452,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS triage_reports_inv ON triage_reports (investig
 ALTER TABLE triage_reports ADD COLUMN IF NOT EXISTS rubric_check jsonb;
 -- FR-INV-05: which claims were proven by re-execution, rejected, or left unproven.
 ALTER TABLE triage_reports ADD COLUMN IF NOT EXISTS proof jsonb;
+-- Facts and next steps written by code from the evidence (orchestrator/brief.py), not by the model.
+ALTER TABLE triage_reports ADD COLUMN IF NOT EXISTS brief jsonb;
 
 -- Transactional outbox. The risk engine writes the score change and the request to
 -- investigate in ONE transaction, so an event can never announce work that rolled back,
@@ -488,13 +501,59 @@ CREATE TABLE IF NOT EXISTS detection_rules (
     created_by  text,
     created_at  timestamptz DEFAULT now()
 );
-INSERT INTO detection_rules (name, source, technique, severity, logic, hits) VALUES
-  ('C2 beacon to non-standard port (tcp/4444)', 'suricata', 'T1071.001', 'critical', 'alert tcp any any -> any 4444 (msg:"C2 beacon"; sid:9000001;)', 14),
-  ('Looney Tunables local privilege escalation', 'sigma', 'T1068', 'high', 'process.args contains "GLIBC_TUNABLES" and exit_code = 0', 6),
-  ('Reverse shell spawned (bash -i /dev/tcp)', 'yara', 'T1059', 'high', '$a = "bash -i >& /dev/tcp/"', 3),
-  ('auditd not running (tamper-evident logging off)', 'domain', 'T1562', 'medium', 'service.auditd.active = false', 8),
-  ('Apache Log4Shell JNDI exploit attempt', 'suricata', 'T1190', 'critical', 'content:"jndi:ldap"; http.uri; sid:9000002;', 2)
-ON CONFLICT (name) DO NOTHING;
+-- This list used to be seeded with five examples and invented hit counts (14, 6, 3, 8, 2), and no
+-- program ever read it. The examples go; a rule somebody wrote (created_by) stays.
+DELETE FROM detection_rules WHERE created_by IS NULL AND name IN (
+  'C2 beacon to non-standard port (tcp/4444)', 'Looney Tunables local privilege escalation',
+  'Reverse shell spawned (bash -i /dev/tcp)', 'auditd not running (tamper-evident logging off)',
+  'Apache Log4Shell JNDI exploit attempt');
+-- What the detection worker says about each rule: waiting | running | cannot run, and why.
+ALTER TABLE detection_rules ADD COLUMN IF NOT EXISTS state text NOT NULL DEFAULT 'waiting';
+ALTER TABLE detection_rules ADD COLUMN IF NOT EXISTS state_why text;
+ALTER TABLE detection_rules ADD COLUMN IF NOT EXISTS checked_at timestamptz;
+ALTER TABLE detection_rules ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE detection_rules ADD COLUMN IF NOT EXISTS sigma text;          -- the full rule, as the worker compiles it
+-- Rules written before this column existed were free text that no program ever read.
+UPDATE detection_rules SET state = 'cannot run', state_why = 'written before rules were checked; write it again'
+ WHERE sigma IS NULL AND state = 'waiting';
+-- A shipped rule this site switched off or gave another level. The rule files themselves never change.
+CREATE TABLE IF NOT EXISTS rule_overrides (
+    file       text PRIMARY KEY,
+    enabled    boolean NOT NULL DEFAULT true,
+    level      text,
+    reason     text,
+    changed_by text,
+    changed_at timestamptz NOT NULL DEFAULT now()
+);
+-- Addresses, domains and hashes this site watches for, beside the ones the threat feed brings.
+CREATE TABLE IF NOT EXISTS watchlist (
+    value      text PRIMARY KEY,
+    type       text NOT NULL,                 -- ip | domain | hash
+    severity   text NOT NULL DEFAULT 'high',
+    reason     text,
+    enabled    boolean NOT NULL DEFAULT true,
+    expires_at timestamptz,
+    added_by   text,
+    added_at   timestamptz NOT NULL DEFAULT now()
+);
+
+-- Scanner reports handed in (Trivy JSON, Nuclei JSON lines); enrichment turns each into findings.
+CREATE TABLE IF NOT EXISTS scan_imports (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tool        text NOT NULL,                       -- trivy | nuclei
+    asset_id    text NOT NULL,                       -- the machine it is about, unless a result names another
+    report      jsonb,                               -- emptied once it is read
+    complete    boolean NOT NULL DEFAULT false,      -- the scan covered everything: what it no longer names is gone
+    status      text NOT NULL DEFAULT 'waiting',     -- waiting | done | failed
+    found       integer,
+    closed      integer,
+    hosts       text[],
+    note        text,
+    uploaded_by text,
+    uploaded_at timestamptz NOT NULL DEFAULT now(),
+    done_at     timestamptz
+);
+CREATE INDEX IF NOT EXISTS scan_imports_waiting ON scan_imports (id) WHERE status = 'waiting';
 
 -- Generated reports (posture / compliance / executive) — point-in-time snapshots an analyst
 -- or stakeholder can export. Content is a self-contained jsonb so a report is reproducible.
@@ -621,13 +680,12 @@ CREATE TABLE IF NOT EXISTS honeytokens (
     tripped_by text,
     created_at timestamptz DEFAULT now()
 );
-INSERT INTO honeytokens (name, kind, location) VALUES
-  ('AWS_SECRET_KEY (decoy)', 'credential', 'web-prod-03:/home/deploy/.aws/credentials'),
-  ('domain-admin / B@ckup2024', 'credential', 'Active Directory'),
-  ('salaries_2026.xlsx', 'canary_file', 'mail-gw-01:/finance/'),
-  ('phantom Postgres :5433', 'decoy_service', 'db-core-01'),
-  ('jump-box-07 (decoy host)', 'decoy_host', '10.4.9.99')
-ON CONFLICT (name) DO NOTHING;
+-- A decoy counts as real only once an agent reports it in place (services/intel-enricher/decoys.py).
+ALTER TABLE honeytokens ADD COLUMN IF NOT EXISTS host_id text;
+ALTER TABLE honeytokens ADD COLUMN IF NOT EXISTS path text;
+ALTER TABLE honeytokens ADD COLUMN IF NOT EXISTS confirmed_at timestamptz;
+ALTER TABLE honeytokens ADD COLUMN IF NOT EXISTS reads_watched boolean;
+ALTER TABLE honeytokens ADD COLUMN IF NOT EXISTS rearmed_at timestamptz;
 
 -- Self-healing remediation log.
 CREATE TABLE IF NOT EXISTS remediations (
@@ -743,7 +801,7 @@ BEGIN
     -- That is how the role was never created on a fresh install (found 2026-12-17): the
     -- checkpoint tables did not exist yet, and nobody could create them.
     FOREACH t IN ARRAY ARRAY['investigations', 'investigation_steps', 'investigation_evidence',
-                             'triage_reports', 'investigation_outbox', 'checkpoints',
+                             'triage_reports', 'investigation_outbox', 'analyst_beat', 'checkpoints',
                              'checkpoint_blobs', 'checkpoint_writes', 'checkpoint_migrations'] LOOP
         IF to_regclass('public.' || t) IS NOT NULL THEN
             EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON %I TO vyrex_orchestrator', t);
@@ -778,6 +836,9 @@ EXCEPTION
         RAISE NOTICE 'orchestrator role: a referenced table is missing - deferring';
 END $$;
 """
+
+
+FEATURE_DDL = (sharing.DDL, timed.DDL, DUTY_DDL, ANALYST_DDL, SELF_CHECK_DDL, SLACK_DDL, MAILBOX_DDL)
 
 
 def ensure_checkpoint_tables() -> None:
@@ -876,22 +937,31 @@ def startup_lock(timeout_s: float = 60.0, every_s: float = 0.5):
             conn.close()          # ends the session, which releases the lock
 
 
-def ensure_schema() -> None:
-    try:
-        with psycopg.connect(settings.postgres_dsn, autocommit=True) as conn:
-            with conn.cursor() as cur:
-                cur.execute(DDL)
-        log.info("incident/response schema ready")
-    except Exception as e:  # don't crash the API if the DB is briefly unavailable at boot
-        log.warning("schema ensure deferred: %s", e)
-    # findings table belongs to enrichment; augment it best-effort (separate txn).
+def augment_findings() -> bool:
+    """The findings table belongs to enrichment, which on a first start may create it after the API is
+    up. The duty loop calls this again until it is there: it used to stay undone until a restart."""
     try:
         with psycopg.connect(settings.postgres_dsn, autocommit=True) as conn:
             with conn.cursor() as cur:
                 cur.execute(FINDINGS_AUGMENT)
         log.info("findings lifecycle columns ready")
+        return True
     except Exception as e:
         log.info("findings augment deferred (table not present yet): %s", e)
+        return False
+
+
+def ensure_schema() -> None:
+    try:
+        with psycopg.connect(settings.postgres_dsn, autocommit=True) as conn:
+            with conn.cursor() as cur:
+                cur.execute(DDL)
+                for feature in FEATURE_DDL:          # each feature keeps its tables next to its code
+                    cur.execute(feature)
+        log.info("incident/response schema ready")
+    except Exception as e:  # don't crash the API if the DB is briefly unavailable at boot
+        log.warning("schema ensure deferred: %s", e)
+    augment_findings()
     # The orchestrator cannot create LangGraph's checkpoint tables itself (no CREATE).
     ensure_checkpoint_tables()
     # Last, because it grants on tables the steps above create.

@@ -34,7 +34,7 @@ jobs:
           -r services/api/requirements.txt
           -r ml/requirements.txt
           -r services/investigation-orchestrator/requirements.txt
-          pytest pytest-asyncio
+          pytest pytest-asyncio zxing-cpp
       # -p no:cacheprovider: the runner's checkout is not always writable by the test
       # user, and a cache-write warning in a security project's CI is noise nobody reads.
       # eval/tests pins the evaluation arithmetic. It belongs in CI precisely because
@@ -49,6 +49,64 @@ jobs:
           services/feed-sync/tests
           services/investigation-orchestrator/tests
           eval/tests
+      # Each of these has its own small dependency set and its own `tests` package, so they
+      # run apart from the services above.
+      - name: Offline tools and the lab kit
+        run: |
+          pip install -r tools/optical/requirements.txt pyyaml
+          for d in tools/optical/tests tools/psi/tests tools/airgap/tests tools/nuclei2suricata/tests scripts/lab/tests deploy/n8n/tests; do
+            python -m pytest -q -p no:cacheprovider "$d" || exit 1
+          done
+          python scripts/lab/lab.py check
+          for f in scripts/lab/*.sh scripts/backup.sh scripts/restore.sh tools/airgap/*.sh scripts/gen-certs.sh scripts/test-live.sh deploy/n8n/setup.sh scripts/slack-connect.sh scripts/mail-connect.sh; do bash -n "$f" || exit 1; done
+
+  autonomous-defense:
+    name: autonomous defense, from event to action (database + real agent)
+    runs-on: ubuntu-latest
+    # Without a database and Go these tests skip themselves, and a skipped test proves nothing.
+    # So this job has both, on an empty database like a new server's.
+    services:
+      postgres:
+        image: postgres:16.15
+        env:
+          POSTGRES_USER: soc
+          POSTGRES_PASSWORD: ci-only-throwaway
+          POSTGRES_DB: vyrex_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U soc -d vyrex_test" --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: soc
+      POSTGRES_PASSWORD: ci-only-throwaway
+      POSTGRES_DB: vyrex_test
+      INTEL_TEST_DSN: "host=localhost port=5432 dbname=vyrex_test user=soc password=ci-only-throwaway"
+      CHAIN_FULL: "1"      # also wait for a one-minute block to end by itself
+    defaults:
+      run:
+        working-directory: vyrex
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+      - name: Install deps
+        run: pip install -r services/api/requirements.txt -r services/intel-enricher/requirements.txt pytest
+      - name: Server and agent together, then the engine's rules
+        run: |
+          python -m pytest -q -rs -p no:cacheprovider services/api/tests/test_autodefense_agent.py services/api/tests/test_autodefense.py | tee /tmp/out.txt
+          ! grep -qE "[0-9]+ skipped" /tmp/out.txt
+        shell: bash
+      - name: Detection worker
+        run: python -m pytest -q -rs -p no:cacheprovider tests
+        working-directory: vyrex/services/intel-enricher
+      - name: Agent, with the race detector
+        run: go test -race ./...
+        working-directory: vyrex/agent
 
   ml-evaluation:
     name: risk-engine evaluation (baselines + fusion)
@@ -103,11 +161,11 @@ jobs:
         with:
           node-version: "22"
       - name: node --check all console scripts
-        run: for f in *.js; do node --check "$f"; done
+        run: for f in *.js ../city/js/*.js ../city/js/big/*.js ../city/js/world/*.js; do node --check "$f" || exit 1; done
       # Syntax alone would not have caught the "failed write reports success" bug.
       - name: console contract tests
         working-directory: vyrex
-        run: for t in web/console/tests/*.test.js; do node "$t"; done
+        run: for t in web/console/tests/*.test.js; do node "$t" || exit 1; done
 
   airgap-coverage:
     name: air-gap sealing covers every service
@@ -148,7 +206,7 @@ jobs:
           go test ./...
       - name: agent
         working-directory: vyrex/agent
-        run: go vet ./... && go build ./...
+        run: go vet ./... && go build ./... && go test ./...
 
   image-scan:
     name: build api image + Trivy scan

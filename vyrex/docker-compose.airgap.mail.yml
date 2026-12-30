@@ -1,0 +1,25 @@
+# =====================================================================
+# A sealed VYREX that may reach the site's own mail server: to send alerts and answers, and to read the
+# mailbox for reported e-mails. ONE program with a leg outside, which leads to the addresses below and
+# refuses to start with an address on the internet (services/api/app/mailgate.py).
+#
+# Inside the closed network it answers to the mail server's own name, so nothing else changes and the
+# certificate still fits. `make mail` adds this file on a sealed site; `make airgap-verify` checks it.
+# =====================================================================
+services:
+  mailgate:
+    build: ./services/api
+    image: ${COMPOSE_PROJECT_NAME:-vyrex}-api      # the API's own image; no password, no volume
+    command: ["python", "-m", "app.mailgate"]
+    restart: unless-stopped
+    networks:
+      socnet: { aliases: ["${MAILGATE_NAME_1:-mailgate-1}", "${MAILGATE_NAME_2:-mailgate-2}"] }
+      egress: {}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "65534:65534"
+    environment: { PYTHONDONTWRITEBYTECODE: "1", MAILGATE: "${MAILGATE:?run make mail}" }
+    healthcheck: { test: ["CMD", "python", "-m", "app.mailgate", "--check"], interval: 60s, timeout: 5s, retries: 3 }
+    mem_limit: 96m
+    pids_limit: 64
