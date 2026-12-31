@@ -302,7 +302,7 @@ def _via(peer, real_ip=None):
 
 def test_the_proxys_real_ip_is_used_only_when_the_peer_is_a_trusted_proxy(monkeypatch):
     monkeypatch.setattr(settings, "trusted_proxies", "10.9.9.9,172.30.0.0/16")
-    monkeypatch.setattr(auth, "_PROXY_CACHE", (0.0, []))
+    monkeypatch.setattr(auth, "_PROXY_CACHE", auth._NOT_LOOKED_UP)
     assert auth._client_ip(_via("10.9.9.9", "203.0.113.50")) == "203.0.113.50"
     assert auth._client_ip(_via("172.30.4.2", "203.0.113.51")) == "203.0.113.51"     # CIDR
     assert auth._client_ip(_via("198.51.100.4", "203.0.113.52")) == "198.51.100.4", "forged header ignored"
@@ -310,12 +310,19 @@ def test_the_proxys_real_ip_is_used_only_when_the_peer_is_a_trusted_proxy(monkey
     assert auth._client_ip(_via("10.9.9.9")) == "10.9.9.9"
 
 
+def test_the_proxy_is_known_in_the_first_minute_after_the_machine_started(monkeypatch):
+    monkeypatch.setattr(settings, "trusted_proxies", "10.9.9.9")
+    monkeypatch.setattr(auth, "_PROXY_CACHE", auth._NOT_LOOKED_UP)
+    monkeypatch.setattr(auth.time, "monotonic", lambda: 5.0)
+    assert auth._client_ip(_via("10.9.9.9", "203.0.113.50")) == "203.0.113.50"
+
+
 @needs_db
 def test_failures_from_one_user_behind_the_proxy_do_not_lock_out_another(user, monkeypatch):
     """Before: every login through the console shared the proxy's IP, so 5 failures from
     anyone locked out everyone (admin with the right password got 429)."""
     monkeypatch.setattr(settings, "trusted_proxies", "10.9.9.9")
-    monkeypatch.setattr(auth, "_PROXY_CACHE", (0.0, []))
+    monkeypatch.setattr(auth, "_PROXY_CACHE", auth._NOT_LOOKED_UP)
     name, pw = user
 
     def login(n, p, real):

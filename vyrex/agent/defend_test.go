@@ -618,6 +618,48 @@ func TestNotesWaitForTheServerAndKeepTheirOrder(t *testing.T) {
 	}
 }
 
+// The sensor and the command loop both send notes. When both sent at once, each removed "the first
+// note" afterwards, and the second removal threw away a note nobody had sent.
+func TestTwoSendersAtOnceLoseNothing(t *testing.T) {
+	d := newDefender(t)
+	var mu sync.Mutex
+	got := map[string]int{}
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Ref string }
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		time.Sleep(2 * time.Millisecond) // a network, so that the two overlap
+		mu.Lock()
+		got[body.Ref]++
+		mu.Unlock()
+	}))
+	defer api.Close()
+	d.r.cfg.APIURL = api.URL
+	const n = 60
+	var senders sync.WaitGroup
+	for s := range 2 {
+		senders.Add(1)
+		go func() {
+			defer senders.Done()
+			for i := range n / 2 {
+				d.r.outbox.add("ended", map[string]any{"ref": fmt.Sprintf("%d-%d", s, i)})
+				d.r.flushNotes()
+			}
+		}()
+	}
+	senders.Wait()
+	d.r.flushNotes()
+	mu.Lock()
+	defer mu.Unlock()
+	if len(got) != n || len(d.r.outbox.notes) != 0 {
+		t.Fatalf("%d of %d notes arrived, %d left", len(got), n, len(d.r.outbox.notes))
+	}
+	for ref, times := range got {
+		if times != 1 {
+			t.Fatalf("note %s was sent %d times", ref, times)
+		}
+	}
+}
+
 // The server signs again nothing it already sent, so a result lost on the way must be sent again,
 // and the command itself, delivered a second time, must not run twice.
 func TestResultLostOnTheWayIsSentAgain(t *testing.T) {

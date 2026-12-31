@@ -167,7 +167,10 @@ def _token(authorization: str | None) -> str:
     return (authorization or "").removeprefix("Bearer ").strip()
 
 
-_PROXY_CACHE: tuple[float, list] = (0.0, [])
+# Never looked up. Not 0.0: monotonic() counts from the machine's start, so in the first minute after
+# a boot "at 0" looked fresh, and everybody behind the console shared one sign-in throttle.
+_NOT_LOOKED_UP: tuple[float, list] = (float("-inf"), [])
+_PROXY_CACHE = _NOT_LOOKED_UP
 
 
 def _trusted_proxy_nets() -> list:

@@ -234,7 +234,7 @@ async def hold(name: str, msgs: list, write, reopen, stop: asyncio.Event):
 
     The messages stay in hand: each is told to the broker as "in progress", so waiting does not
     count as a failed delivery, and events are not given up for an outage."""
-    waited, began, said = 1.0, time.monotonic(), 0.0
+    waited, began, said = 1.0, time.monotonic(), float("-inf")   # said: not yet
     while True:
         try:
             if waited > 1:
