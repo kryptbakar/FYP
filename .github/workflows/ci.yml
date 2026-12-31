@@ -34,6 +34,7 @@ jobs:
           -r services/api/requirements.txt
           -r ml/requirements.txt
           -r services/investigation-orchestrator/requirements.txt
+          -r services/feed-sync/requirements.txt
           pytest pytest-asyncio zxing-cpp
       # -p no:cacheprovider: the runner's checkout is not always writable by the test
       # user, and a cache-write warning in a security project's CI is noise nobody reads.
@@ -41,14 +42,15 @@ jobs:
       # nothing labels cases yet, so the decision-quality path never runs on real data —
       # a metric that silently returns a plausible wrong number is the worst failure here.
       - name: Run tests
-        run: >
-          python -m pytest -q -p no:cacheprovider
-          ml/tests
-          services/api/tests
-          services/enrichment/tests
-          services/feed-sync/tests
-          services/investigation-orchestrator/tests
-          eval/tests
+        # One run per folder: the services have modules (db) and test files of the same name, and
+        # in one run the second one cannot be imported. All run, then the job fails if one did.
+        run: |
+          failed=""
+          for d in ml services/api services/enrichment services/feed-sync services/investigation-orchestrator eval; do
+            echo "== $d"
+            python -m pytest -q -p no:cacheprovider "$d/tests" || failed="$failed $d"
+          done
+          if [ -n "$failed" ]; then echo "failed:$failed"; exit 1; fi
       # Each of these has its own small dependency set and its own `tests` package, so they
       # run apart from the services above.
       - name: Offline tools and the lab kit

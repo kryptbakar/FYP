@@ -94,6 +94,7 @@ func TestAFailedInventoryIsRetriedOnTheNextTickNotAnHourLater(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	c := newOsqueryCollector(30*time.Second, time.Hour, quietLog{})
 	c.now = func() time.Time { return now }
+	c.own = hostFiles{root: t.TempDir()} // no package list of its own: this machine's must not answer
 	failing := true
 	c.run = func(_ context.Context, _ string, q string) ([]map[string]any, error) {
 		if strings.Contains(q, "deb_packages") {

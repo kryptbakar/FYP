@@ -102,8 +102,13 @@ def _ts_up() -> bool:
         return False
 
 
+def _drop_telemetry():
+    with psycopg.connect(TS, autocommit=True) as c:
+        c.execute("DROP TABLE IF EXISTS telemetry_raw")
+
+
 @pytest.mark.skipif(not (TS and _ts_up()), reason="needs vyrex_ts_test")
-def test_latest_snapshot_reads_the_newest_osquery_snapshot_and_recent_events():
+def test_latest_snapshot_reads_the_newest_osquery_snapshot_and_recent_events(request):
     host, agent = f"ds-{uuid.uuid4().hex[:6]}", f"agent-{uuid.uuid4().hex[:6]}"
     now = datetime.now(timezone.utc)
     rows = [  # an OLD snapshot that must be ignored, then the latest one
@@ -121,6 +126,9 @@ def test_latest_snapshot_reads_the_newest_osquery_snapshot_and_recent_events():
     ]
     with psycopg.connect(TS, autocommit=True) as c:
         c.execute("CREATE EXTENSION IF NOT EXISTS timescaledb")
+        # The workers' suite uses this database next and must find no plain table with rows in it.
+        if c.execute("SELECT to_regclass('telemetry_raw')").fetchone()[0] is None:
+            request.addfinalizer(_drop_telemetry)
         c.execute("""CREATE TABLE IF NOT EXISTS telemetry_raw (
             ingested_at timestamptz NOT NULL, collected_at timestamptz NOT NULL,
             event_id uuid NOT NULL, agent_id text NOT NULL, host_id text NOT NULL,

@@ -76,6 +76,9 @@ run_api() {
     || docker exec "$P-timescaledb-1" psql -U soc -d soc_telemetry -qc "CREATE DATABASE vyrex_ts_test" >/dev/null
   # The API container's own environment, minus image-level variables.
   svc_env api > "$TMP/api.env"
+  # On a new machine there was nothing to copy: the services that own these tables create them.
+  docker run --rm --network "$NET" --env-file "$TMP/api.env" -e POSTGRES_DB=vyrex_test -e PYTHONDONTWRITEBYTECODE=1 \
+    -v "$ROOT:/repo:ro" --entrypoint python vyrex-api-test:local /repo/scripts/test-tables.py
   docker run --rm --network "$NET" --env-file "$TMP/api.env" \
     -e TS_TEST_DSN="host=timescaledb port=5432 dbname=vyrex_ts_test user=soc password=$(svc_var workers TIMESCALE_PASSWORD)" \
     -e POSTGRES_DB=vyrex_test -e ORCH_DB_PASSWORD= -e PYTHONDONTWRITEBYTECODE=1 \
